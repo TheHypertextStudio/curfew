@@ -52,6 +52,7 @@ struct DaybreakReflectionView: View {
                     )
                 }
                 .padding(48)
+                .padding(.top, 64)
                 .frame(maxWidth: 720, alignment: .leading)
                 .frame(maxWidth: .infinity)
                 .opacity(awoke ? 1 : 0)
