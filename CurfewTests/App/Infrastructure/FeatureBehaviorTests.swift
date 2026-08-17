@@ -93,6 +93,20 @@ struct OverlayWindowConfigurationTests {
         #expect(configuration.level == NSWindow.Level.statusBar)
         #expect(configuration.ignoresMouseEvents)
     }
+
+    @Test("Daybreak overlay windows are screenSaver-level and capture input")
+    func daybreakWindowConfiguration() {
+        let configuration = OverlayCoordinator.daybreakWindowConfiguration
+        #expect(configuration.styleMask == NSWindow.StyleMask.borderless)
+        #expect(configuration.level == NSWindow.Level.screenSaver)
+        #expect(!configuration.ignoresMouseEvents)
+        #expect(configuration.collectionBehavior
+            .contains(NSWindow.CollectionBehavior.canJoinAllSpaces))
+        #expect(configuration.collectionBehavior
+            .contains(NSWindow.CollectionBehavior.fullScreenAuxiliary))
+        #expect(configuration.collectionBehavior.contains(NSWindow.CollectionBehavior.stationary))
+        #expect(!configuration.isMovable)
+    }
 }
 
 struct EncouragementMessageRotationTests {
