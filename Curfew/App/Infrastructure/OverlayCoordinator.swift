@@ -105,6 +105,9 @@ final class OverlayCoordinator {
 
     private var warningWindows: [ObjectIdentifier: NSWindow] = [:]
     private var lockoutWindows: [ObjectIdentifier: NSWindow] = [:]
+    /// The lockout message last hosted in each screen's window, so
+    /// `showLockoutWindows` can tell whether `message` actually changed.
+    private var lockoutMessages: [ObjectIdentifier: String] = [:]
     private var timerWindows: [ObjectIdentifier: NSWindow] = [:]
     private var daybreakWindows: [ObjectIdentifier: NSWindow] = [:]
 
@@ -174,10 +177,10 @@ final class OverlayCoordinator {
         for screen in NSScreen.screens {
             let key = ObjectIdentifier(screen)
             if let window = daybreakWindows[key] {
-                // Don't touch contentView here: unlike the sibling show*Windows
-                // (showLockoutWindows has the same wipe-on-rebuild issue, not yet
-                // fixed), this view has local @State (entrance animation, form
-                // answers) that a rebuild would wipe every tick.
+                // Don't touch contentView here: this view has local @State
+                // (entrance animation, form answers) that a rebuild would wipe
+                // every tick. showLockoutWindows guards its rebuild the same
+                // way, gated on its message parameter instead.
                 if window.frame != screen.frame {
                     window.setFrame(screen.frame, display: true)
                 }
@@ -254,9 +257,19 @@ final class OverlayCoordinator {
         for screen in NSScreen.screens {
             let key = ObjectIdentifier(screen)
             if let window = lockoutWindows[key] {
-                window.setFrame(screen.frame, display: true)
-                let root = LockoutScreenView(message: message).environmentObject(model)
-                window.contentView = NSHostingView(rootView: root)
+                // Only rebuild contentView when `message` actually changed —
+                // LockoutScreenView carries local @State (the hold-to-unlock
+                // progress, the evening reflection form's answers) that a
+                // rebuild on every tick would wipe, same issue fixed for
+                // syncDaybreakOverlay above.
+                if window.frame != screen.frame {
+                    window.setFrame(screen.frame, display: true)
+                }
+                if lockoutMessages[key] != message {
+                    let root = LockoutScreenView(message: message).environmentObject(model)
+                    window.contentView = NSHostingView(rootView: root)
+                    lockoutMessages[key] = message
+                }
                 window.orderFrontRegardless()
                 continue
             }
@@ -273,6 +286,7 @@ final class OverlayCoordinator {
             window.contentView = NSHostingView(rootView: root)
             window.makeKeyAndOrderFront(nil)
             lockoutWindows[key] = window
+            lockoutMessages[key] = message
         }
     }
 
@@ -288,6 +302,7 @@ final class OverlayCoordinator {
             window.orderOut(nil)
         }
         lockoutWindows.removeAll()
+        lockoutMessages.removeAll()
     }
 
     private func showTimerWindows(minutesRemaining: Int) {
