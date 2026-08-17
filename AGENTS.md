@@ -22,7 +22,7 @@ Do not invent new shapes in this repo. If a shape needs to exist on the wire (an
 
 ## Commit scopes
 
-Commit messages use one of these scopes: `app`, `ci`, `docs`, `dx`, `enforcement`, `license`, `mcp`, `sync`, `ui`, or `widget`.
+Commit messages use one of these scopes: `app`, `ci`, `docs`, `dx`, `enforcement`, `license`, `mcp`, `reflection`, `sync`, `ui`, or `widget`.
 
 ## Project Context
 
