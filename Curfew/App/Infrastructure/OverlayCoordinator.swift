@@ -173,10 +173,11 @@ final class OverlayCoordinator {
         }
         for screen in NSScreen.screens {
             let key = ObjectIdentifier(screen)
-            let root = DaybreakReflectionView().environmentObject(model)
             if let window = daybreakWindows[key] {
+                // Don't touch contentView here: unlike the sibling show*Windows,
+                // this view has local @State (entrance animation, form answers)
+                // that a rebuild would wipe every tick.
                 window.setFrame(screen.frame, display: true)
-                window.contentView = NSHostingView(rootView: root)
                 window.orderFrontRegardless()
                 continue
             }
@@ -189,6 +190,7 @@ final class OverlayCoordinator {
                 screen: screen
             )
             apply(configuration: Self.daybreakWindowConfiguration, to: window)
+            let root = DaybreakReflectionView().environmentObject(model)
             window.contentView = NSHostingView(rootView: root)
             window.makeKeyAndOrderFront(nil)
             daybreakWindows[key] = window
