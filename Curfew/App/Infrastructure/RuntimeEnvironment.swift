@@ -16,6 +16,33 @@ import Foundation
 /// injected `.xctest` bundle marks the process as a test host. Production
 /// launches match none of these and behave normally.
 nonisolated enum RuntimeEnvironment {
+    static var shouldInstallKeyboardInterceptor: Bool {
+        #if DEBUG && CURFEW_STAGING
+            let staging = true
+            let backgroundAcceptance = ProcessInfo.processInfo.arguments
+                .contains("--supervisor-acceptance")
+                || ProcessInfo.processInfo.environment["CURFEW_DEMO_SCENARIO"]
+                == "background-enforcement"
+        #else
+            let staging = false
+            let backgroundAcceptance = false
+        #endif
+        return permitsKeyboardInterception(
+            testHost: isUnitTestHost, demo: isDemoFixture, staging: staging,
+            acceptanceOptIn: Bundle.main.object(
+                forInfoDictionaryKey: "CurfewAcceptanceKeyboardShield"
+            ) as? Bool == true,
+            backgroundAcceptance: backgroundAcceptance
+        )
+    }
+
+    static func permitsKeyboardInterception(
+        testHost: Bool, demo: Bool, staging: Bool, acceptanceOptIn: Bool,
+        backgroundAcceptance: Bool
+    ) -> Bool {
+        !testHost && (!demo || (staging && acceptanceOptIn && backgroundAcceptance))
+    }
+
     static var isDemoFixture: Bool {
         #if DEBUG
             return ProcessInfo.processInfo.environment["CURFEW_DEMO_FIXTURE"] == "1"

@@ -72,9 +72,8 @@ private final class TapPortBox {
 /// Installs a `CGEventTap` at the session level that consults
 /// `LockoutShortcutPolicy` for every keydown while lockout is active.
 ///
-/// Requires the host app to hold the Accessibility entitlement; without it
-/// `CGEvent.tapCreate` will succeed at install time but the tap will be
-/// disabled by the OS at first event. The getting-started flow walks the
+/// Requires the user to grant the host app Accessibility access. Without trust,
+/// macOS can refuse or disable the tap. The getting-started flow walks the
 /// user through granting this permission in System Settings.
 ///
 /// The tap is kept resilient: the OS can disable a tap that is too slow to
@@ -164,11 +163,9 @@ final class LockoutKeyInterceptor {
     /// scheduled; an existing watchdog's ``TapWatchdogDecision/recreate`` path
     /// already retries the install on its own cadence.
     func start() {
-        // Skip in a unit-test host: creating the CGEvent tap raises the macOS
-        // Accessibility ("control your computer") prompt, and every re-signed
-        // test build re-prompts. No test asserts the live tap; production
-        // launches install it as normal.
-        guard !RuntimeEnvironment.isUnitTestHost, !RuntimeEnvironment.isDemoFixture else { return }
+        // Ordinary captures and test hosts stay disarmed. Only a signed staging
+        // fixture can opt into live interception for recovery acceptance.
+        guard RuntimeEnvironment.shouldInstallKeyboardInterceptor else { return }
         guard eventTap == nil else {
             return
         }

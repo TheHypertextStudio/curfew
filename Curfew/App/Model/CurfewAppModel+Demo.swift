@@ -8,7 +8,8 @@
     ///
     /// Release cannot select a fixture. Ordinary captures stay disarmed;
     /// the background-enforcement fixture runs the real timer with a controlled
-    /// clock, temporary stores, no keyboard tap, and shutdown disabled.
+    /// clock, temporary stores, and shutdown disabled. Keyboard interception
+    /// requires an explicit opt-in in a signed staging bundle.
     @MainActor
     extension CurfewAppModel {
         /// Constructs a demo model backed by an ephemeral `UserDefaults` suite

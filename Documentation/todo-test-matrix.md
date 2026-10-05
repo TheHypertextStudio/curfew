@@ -16,6 +16,7 @@ The background-enforcement change maps to these regression suites:
 | Replacement builds register after explicit package unregister | `BackgroundServiceTests.unregisterAllowsUpgradeRegistration` | Cask upgrade/reinstall |
 | Staging fixtures cannot install the real browser host | `BrowserNativeStartupTests.acceptanceFixturesCannotInstallTheBrowserHost` | Fixture recovery leaves host manifests untouched |
 | Development signing cannot authorize the production widget container | `DevelopmentEntitlementsTests.developmentCannotAuthorizeProductionContainer` | Company-team Debug build with declared entitlements |
+| Live fixture keyboard shielding requires staging and explicit opt-in; test hosts stay disarmed | `StagingKeyboardShieldTests.fixturePermissionBoundary` | Accessibility grant, blocked Quit, Force Quit and restored tap |
 
 This file maps completed todo items (`[x]`) in `Documentation/todos.md` to automated behavior tests.
 
