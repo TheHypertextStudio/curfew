@@ -51,6 +51,12 @@ extension CurfewAppModel {
         return .reassert
     }
 
+    func handleSystemWake() {
+        guard isEnforcementRunning else { return }
+        tick()
+        reassertEnforcementIfNeeded()
+    }
+
     /// Registers the system-wake observers that drive re-assertion. Called once
     /// from `start()`. Guarded by ``RuntimeEnvironment/isUnitTestHost`` so a
     /// re-signed test build never registers live `NSWorkspace` observers (which
@@ -64,15 +70,16 @@ extension CurfewAppModel {
             NSWorkspace.didWakeNotification,
             NSWorkspace.screensDidWakeNotification
         ] {
-            workspaceCenter.addObserver(
+            let observer = workspaceCenter.addObserver(
                 forName: name,
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    _ = self?.reassertEnforcementIfNeeded()
+                    self?.handleSystemWake()
                 }
             }
+            enforcementWakeObservers.append(observer)
         }
     }
 }

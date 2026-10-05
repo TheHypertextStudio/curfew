@@ -40,7 +40,11 @@ extension CurfewAppModel {
     ///    composer, fire warnings, toggle key tap, shutdown, overlays.
     func tick() {
         let previousPhase = state.phase
-        currentTime = Date()
+        currentTime = enforcementClock()
+        backgroundServiceManager.refreshSupervisorHealthIfNeeded()
+        #if DEBUG
+            defer { recordBackgroundAcceptanceState() }
+        #endif
 
         // Idle sampling lives at the top of the tick so downstream surfaces
         // (and any consumers observing `isUserIdle`) see today's true state
@@ -63,8 +67,7 @@ extension CurfewAppModel {
 
         applyPendingScheduleIfNeeded(now: currentTime)
 
-        extensionTracker.resetIfNeeded(at: currentTime)
-        overrideTracker.resetIfNeeded(at: currentTime)
+        resetPersistentWeeklyBudgetsIfNeeded()
         // Guard `@Published` writes behind equality checks so an unchanged
         // tick does not fire `objectWillChange` — otherwise every SwiftUI
         // surface bound to the model redraws once per second regardless of
@@ -239,22 +242,11 @@ extension CurfewAppModel {
             || settings.extensionWeeklyLimit != oldValue.extensionWeeklyLimit
             || settings.extensionDurationMinutes != oldValue.extensionDurationMinutes
         if extensionConfigChanged {
-            let usedExtensions = max(0, oldValue.extensionWeeklyLimit - extensionsRemaining)
-            // Preserve the previous tracker's lastResetBoundary so a same-
-            // week settings tweak (limit, duration, or reset weekday) does
-            // not surprise-reset the budget on the next tick. Seeding nil
-            // keeps the v0.1 behavior for first-launch construction.
-            extensionTracker = ExtensionBudgetTracker(
+            extensionTracker = rebasedRuntimeTracker(
+                extensionTracker,
                 weeklyLimit: settings.extensionWeeklyLimit,
-                extensionMinutes: settings.extensionDurationMinutes,
-                resetWeekday: settings.resetWeekday,
-                seedLastResetBoundary: extensionTracker.lastResetBoundary
+                minutes: settings.extensionDurationMinutes
             )
-            if usedExtensions > 0 {
-                for _ in 0 ..< usedExtensions where extensionTracker.remaining > 0 {
-                    _ = extensionTracker.requestExtension(at: currentTime)
-                }
-            }
             extensionsRemaining = extensionTracker.remaining
         }
 
@@ -262,21 +254,17 @@ extension CurfewAppModel {
             || settings.overrideWeeklyLimit != oldValue.overrideWeeklyLimit
             || settings.overrideDurationMinutes != oldValue.overrideDurationMinutes
         if overrideConfigChanged {
-            let usedOverrides = max(0, oldValue.overrideWeeklyLimit - overridesRemaining)
-            overrideTracker = ExtensionBudgetTracker(
+            overrideTracker = rebasedRuntimeTracker(
+                overrideTracker,
                 weeklyLimit: settings.overrideWeeklyLimit,
-                extensionMinutes: settings.overrideDurationMinutes,
-                resetWeekday: settings.resetWeekday,
-                seedLastResetBoundary: overrideTracker.lastResetBoundary
+                minutes: settings.overrideDurationMinutes
             )
-            if usedOverrides > 0 {
-                for _ in 0 ..< usedOverrides where overrideTracker.remaining > 0 {
-                    _ = overrideTracker.requestExtension(at: currentTime)
-                }
-            }
             overridesRemaining = overrideTracker.remaining
         }
 
+        if extensionConfigChanged || overrideConfigChanged {
+            persistRuntimeState()
+        }
         persistSettings()
         if SyncAuthorityResolver.allowsCloudKit(account: settings.accountSync) {
             cloudKitSyncEngine.push(settings)
@@ -378,7 +366,9 @@ extension CurfewAppModel {
     static func initialEvaluation(
         settings: CurfewSettings,
         now: Date,
-        enforcementEngine: CurfewEnforcementEngine
+        enforcementEngine: CurfewEnforcementEngine,
+        extensionMinutes: Int = 0,
+        overrideUntil: Date? = nil
     ) -> CurfewEvaluation {
         guard settings.hasCompletedInitialSetup else {
             return .dayOff
@@ -387,8 +377,8 @@ extension CurfewAppModel {
         return enforcementEngine.evaluate(
             at: now,
             schedule: settings.schedule,
-            extensionMinutesGrantedToday: 0,
-            overrideUntil: nil,
+            extensionMinutesGrantedToday: extensionMinutes,
+            overrideUntil: overrideUntil,
             warningIntervals: settings.warningIntervals
         )
     }
@@ -401,6 +391,7 @@ extension CurfewAppModel {
         currentDayToken = nextDayToken
         extensionMinutesGrantedToday = 0
         snoozeMinutesGrantedToday = 0
+        persistRuntimeState()
         curfewOverlapPromptFiredForEventID = nil
         warningStagesFiredToday.removeAll()
         warningStagesFiredDayToken = nextDayToken

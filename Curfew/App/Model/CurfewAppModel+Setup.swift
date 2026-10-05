@@ -19,7 +19,8 @@ extension CurfewAppModel {
         appRouter: AppRouting,
         gettingStartedPresenter: GettingStartedPresenting,
         featureFlags: FeatureFlags = .default,
-        respawnGuard: any RespawnGuardControlling = NoOpRespawnGuard()
+        respawnGuard: any RespawnGuardControlling = NoOpRespawnGuard(),
+        runtimeStateStore: EnforcementRuntimeStateStore = EnforcementRuntimeStateStore()
     ) {
         self.init(
             settingsStore: settingsStore,
@@ -30,7 +31,8 @@ extension CurfewAppModel {
             reflectionState: ReflectionRuntimeState(
                 recorder: Self.defaultReflectionRecording()
             ),
-            respawnGuard: respawnGuard
+            respawnGuard: respawnGuard,
+            runtimeStateStore: runtimeStateStore
         )
     }
 
@@ -41,10 +43,19 @@ extension CurfewAppModel {
         gettingStartedPresenter: GettingStartedPresenting
     ) {
         self.init(
-            settingsStore: CurfewSettingsStore(),
+            settingsStore: Self.defaultSettingsStore(),
             appRouter: appRouter,
             gettingStartedPresenter: gettingStartedPresenter
         )
+    }
+
+    static func defaultSettingsStore() -> CurfewSettingsStore {
+        guard RuntimeEnvironment.isUnitTestHost else { return CurfewSettingsStore() }
+        let suite = "studio.hypertext.curfew.tests.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suite) else {
+            preconditionFailure("Could not create isolated test settings")
+        }
+        return CurfewSettingsStore(defaults: defaults)
     }
 
     /// Builds the extension and override budget trackers from `settings` in one
@@ -76,6 +87,7 @@ extension CurfewAppModel {
     /// failure (disk full, permissions), falls back to a
     /// ``NullActivityRecording`` so the app keeps enforcing without telemetry.
     static func defaultActivityRecording() -> any ActivityRecording {
+        guard !RuntimeEnvironment.isUnitTestHost else { return NullActivityRecording() }
         let canonical = SharedPaths.activityDatabase
         do {
             try FileManager.default.createDirectory(
@@ -98,6 +110,7 @@ extension CurfewAppModel {
     /// ``NullReflectionRecording`` so reflection prompting still works in
     /// memory even though nothing persists. Mirrors ``defaultActivityRecording``.
     static func defaultReflectionRecording() -> any ReflectionRecording {
+        guard !RuntimeEnvironment.isUnitTestHost else { return NullReflectionRecording() }
         let canonical = SharedPaths.reflectionDatabase
         do {
             try FileManager.default.createDirectory(

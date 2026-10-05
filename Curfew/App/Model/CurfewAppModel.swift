@@ -95,6 +95,9 @@ final class CurfewAppModel: NSObject, ObservableObject {
 
     /// Read/write access to persisted settings + override event log.
     let settingsStore: CurfewSettingsStore
+    let runtimeStateStore: EnforcementRuntimeStateStore
+    let enforcementClock: () -> Date
+    @Published var runtimePersistenceError: String?
 
     /// Classifies proposed schedule changes as stricter / weaker / no-change
     /// to drive the anti-bypass cooldown rules.
@@ -187,8 +190,10 @@ final class CurfewAppModel: NSObject, ObservableObject {
     var overrideTracker: ExtensionBudgetTracker
 
     /// The 1 Hz repeating tick timer. `nil` until `start()` is called.
-    /// Only used inside the main class body — kept `private`.
-    private var timer: Timer?
+    var timer: Timer?
+    var enforcementActivity: NSObjectProtocol?
+    let backgroundServiceManager = BackgroundServiceManager()
+    var enforcementWakeObservers: [NSObjectProtocol] = []
 
     /// Daily grant counters; reset in `handleDayRollover`.
     var extensionMinutesGrantedToday = 0
@@ -265,7 +270,7 @@ final class CurfewAppModel: NSObject, ObservableObject {
     /// Guard flag so `start()` is idempotent — prevents duplicate timers if
     /// the setup-complete callback fires twice. Only used inside the main
     /// class body.
-    private var started = false
+    var started = false
 
     // The initializer assigns the complete injected runtime graph before
     // subscriptions start. Extracting partial initialization would obscure
@@ -293,9 +298,14 @@ final class CurfewAppModel: NSObject, ObservableObject {
         lockoutDeadlineStore: LockoutDeadlineStore = LockoutDeadlineStore(),
         accountWakeLedgerStore: AccountWakeLedgerStore = AccountWakeLedgerStore(),
         accessibilityAuthorization: AccessibilityAuthorizing = SystemAccessibilityAuthorization(),
-        browserNativeRuntime: BrowserNativeRuntime? = nil
+        browserNativeRuntime: BrowserNativeRuntime? = nil,
+        runtimeStateStore: EnforcementRuntimeStateStore = EnforcementRuntimeStateStore(),
+        runtimeNow: Date = Date(),
+        enforcementClock: @escaping () -> Date = Date.init
     ) {
         self.settingsStore = settingsStore
+        self.runtimeStateStore = runtimeStateStore
+        self.enforcementClock = enforcementClock
         self.policyEngine = SchedulePolicyEngine()
         let enforcementEngine = CurfewEnforcementEngine()
         self.enforcementEngine = enforcementEngine
@@ -338,17 +348,34 @@ final class CurfewAppModel: NSObject, ObservableObject {
         let loadedSettings = settingsStore.load()
         self.settings = loadedSettings
         self.shouldOpenSettingsOnLaunch = settingsStore.consumeShouldShowInitialSetup()
-        self.overrideEvents = settingsStore.loadOverrideEvents()
+        let loadedEvents = settingsStore.loadOverrideEvents()
+        self.overrideEvents = loadedEvents
 
-        let trackers = Self.makeBudgetTrackers(for: loadedSettings)
+        let runtime = Self.restoreRuntimeState(
+            settings: loadedSettings, store: runtimeStateStore,
+            overrides: loadedEvents, recorder: activityRecorder, now: runtimeNow
+        )
+        self.runtimePersistenceError = runtime.error
+        let trackers = Self.runtimeBudgetTrackers(
+            settings: loadedSettings, state: runtime.state, now: runtimeNow
+        )
         self.extensionTracker = trackers.extension
         self.overrideTracker = trackers.override
 
-        let now = Date()
+        let now = runtimeNow
+        self.currentTime = now
+        self.currentDayToken = Self.dayToken(for: now)
+        if runtime.state.dayToken == currentDayToken {
+            self.extensionMinutesGrantedToday = runtime.state.extensionMinutes
+            self.snoozeMinutesGrantedToday = runtime.state.snoozeMinutes
+        }
+        self.overrideUntil = runtime.state.overrideUntil
         self.state = Self.initialEvaluation(
             settings: loadedSettings,
             now: now,
-            enforcementEngine: enforcementEngine
+            enforcementEngine: enforcementEngine,
+            extensionMinutes: extensionMinutesGrantedToday + snoozeMinutesGrantedToday,
+            overrideUntil: overrideUntil
         )
         self.extensionsRemaining = extensionTracker.remaining
         self.overridesRemaining = overrideTracker.remaining
@@ -363,6 +390,7 @@ final class CurfewAppModel: NSObject, ObservableObject {
             tapIsEnabled: lockoutKeyInterceptor.isEnabled
         )
         super.init()
+        persistRuntimeState()
         completeInitialization(with: loadedSettings)
     }
 
@@ -378,29 +406,13 @@ final class CurfewAppModel: NSObject, ObservableObject {
             let respawnGuard: any RespawnGuardControlling = PersistentLockdown.production()
         #endif
         self.init(
-            settingsStore: CurfewSettingsStore(),
+            settingsStore: Self.defaultSettingsStore(),
             appRouter: SystemAppRouter(),
             gettingStartedPresenter: GettingStartedWindowPresenter(),
             featureFlags: .resolved,
-            respawnGuard: respawnGuard
-        )
-    }
-
-    /// Starts the 1 Hz enforcement tick. Safe to call repeatedly; no-ops
-    /// when onboarding is incomplete or the timer is already armed.
-    func start() {
-        guard settings.hasCompletedInitialSetup, !started else { return }
-        started = true
-        notificationManager.requestPermissionIfNeeded()
-        installRespawnGuardIfNeeded()
-        startEnforcementReassertionObservers()
-        tick()
-        timer = Timer.scheduledTimer(
-            timeInterval: 1,
-            target: self,
-            selector: #selector(handleTimerFire(_:)),
-            userInfo: nil,
-            repeats: true
+            respawnGuard: respawnGuard,
+            runtimeStateStore: RuntimeEnvironment.isUnitTestHost
+                ? EnforcementRuntimeStateStore() : .production()
         )
     }
 
@@ -428,13 +440,6 @@ final class CurfewAppModel: NSObject, ObservableObject {
         }
     }
 
-    /// Timer-target bridge. Swift `Timer` requires a `@objc` selector, and
-    /// `tick()` must remain callable from Swift too, so we trampoline here.
-    @objc
-    private func handleTimerFire(_ timer: Timer) {
-        tick()
-    }
-
     /// Appends to the published override log.
     func appendOverrideEvent(_ event: OverrideEvent) {
         overrideEvents.append(event)
@@ -442,5 +447,8 @@ final class CurfewAppModel: NSObject, ObservableObject {
 
     deinit {
         timer?.invalidate()
+        if let enforcementActivity {
+            ProcessInfo.processInfo.endActivity(enforcementActivity)
+        }
     }
 }

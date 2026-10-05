@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 
 /// Narrow seam exercised by `CurfewApp.init` on first launch. Separated
@@ -59,6 +60,10 @@ struct AppCoordinator: AppCoordinating {
 /// trivial bypass. CI smoke tests that need to launch without enforcement
 /// use Debug builds (or a dedicated launch argument the harness controls).
 enum CurfewLaunchBehavior {
+    static func isBackgroundLaunch(arguments: [String]) -> Bool {
+        arguments.contains("--background")
+    }
+
     /// Returns `true` when enforcement should arm at launch given the
     /// current environment and build configuration.
     static func shouldStartEnforcement(
@@ -100,6 +105,10 @@ struct CurfewApp: App {
     /// degraded lockout can recover when the user returns to the Mac.
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
+    private static let backgroundLaunch = CurfewLaunchBehavior.isBackgroundLaunch(
+        arguments: ProcessInfo.processInfo.arguments
+    )
+
     private static let shouldStartEnforcementOnLaunch = CurfewLaunchBehavior.shouldStartEnforcement(
         environment: ProcessInfo.processInfo.environment,
         isDebugBuild: isDebugBuild
@@ -117,13 +126,40 @@ struct CurfewApp: App {
     /// the launch coordinator to the next run-loop spin so SwiftUI's
     /// first body evaluation completes before enforcement arms.
     init() {
+        #if CURFEW_STAGING
+            if ProcessInfo.processInfo.arguments.contains("--register-background-service-staging") {
+                guard CurfewFlavor.current == .development else { exit(64) }
+                let manager = BackgroundServiceManager()
+                manager.register()
+                print(manager.statusLine)
+                if let error = manager.lastError {
+                    fputs("\(error)\n", stderr)
+                }
+                exit(manager.isEnabled ? 0 : 1)
+            }
+        #endif
+        if ProcessInfo.processInfo.arguments.contains("--unregister-background-service") {
+            do {
+                try BackgroundServiceManager().unregister()
+                exit(0)
+            } catch {
+                fputs(
+                    "Curfew could not stop background recovery: \(error.localizedDescription)\n",
+                    stderr
+                )
+                exit(1)
+            }
+        }
         #if DEBUG
             if let scenario = CurfewLaunchBehavior.demoScenario(
-                environment: ProcessInfo.processInfo.environment
+                environment: Self.demoEnvironment
             ) {
-                let model = CurfewAppModel.demoModel()
+                let model = CurfewAppModel
+                    .demoModel(backgroundEnforcement: scenario == .backgroundEnforcement)
                 _model = StateObject(wrappedValue: model)
+                let delegate = appDelegate
                 DispatchQueue.main.async {
+                    delegate.model = model
                     // The demo branch returns before `AppCoordinator` runs, so
                     // pin the light appearance here too — otherwise demo/capture
                     // builds follow the system into Dark Mode and the warm "paper
@@ -152,6 +188,19 @@ struct CurfewApp: App {
         }
     }
 
+    #if DEBUG
+        private static var demoEnvironment: [String: String] {
+            var environment = ProcessInfo.processInfo.environment
+            #if CURFEW_STAGING
+                if ProcessInfo.processInfo.arguments.contains("--supervisor-acceptance") {
+                    environment["CURFEW_DEMO_FIXTURE"] = "1"
+                    environment["CURFEW_DEMO_SCENARIO"] = "background-enforcement"
+                }
+            #endif
+            return environment
+        }
+    #endif
+
     /// Scene composition: main window + menu bar + Settings pane.
     var body: some Scene {
         WindowGroup(id: MainWorkspaceSection.windowID) {
@@ -161,19 +210,19 @@ struct CurfewApp: App {
         }
         .defaultSize(width: 1080, height: 720)
         .windowStyle(.hiddenTitleBar)
-        #if DEBUG
-            .defaultLaunchBehavior(.presented)
-        #endif
-            .commands {
-                if CurfewUpdater.isAvailable {
-                    CommandGroup(after: .appInfo) {
-                        Button("Check for Updates…") {
-                            updater.checkForUpdates()
-                        }
-                        .disabled(!updater.canCheckForUpdates)
+        .defaultLaunchBehavior(Self.backgroundLaunch ? .suppressed : .presented)
+        .restorationBehavior(Self.backgroundLaunch ? .disabled : .automatic)
+        .commands {
+            MainWorkspaceCommands(delegate: appDelegate)
+            if CurfewUpdater.isAvailable {
+                CommandGroup(after: .appInfo) {
+                    Button("Check for Updates…") {
+                        updater.checkForUpdates()
                     }
+                    .disabled(!updater.canCheckForUpdates)
                 }
             }
+        }
 
         MenuBarExtra("Curfew", systemImage: model.menuBarSymbolName) {
             ContentView()
@@ -186,6 +235,7 @@ struct CurfewApp: App {
                 .environmentObject(model)
                 .frame(minWidth: 760, minHeight: 520)
         }
+        .restorationBehavior(Self.backgroundLaunch ? .disabled : .automatic)
     }
 }
 
@@ -205,12 +255,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The live app model, injected by `CurfewApp`. `weak` so the delegate
     /// observes rather than owns the model.
     weak var model: CurfewAppModel?
+    var openMainWindow: (() -> Void)?
+    var backgroundLaunch = CurfewLaunchBehavior.isBackgroundLaunch(
+        arguments: ProcessInfo.processInfo.arguments
+    )
+    var activationProbe: () -> Bool = { NSApplication.shared.isActive }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
+        false
+    }
+
+    func applicationShouldOpenUntitledFile(_: NSApplication) -> Bool {
+        !backgroundLaunch
+    }
+
+    func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
+        if !backgroundLaunch || activationProbe() {
+            openMainWindow?()
+        } else {
+            // Foreground opens activate after this callback; launchd recovery stays inactive.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, activationProbe() else { return }
+                openMainWindow?()
+            }
+        }
+        return false
+    }
 
     /// AppKit calls this whenever Curfew becomes the active app — including the
     /// user clicking back into a Curfew window after being away. Re-assert
     /// enforcement so a lockout that degraded while we were in the background
     /// recovers. No-ops when not locked.
     func applicationDidBecomeActive(_ notification: Notification) {
+        model?.backgroundServiceManager.refreshStatus()
         model?.reassertEnforcementIfNeeded()
     }
 
@@ -225,5 +302,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         model?.shutDownPresence()
         model?.recordAuditAppTerminating()
+    }
+}
+
+private struct MainWorkspaceCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+    let delegate: AppDelegate
+
+    var body: some Commands {
+        delegate.openMainWindow = { openWindow(id: MainWorkspaceSection.windowID) }
+        return CommandGroup(after: .windowArrangement) {
+            Button("Open Curfew") { openWindow(id: MainWorkspaceSection.windowID) }
+        }
     }
 }

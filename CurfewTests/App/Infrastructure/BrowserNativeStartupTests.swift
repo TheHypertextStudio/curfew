@@ -4,6 +4,12 @@ import Testing
 
 @MainActor
 struct BrowserNativeStartupTests {
+    @Test func acceptanceFixturesCannotInstallTheBrowserHost() {
+        #expect(!BrowserNativeRuntime.allowsStartup(isUnitTestHost: false, isDemoFixture: true))
+        #expect(!BrowserNativeRuntime.allowsStartup(isUnitTestHost: true, isDemoFixture: false))
+        #expect(BrowserNativeRuntime.allowsStartup(isUnitTestHost: false, isDemoFixture: false))
+    }
+
     @Test func policyCallbacksDoNotWriteBeforeRuntimeStartup() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)

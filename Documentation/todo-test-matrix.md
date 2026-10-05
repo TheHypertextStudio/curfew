@@ -1,5 +1,21 @@
 # Todo Test Matrix
 
+The background-enforcement change maps to these regression suites:
+
+| Behavior | Automated evidence | Signed acceptance |
+|---|---|---|
+| Closed ordinary windows retain enforcement and reach lockout | `BackgroundLifecycleTests.closedWindowsReachLockout`, `BackgroundEnforcementTests`, `BackgroundServiceTests.windowClosureDoesNotTerminate` | Closed-window and lockout screenshots |
+| Quiet recovery, one launch in flight, capped retry, healthy reset | `AppSupervisorPolicyTests`, `BackgroundServiceTests` | Quit, Force Quit, concurrent launch, login |
+| Approval and failed registration retain legacy recovery | `BackgroundServiceTests` | Login Items approval and revocation |
+| Grant/usage restoration precedes evaluation, rollover, failed writes | `RuntimeRestartTests`, `EnforcementRuntimeStateStoreTests` | Relaunch with valid grants |
+| Unregister precedes cleanup and development preserves production | `BackgroundServiceUninstallTests` | Signed unregister and no recovery |
+| Wake evaluates elapsed curfew immediately | `BackgroundLifecycleTests` | Wake after deadline |
+| launchd locates its enclosing bundle independently of relative service argv | `SupervisorBundleLocationTests` | Bundled signed helper remains running |
+| Uninstall cannot rearm lockout on activation or wake | `BackgroundLifecycleTests.uninstallStopsEnforcement` | Quit after successful cleanup |
+| Homebrew unregisters before quit/removal and aborts on refusal | `Tests/Packaging/cask_uninstall_test.rb` through `brew ruby` | Cask uninstall and upgrade |
+| Replacement builds register after explicit package unregister | `BackgroundServiceTests.unregisterAllowsUpgradeRegistration` | Cask upgrade/reinstall |
+| Staging fixtures cannot install the real browser host | `BrowserNativeStartupTests.acceptanceFixturesCannotInstallTheBrowserHost` | Fixture recovery leaves host manifests untouched |
+
 This file maps completed todo items (`[x]`) in `Documentation/todos.md` to automated behavior tests.
 
 Signed-build/manual validation for shutdown, WidgetKit, the privileged helper,

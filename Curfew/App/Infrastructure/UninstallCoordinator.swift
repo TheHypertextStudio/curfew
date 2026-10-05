@@ -28,8 +28,8 @@ private let uninstallLogger = Logger(
 ///
 /// Errors are logged and collected into a human-readable summary so the UI
 /// can tell the user which paths (if any) could not be cleaned — but the
-/// happy path proceeds even when one step fails, because leaving *some*
-/// state behind is less bad than leaving *all* of it.
+/// Uninstall stops before deleting state when background recovery cannot be
+/// disabled. File removal continues after individual path failures.
 @MainActor
 enum UninstallCoordinator {
     /// Result of a full uninstall run.
@@ -80,10 +80,20 @@ enum UninstallCoordinator {
             fileURLWithPath: NSHomeDirectory(),
             isDirectory: true
         ),
-        defaultsSuiteName: String = SharedPaths.defaultsSuiteName
+        defaultsSuiteName: String = SharedPaths.defaultsSuiteName,
+        backgroundService: BackgroundServiceManager? = nil,
+        onRecoveryStopped: () -> Void = {}
     ) -> Outcome {
         var removed: [String] = []
         var failed: [(path: String, reason: String)] = []
+
+        // Removing state while launchd can still recover Curfew would create a
+        // fresh installation mid-uninstall, so service failure stops deletion.
+        guard stopBackgroundRecovery(backgroundService, failed: &failed) else {
+            return Outcome(removed: removed, failed: failed)
+        }
+
+        onRecoveryStopped()
 
         guard revokeBrowserInstallation(home: home, failed: &failed) else {
             return Outcome(removed: removed, failed: failed)
@@ -101,16 +111,7 @@ enum UninstallCoordinator {
         //    deliberately flavor-neutral. So only a production uninstall may
         //    remove it — otherwise uninstalling a dev build would tear down
         //    the real install's respawn deterrent.
-        if CurfewFlavor.current == .production {
-            let agentPath = home
-                .appendingPathComponent("Library/LaunchAgents", isDirectory: true)
-                .appendingPathComponent("studio.hypertext.curfew.lockdown.plist")
-
-            if fileManager.fileExists(atPath: agentPath.path) {
-                _ = runLaunchctl(["unload", agentPath.path])
-                remove(at: agentPath, via: fileManager, removed: &removed, failed: &failed)
-            }
-        }
+        removeLegacyRecoveryAgent(home: home, via: fileManager, removed: &removed, failed: &failed)
 
         // 2. Application Support directory (MCP queue, Unix socket, activity
         //    DBs, etc.). Flavor-suffixed — a dev uninstall clears `Curfew (Dev)`
@@ -164,6 +165,37 @@ enum UninstallCoordinator {
 
         uninstallLogger.info("Uninstall complete: \(removed.count) removed, \(failed.count) failed")
         return Outcome(removed: removed, failed: failed)
+    }
+
+    private static func removeLegacyRecoveryAgent(
+        home: URL,
+        via fileManager: FileManager,
+        removed: inout [String],
+        failed: inout [(path: String, reason: String)]
+    ) {
+        if CurfewFlavor.current == .production {
+            let agentPath = home
+                .appendingPathComponent("Library/LaunchAgents", isDirectory: true)
+                .appendingPathComponent("studio.hypertext.curfew.lockdown.plist")
+
+            if fileManager.fileExists(atPath: agentPath.path) {
+                _ = runLaunchctl(["unload", agentPath.path])
+                remove(at: agentPath, via: fileManager, removed: &removed, failed: &failed)
+            }
+        }
+    }
+
+    private static func stopBackgroundRecovery(
+        _ manager: BackgroundServiceManager?,
+        failed: inout [(path: String, reason: String)]
+    ) -> Bool {
+        do {
+            try (manager ?? BackgroundServiceManager()).unregister()
+            return true
+        } catch {
+            failed.append(("Background recovery service", error.localizedDescription))
+            return false
+        }
     }
 
     private static func revokeBrowserInstallation(

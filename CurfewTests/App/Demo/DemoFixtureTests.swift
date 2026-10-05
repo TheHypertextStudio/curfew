@@ -7,6 +7,16 @@ import Testing
 /// which is fine because the test bundle always builds Debug.
 @MainActor
 struct DemoFixtureTests {
+    @Test("The background fixture starts the real enforcement loop with isolated stores")
+    func backgroundFixtureArmsEnforcement() {
+        let model = CurfewAppModel.demoModel(backgroundEnforcement: true)
+        model.applyDemoScenario(.backgroundEnforcement)
+        #expect(model.isEnforcementRunning)
+        #expect(!model.settings.autoShutdownEnabled)
+        #expect(model.runtimeStateStore.recordURL == nil)
+        #expect(model.lockoutDeadlineStore.recordURL.path.contains("curfew-demo-"))
+    }
+
     @Test("Demo settings complete onboarding and disable shutdown + MCP")
     func demoSettingsAreSafe() {
         let settings = DemoFixture.demoSettings()

@@ -15,7 +15,16 @@ import Foundation
 /// the standard test environment variables, a loaded XCTest runtime, or an
 /// injected `.xctest` bundle marks the process as a test host. Production
 /// launches match none of these and behave normally.
-enum RuntimeEnvironment {
+nonisolated enum RuntimeEnvironment {
+    static var isDemoFixture: Bool {
+        #if DEBUG
+            return ProcessInfo.processInfo.environment["CURFEW_DEMO_FIXTURE"] == "1"
+                || ProcessInfo.processInfo.arguments.contains("--supervisor-acceptance")
+        #else
+            return false
+        #endif
+    }
+
     /// `true` when running inside an `xcodebuild test` host process.
     static var isUnitTestHost: Bool {
         let env = ProcessInfo.processInfo.environment

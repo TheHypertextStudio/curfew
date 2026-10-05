@@ -64,8 +64,13 @@ extension SettingsView {
 
         guard alert.runModal() == .alertFirstButtonReturn else { return }
 
-        model.browserNativeRuntime.stop()
-        let outcome = UninstallCoordinator.performUninstall()
+        let outcome = UninstallCoordinator.performUninstall(
+            backgroundService: model.backgroundServiceManager,
+            onRecoveryStopped: { model.stopEnforcementForUninstall() }
+        )
+        if outcome.allSucceeded {
+            model.browserNativeRuntime.stop()
+        }
         presentUninstallResult(outcome)
     }
 
@@ -74,9 +79,12 @@ extension SettingsView {
         summary.alertStyle = outcome.allSucceeded ? .informational : .warning
         summary.messageText = outcome.allSucceeded
             ? "Curfew's local state is cleared."
-            : "Uninstall completed with some errors."
-        summary.informativeText = outcome.summary + "\n\n" +
-            "Drag Curfew from /Applications to the Trash to finish removing the app."
+            : "Curfew could not complete uninstall."
+        summary.informativeText = outcome.summary
+        if outcome.allSucceeded {
+            summary.informativeText += "\n\nDrag Curfew from /Applications to the Trash "
+                + "to finish removing the app."
+        }
         summary.addButton(withTitle: "Reveal in Finder")
         summary.addButton(withTitle: "Done")
 

@@ -376,3 +376,31 @@ explicit Apple credentials.
 - Yank the GitHub release asset and replace it with the previous DMG.
 - There is no active in-app updater in the default build today; rollback is a
   manual re-download.
+
+
+## Background supervisor release gate
+
+The release maintainer must verify a signed staging app before shipping background recovery. Use the development bundle and supervisor identity (`studio.hypertext.curfew.dev.supervisor`); never register a staging supervisor against the production bundle. Build with `CURFEW_STAGING` for both the app and bundled supervisor. Ordinary Debug builds, demo launches, and unit-test hosts never auto-register recovery. Keep destructive effects disabled and keep all fixture storage separate from real state.
+
+1. Register the bundled LaunchAgent through `SMAppService.agent` after setup. Record the service status and `launchctl print gui/$(id -u)/studio.hypertext.curfew.dev.supervisor`. Verify approval-required and failed-registration copy before proceeding.
+2. Launch in the background before the fixture deadline. Confirm no main, Settings, or restored ordinary window appears. Capture the desktop and then the lockout overlay after the deadline.
+3. Quit before curfew and force-quit during lockout. Record old/new PIDs and recovery delay. Verify that the replacement stays in the background, then restores the overlay. Validate the real keyboard shield separately with staging Accessibility approval; the capture fixture deliberately bypasses keyboard interception.
+4. Request concurrent launches and confirm one matching app instance. Confirm startup failures back off at 5, 10, 20, 40, and 60 seconds instead of spinning.
+5. Log in during a lockout and wake after curfew. Verify no ordinary window opens at login and the wake callback evaluates immediately. A timer simulation does not count as a real login or wake check.
+6. Relaunch after an extension, snooze, and override. Confirm the valid deadline and spent weekly uses survive. Verify expired daily grants clear without replenishing weekly uses.
+7. Revoke Accessibility and disable the background service. Verify the app reports each degraded condition accurately. Re-enable approval and confirm the legacy recovery agent is retired only after the supervisor is enabled.
+8. Unregister the staging supervisor before cleanup. Terminate its app and wait at least 10 seconds. Confirm neither process returns and production services/state remain intact.
+
+Record screenshots, PIDs, signature/team identity, service status, and any unverified steps with the release artifact. A missing provisioning profile or an untested login/wake/shield scenario leaves this gate open. Roll back by unregistering the supervisor before installing the previous app. Keep the runtime JSON in place; the previous app will ignore it. Reinstall the legacy recovery guard only through the old app after the supervisor is stopped.
+
+Homebrew uses its [early uninstall script](https://docs.brew.sh/Cask-Cookbook) to unregister through the installed app before quitting and removing it. A refusal aborts uninstall. Homebrew runs that hook during upgrade/reinstall too. Verify the replacement app registers recovery on its first launch.
+
+### October 4, 2026 staging evidence
+
+The signed Debug fixture used Apple Development team `T95VDD3A4W`, the development identity, isolated grant/deadline stores, and disabled shutdown and keyboard interception. Registration loaded the bundled helper through ServiceManagement. Quit replaced PID 50517 with PID 50535 before the deadline. The replacement reached lockout with zero ordinary windows and one overlay. Force Quit replaced it with PID 50669 and restored the overlay. Three launch requests returned that same PID. A deliberate foreground launch then opened the main window. Unregister removed the service, and cleanup confirmed no acceptance process returned after more than 10 seconds. The production process remained PID 26772.
+
+Local evidence lives under `build/staging/`: the state reports, `service-registered-final.log`, `cleanup-confirmed.log`, `closed-windows.png`, and `lockout.png`. The parent `build/` directory contains `signed-acceptance-final.log`, `final-targeted-tests.log`, `completed-full-units.log`, `final-spm-tests.log`, `completed-format-check.log`, `completed-lint.log`, `completed-release-build.log`, and `completed-ui-tests.log`. Copy these ignored artifacts into the release record before cleaning the worktree.
+
+Failing-first regressions were observed before their changes. The final targeted run passed 39 tests across seven suites. The full app unit run passed 799 tests across 143 suites. SwiftPM passed 53 tests across 11 suites. SwiftFormat reported zero required changes, and strict SwiftLint reported zero violations. Homebrew's real uninstall dispatcher passed ordering, upgrade, and refusal tests against an isolated command sink. Debug and Release builds passed with bounded build jobs and test signing; the Release bundle passed strict signature verification. These build results do not prove production provisioning or notarization.
+
+This run does not close the release gate. The test certificate build omitted App Group entitlements because this machine lacks the matching provisioning profile. Login, physical wake, real keyboard shielding, approval refusal/revocation, and production provisioning still need acceptance. Gatekeeper killed the XCUITest runner before bootstrap, so UI automation remains unverified despite the signed staging runtime evidence. Staging initially installed its development browser host before the fixture isolation fix; cleanup removed that owned route and preserved the leaked manifest in `build/staging/leaked-dev-browser-manifest.json`. The prior development routing path could not be recovered. Production browser state was untouched.

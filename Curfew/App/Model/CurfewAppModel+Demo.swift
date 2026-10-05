@@ -6,34 +6,52 @@
     /// throwaway stores seeded with curated state (see ``DemoFixture``) and
     /// drives it into a chosen surface for marketing / debug capture.
     ///
-    /// Compiled only into Debug builds. The model is deliberately never armed
-    /// (`start()` is not called) so the 1 Hz tick loop — and therefore the
-    /// auto-shutdown workflow, which only advances inside a tick — never runs.
-    /// Combined with `autoShutdownEnabled = false` in the seeded settings,
-    /// this guarantees a capture run can never power off the machine.
-    ///
-    /// Demo launches are also hermetic with respect to shared storage: the
-    /// activity log is a throwaway temp database, and `featureFlags.default`
-    /// keeps `widgetKitEnabled` off so nothing writes the App Group container.
+    /// Release cannot select a fixture. Ordinary captures stay disarmed;
+    /// the background-enforcement fixture runs the real timer with a controlled
+    /// clock, temporary stores, no keyboard tap, and shutdown disabled.
     @MainActor
     extension CurfewAppModel {
         /// Constructs a demo model backed by an ephemeral `UserDefaults` suite
         /// and a temporary on-disk activity log so the user's real settings and
         /// history are never touched. The scenario is applied separately via
         /// ``applyDemoScenario(_:)`` once the scene is on screen.
-        static func demoModel() -> CurfewAppModel {
+        static func demoModel(backgroundEnforcement: Bool = false) -> CurfewAppModel {
             let now = Date()
             let settingsStore = makeDemoSettingsStore()
+            let directory = FileManager.default.temporaryDirectory
+                .appendingPathComponent("curfew-demo-\(UUID().uuidString)", isDirectory: true)
+            if backgroundEnforcement {
+                var settings = settingsStore.load()
+                for day in Weekday.allCases {
+                    settings.schedule.rules[day] = DayRule(
+                        isDayOff: false, lockMinutes: 18 * 60, unlockMinutes: 7 * 60
+                    )
+                }
+                settingsStore.save(settings)
+            }
+            let workingTime = DemoFixture.referenceTime(for: .overview, now: now)
+            let lockedTime = DemoFixture.referenceTime(for: .lockout, now: now)
+            let deadline = Bundle.main
+                .object(forInfoDictionaryKey: "CurfewAcceptanceDeadline") as? Date
+                ?? now.addingTimeInterval(5)
             return CurfewAppModel(
                 settingsStore: settingsStore,
                 appRouter: SystemAppRouter(),
                 gettingStartedPresenter: GettingStartedWindowPresenter(),
                 featureFlags: .default,
                 activityRecorder: makeDemoActivityRecorder(now: now),
+                notificationManager: NoOpWarningNotificationManager(),
+                lockoutDeadlineStore: LockoutDeadlineStore(recordURL: directory
+                    .appendingPathComponent("lockout-deadline.json")),
+                accountWakeLedgerStore: AccountWakeLedgerStore(recordURL: directory
+                    .appendingPathComponent("account-wake.json")),
                 browserNativeRuntime: makeDemoBrowserRuntime(
                     defaults: settingsStore.storageDefaults,
                     now: now
-                )
+                ),
+                runtimeNow: backgroundEnforcement ? workingTime : now,
+                enforcementClock: backgroundEnforcement
+                    ? { Date() >= deadline ? lockedTime : workingTime } : Date.init
             )
         }
 
@@ -42,6 +60,11 @@
         /// from `CurfewApp` once the run loop has spun so windows and screens
         /// are ready.
         func applyDemoScenario(_ scenario: DemoScenario) {
+            if scenario == .backgroundEnforcement {
+                start()
+                recordBackgroundAcceptanceState()
+                return
+            }
             // Force the app to the foreground. Demo launches (especially the
             // first one under XCUITest) otherwise sometimes settle in
             // "Running Background", which both spoils captures and trips the
@@ -57,7 +80,7 @@
                 openSettings()
             case .gettingStarted:
                 showGettingStarted()
-            case .overview, .configuration, .thisWeek, .menuBar:
+            case .overview, .configuration, .thisWeek, .menuBar, .backgroundEnforcement:
                 break
             case .warning, .lockout, .reel:
                 // Defer one more run-loop turn so the overlay windows land
@@ -140,7 +163,11 @@
                 credentials: credentials,
                 oauth: DemoDocketOAuth()
             )
-            let runtime = BrowserNativeRuntime(store: nativeStore, coordinator: coordinator)
+            let runtime = BrowserNativeRuntime(
+                store: nativeStore,
+                coordinator: coordinator,
+                startupIsAllowed: { false }
+            )
             coordinator.seedDemo(DemoFixture.browserActiveWork(at: now), at: now)
             BrowserIntegrationSettingsStore(defaults: defaults)
                 .save(DemoFixture.browserIntegrationSettings())

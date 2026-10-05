@@ -31,6 +31,12 @@ Status legend: `[ ]` todo, `[-]` in progress, `[x]` done
 
 ---
 
+## Background enforcement
+
+- [x] Keep Curfew enforcing with every ordinary window closed. The user-session supervisor restarts the app after termination, while the app retains schedule and overlay ownership. Signed staging verified Quit, Force Quit, lockout with zero ordinary windows, reused launches, deliberate foreground reopen, and unregister cleanup on October 4, 2026. Login, wake, approval/revocation, and keyboard-shield acceptance remain release gates below.
+- [x] Persist local extension, snooze, override expiry, weekly uses, and reset boundaries before applying grants. Preserve spent uses when weekly limits change. Corrupt state denies new local grants and surfaces a storage error.
+- [ ] Pass the signed supervisor acceptance gate in [RELEASE.md](RELEASE.md): registration, approval, Quit, Force Quit, login, wake, concurrent launch, degraded permissions, and unregister cleanup. See [background-enforcement.md](background-enforcement.md) for the recovery gap and rollback.
+
 ## 0. Foundation and Project Structure
 
 - [x] Bundle the pinned Chrome native messaging host with signed browser queues, atomic policy snapshots, stale-review rejection, heartbeat health, and uninstall cleanup. See [browser native host](browser-native-host.md). The keyless first-upload artifact is reproducible; creating the Web Store item and pinning its assigned `CURFEW_BROWSER_EXTENSION_ID` remain release work.

@@ -34,6 +34,7 @@ struct SettingsView: View {
         TabView(selection: $selection) {
             tab {
                 enforcementHealthPanel
+                backgroundServicePanel
                 extensionsPanel
                 warningPanel
                 presencePanel

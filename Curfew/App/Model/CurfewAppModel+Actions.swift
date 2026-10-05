@@ -95,14 +95,16 @@ extension CurfewAppModel {
             recordAuditExtensionDenied(reason: "not_offered", actor: .user)
             return
         }
-        guard extensionTracker.requestExtension(at: currentTime) else {
+        guard grantPersistentExtension() else {
             extensionsRemaining = extensionTracker.remaining
-            recordAuditExtensionDenied(reason: "budget_exhausted", actor: .user)
+            recordAuditExtensionDenied(
+                reason: runtimePersistenceError == nil ? "budget_exhausted" : "persistence_failed",
+                actor: .user
+            )
             return
         }
 
         extensionsRemaining = extensionTracker.remaining
-        extensionMinutesGrantedToday += settings.extensionDurationMinutes
         activityRecorder.recordExtensionGranted(
             minutes: settings.extensionDurationMinutes,
             at: currentTime
@@ -120,7 +122,7 @@ extension CurfewAppModel {
         guard state.warningStage.supportsSnooze else {
             return
         }
-        snoozeMinutesGrantedToday += 1
+        guard grantPersistentSnooze() else { return }
         tick()
     }
 
@@ -148,9 +150,12 @@ extension CurfewAppModel {
             return
         }
         recordAuditOverrideRequested(reason: trimmedOverrideReason)
-        guard overrideTracker.requestExtension(at: currentTime) else {
+        guard grantPersistentOverride() else {
             overridesRemaining = overrideTracker.remaining
-            recordAuditOverrideDenied(reason: "budget_exhausted", actor: .user)
+            recordAuditOverrideDenied(
+                reason: runtimePersistenceError == nil ? "budget_exhausted" : "persistence_failed",
+                actor: .user
+            )
             return
         }
         let reason = trimmedOverrideReason
@@ -223,9 +228,14 @@ extension CurfewAppModel {
         case .requestExtension:
             // Grant an extension if the budget allows and we're in warning phase.
             if state.canRequestExtension {
-                _ = extensionTracker.requestExtension(at: currentTime)
-                extensionMinutesGrantedToday += settings.extensionDurationMinutes
-                extensionsRemaining = extensionTracker.remaining
+                guard grantPersistentExtension() else {
+                    recordAuditExtensionDenied(
+                        reason: runtimePersistenceError == nil ? "budget_exhausted" :
+                            "persistence_failed",
+                        actor: Self.auditActor(for: request)
+                    )
+                    return
+                }
                 activityRecorder.recordExtensionGranted(
                     minutes: settings.extensionDurationMinutes,
                     at: currentTime
@@ -328,8 +338,6 @@ extension CurfewAppModel {
     }
 
     private func grantOverride(reason: String) {
-        overrideUntil = currentTime
-            .addingTimeInterval(TimeInterval(settings.overrideDurationMinutes * 60))
         overridesRemaining = overrideTracker.remaining
         lockoutMessage = EncouragementMessageCatalog.postOverride
         let event = OverrideEvent(

@@ -168,7 +168,7 @@ final class LockoutKeyInterceptor {
         // Accessibility ("control your computer") prompt, and every re-signed
         // test build re-prompts. No test asserts the live tap; production
         // launches install it as normal.
-        guard !RuntimeEnvironment.isUnitTestHost else { return }
+        guard !RuntimeEnvironment.isUnitTestHost, !RuntimeEnvironment.isDemoFixture else { return }
         guard eventTap == nil else {
             return
         }
