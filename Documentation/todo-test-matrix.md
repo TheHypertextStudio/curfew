@@ -15,6 +15,7 @@ The background-enforcement change maps to these regression suites:
 | Homebrew unregisters before quit/removal and aborts on refusal | `Tests/Packaging/cask_uninstall_test.rb` through `brew ruby` | Cask uninstall and upgrade |
 | Replacement builds register after explicit package unregister | `BackgroundServiceTests.unregisterAllowsUpgradeRegistration` | Cask upgrade/reinstall |
 | Staging fixtures cannot install the real browser host | `BrowserNativeStartupTests.acceptanceFixturesCannotInstallTheBrowserHost` | Fixture recovery leaves host manifests untouched |
+| Development signing cannot authorize the production widget container | `DevelopmentEntitlementsTests.developmentCannotAuthorizeProductionContainer` | Company-team Debug build with declared entitlements |
 
 This file maps completed todo items (`[x]`) in `Documentation/todos.md` to automated behavior tests.
 
