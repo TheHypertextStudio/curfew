@@ -6,32 +6,42 @@ import SwiftUI
 /// enforcement directly: Integrations, Devices, Advanced, and the setup
 /// re-entry panel.
 extension SettingsView {
-    /// Account, local AI, helper, and device integrations.
     var integrationsPanel: some View {
-        VStack(spacing: CurfewSpacing.section) {
+        VStack(alignment: .leading, spacing: CurfewSpacing.large) {
             ForEach(Self.integrationSectionOrder, id: \.self) { section in
-                integrationSection(section)
+                switch section {
+                case .localAI:
+                    mcpConfigPanel
+                case .requestHandling:
+                    if model.featureFlags.mcpServerEnabled {
+                        aiConsentPanel
+                    }
+                case .taskBrowser:
+                    DisclosureGroup(isExpanded: $showsBrowserIntegration) {
+                        taskBrowserEnforcementPanel
+                            .padding(.top, 12)
+                    } label: {
+                        CurfewSectionTitle(
+                            title: "Chrome and Docket",
+                            subtitle: "Configure Chrome blocking for active work in Docket."
+                        )
+                    }
+                    .padding(14)
+                    .background(CurfewTheme.surfaceMuted, in: RoundedRectangle(cornerRadius: 12))
+                case .helper:
+                    if model.featureFlags.widgetKitEnabled || model.featureFlags.calendarEnabled ||
+                        model.featureFlags.privilegedHelperEnabled {
+                        DisclosureGroup("Other integrations", isExpanded: $showsOtherIntegrations) {
+                            otherIntegrationsPanel
+                                .padding(.top, 8)
+                        }
+                    }
+                }
             }
         }
     }
 
-    @ViewBuilder
-    private func integrationSection(_ section: IntegrationSection) -> some View {
-        switch section {
-        case .account: coordinatorSyncPanel
-        case .localAI: mcpConfigPanel
-        case .requestHandling: aiConsentPanel
-        case .taskBrowser: taskBrowserEnforcementPanel
-        case .helper: otherIntegrationsPanel
-        case .devices: devicesPanel
-        }
-    }
-
-    /// MCP server setup + Claude Desktop config. Gated on
-    /// `featureFlags.mcpServerEnabled` so a build that doesn't ship the MCP
-    /// control plane hides the toggle and the "Configure Claude Desktop"
-    /// button entirely — they can't surface a runtime the app never starts.
-    /// `settings.mcpEnabled` only gates the runtime when the flag is on too.
+    /// Hide local AI controls when this build cannot run the MCP server.
     @ViewBuilder
     private var mcpConfigPanel: some View {
         if model.featureFlags.mcpServerEnabled {
@@ -46,12 +56,20 @@ extension SettingsView {
                 subtitle: "Connect Claude Desktop or another compatible app running here."
             )
 
-            Toggle("Allow local AI assistants", isOn: $model.settings.mcpEnabled)
-
             Text(Self.localAIExplanation)
                 .font(CurfewTypography.body(13))
                 .foregroundStyle(CurfewTheme.mutedInk)
                 .fixedSize(horizontal: false, vertical: true)
+
+            SettingsToggleRow(title: "Allow local AI assistants", isOn: $model.settings.mcpEnabled)
+
+            DisclosureGroup("Data access and shutdown requests", isExpanded: $showsAIPermissions) {
+                Text(Self.localAIAuthorityDetails)
+                    .font(CurfewTypography.body(13))
+                    .foregroundStyle(CurfewTheme.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+            }
 
             if model.settings.mcpEnabled {
                 Text(Self.localAISetupExplanation)
@@ -107,22 +125,6 @@ extension SettingsView {
     /// Read-only status panel for deferred non-MCP modules.
     private var otherIntegrationsPanel: some View {
         VStack(spacing: CurfewSpacing.section) {
-            if DeferredFeaturePanel.visible(for: model.featureFlags).isEmpty {
-                CurfewPanel {
-                    CurfewSectionTitle(
-                        title: "Additional Integrations",
-                        subtitle: "This build only ships MCP-driven integrations."
-                    )
-                    Text(
-                        "WidgetKit, Calendar, Cloud Sync, and the privileged helper "
-                            + "are hidden until they are enabled for the current build."
-                    )
-                    .font(CurfewTypography.body(13))
-                    .foregroundStyle(CurfewTheme.mutedInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
             if model.featureFlags.widgetKitEnabled {
                 ProGate(
                     feature: "WidgetKit",
@@ -183,7 +185,7 @@ extension SettingsView {
         switch model.calendarMonitor.authorizationStatus {
         case .fullAccess:
             let count = model.calendarMonitor.todayEvents.count
-            Text("Calendar access granted. \(count) event(s) today.")
+            Text("Calendar access granted. Events today: \(count).")
                 .font(CurfewTypography.body(13))
                 .foregroundStyle(CurfewTheme.mutedInk)
         case .notDetermined:
@@ -193,7 +195,8 @@ extension SettingsView {
             .buttonStyle(CurfewSecondaryButtonStyle())
         default:
             Text(
-                "Calendar access denied. Open System Settings → Privacy → Calendars to enable."
+                "Curfew needs full Calendar access to read events. "
+                    + "Open System Settings → Privacy & Security → Calendars."
             )
             .font(CurfewTypography.body(13))
             .foregroundStyle(CurfewTheme.mutedInk)

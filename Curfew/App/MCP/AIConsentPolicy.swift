@@ -40,7 +40,7 @@ enum AIConsentPolicy: String, Codable, CaseIterable {
     var rationale: String {
         switch self {
         case .queue:
-            "You'll see a prompt in Curfew before any AI-requested change takes effect."
+            "Curfew asks before applying an AI-requested extension or schedule change."
         case .autoApprove:
             "AI assistants can apply extension or schedule requests without asking first."
         case .deny:

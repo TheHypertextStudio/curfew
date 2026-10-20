@@ -35,8 +35,7 @@ extension SettingsView {
                 Spacer(minLength: 0)
             }
 
-            Text("A sundown for your Mac — deliberate limits on late-night work, "
-                + "set while you're thinking clearly.")
+            Text("Schedule when Curfew blocks access to your Mac.")
                 .font(CurfewTypography.body(13))
                 .foregroundStyle(CurfewTheme.mutedInk)
                 .fixedSize(horizontal: false, vertical: true)

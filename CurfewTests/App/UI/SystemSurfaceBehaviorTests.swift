@@ -95,7 +95,7 @@ struct PrivilegedHelperStatusCopyTests {
     func helperStatusDescriptions() {
         #expect(
             PrivilegedHelperStatusCopy.daemonDescription(for: .enabled)
-                == "Running — root-owned lockout enforcement active."
+                == "Enabled — privileged helper is registered."
         )
         #expect(
             PrivilegedHelperStatusCopy.daemonDescription(for: .requiresApproval)
@@ -116,7 +116,7 @@ struct ScheduleSurfaceCopyTests {
     @Test("Schedule editor copy frames the schedule as work time versus blackout")
     func scheduleLabelsExplainWorkWindow() {
         #expect(ScheduleSurfaceCopy.weeklyScheduleSubtitle.contains("work"))
-        #expect(ScheduleSurfaceCopy.weeklyScheduleSubtitle.contains("blocked"))
+        #expect(ScheduleSurfaceCopy.weeklyScheduleSubtitle.contains("access resumes"))
         #expect(ScheduleSurfaceCopy.workEndsLabel == "Work ends")
         #expect(ScheduleSurfaceCopy.workResumesLabel == "Work resumes")
     }
@@ -149,8 +149,8 @@ struct AccountConnectionPresentationTests {
 
         #expect(AccountConnectionPresentation.resolve(.connecting) == .init(
             title: "Connecting this Mac…",
-            detail: "Curfew is securely connecting to your account. "
-                + "Your local schedule keeps working.",
+            detail: "Curfew is connecting to your account. "
+                + "Account connection does not change your local schedule.",
             systemImage: "arrow.triangle.2.circlepath",
             tone: .neutral,
             lastConfirmedAt: nil
@@ -172,7 +172,7 @@ struct AccountConnectionPresentationTests {
         ))
         #expect(AccountConnectionPresentation.resolve(.offline) == .init(
             title: "Remote control is offline",
-            detail: "This Mac is still protected by its local schedule. "
+            detail: "Curfew will continue using your local schedule. "
                 + "Curfew will reconnect automatically.",
             systemImage: "wifi.slash",
             tone: .warning,
@@ -180,7 +180,7 @@ struct AccountConnectionPresentationTests {
         ))
         #expect(AccountConnectionPresentation.resolve(.rejected("internal detail")) == .init(
             title: "Remote control is temporarily unavailable",
-            detail: "This Mac is still protected locally. "
+            detail: "Curfew will continue using your local schedule. "
                 + "Open your account to check access, or try again shortly.",
             systemImage: "exclamationmark.triangle.fill",
             tone: .warning,

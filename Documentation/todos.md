@@ -1,5 +1,13 @@
 # Curfew Implementation TODOs
 
+## Android MVP and Sunrise delivery priorities — October 19, 2026
+
+- [ ] **Curfew: Enforce bedtime lockout on Android.** The MVP requires actual restriction, saved bedtime scheduling, essential access, offline recovery, and combined acceptance with Sunrise. Scope and four feature tasks live in [android-mvp.md](./android-mvp.md).
+
+- [ ] **P1: Deliver a functional persistent Android alarm.** Complete one-night/recurring scheduling, audible locked-screen execution, one authenticated callback release path, and lifecycle/device acceptance before making account or network integration a prerequisite.
+- [ ] **P1b: Connect the accepted alarm to the Curfew device network.** After P1 acceptance, add default participation, local wake gates, verified online release, and paired offline unlock codes. Accountability calls remain later work.
+- Sunrise scope and feature acceptance criteria live in [alarm-delivery-plan.md](./alarm-delivery-plan.md). The Android MVP also requires bedtime lockout. Codex saved the proposed initiative, three planned projects, twelve backlog tasks, and their dependencies through the Docket connector. These entries are planned work, not implementation or release evidence.
+
 Source: [`Documentation/plan.md`](./plan.md)
 Test Matrix: [`Documentation/todo-test-matrix.md`](./todo-test-matrix.md)
 Owner: Willie + Claude
@@ -31,7 +39,17 @@ Status legend: `[ ]` todo, `[-]` in progress, `[x]` done
 
 ---
 
+- [-] Replace the tall Settings page with eight categories and expand less common controls on request. Category and integration-order regressions failed first, then passed. Native captures cover each page, shipping Integrations, and compact Presence and Protected Work. All 854 app unit tests, formatting, strict lint, Debug build, and 14 landing/release checks pass. Live navigation remains pending; the UI connection first reported stale state and macOS subsequently relocked after 60 seconds of idle time. The UI test runner signature was repaired locally. See `settings-ui.md`.
+
+- [x] Refine Settings controls with trailing native switches, aligned values, paired weekly counts and durations, separate camera/reminder panels, and concise consent summaries. Failing-first copy regressions and native light/dark, expanded, and disabled-state captures cover the pass. All 857 app unit tests, formatting, strict lint, and the unsigned Debug build pass. Live navigation and VoiceOver remain pending after the macOS idle screen saver interrupted the runner. A temporary keep-awake assertion covers the next attempt.
+
 ## 0. Foundation and Project Structure
+
+- [-] Publish the verified copy changes to the existing landing site. Current Cloudflare credentials cannot access the owning Pages project; macOS distribution also lacks signing/notarization prerequisites.
+
+- [x] Correct reminder-delay instructions and schedule assumptions in remote-lockout copy. Failing-first regressions verify both intervals and an authenticated remote lock on a day off.
+
+- [x] Replace vague product copy with literal states, actions, and consequences across app, notifications, CLI/MCP descriptions, extension, landing pages, and current documentation. Preserve stored text and wire fields. Failing-first tests cover Today, presence, notification, health, setup, shutdown, weekly terminology, and integration descriptions. See `copy-guidelines.md` for editorial rules and signed-validation limits.
 
 - [x] Bundle the pinned Chrome native messaging host with signed browser queues, atomic policy snapshots, stale-review rejection, heartbeat health, and uninstall cleanup. See [browser native host](browser-native-host.md). The keyless first-upload artifact is reproducible; creating the Web Store item and pinning its assigned `CURFEW_BROWSER_EXTENSION_ID` remain release work.
 - [x] Isolate development and production Chrome host names, reject unsafe helper executables, bound complete signed queue records, and revoke active hosts before uninstall deletes their state.
@@ -120,11 +138,12 @@ Status legend: `[ ]` todo, `[-]` in progress, `[x]` done
 - [x] Build Settings sections: schedule, enforcement, integrations, devices, license, advanced.
 - [x] Build "This Week" retrospective in app UI.
 - [x] All UI colors system dark mode adaptive (NSColor dynamic provider).
-- [x] Native macOS TabView in Settings window; flat layout in sidebar configuration pane.
+- [x] Native macOS Settings sidebar shows one category at a time; schedule controls remain in the main workspace.
 
 ## 9. Calendar Integration (Pro)
 
 - [x] Add EventKit permission flow (`CalendarMonitor.requestAccessAndSync()`).
+- [x] Recheck full calendar access before reads, clear cached meetings on revocation or stop, and ignore permission replies from stopped monitoring sessions. See `system-permissions.md` for recovery and release checks.
 - [x] Fetch today's non-all-day events, expose `todayEvents`, `hasCurrentEvent`, `nextEvent`.
 - [x] Refresh every 5 minutes.
 - [x] Gate behind `featureFlags.calendarEnabled` + `licenseGate.isProUnlocked`.
@@ -144,7 +163,7 @@ Status legend: `[ ]` todo, `[-]` in progress, `[x]` done
 - [x] `LockoutState` published on phase transitions for warning handoff between devices.
 - [x] Active-device-aware shutdown delay (active follows configured delay; idle uses 2 min).
 - [ ] CloudKit container provisioned in App Store Connect. (`Documentation/RELEASE.md` lists the production container/schema validation steps; execution remains external.) (morning task)
-- [x] Sync status UI in Settings → Devices.
+- [x] Sync status UI in Settings → Account → iCloud Sync.
 - [x] Device list management (live list + last-seen + active pill).
 
 ## 11. Activity Log + Retrospective
@@ -303,6 +322,7 @@ in this branch. The audit's M1 (uninstall during lockout) was reclassified
 as an opt-in feature per the user's product direction and is not blocking.
 
 ### Phase 1 — trivial bypasses (v0.1.x)
+- [x] Repair Accessibility access on the first click, recheck trust at keyboard-tap action boundaries, stop recovery after revocation, and publish health after recovery. Regression tests reproduce the missing Settings action, stale trust, and stale health verdict. See `system-permissions.md` for signed-build limits.
 - [x] **C1** — `CURFEW_SKIP_ENFORCEMENT` is honored only in Debug; Release always arms.
 - [x] **C2** — `PersistentLockdown` auto-installs in Release via the new `RespawnGuardControlling` seam; Debug uses `NoOpRespawnGuard`.
 - [x] **C5** — `SchedulePolicyEngine.classifyChange` covers `mode` and `hoursLimitMinutes`; mode flips and hours-budget bumps trigger the 24-hour cooldown.
@@ -360,8 +380,8 @@ specification — captured / derived / retained, consent, limitations — is in
   so a refused grant never leaves a stored intent to run a camera.
 - [x] **P6** — `CameraLiveIndicator` renders in Settings and the menu-bar
   popover only while a session is live, alongside the system's own green light.
-- [x] **P7** — `DistractionWarningPolicy` nudges a sustained present-but-idle
-  user during `working` / `warning` only, never at an empty chair, never during
+- [x] **P7** — `DistractionWarningPolicy` reminds after sustained detected presence without input
+  during `working` / `warning` only, never without a detected person, never during
   lockout or a day off, and at most once per repeat window.
 - [x] **P8** — Five audit events (`presence.state_changed`,
   `presence.camera_started` / `_stopped`,
@@ -505,8 +525,8 @@ architecture and privacy limits are in `Documentation/browser-enforcement.md`.
       Accessibility trust is also re-polled whenever Curfew becomes active,
       so the Today warning clears after the user grants access in System
       Settings even when Curfew's enforcement timer is off.
-      Settings now leads with the account path used for phone-based remote
-      control and labels the separate desktop-only assistant integration in
+      Settings gives the account path used for phone-based remote
+      control its own category and labels the separate desktop-only assistant integration in
       plain language. Its copy matches the shipped local tool boundary: an
       assistant may read explicitly listed data and request changes, but cannot
       grant an override, end an active lockout, or disable enforcement. It also

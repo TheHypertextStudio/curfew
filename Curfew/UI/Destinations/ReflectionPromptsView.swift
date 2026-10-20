@@ -27,13 +27,13 @@ struct ReflectionPromptsView: View {
                 gatesPanel
                 promptsPanel(
                     for: .morning,
-                    title: "Morning prompts",
+                    title: "Start-of-work prompts",
                     subtitle: "Shown at the day's first session."
                 )
                 promptsPanel(
                     for: .evening,
-                    title: "Evening prompts",
-                    subtitle: "Shown on the lockout screen at sundown."
+                    title: "End-of-work prompts",
+                    subtitle: "Shown when lockout starts."
                 )
                 readInClaudePanel
                 defaultsPanel
@@ -55,15 +55,14 @@ struct ReflectionPromptsView: View {
                 subtitle: "Prompt yourself at the start and end of each day."
             )
 
-            Text("The morning reflection greets you at the day's first session; "
-                + "the evening one appears on the lockout screen. Both are always "
-                + "skippable.")
+            Text("Curfew asks the first set of questions at your first work session each day. "
+                + "It asks the second set during lockout. You can skip either reflection.")
                 .font(CurfewTypography.body(13))
                 .foregroundStyle(CurfewTheme.mutedInk)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Toggle("Morning intent (sunrise)", isOn: gateEnabledBinding(for: .morning))
-            Toggle("Evening reflection (sundown)", isOn: gateEnabledBinding(for: .evening))
+            Toggle("Start-of-work reflection", isOn: gateEnabledBinding(for: .morning))
+            Toggle("End-of-work reflection", isOn: gateEnabledBinding(for: .evening))
         }
     }
 
@@ -242,8 +241,9 @@ struct ReflectionPromptsView: View {
             CurfewPanel {
                 CurfewSectionTitle(
                     title: "Read your reflections in Claude",
-                    subtitle: "Connect an AI assistant to read your morning and evening "
-                        + "reflections — read-only, and they never leave this Mac."
+                    subtitle: "Connected AI assistants can read your reflections "
+                        + "but cannot edit them. "
+                        + "Your assistant may send them to its own service."
                 )
                 Button("Open Integrations Settings") {
                     model.openSettings()
@@ -258,8 +258,7 @@ struct ReflectionPromptsView: View {
             CurfewSectionTitle(title: "Defaults")
 
             Label(
-                "AI-suggested prompts are coming — generated on-device from your "
-                    + "day's context.",
+                "AI-suggested prompts are planned for a future release.",
                 systemImage: "sparkles"
             )
             .font(CurfewTypography.body(13))

@@ -1,5 +1,5 @@
-/// Pure policy describing whether Curfew's lockout enforcement is fully
-/// operational, and — when it isn't — why and how the user can repair it.
+/// Pure policy describing whether Curfew's keyboard shortcut blocking is
+/// available, and — when it isn't — why and how the user can repair it.
 ///
 /// Kept free of any system dependency so it is trivially testable: callers feed
 /// in the two facts that gate enforcement (Accessibility trust and the keyboard
@@ -53,7 +53,7 @@ enum EnforcementHealth: Equatable {
     }
 
     /// Short banner headline for a degraded state, or `nil` when ``active``.
-    /// Both degraded headlines lead with the fact that enforcement is not active.
+    /// Both degraded headlines name the unavailable shortcut blocking.
     var bannerTitle: String? {
         switch self {
         case .active:
@@ -98,10 +98,9 @@ enum EnforcementHealth: Equatable {
         case .active:
             nil
         case .degradedNoAccessibility:
-            "Enforcement is not active — Curfew can't block your keyboard "
-                + "without Accessibility access."
+            "Curfew needs Accessibility access to block bypass shortcuts."
         case .degradedTapDown:
-            "Enforcement is not active — the keyboard shield was interrupted."
+            "Keyboard shortcut blocking was interrupted."
         }
     }
 
@@ -111,7 +110,7 @@ enum EnforcementHealth: Equatable {
     var settingsStatusTitle: String {
         switch self {
         case .active:
-            "Enforcement is active"
+            "Keyboard shortcut blocking is available"
         case .degradedNoAccessibility:
             Self.noAccessibilityBannerTitle
         case .degradedTapDown:
@@ -122,12 +121,11 @@ enum EnforcementHealth: Equatable {
     /// Reassurance body shown in the Settings panel when enforcement is
     /// ``active``; the degraded cases use ``bannerDetail`` instead.
     static let activeSettingsDetail =
-        "Accessibility is trusted and the keyboard shield runs whenever a "
-            + "lockout is active. Nothing to do here."
+        "Curfew has Accessibility access. It blocks bypass shortcuts during lockout."
 
     /// Whether this state should offer the "open Accessibility settings"
-    /// fix-it affordance. `true` for every degraded case — re-granting
-    /// Accessibility (or relaunching) is the remediation for both — and
+    /// fix-it affordance. `true` for every degraded case: the action requests
+    /// a missing grant or retries shortcut blocking when trust is available; and
     /// `false` when ``active``.
     var offersAccessibilityRemediation: Bool {
         !isFullyActive
@@ -135,23 +133,23 @@ enum EnforcementHealth: Equatable {
 
     /// Headline shown when Accessibility trust is missing.
     static let noAccessibilityBannerTitle =
-        "Enforcement is not active"
+        "Keyboard shortcut blocking is unavailable"
 
     /// Remediation body shown when Accessibility trust is missing.
     static let noAccessibilityBannerDetail =
-        "Curfew can't block your keyboard without Accessibility access. "
+        "Curfew needs Accessibility access to block bypass shortcuts during lockout. "
             + "Grant Accessibility to Curfew in System Settings → Privacy & "
-            + "Security → Accessibility, then relaunch."
+            + "Security → Accessibility, then return to Curfew."
 
     /// Headline shown when the expected keyboard shield tap is down.
     static let tapDownBannerTitle =
-        "Enforcement is not active"
+        "Keyboard shortcut blocking was interrupted"
 
     /// Remediation body shown when the expected keyboard shield tap is down.
     static let tapDownBannerDetail =
-        "The keyboard shield was interrupted, so shortcuts are no longer "
-            + "blocked. Re-grant Accessibility to Curfew or relaunch the app to "
-            + "restore enforcement."
+        "Curfew is no longer blocking bypass shortcuts. Choose Restore Shortcut Blocking "
+            + "to retry. If access was revoked, grant Accessibility access in System Settings "
+            + "and return to Curfew."
 
     /// SF Symbol used for every degraded menu-bar badge.
     static let degradedBadgeSymbol = "exclamationmark.triangle.fill"

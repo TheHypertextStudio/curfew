@@ -8,7 +8,7 @@ activity, and reflections with a connected client.
 
 ## Claude Desktop
 
-1. In Curfew, open **Settings → Integrations** and enable MCP.
+1. In Curfew, open **Settings → Integrations** and turn on **Allow local AI assistants**.
 2. Choose **Add to Claude Desktop**.
 3. Restart Claude Desktop, then ask for your Curfew status.
 
@@ -16,7 +16,7 @@ Curfew adds the connection to Claude Desktop’s configuration for you.
 
 ## Add it manually
 
-Use **Copy Claude Desktop Config** in Curfew. If the config file is empty,
+Use **Copy Configuration** in Curfew. If the config file is empty,
 replace it with this complete file. Otherwise, add the `curfew` entry inside
 its existing `mcpServers` object. The file is
 `~/Library/Application Support/Claude/claude_desktop_config.json`.
@@ -38,11 +38,15 @@ Restart Claude Desktop after changing its configuration.
 
 - Read your status, schedule, budget, activity, and reflections.
 - Request an extension or a schedule change.
-- Never write reflections or request an override through MCP.
+- Declare or release background-work claims that delay application termination and shutdown within your configured limit.
+- Read reflections without changing them. The local MCP server cannot request an override.
 
 ## Approving changes
 
-Curfew asks before change requests by default. In **Settings → Integrations**,
+Curfew asks before extension and schedule requests by default. Background-work
+claims apply without approval when you allow agent claims in **Settings →
+Protected Work**. They leave the display locked and keep the
+schedule unchanged. In **Settings → Integrations**,
 you can keep that policy, deny requests automatically, or approve supported
 changes automatically.
 

@@ -270,13 +270,13 @@ struct ShutdownWorkflow: Equatable {
     /// there is nothing to tell the user (idle / completed cleanly).
     ///
     /// The model publishes this text so the lockout screen can render a
-    /// countdown ("Your Mac is going to sleep in 9:45.") without having to
+    /// countdown ("Your Mac will shut down in 9:45.") without having to
     /// know about workflow internals.
     func statusLine(now: Date) -> String? {
         switch phase {
         case .scheduled(let date):
             let remaining = max(0, Int(date.timeIntervalSince(now)))
-            return "Your Mac is going to sleep in \(ShutdownWorkflow.format(seconds: remaining))."
+            return "Your Mac will shut down in \(ShutdownWorkflow.format(seconds: remaining))."
         case .retryScheduled(let date):
             let remaining = max(0, Int(date.timeIntervalSince(now)))
             return "Retrying shutdown in \(ShutdownWorkflow.format(seconds: remaining))."
@@ -290,12 +290,12 @@ struct ShutdownWorkflow: Equatable {
         case .deferred(let until):
             let remaining = max(0, Int(until.timeIntervalSince(now)))
             return """
-            Protected work is running. Shutdown is held for up to \
+            Protected work is running. Shutdown is delayed for up to \
             \(ShutdownWorkflow.format(seconds: remaining)) more. Lockout remains active.
             """
         case .releasedByBreakGlass:
             return """
-            Emergency release in effect. Auto shutdown is standing down; \
+            Emergency release in effect. Auto shutdown is suspended; \
             lockout remains active.
             """
         case .completed, .idle:

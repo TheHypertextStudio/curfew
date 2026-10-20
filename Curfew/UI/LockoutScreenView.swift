@@ -274,17 +274,17 @@ struct EveningReflectionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Close out the day")
+                Text("Reflect on your work")
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
-                Text("A moment to reflect before you step away.")
+                Text("Answer your reflection questions, or skip them.")
                     .font(.system(size: 14, weight: .regular, design: .rounded))
                     .foregroundStyle(.white.opacity(0.7))
             }
 
             ReflectionFormView(
                 prompts: model.reflectionConfiguration.prompts(for: .evening),
-                submitLabel: "Save & settle in",
+                submitLabel: "Save reflection",
                 usesSolidPanels: usesSolidPanels,
                 onSubmit: { answers in
                     model.saveReflection(gate: .evening, answers: answers)
@@ -303,6 +303,6 @@ struct EveningReflectionCard: View {
         )
         .cornerRadius(18)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Evening reflection")
+        .accessibilityLabel("End-of-work reflection")
     }
 }

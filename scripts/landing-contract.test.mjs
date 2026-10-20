@@ -31,10 +31,11 @@ test('every public page header offers the same account entry point', async () =>
   }
 });
 
-test('the download surface announces Android without claiming it is available', async () => {
+test('the download surface states the available platform and its minimum version', async () => {
   const source = await html('index.html');
   const download = source.match(/<section class="download"[\s\S]*?<\/section>/)?.[0] ?? '';
-  assert.match(download, /Android support is coming soon\./);
+  assert.match(download, /Curfew for macOS/);
+  assert.match(download, /Requires macOS 26 or later\./);
   assert.doesNotMatch(download, /download[^<]*Android/i);
 });
 

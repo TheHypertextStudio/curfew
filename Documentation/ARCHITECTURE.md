@@ -68,7 +68,7 @@ Curfew.app
 │   ├── SettingsView              tabbed: true → Settings window; false → sidebar pane
 │   ├── SettingsView+InfoPanels   Integrations, Devices, Advanced, Setup panels
 │   ├── LockoutOverlayView        Full-screen dim + extend + override UI
-│   ├── ThisWeekView              Retrospective: lockouts held, budgets, streak
+│   ├── ThisWeekView              Retrospective: days with lockout, budgets, streak
 │   ├── LicenseView               Activate / deactivate Pro license key
 │   ├── PurchasePromptView / ProGate  Gate wrapper for Pro-only surfaces
 │   ├── MCPConsentSheet           Approve / deny queued AI write requests
@@ -111,7 +111,7 @@ The CLI tools, MCP server, and privileged daemon all link against a single SPM l
 The activity log schema carries optional `gateKind` and `reflection` fields. MCP tool verbs use generic names where sensible so future gate types (morning intent, midday check-in, evening retrospective) can land as sibling tools rather than overloads of the existing ones. `CurfewEnforcementEngine` is intentionally narrow — future gate types will live as sibling engines, not as modifications to the existing one.
 
 ### CloudKit sync strategy
-v0.2 splits the private database into four record types — `Settings`, `Device`, `DeviceActivity`, `LockoutState` — collected in `Core/Features/CloudKitSchema.swift`. `Settings` preserves the v0.1 single-record JSON payload for back-compat. `Device` and `DeviceActivity` carry per-Mac identifiers + 60 s heartbeats; `DeviceRegistry` publishes them and drives the Settings → Devices list. `LockoutState` carries the live warning/lockout snapshot so a Mac joining the warning phase mid-escalation can align with whichever device entered warning first.
+v0.2 splits the private database into four record types — `Settings`, `Device`, `DeviceActivity`, `LockoutState` — collected in `Core/Features/CloudKitSchema.swift`. `Settings` preserves the v0.1 single-record JSON payload for back-compat. `Device` and `DeviceActivity` carry per-Mac identifiers + 60 s heartbeats; `DeviceRegistry` publishes them and drives the Settings → Account → iCloud Sync list. `LockoutState` carries the live warning/lockout snapshot so a Mac joining the warning phase mid-escalation can align with whichever device entered warning first.
 
 Delivery is push-based: `CloudKitSyncEngine.start()` registers a deterministic `CKDatabaseSubscription`, and silent APS notifications trigger a pull on remote change. Conflict resolution stays last-write-wins on `modifiedAt` — small values, rare edits, minor consequences.
 

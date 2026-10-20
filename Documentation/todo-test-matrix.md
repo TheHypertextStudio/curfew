@@ -1,5 +1,19 @@
 # Todo Test Matrix
 
+## Android MVP acceptance
+
+The [Android MVP contract](./android-mvp.md) requires local Curfew bedtime lockout and local Sunrise. Future coverage must prove actual restriction, saved scheduling, essential access, offline recovery, and independent release of overlapping bedtime and Sunrise policies. Physical-device acceptance must cover both capabilities. This planning update adds no passing-test claim.
+
+## Planned Android alarm and network acceptance
+
+The [alarm delivery plan](./alarm-delivery-plan.md) defines future acceptance; this section does not claim new or passing coverage.
+
+- **P1.1–P1.2:** Schedule resolution, readiness, and persistent ringing require Android resolver, scheduler, readiness, engine, and presentation tests plus installed locked-screen/audio checks.
+- **P1.3–P1.4:** Callback authentication, current-occurrence release, replay rejection, recovery, persistence, and permission changes require targeted Android tests and Pixel/non-Pixel acceptance. An external verifier outage must leave the local alarm active.
+- **P1b.1–P1b.3:** Enrollment defaults/exclusions, shared occurrence identity, wake-gate semantics, authorized delivery, and partition convergence require protocol/coordinator contracts and Android/macOS behavior coverage. Ordinary scheduled lockouts retain their own unlock times.
+- **P1b.4:** Paired offline release requires code-availability gating, clock tolerance, guessing limits, reuse/revocation boundaries, and reconnect tests. Account-login TOTP material must not be reused.
+- Existing Android classes such as `AlarmCampaignEngineTest`, `AlarmReadinessEvaluatorTest`, `AlarmRecoveryPlannerTest`, and `CallbackAuthenticatorTest` are starting points to audit, not evidence that the scoped end-to-end journeys pass. P1 acceptance gates P1b.
+
 This file maps completed todo items (`[x]`) in `Documentation/todos.md` to automated behavior tests.
 
 Signed-build/manual validation for shutdown, WidgetKit, the privileged helper,
@@ -8,6 +22,57 @@ CloudKit, notarization, and related Apple-provisioned release surfaces lives in
 only.
 
 ## 0. Foundation and Project Structure
+
+- `Settings shows one category at a time and keeps permission and shutdown consequences visible.`
+  - `SettingsSectionTests/sectionSet()` checks the eight labels and existing route identifiers.
+  - `GettingStartedCopyTests/localAISetupCopyIsTruthfulAndPlain()` checks local AI setup and its order without account controls.
+  - `CurfewUITests/testSettingsShowsOneCategoryAtATime()` checks navigation and collapsed process lists.
+  - `CurfewUITests/testTaskBrowserEnforcementPanelActions()` checks existing browser controls through the new Integrations page.
+  - `DestinationSnapshotTests/testRenderSettingsCategories()` captures all eight pages at 900×680 and Protected Work at 760×580.
+  - `DestinationSnapshotTests/testRenderPresenceReminderControls()` captures active reminder controls at 760×580 without opening the camera.
+  - `DestinationSnapshotTests/testRenderShippingSettingsIntegrations()` checks the production feature gates at 900×680 without starting integrations.
+  - Live navigation tests remain pending after the macOS 60-second idle screen saver interrupted the runner; the unsigned generated UI runner needed a local signature repair.
+  - `LiteralCopyTests/presenceIntroductionNamesTheCameraLimit()` checks the concise camera explanation.
+  - `LiteralCopyTests/localAssistantSummaryNamesDataAndLimits()` checks readable data and lockout limits before enabling local AI access.
+  - `GettingStartedCopyTests/localAISetupCopyIsTruthfulAndPlain()` also checks the full authority explanation retained in its disclosure.
+  - `DestinationSnapshotTests/testRenderSettingsDetailsAndDarkAppearance()` captures expanded warnings, camera privacy, and process editors, dark appearance, and disabled reminder values.
+  - `settings-ui.md` records the retained bindings, permissions, feature gates, enrollment state, and rollback.
+
+- `Presence instructions separate idle detection from the additional reminder delay; remote lockouts do not claim scheduled hours ended.`
+  - `LiteralCopyTests/presenceReminderExplainsBothIntervals()` checks the detection threshold and the additional-delay explanation.
+  - `LiteralCopyTests/lockoutMessagesDescribeTheCurrentWindow()` checks cause-neutral lockout wording.
+  - `AccountLifecycleWiringTests/authenticatedRemoteResultPresentsLockout()` checks the displayed message after a remote lock on a day off.
+
+- `Product copy states observations and bounded consequences without changing enforcement or stored text.`
+  - `LiteralCopyTests` checks Today controls, notification payloads, presence, Accessibility guidance, setup, shutdown, consent, default prompts, and bounded shutdown delay.
+  - `CopyDeckTests` checks weekly-summary terminology, singular/plural counts, and override instructions.
+  - `AccountConnectionPresentationTests`, `MenuBarPresentationModelTests`, and `EnforcementSnapshotTests` check literal connection and schedule status.
+  - `CurfewMCPAccessTests` checks protected-work, reflection, and countdown descriptions through `tools/list`.
+  - `ReflectionExportTests/markdown()` checks start-of-work and lockout headings while preserving saved prompt text and answers.
+  - `manifest.test.ts` checks the extension's task-scoped description.
+  - `DestinationSnapshotTests/testRenderLiteralCopySurfaces()` captures enabled/disabled Today, missing Accessibility, Settings, Journal, both reflections, and lockout copy using isolated demo state.
+  - `DestinationSnapshotTests/testRenderPresenceReminderControls()` checks wrapping and durations in enabled reminder controls without starting the camera.
+  - `DestinationSnapshotTests/testRenderCurrentMarketingScreens()` refreshes the landing-page screenshots from native views.
+  - `scripts/landing-contract.test.mjs` checks the available macOS platform and minimum version without requiring an unsupported Android timeline.
+  - Browser review checks changed landing pages at desktop and narrow widths. See `copy-guidelines.md`; these renders do not prove signed macOS TCC behavior.
+
+- `The shared Curfew scheme includes the existing unit and UI test targets.`
+  - `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests` exercises the shared test action.
+- `Accessibility repair reaches Settings on the first click and enforcement checks live trust before acting.`
+  - `EnforcementHealthWiringTests/firstAccessibilityRequestOpensSettings()`
+  - `EnforcementHealthWiringTests/interceptionRefreshesRevokedTrust()`
+  - `EnforcementReassertionWiringTests/reassertionPublishesRecoveredHealth()`
+  - `EnforcementHealthWiringTests/trustedRepairRecoversShield()`
+  - `EnforcementHealthTests/accessibilityGuidanceDoesNotRequireRelaunch()`
+  - `DestinationSnapshotTests/testRenderAccessibilityPermissionStates()` renders Today before and after an injected live grant.
+- `Calendar access requires full permission, and revoked or stopped monitoring cannot expose cached meetings or accept late replies.`
+  - `CalendarMonitorTests/writeOnlyDoesNotReadEvents()`
+  - `CalendarMonitorTests/revokedAccessClearsEvents()`
+  - `CalendarMonitorTests/stopClearsEvents()`
+  - `CalendarMonitorTests/permissionReplyAfterStopIsIgnored()`
+  - `CalendarMonitorTests/deniedReplyDoesNotReadEvents()`
+  - `CalendarMonitorTests/oldReplyCannotResumeRestartedSession()`
+  - `CalendarMonitorTests/revokedDuringFetchDiscardsEvents()`
 
 - `Bundle the pinned Chrome native messaging host.`
   - `BrowserNativeProtocolTests` checks versioning, strict fields, correlation, and framing limits.
@@ -686,8 +751,8 @@ only.
   - `PresenceAuditWiringTests/grantedAccessPersistsIntent()`
 - `A camera that will not open is reported as stalled rather than as running.`
   - `PresenceMonitorTests/failedOpenIsReportedHonestly()`
-- `Warn a sustained present-but-idle user during working hours only — never at
-  an empty chair, never during lockout or a day off, and never more than once
+- `Remind after sustained detected presence without input during work hours only.
+  Do not remind without a detected person, during lockout or a day off, or more than once
   per repeat window.`
   - `DistractionWarningPolicyTests/sustainedDistractionWarns()`
   - `DistractionWarningPolicyTests/otherStatesHold()`
@@ -760,7 +825,7 @@ only.
   and refreshes rotating credentials.`
   - `DocketBrowserPolicyClientTests/oauthRequestUsesSeparateDocketScopes()`
   - `DocketBrowserPolicyClientTests/oauthRegistrationIsPersistedAndReused()`
-  - `DocketBrowserPolicyClientTests/oauthRefreshRotatesCredentials()`
+  - `DocketBrowserPolicyClientTests/oauthRefreshRotatesCredentials()` starts from a complete expired credential record and checks rotation of both tokens.
   - `DocketBrowserPolicyClientTests/oauthCallbackRejectsDuplicateParameters(value:)`
   - `DocketBrowserPolicyClientTests/coordinatorRefreshesAfterUnauthorized()`
   - `DocketBrowserPolicyClientTests/coordinatorDoesNotLoopOnSecondUnauthorized()`

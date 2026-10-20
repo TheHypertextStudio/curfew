@@ -1,76 +1,61 @@
 import SwiftUI
 
-/// Root of the Settings window — the home for system and enforcement
-/// configuration (⌘,).
-///
-/// Renders a native macOS icon-toolbar tab picker. Two things are deliberately
-/// *not* here, because they're core acts rather than buried settings: the
-/// schedule editor (promoted to the `Schedule` workspace destination, see
-/// ``ScheduleView``) and the reflection prompt editor (promoted to the Reflect
-/// destination, see ``ReflectionPromptsView``).
+/// Settings keeps each category on its own page while preserving shared account state.
 struct SettingsView: View {
     /// Live app state shared across panels.
     @EnvironmentObject var model: CurfewAppModel
 
-    /// The selected tab. Held as state so the window restores the last tab and
-    /// callouts can navigate between tabs if needed.
+    /// Retain navigation while the Settings window remains open.
     @State var selection: SettingsSection = .enforcement
     @StateObject var accountEnrollment = AccountEnrollmentController()
     @State var accountRecoveryKey = ""
+    @State var showsBrowserIntegration = false
+    @State var showsOtherIntegrations = false
+    @State var showsAIPermissions = false
+    @State var showsWarningTimes = false
+    @State var showsPresencePrivacy = false
+    @State var showsDeferringCommands = false
+    @State var showsProtectedProcesses = false
 
-    init() {
+    init(initialSection: SettingsSection? = nil, expandedDetails: Bool = false) {
+        _showsAIPermissions = State(initialValue: expandedDetails)
+        _showsWarningTimes = State(initialValue: expandedDetails)
+        _showsPresencePrivacy = State(initialValue: expandedDetails)
+        _showsDeferringCommands = State(initialValue: expandedDetails)
+        _showsProtectedProcesses = State(initialValue: expandedDetails)
         #if DEBUG
             let environment = ProcessInfo.processInfo.environment
             let showsBrowserFixture = environment["CURFEW_DEMO_FIXTURE"] == "1" &&
                 environment["CURFEW_DEMO_SCENARIO"] == DemoScenario.settings.rawValue
-            _selection = State(initialValue: showsBrowserFixture ? .integrations : .enforcement)
+            _selection =
+                State(initialValue: initialSection ??
+                    (showsBrowserFixture ? .integrations : .enforcement))
+            _showsBrowserIntegration = State(initialValue: showsBrowserFixture)
         #else
-            _selection = State(initialValue: .enforcement)
+            _selection = State(initialValue: initialSection ?? .enforcement)
         #endif
     }
 
-    /// Tabbed settings layout.
     var body: some View {
-        TabView(selection: $selection) {
-            tab {
-                enforcementHealthPanel
-                extensionsPanel
-                warningPanel
-                presencePanel
-                shutdownPanel
-                protectedWorkPanel
+        HStack(spacing: 0) {
+            sidebar
+            ScrollView {
+                VStack(alignment: .leading, spacing: CurfewSpacing.large) {
+                    Text(selection.title)
+                        .font(CurfewTypography.title(26))
+                        .accessibilityAddTraits(.isHeader)
+                    page
+                }
+                .padding(24)
+                .frame(maxWidth: 680, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .tabItem { Label(
-                SettingsSection.enforcement.title,
-                systemImage: SettingsSection.enforcement.icon
-            ) }
-            .tag(SettingsSection.enforcement)
-
-            tab { integrationsPanel }
-                .tabItem { Label(
-                    SettingsSection.integrations.title,
-                    systemImage: SettingsSection.integrations.icon
-                ) }
-                .tag(SettingsSection.integrations)
-
-            tab {
-                advancedPanel
-                uninstallPanel
-            }
-            .tabItem { Label(
-                SettingsSection.advanced.title,
-                systemImage: SettingsSection.advanced.icon
-            ) }
-            .tag(SettingsSection.advanced)
-
-            tab { aboutPanel }
-                .tabItem { Label(
-                    SettingsSection.about.title,
-                    systemImage: SettingsSection.about.icon
-                ) }
-                .tag(SettingsSection.about)
+            .id(selection)
+            .accessibilityIdentifier("settings-page-\(selection.id)")
         }
         .tint(CurfewTheme.accent)
+        .foregroundStyle(CurfewTheme.ink)
+        .background(CurfewTheme.canvas)
         .background {
             SettingsWindowReader { window in
                 accountEnrollment.presentationWindow = window
@@ -78,22 +63,81 @@ struct SettingsView: View {
         }
     }
 
-    /// Wraps a panel's content in the shared scroll + padding treatment used
-    /// by every Settings tab. Centralising it keeps the individual tab bodies
-    /// terse and visually consistent. Panels are separated by
-    /// `CurfewSpacing.section` — wider than the intra-panel `md` gap — so each
-    /// card reads as a distinct group.
-    func tab(@ViewBuilder content: () -> some View) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: CurfewSpacing.section) {
-                content()
-            }
-            .padding(CurfewSpacing.xLarge)
-            .frame(maxWidth: 900, alignment: .leading)
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            Text("Settings")
+                .font(CurfewTypography.title(18))
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+            navigationGroup([.enforcement, .presence, .shutdown, .protectedWork])
+            navigationGroup([.account, .integrations])
+            navigationGroup([.advanced, .about])
+            Spacer(minLength: 0)
         }
-        .scrollIndicators(.hidden)
-        .background(CurfewTheme.canvas)
-        .foregroundStyle(CurfewTheme.ink)
+        .padding(12)
+        .frame(width: 180)
+        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .background(CurfewTheme.surfaceMuted.opacity(0.65))
+    }
+
+    private func navigationGroup(_ sections: [SettingsSection]) -> some View {
+        VStack(spacing: 4) {
+            ForEach(sections) { section in
+                Button {
+                    selection = section
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: section.icon)
+                            .frame(width: 18)
+                            .foregroundStyle(selection == section
+                                ? CurfewTheme.accent : CurfewTheme.mutedInk)
+                        Text(section.title)
+                            .font(CurfewTypography.bodyEmphasis(13))
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 9)
+                    .contentShape(Rectangle())
+                    .background {
+                        if selection == section {
+                            RoundedRectangle(cornerRadius: 9)
+                                .fill(CurfewTheme.accent.opacity(0.12))
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("settings-category-\(section.id)")
+                .accessibilityAddTraits(selection == section ? .isSelected : [])
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        switch selection {
+        case .enforcement:
+            enforcementHealthPanel
+            extensionsPanel
+            warningPanel
+        case .presence:
+            presencePanel
+        case .shutdown:
+            shutdownPanel
+        case .protectedWork:
+            protectedWorkPanel
+        case .account:
+            coordinatorSyncPanel
+            if model.featureFlags.cloudSyncEnabled {
+                devicesPanel
+            }
+        case .integrations:
+            integrationsPanel
+        case .advanced:
+            advancedPanel
+            uninstallPanel
+        case .about:
+            aboutPanel
+        }
     }
 }
 

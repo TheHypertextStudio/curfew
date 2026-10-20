@@ -1,8 +1,8 @@
 # Curfew
 
-**A hard stop for your Mac.** Define the work rhythm that fits your life — not only a standard job — and Curfew enforces its end with warnings, a full-screen overlay, and optional shutdown. No willpower required.
+**Schedule warnings, lockout, and optional shutdown for your Mac.** Set work hours for each day or choose an hours-based limit. Curfew warns you before lockout, then covers the desktop with a full-screen overlay.
 
-It's a commitment device, not a kernel-level lock: a determined user with a terminal can still get around it. The point is to make stopping the easy default, not to make it impossible.
+Curfew blocks selected keyboard shortcuts when Accessibility access is granted. A user with terminal access can bypass the lockout.
 
 Curfew is the first product from [Hypertext Studio](https://hypertext.studio), a product design lab working under the motto *mens et manus* — mind and hand.
 
@@ -10,18 +10,18 @@ Curfew is the first product from [Hypertext Studio](https://hypertext.studio), a
 
 ## What it does
 
-### Today (v0.1) — flexible work rhythms and hard end-of-work gates
+### Today (v0.1) — schedules, warnings, and lockout
 
 - **Weekly schedule** with per-day work-end/resume times, day-off support, hours-based modes, and three editable presets (9-to-5, Startup Hours, Half Day).
 - **Graduated warnings** at T-30, T-15, T-5, T-2, T-1 with configurable intervals and per-stage notifications.
 - **Full-screen lockout** across every display and Space, with keyboard-shortcut interception (⌘⇥, ⌘Q, ⌘⌥Esc, …).
-- **Extension budget** — 3 × 15 min per week, hold-to-confirm so accidental taps don't burn a slot.
-- **"Convince me" overrides** — 2 × 30 min per week, 5-min cooldown, 50-char minimum justification, persistent log.
+- **Extension budget** — 3 × 15 min per week, hold-to-confirm to prevent accidental use.
+- **Overrides** — 2 × 30 min per week, 50-character minimum reason, three-second hold, persistent log.
 - **Optional auto-shutdown** after lockout with retry-once semantics.
-- **This Week retrospective** — lockouts held, extensions/overrides used, current streak.
+- **This Week retrospective** — days with lockout, extensions/overrides used, consecutive days with lockout.
 - **`curfew-ctl` CLI** — scriptable access to every status/override/budget operation. See [`curfew-ctl` usage](#curfew-ctl) below.
-- **`curfew-mcp` MCP server** — AI assistants can negotiate with your focus rules from within a coding session. See [MCP setup](#mcp-setup) below.
-- **User-confirmed reflections** — optional morning intentions and evening retrospectives use user-editable prompts, stay on the Mac, and are available to AI only through read-only MCP/CLI access.
+- **`curfew-mcp` MCP server** — AI assistants can read Curfew status and request an extension or schedule change. See [MCP setup](#mcp-setup) below.
+- **User-confirmed reflections** — optional reflections at the start of a session and when lockout begins use user-editable prompts, stay on the Mac, and are available to AI only through read-only MCP/CLI access.
 - **Menu bar quick access** + first-launch onboarding.
 
 Deferred Pro surfaces stay conservative in default/debug builds until their
@@ -32,13 +32,13 @@ signed-release entitlement and provisioning path has been validated.
 - Localization, Sparkle autoupdate.
 
 ### Near term — reflection depth
-Morning intent and evening retrospective are available now. Midday check-ins and on-device AI-generated prompt suggestions remain future work; agents will never write a user's reflections.
+Start and end reflections are available now. Midday check-ins and on-device AI-generated prompt suggestions remain future work; agents will never write a user's reflections.
 
 ---
 
 ## MCP setup
 
-`curfew-mcp` is a stdio MCP server bundled with Curfew. It lets AI assistants read your enforcement state and, with your approval, request extensions or overrides.
+`curfew-mcp` is a stdio MCP server bundled with Curfew. It lets AI assistants read your enforcement state and request extensions or schedule changes under your configured consent policy.
 
 **Available tools:**
 
@@ -54,16 +54,16 @@ Morning intent and evening retrospective are available now. Midday check-ins and
 | `curfew_request_extension` | write* | Ask for a time extension |
 | `curfew_set_schedule` | write* | Update a single weekday (cannot weaken today without cooldown) |
 | `curfew_request_status` | read | Poll a queued write request for approval/denial |
-| `curfew_declare_work` | write | Declare background work so shutdown waits (bounded; never moves the curfew) |
-| `curfew_release_work` | write | Drop a work claim early |
+| `curfew_declare_work` | write | Delay application termination and shutdown within the configured limit; keep the lockout schedule unchanged |
+| `curfew_release_work` | write | Release a work claim early |
 
 Two transports: stdio (default, used by Claude Desktop) and loopback-only Streamable HTTP on `127.0.0.1:9847` (opt-in, Settings → Advanced).
 
-\* Write operations queue for user approval by default (configurable in Settings → Integrations → AI Consent Policy). `curfew_declare_work` and `curfew_release_work` are the exception: they postpone shutdown rather than weakening the curfew, so they apply immediately, expire on their own, and are capped by the deferral bound. Turn them off in Settings → Enforcement → Protected Work. See [`Documentation/protected-work.md`](Documentation/protected-work.md).
+\* Write operations queue for user approval by default (configurable in Settings → Integrations → Requests from local AI assistants). `curfew_declare_work` and `curfew_release_work` are the exception: claims postpone application termination and shutdown without unlocking the display or moving lockout. Claims apply immediately, expire on their own, and cannot delay shutdown beyond the configured limit. Turn them off in Settings → Protected Work. See [`Documentation/protected-work.md`](Documentation/protected-work.md).
 
 **Add to Claude Desktop:**
 
-Open Curfew → Settings → Integrations, click "Copy Claude Desktop Config", and paste into `~/Library/Application Support/Claude/claude_desktop_config.json` under `mcpServers`.
+Open Curfew → Settings → Integrations and turn on **Allow local AI assistants**. Choose **Add to Claude Desktop**, then restart Claude Desktop. Use **Copy Configuration** when configuring another compatible desktop app.
 
 Or manually:
 
@@ -104,20 +104,22 @@ curfew-ctl activity --days 7
 # Request an override (prompts for confirmation)
 curfew-ctl override --reason "shipping a fix, need 30 more minutes"
 
-# Tell Curfew a long-running job is in flight so shutdown waits for it
+# Delay application termination and shutdown for a long-running job
 curfew-ctl work claim --label "nightly build" --minutes 15
 curfew-ctl work list
 curfew-ctl work release <claim-id>
 
-# Emergency release: stand root-level enforcement down for this lockout and
+# Suspend application termination and shutdown for this lockout and
 # cancel a /sbin/shutdown the privileged daemon already issued. Works over SSH.
 sudo curfew-ctl break-glass --reason "daemon fired mid agent run; investigating"
 ```
 
-Background work survives lockout on purpose, not by accident: shutdown skips an
-allowlist of terminal emulators and agent CLIs, and a declared claim postpones
-it for a bounded window. `break-glass` is the way out when the privileged daemon
-has already started a shutdown you cannot cancel from user space — read
+The lockout overlay does not stop background processes. Curfew skips its
+application-termination step for configured protected apps. Those apps still
+stop when the Mac shuts down. Live work detection and declared claims can delay
+application termination and shutdown within the configured limit. Run
+`break-glass` with `sudo` to cancel a pending shutdown from the privileged daemon.
+Read
 [`Documentation/protected-work.md`](Documentation/protected-work.md) before
 installing that daemon.
 
@@ -162,7 +164,7 @@ open Curfew.xcodeproj
 
 Press ⌘R to run. First launch opens Getting Started, which walks through schedule, budgets, and permissions.
 
-**Debug launches are safe by default** — enforcement stays disarmed unless you set `CURFEW_ENABLE_ENFORCEMENT=1`. Release builds arm on launch.
+**Debug launches leave enforcement disarmed by default** — enforcement stays disarmed unless you set `CURFEW_ENABLE_ENFORCEMENT=1`. Release builds arm on launch.
 
 Release-only validation for shutdown, WidgetKit, the privileged helper, and
 CloudKit is documented in [`Documentation/RELEASE.md`](Documentation/RELEASE.md).
@@ -194,7 +196,7 @@ Contributor expectations and the TDD workflow live in [`AGENTS.md`](AGENTS.md).
 ```
 Sources/CurfewKit/   Pure domain logic, storage, settings, and MCP queue types —
                      schedule engine, budget tracker, warning stages, override policy,
-                     activity store. No UI; fully unit-tested. Auto-compiled into
+                     activity store. No UI; covered by unit tests. Auto-compiled into
                      the SPM library, the Xcode app + widget targets, and all three
                      CLI executables.
 
@@ -215,7 +217,7 @@ Sources/
   curfew-mcp/    MCP server (stdio transport, JSON-RPC 2.0).
   curfew-daemon/ Root-enforced shutdown when the app dies mid-lockout.
 
-CurfewTests/     Unit tests covering every CurfewKit module and app model behavior.
+CurfewTests/     Unit tests for CurfewKit modules and app model behavior.
 ```
 
 Each directory has a `*-module.md` summary and every type carries doc comments.

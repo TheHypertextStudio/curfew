@@ -62,7 +62,7 @@ enum ShutdownPanelState: Equatable {
 enum PrivilegedHelperStatusCopy {
     static func daemonDescription(for status: SMAppService.Status) -> String {
         switch status {
-        case .enabled: "Running — root-owned lockout enforcement active."
+        case .enabled: "Enabled — privileged helper is registered."
         case .requiresApproval: "Needs approval — open System Settings → Login Items."
         case .notRegistered, .notFound: "Not installed."
         @unknown default: "Unknown status."

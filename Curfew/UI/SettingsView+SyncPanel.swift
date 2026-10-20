@@ -16,12 +16,12 @@ extension SettingsView {
 
             Divider()
             accountEnrollmentControls
-            Divider()
-
-            Text(Self.accountSecurityNote)
-                .font(CurfewTypography.body(12))
-                .foregroundStyle(CurfewTheme.mutedInk)
-                .fixedSize(horizontal: false, vertical: true)
+            DisclosureGroup("Encryption and account recovery") {
+                Text(Self.accountSecurityNote)
+                    .font(CurfewTypography.body(12))
+                    .foregroundStyle(CurfewTheme.mutedInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -39,7 +39,7 @@ extension SettingsView {
                 .buttonStyle(CurfewPrimaryButtonStyle())
                 openAccountButton
             case .signingIn:
-                ProgressView("Waiting for secure sign-in and 2FA…")
+                ProgressView("Waiting for sign-in and 2FA…")
             case .finishDeviceRegistration:
                 Text(
                     "You’re signed in. Curfew still needs to finish connecting this Mac. "
@@ -123,7 +123,7 @@ extension SettingsView {
     @ViewBuilder
     private var enrollmentRetryStatus: some View {
         if accountEnrollment.isFinishingEnrollment {
-            ProgressView("Finishing secure connection…")
+            ProgressView("Finishing account connection…")
         } else if let message = accountEnrollment.enrollmentRetryError {
             Label(message, systemImage: "exclamationmark.triangle")
                 .foregroundStyle(CurfewTheme.warning)
@@ -138,7 +138,7 @@ extension SettingsView {
     }
 
     static let accountExplanation = """
-    A Curfew Account is optional. It lets you see your devices and securely lock this Mac \
+    A Curfew Account is optional. It lets you see your devices and lock this Mac \
     from an AI assistant on your phone. Remote control is off until you turn it on for this \
     device. Local schedules, alarms, callbacks, and signed offline licenses keep working \
     without an account.
@@ -191,8 +191,8 @@ struct AccountConnectionPresentation: Equatable {
         case .connecting:
             AccountConnectionPresentation(
                 title: "Connecting this Mac…",
-                detail: "Curfew is securely connecting to your account. "
-                    + "Your local schedule keeps working.",
+                detail: "Curfew is connecting to your account. "
+                    + "Account connection does not change your local schedule.",
                 systemImage: "arrow.triangle.2.circlepath",
                 tone: .neutral
             )
@@ -215,7 +215,7 @@ struct AccountConnectionPresentation: Equatable {
         case .offline:
             AccountConnectionPresentation(
                 title: "Remote control is offline",
-                detail: "This Mac is still protected by its local schedule. "
+                detail: "Curfew will continue using your local schedule. "
                     + "Curfew will reconnect automatically.",
                 systemImage: "wifi.slash",
                 tone: .warning
@@ -223,7 +223,7 @@ struct AccountConnectionPresentation: Equatable {
         case .rejected:
             AccountConnectionPresentation(
                 title: "Remote control is temporarily unavailable",
-                detail: "This Mac is still protected locally. "
+                detail: "Curfew will continue using your local schedule. "
                     + "Open your account to check access, or try again shortly.",
                 systemImage: "exclamationmark.triangle.fill",
                 tone: .warning

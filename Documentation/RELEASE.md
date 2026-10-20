@@ -191,7 +191,7 @@ Only the signed Release build carries the Apple Events entitlement, so this
 check must be run from the exported app or notarized DMG install.
 
 1. Install or copy the signed app to `/Applications/Curfew.app`.
-2. Launch Curfew and open **Settings → Enforcement**.
+2. Launch Curfew and open **Settings → Shutdown**.
 3. Confirm the auto-shutdown controls are visible. (Debug/ad-hoc builds should
    keep them hidden.)
 4. Set a short shutdown delay and move curfew a few minutes into the future.
@@ -320,7 +320,7 @@ adds the iCloud and APS entitlements when `cloudSyncEnabled` is enabled.
    - `LockoutState`
 5. On a second signed machine (or another clean validation environment signed
    into the same iCloud account), confirm:
-   - the device appears in **Settings → Devices**
+   - the device appears in **Settings → Account → iCloud Sync**
    - a settings mutation on machine A syncs to machine B
    - lockout/warning state handoff behaves plausibly once both devices are active
 

@@ -125,7 +125,7 @@ struct GettingStartedView: View {
                     .font(CurfewTypography.body(13))
                     .foregroundStyle(CurfewTheme.accent)
             } else {
-                Text("Open Settings once here before continuing.")
+                Text("Open Schedule Settings to review your work hours before continuing.")
                     .font(CurfewTypography.body(13))
                     .foregroundStyle(CurfewTheme.mutedInk)
             }
@@ -182,7 +182,7 @@ struct GettingStartedView: View {
             Text(
                 "Curfew needs Accessibility access to block bypass shortcuts "
                     + "(⌘⇥, ⌘Q, …) during lockout. Grant it in System Settings, "
-                    + "then return here — this updates on its own."
+                    + "then return here. Curfew checks for access automatically."
             )
             .font(CurfewTypography.body(13))
             .foregroundStyle(CurfewTheme.mutedInk)
@@ -195,7 +195,7 @@ struct GettingStartedView: View {
         }
 
         Text(
-            "Notifications are optional — they deliver the wrap-up warnings. "
+            "Notifications are optional. They warn you before lockout. "
                 + "You can allow or change them in System Settings anytime."
         )
         .font(CurfewTypography.body(13))

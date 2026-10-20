@@ -216,7 +216,7 @@ struct CurfewWidgetView: View {
     /// "Warning T-5" instead of a bare "Warning".
     private var phaseLabel: String {
         switch entry.phase {
-        case "working": entry.warningStage == "none" ? "Working" : "Warning \(entry.warningStage)"
+        case "working": entry.warningStage == "none" ? "Work hours" : "Warning \(entry.warningStage)"
         case "warning": "Warning \(entry.warningStage)"
         case "locked": "Locked"
         case "day_off": "Day off"

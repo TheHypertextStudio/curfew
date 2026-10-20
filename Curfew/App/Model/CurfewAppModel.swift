@@ -113,7 +113,7 @@ final class CurfewAppModel: NSObject, ObservableObject {
 
     /// CGEventTap installer that blocks bypass keyboard shortcuts during
     /// lockout (⌘⇥, ⌘Q, ⌘⌥Esc, …).
-    let lockoutKeyInterceptor: LockoutKeyInterceptor
+    let lockoutKeyInterceptor: any KeyboardShieldControlling
 
     /// AppleScript wrapper for auto-shutdown. Abstracted behind a protocol
     /// so tests can assert the sequence without telling the OS to power off.
@@ -293,7 +293,8 @@ final class CurfewAppModel: NSObject, ObservableObject {
         lockoutDeadlineStore: LockoutDeadlineStore = LockoutDeadlineStore(),
         accountWakeLedgerStore: AccountWakeLedgerStore = AccountWakeLedgerStore(),
         accessibilityAuthorization: AccessibilityAuthorizing = SystemAccessibilityAuthorization(),
-        browserNativeRuntime: BrowserNativeRuntime? = nil
+        browserNativeRuntime: BrowserNativeRuntime? = nil,
+        keyboardShield: (any KeyboardShieldControlling)? = nil
     ) {
         self.settingsStore = settingsStore
         self.policyEngine = SchedulePolicyEngine()
@@ -307,7 +308,8 @@ final class CurfewAppModel: NSObject, ObservableObject {
             self.notificationManager = WarningNotificationManager()
         }
         self.overlayCoordinator = OverlayCoordinator()
-        self.lockoutKeyInterceptor = LockoutKeyInterceptor()
+        self.lockoutKeyInterceptor = keyboardShield
+            ?? LockoutKeyInterceptor(authorization: accessibilityAuthorization)
         self.shutdownController = SystemShutdownController()
         self.appRouter = appRouter
         self.gettingStartedPresenter = gettingStartedPresenter

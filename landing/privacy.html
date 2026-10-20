@@ -25,6 +25,8 @@
         </p>
 
         <h2 class="privacy-section-title">What Curfew stores</h2>
+        <div class="privacy-table-container" role="region"
+             aria-label="Stored data locations and retention" tabindex="0">
         <table class="privacy-table">
           <thead><tr><th>Data</th><th>Where</th><th>Retention</th></tr></thead>
           <tbody>
@@ -39,7 +41,7 @@
               <td>52 weeks rolling</td>
             </tr>
             <tr>
-              <td>Reflections (your morning &amp; evening journal answers)</td>
+              <td>Reflections (your start-of-work and lockout answers)</td>
               <td><code>~/Library/Application Support/Curfew/reflections.sqlite3</code></td>
               <td>52 weeks rolling</td>
             </tr>
@@ -55,6 +57,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
 
         <h2 class="privacy-section-title">What Curfew does not do</h2>
         <ul class="privacy-list">
@@ -144,8 +147,10 @@
           When <code>curfew-mcp</code> is running, a connected assistant can
           read your enforcement state and reflections, and request an
           extension or schedule change. Reflections are read-only. Curfew asks
-          before write requests by default; you can change that policy in
-          Settings. Curfew does not upload this data, but the assistant you
+          before extension and schedule requests by default; you can change that policy in
+          Settings. Protected-work claims follow a separate setting and may delay
+          application termination and shutdown within your configured limit
+          without an approval prompt. They do not unlock the screen or change the schedule. Curfew does not upload this data, but the assistant you
           connect may send it to its own service. Check that service's privacy
           policy before sharing your reflections.
         </p>

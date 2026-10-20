@@ -2,6 +2,12 @@
 import Testing
 
 struct EnforcementHealthTests {
+    @Test("Accessibility repair guidance describes the live grant flow")
+    func accessibilityGuidanceDoesNotRequireRelaunch() {
+        #expect(EnforcementHealth.noAccessibilityBannerDetail.contains("return to Curfew"))
+        #expect(!EnforcementHealth.noAccessibilityBannerDetail.contains("relaunch"))
+    }
+
     @Test("Missing Accessibility trust degrades regardless of tap state")
     func untrustedAlwaysDegradesNoAccessibility() {
         for tapExpectedActive in [true, false] {
@@ -21,7 +27,7 @@ struct EnforcementHealthTests {
         }
     }
 
-    @Test("Trusted but a downed expected tap reports the keyboard shield is interrupted")
+    @Test("Trusted but a downed expected tap reports the shortcut blocking is interrupted")
     func trustedWithDownedTapDegradesTapDown() {
         let health = EnforcementHealth.resolve(
             isAccessibilityTrusted: true,
@@ -65,14 +71,14 @@ struct EnforcementHealthTests {
         #expect(health.menuBarBadgeSymbol == nil)
     }
 
-    @Test("Degraded banner copy states enforcement is not active and how to fix it")
+    @Test("Degraded banner copy names shortcut blocking and how to fix it")
     func degradedCopyExplainsRemediation() {
         let noAccessibility = EnforcementHealth.degradedNoAccessibility
-        #expect(noAccessibility.bannerTitle?.contains("not active") == true)
+        #expect(noAccessibility.bannerTitle?.contains("unavailable") == true)
         #expect(noAccessibility.bannerDetail?.contains("Accessibility") == true)
 
         let tapDown = EnforcementHealth.degradedTapDown
-        #expect(tapDown.bannerTitle?.contains("not active") == true)
+        #expect(tapDown.bannerTitle?.contains("interrupted") == true)
         #expect(tapDown.bannerDetail?.isEmpty == false)
     }
 
@@ -93,7 +99,7 @@ struct EnforcementHealthTests {
         #expect(EnforcementHealth.active.compactPopoverMessage == nil)
 
         let noAccessibility = EnforcementHealth.degradedNoAccessibility.compactPopoverMessage
-        #expect(noAccessibility?.contains("not active") == true)
+        #expect(noAccessibility?.contains("bypass shortcuts") == true)
 
         let tapDown = EnforcementHealth.degradedTapDown.compactPopoverMessage
         #expect(tapDown?.isEmpty == false)
@@ -101,12 +107,13 @@ struct EnforcementHealthTests {
 
     @Test("Settings status title is defined for every case and reads plainly")
     func settingsStatusTitleDefinedForEveryCase() {
-        #expect(EnforcementHealth.active.settingsStatusTitle == "Enforcement is active")
+        #expect(EnforcementHealth.active
+            .settingsStatusTitle == "Keyboard shortcut blocking is available")
         #expect(
             EnforcementHealth.degradedNoAccessibility.settingsStatusTitle
-                .contains("not active")
+                .contains("unavailable")
         )
-        #expect(EnforcementHealth.degradedTapDown.settingsStatusTitle.contains("not active"))
+        #expect(EnforcementHealth.degradedTapDown.settingsStatusTitle.contains("interrupted"))
     }
 
     @Test("Only degraded states offer the fix-it affordance")

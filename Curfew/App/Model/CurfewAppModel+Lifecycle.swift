@@ -149,11 +149,8 @@ extension CurfewAppModel {
         // effect, so the key shield, overlay, and shutdown below all agree on
         // whether this build is the one enforcing.
         reconcileEnforcementOwnership()
-        // Fold Accessibility trust + the keyboard shield's live tap state into
-        // the enforcement-health verdict. Runs after `reconcileEnforcementOwnership`
-        // so `isEnforcingLockout` reflects this tick's ownership decision, not the
-        // prior tick's — otherwise the badge/banner lag one second on transitions.
-        pollAndUpdateEnforcementHealth()
+        // Interception refreshes permission before acting, then publishes health
+        // after recovery so the banner describes the resulting tap.
         updateLockoutInterception(for: state.phase)
         updateShutdownWorkflow()
         overlayCoordinator.updateOverlays(for: state, model: self, lockoutMessage: lockoutMessage)
@@ -317,11 +314,13 @@ extension CurfewAppModel {
     /// Curfew flavor already owns the lock this build is locked but standing by,
     /// so it must not install a competing key tap.
     func updateLockoutInterception(for phase: EnforcementPhase) {
-        if phase == .locked, isEnforcingLockout {
+        setAccessibilityTrusted(accessibilityAuthorization.isTrusted())
+        if phase == .locked, isEnforcingLockout, isAccessibilityTrusted {
             lockoutKeyInterceptor.start()
         } else {
             lockoutKeyInterceptor.stop()
         }
+        pollAndUpdateEnforcementHealth()
     }
 
     /// Advances `ShutdownWorkflow` and republishes the countdown line.

@@ -7,7 +7,25 @@
 		<key>Curfew.xcscheme_^#shared#^_</key>
 		<dict>
 			<key>orderHint</key>
+			<integer>1</integer>
+		</dict>
+		<key>CurfewWidget.xcscheme_^#shared#^_</key>
+		<dict>
+			<key>orderHint</key>
 			<integer>0</integer>
+		</dict>
+	</dict>
+	<key>SuppressBuildableAutocreation</key>
+	<dict>
+		<key>9BD3FB812F4D4584007B2E95</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+		<key>C0FE0000000000000000000C</key>
+		<dict>
+			<key>primary</key>
+			<true/>
 		</dict>
 	</dict>
 </dict>

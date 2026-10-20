@@ -18,15 +18,15 @@
 
 ## Executive Summary
 
-Curfew is a macOS-native app that enforces healthy work-life boundaries by hard-locking users out of their computers at a configurable time each day. Unlike existing digital wellbeing tools that offer gentle suggestions easily dismissed, Curfew acts as a commitment device — a contract between your present self and your future self. It escalates from friendly reminders to a full-screen lockout, optional shutdown, and bypass-resistant persistence across restarts. Curfew syncs across all of a user's Macs via CloudKit, tracks cumulative work time across devices, and exposes an MCP server interface for AI assistant integration. The app is open source and distributed as a notarized `.dmg`.
+Curfew is a macOS-native app with scheduled warnings, a full-screen lockout, and optional shutdown. Users choose work hours or an hours-based activity limit. Curfew covers the desktop at lockout and blocks selected keyboard shortcuts when Accessibility access is granted. A user with terminal access can bypass it. This plan also specifies cross-device synchronization and activity accounting through CloudKit, plus MCP access for AI assistants. The app is open source. Notarized `.dmg` distribution remains subject to the release checks above.
 
 ---
 
 ## Problem Statement
 
-Knowledge workers routinely override their own intentions to stop working. Existing tools (Screen Time, Focus modes, website blockers) rely on the user's willpower at the moment of decision — the exact moment willpower is lowest. There is no mainstream macOS tool that functions as a hard enforcer: one that respects the decision you made at 9 AM when it's 9 PM and you're "just finishing one more thing."
+A reminder alone does not prevent a user from continuing past their chosen stop time. Curfew adds a full-screen lockout, selected keyboard shortcut blocking, and optional shutdown at the configured time. Users can request a limited extension or override through the configured flows.
 
-Curfew solves this by treating your schedule as a binding commitment, not a suggestion.
+Last-minute schedule changes follow the cooldown policy rather than immediately delaying an active lockout.
 
 ---
 
@@ -44,13 +44,13 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 
 ### Core Principles
 
-1. **Hard enforcement, humane delivery.** The lockout is non-negotiable, but the experience should feel like a caring friend, not a prison warden. Every screen, notification, and animation should communicate: *"You did great work. Now rest."*
+1. **Literal enforcement copy.** Describe the current lockout, unlock time, and available actions. Keep the tone warm without judging the user's work. A lockout message can say *"Rest well."*
 
-2. **Commitment over willpower.** Users configure their schedule when they're rational (morning, weekend, setup). The app honors that decision even when the user wants to override it at 11 PM.
+2. **Preserve explicit schedules.** Apply the user's chosen schedule. Route changes that would weaken an active schedule through the cooldown policy.
 
-3. **Progressive escalation.** Curfew never surprises. It gives ample, escalating warnings so the user always has time to save work and wrap up gracefully.
+3. **Progressive escalation.** Show escalating warnings before lockout when Curfew is running and notifications are allowed. Late launches, denied permissions, and system failures can prevent a warning.
 
-4. **Transparency over obscurity.** The app is open source. It asks for specific permissions and explains exactly why. The bypass protection exists to create friction against impulse, not to trap the user — there is always an emergency escape hatch, but it's deliberately inconvenient.
+4. **Explain permissions and recovery.** The app is open source. State what each permission enables and what remains available without it. Document the CLI emergency release and the limits of lockout enforcement.
 
 5. **Native and minimal.** No Electron. No menubar clutter. It should feel like it shipped with macOS.
 
@@ -72,7 +72,7 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 
 ### F1: Schedule Configuration
 
-**Description:** Users define their work window and lockout period through a clean, intuitive settings interface.
+**Description:** Users define their work window and lockout period in Settings.
 
 **Requirements:**
 
@@ -89,7 +89,7 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 
 - Settings UI uses a weekly calendar grid, similar to Calendar.app's week view
 - Each day is a row; drag handles adjust start/end times visually
-- A summary sentence below: *"Tomorrow, work ends at 6:00 PM and resumes at 8:00 AM."*
+- A summary sentence names the next lockout and unlock: *"Lockout starts Tuesday at 6:00 PM and ends Wednesday at 8:00 AM."*
 
 ---
 
@@ -101,11 +101,11 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 
 | Time Before Lockout | Behavior |
 |---|---|
-| T-30 min | Standard macOS notification: *"30 minutes of work time left."* |
-| T-15 min | Persistent notification + menu bar icon turns amber. *"15 minutes — start wrapping up."* |
+| T-30 min | Standard macOS notification: *"Lockout starts in 30 minutes."* |
+| T-15 min | Persistent notification + menu bar icon turns amber. *"Lockout starts in 15 minutes."* |
 | T-5 min | Screen overlay at 10% opacity (subtle dimming). Notification with sound: *"5 minutes. Save your work now."* |
 | T-2 min | Screen overlay at 25% opacity. Gentle chime. *"2 minutes remaining."* |
-| T-1 min | Screen overlay at 40% opacity. Audible countdown tone. *"1 minute. Final save."* |
+| T-1 min | Screen overlay at 40% opacity. Audible countdown tone. *"Lockout starts in 1 minute. Save your work."* |
 | T-0 | Full lockout screen transition (animated fade-in over 3 seconds). |
 
 - Warning intervals are user-configurable (advanced settings)
@@ -124,14 +124,14 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 
 ### F3: Full-Screen Lockout
 
-**Description:** An immersive, beautiful full-screen experience that replaces the desktop and prevents further work.
+**Description:** A full-screen overlay covers the desktop during lockout. Selected keyboard shortcuts are blocked when Accessibility access is granted. The overlay does not stop background processes.
 
 **Requirements:**
 
 - Covers all displays, all Spaces, all fullscreen apps
 - `NSWindow` at `.screenSaver` level with `collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]`
-- Window is non-movable, non-resizable, borderless, and captures all mouse/keyboard input
-- Blocks system keyboard shortcuts during lockout: Cmd+Tab, Cmd+Q, Cmd+Space, Cmd+Option+Esc, Ctrl+arrow keys
+- Window is non-movable, non-resizable, and borderless. It receives pointer input on the overlay.
+- Blocks selected system keyboard shortcuts during lockout when Accessibility access is granted: Cmd+Tab, Cmd+Q, Cmd+Space, Cmd+Option+Esc, Ctrl+arrow keys
 - Implemented via `CGEvent.tapCreate` at the session level for key interception
 - Displays:
   - Current time (large, elegant typography)
@@ -144,16 +144,13 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 
 **Sample Messages (rotating):**
 
-- *"Great work today. Tomorrow is another day."*
-- *"The best code is written by a rested mind."*
-- *"You've earned this. Go live your life."*
-- *"Nothing in your inbox is more important than your health."*
-- *"Shut the laptop. Open a book."*
-- *"Future you will be grateful."*
+- *"Rest well."*
+- *"Your scheduled lockout has started."*
+- *"Your work window has ended."*
 
 **UX Notes:**
 
-- The transition into lockout should feel like a calm exhale, not a slammed door
+- The transition into lockout uses a slow fade and respects Reduce Motion
 - Background animation: slow-moving aurora borealis effect or gentle particle field
 - Typography: SF Pro Display, large weight, generous spacing
 - Consider showing a "today's stats" card: hours worked, tasks completed (if integrated)
@@ -162,7 +159,7 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 
 ### F4: Shutdown Manager
 
-**Description:** Optionally shuts down the computer after lockout to save energy and reinforce the boundary.
+**Description:** Optionally shuts down the computer after a configurable delay during lockout.
 
 **Requirements:**
 
@@ -170,20 +167,20 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 - Lockout screen shows countdown: *"Shutting down in 9:42..."*
 - Shutdown uses `osascript -e 'tell app "System Events" to shut down'` or equivalent AppleScript/NSAppleScript call
 - User can disable auto-shutdown entirely (lockout remains active)
-- Graceful handling: sends `NSWorkspace.shared.requestTermination()` to all apps before shutdown, giving them time to auto-save
+- Graceful handling: requests termination before shutdown. Protected apps skip Curfew's termination step but still stop when the Mac shuts down. Do not promise that every app saves its state.
 - If shutdown fails (unsaved document dialog blocks it), retry once after 60 seconds, then give up and remain in lockout
 
 **UX Notes:**
 
-- The shutdown countdown should feel like a gentle wind-down, not a threat
-- Display: *"Your Mac is going to sleep in 10 minutes. Sweet dreams."*
-- Use "sleep" language even if performing a full shutdown — it's friendlier
+- The shutdown countdown states the remaining time and updates when shutdown is delayed
+- Display: *"Your Mac will shut down in 10 minutes."*
+- Use "shutdown" for shutdown and "sleep" only when putting the Mac to sleep
 
 ---
 
 ### F5: Bypass Protection
 
-**Description:** Ensures the lockout persists across restarts, force-quits, and login attempts.
+**Description:** Persists lockout deadlines and recovers enforcement after restarts or app termination. Terminal access, another account, and operating-system recovery can bypass enforcement.
 
 **Requirements:**
 
@@ -203,7 +200,7 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 
 **Emergency Override:**
 
-- A clearly documented escape hatch exists: boot into Recovery Mode, or use a specific Terminal command with `sudo` that requires the user's admin password and writes a cooldown flag
+- A documented emergency release is available: boot into Recovery Mode, or use a specific Terminal command with `sudo` that requires the user's admin password and writes a cooldown flag
 - The override is logged and shown in the weekly summary: *"Emergency override used on Tuesday at 11:32 PM"*
 - Override command: `sudo curfew-ctl override --reason "emergency"` (installed as a CLI companion)
 - Overrides are limited: maximum 2 per week by default (configurable). After that, the CLI command refuses.
@@ -211,14 +208,14 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 **Mac App Store Compatibility:**
 
 - Curfew is distributed outside the Mac App Store as a notarized `.dmg` to avoid sandbox restrictions that would undermine the core enforcement model.
-- The app is code-signed with a Developer ID certificate and notarized via Apple's notarization service, so it passes Gatekeeper without warnings.
+- The app is code-signed with a Developer ID certificate and notarized via Apple's notarization service for Gatekeeper validation. Release checks must confirm the signed package is accepted.
 - If a sandboxed App Store version is considered in the future, it would be a separate, clearly labeled "Curfew Lite" with disclosed limitations.
 
 ---
 
 ### F6: macOS Widget (WidgetKit)
 
-**Description:** A home screen / Notification Center widget showing remaining work time.
+**Description:** A home screen / Notification Center widget showing the countdown to lockout.
 
 **Requirements:**
 
@@ -242,7 +239,7 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 
 ### F7: Extension System
 
-**Description:** A limited budget of time extensions to respect user autonomy while maintaining commitment.
+**Description:** A configurable weekly budget of extensions that delay lockout.
 
 **Requirements:**
 
@@ -280,7 +277,7 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 
 ### F9: MCP Server Interface
 
-**Description:** Exposes Curfew's state and controls as MCP (Model Context Protocol) tools, enabling AI assistants to participate in time management. This is Curfew's most differentiated feature — it turns a personal productivity tool into something an AI assistant can actively reason about and act on.
+**Description:** Exposes Curfew's state and controls as MCP (Model Context Protocol) tools, enabling AI assistants to participate in time management. Assistants can read time and budget information and request supported changes under the user's consent policy.
 
 #### F9.1: Configuration
 
@@ -367,7 +364,7 @@ try await serviceGroup.run()
 - **SQLite database** (App Group container) for usage history, extension budget, and override logs
 - **Local state plist** (`/Library/Application Support/Curfew/state.plist`) for current lockout status
 
-For write operations (`request_extension`, `set_schedule`), the server writes to the SQLite database and signals the main Curfew app process via a Unix domain socket at `~/Library/Application Support/Curfew/mcp.sock`. The main app picks up the change and propagates to CloudKit. This means the MCP server works even if the menu bar app isn't running — reads always succeed. Write operations queue and execute when the main app process is available.
+For write operations (`request_extension`, `set_schedule`), the server writes to the SQLite database and signals the main Curfew app process via a Unix domain socket at `~/Library/Application Support/Curfew/mcp.sock`. The main app picks up the change and propagates to CloudKit. This means the MCP server works even if the menu bar app isn't running — reads use local stored data and can fail if storage is missing or unreadable. Write operations queue and execute when the main app process is available.
 
 **Build target:** The `curfew-mcp` executable is a separate target in the Xcode project / Swift Package, sharing a `CurfewShared` library (data models, database access, socket communication) with the main app. It compiles to a lightweight binary (~2–5 MB) with no UI dependencies.
 
@@ -393,35 +390,35 @@ The tool set is deliberately read-heavy. The only write operations are `request_
 
 **1. Time-aware task prioritization (the core pitch)**
 
-The AI assistant knows how much time the user has left and can help make decisions accordingly. When the user asks *"I have three PRs to review, a bug to fix, and a design doc to write — what should I focus on?"*, the assistant calls `get_time_remaining`, sees 90 minutes remain, and reasons about what's achievable: two PR reviews and the bug fix, deferring the design doc. Without Curfew, the assistant has no concept of the user's time budget. With it, every prioritization response is grounded in reality.
+The AI assistant knows how much time the user has left and can help make decisions accordingly. When the user asks *"I have three PRs to review, a bug to fix, and a design doc to write — what should I focus on?"*, the assistant calls `get_time_remaining`, sees 90 minutes remain, and reasons about what's achievable: two PR reviews and the bug fix, deferring the design doc. The countdown supplies a time constraint. It does not establish how long the tasks will take or guarantee the assistant's estimate.
 
 **2. Proactive time awareness during long sessions**
 
-If the assistant is in a long conversation (debugging, writing, planning), it can periodically check `get_time_remaining` and interject naturally: *"By the way, you have 20 minutes before curfew. Want to wrap up this refactor at a good stopping point, or should I help you request an extension?"* This is contextually aware time management — not a dumb timer notification.
+If the assistant is in a long conversation (debugging, writing, planning), it can periodically check `get_time_remaining` and interject naturally: *"By the way, you have 20 minutes before curfew. Want to wrap up this refactor at a good stopping point, or should I help you request an extension?"* The assistant can use the countdown alongside the current conversation.
 
-**3. Extension negotiation**
+**3. Extension requests**
 
-The `request_extension` tool takes a `reason` parameter. The assistant can act as a mediator between the user and their own commitment: *"You have 1 extension left this week. The deploy failure looks like it's in the staging config — I can draft a rollback PR that your teammate could merge tomorrow. Want to do that instead of burning your last extension?"* The assistant helps find alternatives to overriding the user's commitment.
+The `request_extension` tool takes a `reason` parameter. The assistant can show the remaining extension budget and suggest another action: *"You have 1 extension left this week. The deploy failure looks like it's in the staging config — I can draft a rollback PR that your teammate could merge in the next session. Want to do that instead of using your last extension?"* The assistant can suggest alternatives to using an extension.
 
 **4. Smart schedule adjustment**
 
 The `set_schedule` tool lets the assistant help plan ahead: *"I have a product launch next Thursday. Can you push my curfew to 9 PM that day?"* The assistant can also surface patterns over time: *"You've extended past 8 PM three times this month. Want me to move your default curfew to 7 PM on weekdays to compensate?"*
 
-**5. End-of-day ritual automation (MCP composability)**
+**5. End-of-session automation (MCP composability)**
 
-An MCP client like Claude Code can combine Curfew's time signal with other MCP servers to trigger end-of-day workflows. At T-15, the assistant automatically: creates a WIP commit and pushes the branch (GitHub MCP server), writes a handoff note summarizing where the user left off and what to pick up tomorrow, and posts a status update to Slack (Slack MCP server). Curfew provides the *when*; other MCP servers provide the *what*. This composability is the key architectural insight.
+An MCP client like Claude Code can combine Curfew's time signal with other MCP servers to trigger end-of-day workflows. At T-15, the assistant automatically: creates a WIP commit and pushes the branch (GitHub MCP server), writes a handoff note summarizing where the user left off and what to resume next session, and posts a status update to Slack (Slack MCP server). Curfew supplies the countdown. Other MCP servers perform the configured actions under their own permissions.
 
 **6. Cross-device context**
 
-The `get_devices` and `get_total_hours_today` tools let the assistant understand the user's work holistically: *"You've worked 6.5 hours today across your Mac Studio and MacBook. You have 1.5 hours left in your hours budget. Your Mac Studio has been idle for 2 hours — looks like you switched to the MacBook after lunch."*
+The `get_devices` and `get_total_hours_today` tools provide activity totals and device input observations: *"Curfew counted 6.5 active hours today across your Mac Studio and MacBook. You have 1.5 hours left in your hours budget. Your Mac Studio has recorded no input for 2 hours. That does not establish whether you stopped working there."*
 
-**7. Weekly review co-pilot**
+**7. Weekly review**
 
-The `get_weekly_summary` tool with device attribution feeds a structured reflection conversation: *"Here's your week: 42 hours across 5 days, averaging 8.4 hours. You used 2 extensions — both on Wednesday, both on your MacBook. You had a 9-day streak before that. Want to dig into what happened Wednesday?"* The assistant turns raw data into a conversation about habits.
+The `get_weekly_summary` tool with device attribution feeds a structured reflection conversation: *"Here's your week: 42 hours across 5 days, averaging 8.4 hours. You used 2 extensions — both on Wednesday, both on your MacBook. You had a 9-day streak before that. Want to dig into what happened Wednesday?"* The assistant can discuss the recorded activity without treating it as a measure of work quality.
 
 **8. Holistic planning with other MCP tools**
 
-If the user also has calendar, task management (Linear, Todoist), and communication (Slack, email) MCP servers connected, the assistant can synthesize across all of them: *"You have 3 meetings tomorrow totaling 2.5 hours, 4 Linear tickets in your sprint, and curfew at 6 PM. That leaves roughly 4.5 hours of focus time. Here's a suggested block schedule..."* Curfew becomes the time constraint that makes all other planning concrete.
+If the user also has calendar, task management (Linear, Todoist), and communication (Slack, email) MCP servers connected, the assistant can synthesize across all of them: *"You have 3 meetings tomorrow totaling 2.5 hours, 4 Linear tickets in your sprint, and curfew at 6 PM. That leaves roughly 4.5 hours of focus time. Here's a suggested block schedule..."* Curfew supplies the lockout time; the assistant must still account for gaps and overlaps in other sources.
 
 ---
 
@@ -432,11 +429,11 @@ If the user also has calendar, task management (Linear, Todoist), and communicat
 **Requirements:**
 
 - Multi-step onboarding flow (4–5 screens):
-  1. **Welcome:** *"Curfew helps you stop working on time. Not tomorrow. Today."* Brief explanation of the commitment model.
+  1. **Welcome:** *"Set your work hours. Curfew warns you before lockout."* Brief explanation of the schedule and optional shutdown.
   2. **Schedule Setup:** Interactive weekly schedule picker. Pre-filled with "9-to-5" as default.
   3. **Extension Budget:** Explain the extension system. Let user pick budget (1–5/week) and duration (10, 15, 30 min).
   4. **Permissions:** Request notification permission, calendar access (optional), accessibility access (for event tap — required for full lockout).
-  5. **Confirmation:** Summary of chosen schedule. *"Starting tomorrow, Curfew will enforce this schedule. Ready?"* Large "Activate" button.
+  5. **Confirmation:** Summary of chosen schedule. *"Review your schedule and the first lockout time."* Large "Activate" button.
 - Onboarding only runs on first launch. Can be re-accessed from Settings.
 - Schedule changes made during onboarding take effect the next day (consistent with the anti-bypass principle).
 
@@ -444,7 +441,7 @@ If the user also has calendar, task management (Linear, Todoist), and communicat
 
 - Each screen should have a single focus — no overwhelming the user with options
 - Use animation to demonstrate the warning escalation visually
-- The tone should be warm and slightly humorous: *"We're not your boss. We're the friend who tells you to go home."*
+- The tone should be warm and state the next action: *"Your schedule is ready."*
 
 ---
 
@@ -456,20 +453,20 @@ If the user also has calendar, task management (Linear, Todoist), and communicat
 
 - Accessible from the menu bar app: *"This Week"* section
 - Shows:
-  - Daily hours worked (bar chart)
-  - Average daily work time
+  - Daily counted active hours (bar chart)
+  - Average daily counted activity
   - Extensions used (count and when)
   - Emergency overrides (count and when)
   - Days off taken
-  - Streak: consecutive days of respecting curfew without extensions
+  - Streak: consecutive days with recorded lockout
 - Data stored locally in SQLite via the shared App Group container
 - Retention: 52 weeks of history (1 year)
 - Export: CSV export of historical data
 
 **UX Notes:**
 
-- The retrospective should feel like a fitness app summary — encouraging, not judgmental
-- Celebrate streaks: *"12 days without an extension. You're building a great habit."*
+- The retrospective reports recorded activity and usage without judging productivity or health
+- Report streaks: *"Lockout was recorded on 12 consecutive days."*
 - If override usage is high: *"You've used 4 overrides this month. Consider adjusting your schedule to better fit your needs."* (Helpful, not preachy.)
 
 ---
@@ -506,7 +503,7 @@ If the user also has calendar, task management (Linear, Todoist), and communicat
 
 **Data Model (CloudKit Private Database):**
 
-- **`Schedule` record:** The canonical work schedule. One record, shared across all devices. Fields: per-day work-end times, unlock times, extension budget, extension duration, active days. Conflict resolution: last-write-wins using CloudKit `recordChangeTag`. Safe because schedule changes don't take effect until the next day.
+- **`Schedule` record:** The canonical work schedule. One record, shared across all devices. Fields: per-day work-end times, unlock times, extension budget, extension duration, active days. Conflict resolution: last-write-wins using CloudKit `recordChangeTag`. The schedule policy defers changes that would weaken the current day's lockout.
 - **`LockoutState` record:** Current enforcement state. Fields: `isLocked` (bool), `lockoutStarted` (datetime), `unlockTime` (datetime), `extensionsUsedThisWeek` (int), `overridesUsedThisWeek` (int), `lastModifiedBy` (device ID). Updated by whichever device triggers the state change.
 - **`Device` record:** One per device. Fields: device name, model identifier, last seen timestamp, Curfew version. Written on first launch and updated on each app launch.
 
@@ -521,7 +518,7 @@ If the user also has calendar, task management (Linear, Todoist), and communicat
 
 - If a device is asleep or offline when lockout triggers, it checks CloudKit state on wake or network reconnect
 - If the current time still falls within the lockout window, lockout activates retroactively
-- A local fallback schedule is cached so enforcement works even without network connectivity — CloudKit is the source of truth, but the local cache ensures the device is never unprotected
+- A local fallback schedule is cached so enforcement works even without network connectivity — CloudKit is the source of truth, the cached schedule remains available for local evaluation
 
 **Architecture Constraint:**
 
@@ -546,23 +543,23 @@ If the user also has calendar, task management (Linear, Todoist), and communicat
 
 ### F14: Unified Work Timer
 
-**Description:** Tracks cumulative work time across all devices, enabling enforcement based on total hours worked rather than (or in addition to) a fixed clock time.
+**Description:** Counts active time across devices for hours-based lockout, either alone or combined with a fixed clock time. Input activity does not establish work time, and idle periods can include reading or calls.
 
 **Requirements:**
 
 **Cross-Device Time Tracking:**
 
-- Each device reports active work minutes to a shared `WorkSession` record in CloudKit
+- Each device reports counted active minutes to a shared `WorkSession` record in CloudKit
 - Active time is measured by detecting user input (keyboard/mouse activity) — idle periods longer than 5 minutes (configurable) are excluded
-- The widget and menu bar show total work time across all devices, not just the local device
-- Example: 4 hours on Mac Studio + 3 hours on MacBook = 7 hours total displayed everywhere
+- The widget and menu bar show counted active time across all devices, not just the local device
+- Example: 4 hours on Mac Studio + 3 hours on MacBook = 7 counted active hours displayed everywhere
 
 **Hours-Based Curfew Mode:**
 
-- In addition to the existing fixed-time mode ("lock at 6 PM"), support an hours-based mode: *"Lock after 8 hours of work"*
+- In addition to the existing fixed-time mode ("lock at 6 PM"), support an hours-based mode: *"Lock after 8 counted active hours"*
 - Combination mode: *"Lock at 6 PM OR after 8 hours, whichever comes first"*
 - Hours-based mode uses the unified cross-device work timer as its input
-- When the hours limit is approaching, the same warning escalation system (F2) activates, with messages adjusted: *"7 hours 30 minutes worked today. 30 minutes remaining."*
+- When the hours limit is approaching, the same warning escalation system (F2) activates, with messages adjusted: *"7 hours 30 minutes of activity counted today. Lockout starts in 30 minutes."*
 
 **Session Reporting:**
 
@@ -573,21 +570,21 @@ If the user also has calendar, task management (Linear, Todoist), and communicat
 **UX Notes:**
 
 - Schedule configuration UI adds a toggle: "Time-based" vs. "Hours-based" vs. "Combined"
-- The menu bar popover shows: *"5h 23m worked today (across 2 devices) · 2h 37m remaining"*
+- The menu bar popover shows: *"5h 23m activity counted today (across 2 devices) · 2h 37m until lockout"*
 - The widget (Medium/Large) shows a breakdown: which device contributed how many hours
 
 ---
 
 ### F15: Active Device Awareness
 
-**Description:** Each device knows which other devices are currently in use, enabling smarter UI and coordinated enforcement.
+**Description:** Devices share recent input observations for display and coordinated shutdown timing. Those observations do not establish whether a person is working.
 
 **Requirements:**
 
 - Each device writes a heartbeat to CloudKit every 60 seconds while the user is active (shares the `DeviceActivity` record from F14)
 - A device is considered "active" if its last heartbeat is within the past 2 minutes
 - Idle devices show contextual information about the active device:
-  - Menu bar popover: *"Currently working on Mac Studio · 2h 14m today"*
+  - Menu bar popover: *"Recent input on Mac Studio · 2h 14m activity counted today"*
   - Widget: *"Active on Mac Studio · 47 min remaining"*
   - Lockout screen (if idle device is locked but active device is still in its work window): *"Your Mac Studio is still active. Curfew in 47 minutes."*
 
@@ -620,7 +617,7 @@ If the user also has calendar, task management (Linear, Todoist), and communicat
 - Every extension request and emergency override records:
   - Timestamp
   - Device name and model
-  - Reason (if provided via the "Convince Me" flow or CLI `--reason` flag)
+  - Reason (if provided via the "Request override" flow or CLI `--reason` flag)
 - The weekly retrospective (F11) includes device attribution:
   - *"You used 2 overrides this week — both on MacBook Pro"*
   - *"Extensions: 1 on Mac Studio (Tuesday), 1 on MacBook Pro (Thursday)"*
@@ -633,24 +630,24 @@ If the user also has calendar, task management (Linear, Todoist), and communicat
 
 ---
 
-### F17: User-Facing Unlock Request ("Convince Me")
+### F17: User-Facing Unlock Request ("Request override")
 
-**Description:** A deliberate, friction-heavy unlock flow accessible from the lockout screen that forces reflective engagement before granting a time-limited override.
+**Description:** The original proposal below included a five-minute wait. The shipped override requires a reason of at least 50 characters and a three-second hold, with no waiting timer. The remaining mockups record that earlier proposal.
 
 **Requirements:**
 
 **Flow:**
 
 1. **Entry point:** A small, understated link at the bottom of the lockout screen: *"Need to get back in?"* — deliberately low-contrast, not a prominent button.
-2. **Cooldown timer:** Tapping the link starts a 5-minute countdown before the unlock process becomes available. Screen displays: *"Still sure? Unlock available in 4:32..."* The user must wait. Most impulses die in 5 minutes.
-3. **Written justification:** After the cooldown, a text field appears: *"Explain why you need to get back on your computer right now."* Minimum 50 characters required. This activates the reflective/rational part of the brain — the user must articulate a reason, and writing it out often makes them realize it can wait.
+2. **Cooldown timer:** Tapping the link starts a 5-minute countdown before the unlock process becomes available. Screen displays: *"Override request available in 4:32..."* The user must wait for the configured cooldown.
+3. **Written justification:** After the cooldown, a text field appears: *"Explain why you need to get back on your computer right now."* Minimum 50 characters required. Curfew requires a reason before confirmation. It does not judge whether the reason is valid.
 4. **Confirmation with consequences:** After submitting, a final screen: *"This will count as 1 of your 2 weekly overrides. Your weekly summary will log this at 11:47 PM on MacBook Pro. Proceed?"* A press-and-hold button (3 seconds) to confirm — not a tap.
 5. **Time-limited unlock:** The override grants 30 minutes (configurable, default 30, range 15–60). After the granted period, lockout resumes automatically. If the user needs more time, they must go through the entire flow again — but are now on their last override for the week.
 
 **Budget Integration:**
 
 - Uses the same weekly override budget as the CLI emergency override (F5) — they are the same pool
-- If no overrides remain, the flow ends at step 1 with: *"No overrides remaining this week. See you in the morning."*
+- If no overrides remain, the flow ends at step 1 with: *"No overrides remaining this week. The lockout screen shows the next unlock time."*
 - Override count is synced across devices via CloudKit (F13)
 
 **Logging:**
@@ -844,7 +841,7 @@ Push tag (v1.0.0)
 - Event tap for keyboard shortcut blocking
 - Shutdown manager
 - Emergency override CLI
-- "Convince Me" user-facing unlock request flow
+- "Request override" user-facing unlock request flow
 
 ### M3: Intelligence (Weeks 7–9)
 
@@ -894,7 +891,7 @@ Push tag (v1.0.0)
 
 4. **Focus Mode integration?** Should Curfew automatically activate a macOS Focus Mode during lockout to silence notifications?
 
-5. **Should a sandboxed "Curfew Lite" App Store version exist?** A limited version without bypass protection could broaden reach, but might dilute the brand promise. Defer until post-launch demand is clear.
+5. **Should a sandboxed "Curfew Lite" App Store version exist?** A limited version without bypass protection could broaden reach, but would require separate documentation of its enforcement limits. Defer until post-launch demand is clear.
 
 6. **Apple Watch companion?** A watchOS widget showing time remaining could be valuable for users who step away from their desk. Out of scope for v1 but worth planning the data architecture for.
 
@@ -1039,12 +1036,12 @@ The first-run experience. Each screen is a single focus. The flow is linear with
 │  │              │   Curfew logo / icon         │                      │  │
 │  │              └─────────────────────────────┘                      │  │
 │  │                                                                   │  │
-│  │      "Curfew helps you stop working on time.                      │  │
-│  │       Not tomorrow. Today."                                       │  │
+│  │      "Set your work hours.                                        │  │
+│  │       Curfew warns you before lockout."                           │  │
 │  │                                                                   │  │
-│  │      Brief explanation of the commitment model:                   │  │
-│  │      "Set your schedule when you're thinking clearly.             │  │
-│  │       Curfew enforces it when you're not."                        │  │
+│  │      Brief explanation of warnings and lockout:                   │  │
+│  │      "Set a lockout time for each day.                            │  │
+│  │       Choose whether to enable shutdown."                         │  │
 │  │                                                                   │  │
 │  │      Animation: sunset gradient transitioning                     │  │
 │  │      from work → rest, previewing the lockout aesthetic           │  │
@@ -1098,7 +1095,7 @@ The first-run experience. Each screen is a single focus. The flow is linear with
 │  SCREEN 3: FLEXIBILITY                                                  │
 │  ┌───────────────────────────────────────────────────────────────────┐  │
 │  │                                                                   │  │
-│  │      "Life happens. Here's your safety valve."                    │  │
+│  │      "Choose extension and override limits."                      │  │
 │  │                                                                   │  │
 │  │      Extensions per week:                                         │  │
 │  │      ┌─────┐                                                      │  │
@@ -1136,7 +1133,7 @@ The first-run experience. Each screen is a single focus. The flow is linear with
 │  │      ├──────────────────────────────────────────────────────┤     │  │
 │  │      │  🛡️  Accessibility                    [ Grant   ]    │     │  │
 │  │      │      "To block keyboard shortcuts                    │     │  │
-│  │      │       during lockout (required)"                     │     │  │
+│  │      │       during lockout (optional)"                     │     │  │
 │  │      ├──────────────────────────────────────────────────────┤     │  │
 │  │      │  🔑  Admin Password                   [ Grant   ]    │     │  │
 │  │      │      "To install the privileged helper                │     │  │
@@ -1191,7 +1188,7 @@ The first-run experience. Each screen is a single focus. The flow is linear with
 │  │      ┌──────────────────────────────────────────────────────┐     │  │
 │  │      │                                                      │     │  │
 │  │      │  Schedule:    Mon–Fri, curfew at 6:00 PM             │     │  │
-│  │      │  Unlock:      8:00 AM each morning                   │     │  │
+│  │      │  Unlock:      8:00 AM on scheduled days              │     │  │
 │  │      │  Mode:        Fixed time                             │     │  │
 │  │      │  Extensions:  3 per week (15 min each)               │     │  │
 │  │      │  Overrides:   2 per week (30 min, with cooldown)     │     │  │
@@ -1201,12 +1198,12 @@ The first-run experience. Each screen is a single focus. The flow is linear with
 │  │      │                                                      │     │  │
 │  │      └──────────────────────────────────────────────────────┘     │  │
 │  │                                                                   │  │
-│  │      "Starting tomorrow, Curfew will enforce this schedule.       │  │
-│  │       You can always adjust it — changes take effect               │  │
+│  │      "Review the schedule and first lockout time.                 │  │
+│  │       Changes that delay lockout take effect                       │  │
 │  │       the next day."                                              │  │
 │  │                                                                   │  │
-│  │      "We're not your boss. We're the friend who                   │  │
-│  │       tells you to go home."                                      │  │
+│  │      "Your schedule is ready.                                     │  │
+│  │       Review it before activating."                               │  │
 │  │                                                                   │  │
 │  │                    [ ← Back ]   [ 🟢 Activate Curfew ]            │  │
 │  │                                                                   │  │
@@ -1282,7 +1279,7 @@ The lifecycle of a single workday from the enforcement system's perspective.
                     │  lock too        │
                     │                  │
                     ├──────────────────┤
-                    │ "Convince Me"    │
+                    │ "Override"       │
                     │  flow available  │
                     │  if overrides    │
                     │  remain          │
@@ -1341,7 +1338,7 @@ CIRCUMVENTION ATTEMPT              DEFENSE LAYER                    FRICTION LEV
                                    access during lockout (blocked)
 
 "Boot into Recovery Mode   ──►    No defense — this is the          ██████████
- and remove files"                 documented escape hatch.          Maximum friction
+ and remove files"                 documented emergency release.          Maximum friction
                                    Requires: full reboot into        (deliberate effort)
                                    Recovery, file navigation,
                                    then another reboot
@@ -1356,10 +1353,9 @@ CIRCUMVENTION ATTEMPT              DEFENSE LAYER                    FRICTION LEV
 
 ═══════════════════════════════════════════════════════════════════════════════════
 
-DESIGN PRINCIPLE: We're not building a prison. We're making "just 5 more
-minutes" harder than going to bed. Every sanctioned escape path is logged
-and budget-limited. Unsanctioned paths require enough friction that the
-impulse dies before the user completes them.
+DESIGN PRINCIPLE: Document supported override and release paths. Apply their
+configured limits and record their use. Describe other bypasses without
+promising that enforcement prevents them.
 ```
 
 ---
@@ -1452,7 +1448,7 @@ MacBook was asleep                   in CloudKit
 
 ---
 
-### A6: "Convince Me" Override Flow (User-Facing Unlock)
+### A6: "Request override" Override Flow (User-Facing Unlock)
 
 Detailed state machine for the lockout-screen override request.
 
@@ -1462,7 +1458,7 @@ Detailed state machine for the lockout-screen override request.
 │        LOCKOUT SCREEN           │
 │                                 │
 │   Beautiful animated background │
-│   "Great work today."           │
+│   "Rest well."                  │
 │   "Unlocks at 8:00 AM"         │
 │                                 │
 │              ...                │
@@ -1544,7 +1540,7 @@ Detailed state machine for the lockout-screen override request.
 │  │                            │  │      fill progress)
 │  └────────────────────────────┘  │
 │                                  │
-│  [ Cancel — go back to sleep ]   │ ──► back to LOCKOUT
+│  [ Cancel — return to lockout ]  │ ──► back to LOCKOUT
 │                                  │
 └─────────────┬────────────────────┘
               │
@@ -1658,7 +1654,7 @@ How the weekly budget is tracked and enforced across devices.
               │                             │
               ▼                             ▼
     Extension requested              Override requested
-    (warning phase only,             ("Convince Me" flow
+    (warning phase only,             ("Request override" flow
      any device)                      or CLI, any device)
               │                             │
               ▼                             ▼
@@ -1716,14 +1712,14 @@ How the weekly budget is tracked and enforced across devices.
     │                                        │
     │  • Extension button disabled in        │
     │    warning overlay                     │
-    │  • "Convince Me" link hidden on        │
+    │  • "Request override" link hidden on   │
     │    lockout screen                      │
     │  • CLI `curfew-ctl override` refuses   │
     │  • MCP request_extension returns       │
     │    granted: false                      │
     │                                        │
-    │  "Hard lockout" — no escape until      │
-    │  unlock time (except Recovery Mode)    │
+    │  Lockout remains until the next        │
+    │  unlock or a supported release         │
     │                                        │
     └────────────────────────────────────────┘
 ```
@@ -2059,8 +2055,8 @@ Visual reference for the full-screen lockout experience.
 │                                                                         │
 │                                                                         │
 │                                                                         │
-│              "The best code is written                                   │
-│                   by a rested mind."                                     │
+│              "Your scheduled lockout                                     │
+│                   has started. Rest well."                               │
 │                                                                         │
 │                    SF Pro, 24pt, 50% opacity                             │
 │                    (rotates every 30 seconds                             │
@@ -2071,7 +2067,7 @@ Visual reference for the full-screen lockout experience.
 │           ┌───────────────────────────────────────┐                     │
 │           │  Unlocks at 8:00 AM  ☀️                │                     │
 │           │                                       │                     │
-│           │  Today: 8h 12m worked across 2 Macs   │                     │
+│           │  Today: 8h 12m counted activity       │                     │
 │           │  Streak: 12 days                       │                     │
 │           └───────────────────────────────────────┘                     │
 │                                                                         │
@@ -2081,7 +2077,7 @@ Visual reference for the full-screen lockout experience.
 │                                                                         │
 │    IF shutdown enabled:                                                  │
 │                                                                         │
-│           "Your Mac is going to sleep in 8:42"                          │
+│           "Your Mac will shut down in 8:42"                             │
 │            SF Pro, 14pt, 40% opacity                                    │
 │                                                                         │
 │                                                                         │

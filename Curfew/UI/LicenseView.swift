@@ -17,7 +17,7 @@ struct LicenseView: View {
                 title: "Curfew Pro",
                 subtitle: gate.isProUnlocked
                     ? "Your license is active."
-                    : "Unlock cloud sync, widgets, and calendar awareness."
+                    : "Curfew Pro includes cloud sync, widgets, and calendar features."
             )
 
             if gate.isProUnlocked {
@@ -92,7 +92,7 @@ struct LicenseView: View {
         VStack(alignment: .leading, spacing: 4) {
             proFeatureRow("iCloud sync across all your Macs", icon: "icloud")
             proFeatureRow("WidgetKit status widget", icon: "rectangle.3.group")
-            proFeatureRow("Calendar-aware schedule exceptions", icon: "calendar.badge.clock")
+            proFeatureRow("Calendar events and meeting warnings", icon: "calendar.badge.clock")
         }
     }
 

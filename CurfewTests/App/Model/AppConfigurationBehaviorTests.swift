@@ -327,7 +327,7 @@ struct EnforcementSnapshotTests {
 
         #expect(snapshot.phase == .warning)
         #expect(snapshot.symbolName == "exclamationmark.triangle")
-        #expect(snapshot.statusLine == "Wrap up time")
+        #expect(snapshot.statusLine == "Lockout approaching")
         #expect(snapshot.timeRemainingText == "0:15")
         #expect(snapshot.canRequestExtension)
         #expect(snapshot.extensionsRemaining == 2)
@@ -366,16 +366,14 @@ struct MainWorkspaceSectionTests {
 }
 
 struct SettingsSectionTests {
-    @Test("Settings sections are enforcement, integrations, advanced, and about")
+    @Test("Settings separates everyday controls from connections and diagnostics")
     func sectionSet() {
-        #expect(
-            SettingsSection.allCases == [
-                .enforcement,
-                .integrations,
-                .advanced,
-                .about
-            ]
-        )
+        #expect(SettingsSection.allCases.map(\.title) == [
+            "Lockout", "Presence", "Shutdown", "Protected Work",
+            "Account", "Integrations", "Advanced", "About"
+        ])
+        #expect(SettingsSection(rawValue: "enforcement")?.title == "Lockout")
+        #expect(SettingsSection(rawValue: "integrations")?.title == "Integrations")
     }
 }
 

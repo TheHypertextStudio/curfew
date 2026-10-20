@@ -20,7 +20,7 @@ struct TodaySundownView: View {
     var lockTime = "6:00 PM"
     var unlockTime = "7:00 AM"
     var statusLine = "Curfew is off"
-    var statusDetail = "Your Mac won't lock tonight until you turn it on."
+    var statusDetail = TodayView.control(needsSetup: false, enforcing: false).detail
     var isEnforcing = false
     var showAccessibilityWarning = false
     /// Trailing consecutive nights held. Shows a streak badge when ≥ 2.
@@ -101,7 +101,7 @@ struct TodaySundownView: View {
                     .shadow(color: .black.opacity(0.18), radius: 22, y: 8)
 
                 HStack(spacing: 5) {
-                    Text("until your Mac locks at")
+                    Text(ScheduleSurfaceCopy.countdownPrefix)
                         .foregroundStyle(SundownPalette.warmWhite.opacity(0.72))
                     Text(lockTime)
                         .font(SundownType.strong(16))
@@ -110,7 +110,7 @@ struct TodaySundownView: View {
                 .font(SundownType.body(16))
                 .padding(.top, 10)
 
-                Text("Unlocks \(unlockTime)")
+                Text("Scheduled unlock: \(unlockTime)")
                     .font(SundownType.body(14))
                     .foregroundStyle(SundownPalette.warmWhite.opacity(0.55))
                     .padding(.top, 5)
@@ -161,7 +161,7 @@ struct TodaySundownView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "moon.stars.fill")
                         .font(.system(size: 12, weight: .medium))
-                    Text("\(streak) nights in a row")
+                    Text("\(streak) consecutive days with lockout")
                         .font(SundownType.body(13))
                 }
                 .foregroundStyle(SundownPalette.ember)
@@ -212,7 +212,7 @@ struct TodaySundownView: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(CurfewTheme.warning)
-                Text("Curfew needs Accessibility access to enforce your schedule.")
+                Text("Curfew needs Accessibility access to block bypass shortcuts during lockout.")
                     .font(SundownType.body(14))
                     .foregroundStyle(SundownPalette.ink)
                 Spacer(minLength: 12)
