@@ -21,9 +21,12 @@ protocol AccessibilityAuthorizing {
     ///
     /// - Returns: `true` if the app is already trusted; otherwise `false` while
     ///   the system prompt is shown. The user must still grant access in System
-    ///   Settings and relaunch, so a `false` here is expected on first run.
+    ///   Settings, so a `false` here is expected on first run.
     @discardableResult
     func promptForTrust() -> Bool
+
+    /// Opens the pane for the user's explicit permission-repair action.
+    func openSettings()
 }
 
 /// Production `AccessibilityAuthorizing` backed by the live `AX*` C APIs.
@@ -37,8 +40,14 @@ struct SystemAccessibilityAuthorization: AccessibilityAuthorizing {
     /// `AXIsProcessTrustedWithOptions` with the prompt option enabled.
     @discardableResult
     func promptForTrust() -> Bool {
+        guard !RuntimeEnvironment.isUnitTestHost else { return isTrusted() }
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
         return AXIsProcessTrustedWithOptions(opts as CFDictionary)
+    }
+
+    func openSettings() {
+        guard !RuntimeEnvironment.isUnitTestHost else { return }
+        Self.openAccessibilitySettings()
     }
 
     /// Opens the Accessibility pane of System Settings → Privacy & Security so
