@@ -2295,3 +2295,5 @@ The October 23 integration restores the closed-window lifecycle and recovery reg
 | Ordinary visual activation preserves seeded permission and interrupted-tap health | `DemoFixtureTests.activationPreservesVisualHealth` |
 | Background acceptance activation still refreshes permission | `DemoFixtureTests.backgroundActivationRefreshesHealth` |
 | Budget and menu capture failures stop CI before the full layout sweep | `scripts/xcode-package-layout.test.mjs` verifies both existing matrices are in the preflight selection |
+
+The zero-budget Settings capture normalizes native stepper values to numbers before asserting zero. It accepts numeric and string representations and rejects missing, nonnumeric, and nonzero values.
