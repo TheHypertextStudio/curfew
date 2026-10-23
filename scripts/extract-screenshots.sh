@@ -15,7 +15,7 @@ RAW="$ROOT/build/screenshots-raw"
 OUT="$ROOT/build/screenshots"
 
 echo "==> Pre-building bundled CLI tools"
-swift build --package-path CurfewKit -c release --product curfew-ctl --product curfew-mcp --product curfew-daemon
+swift build --package-path CurfewKit -c release --jobs 2 --product curfew-ctl --product curfew-mcp --product curfew-daemon
 
 rm -rf "$BUNDLE" "$RAW"
 mkdir -p "$OUT"
@@ -32,6 +32,7 @@ xcodebuild_arguments=(
     -derivedDataPath build
     -only-testing:CurfewUITests/MarketingCaptureTests
     -parallel-testing-enabled NO
+    -jobs 2
     -resultBundlePath "$BUNDLE"
 )
 if [[ -n "${CURFEW_XCODEBUILD_SETTINGS:-}" ]]; then
