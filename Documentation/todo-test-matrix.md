@@ -2282,3 +2282,10 @@ The October 23 integration restores the closed-window lifecycle and recovery reg
   license, updater, and populated upgrade acceptance are separate release gates.
 
 `CurfewUITests` retains full setup-gate and assistant-access checks after current-main integration. Its four observed CI failures identify the current schedule instruction, use the native assistant checkbox, match the complete read-access explanation without XCTest's 128-character identifier limit, and verify Settings destination identifiers across repeated navigation. Permission-dependent content is tested separately by the minimum-window permission/helper cases.
+
+| Current capture behavior | Graphical regression |
+| --- | --- |
+| Healthy Protection captures use an explicit ready fixture; degraded states retain their own assertions | `MarketingCaptureTests.testCaptureSettingsMatrix`, `testCaptureCriticalStateMatrix`, and `testCaptureDistinctSettingsStates` |
+| Zero weekly budgets remain visible as zero in both native steppers | `MarketingCaptureTests.testCaptureDistinctSettingsStates` |
+| Denied access and interrupted keyboard blocking show the current repair action | `MarketingCaptureTests.testCaptureMenuBar` |
+| Journal prompt captures show the current reflection editor | `MarketingCaptureTests.testCaptureWorkspaceMatrix` |

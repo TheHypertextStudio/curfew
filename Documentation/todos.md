@@ -1796,3 +1796,5 @@ The integration also isolates command-line development uninstall from production
   Signed candidate, installation, and update acceptance remain release gates.
 
 The integrated graphical run exposed four stale setup and assistant-access tests. Their repair retains schedule-consent and navigation assertions, queries the native checkbox directly, matches long explanatory text through a predicate, and checks the selected Settings page independently of its permission health.
+
+The full marketing sweep also verifies current shortcut-blocking status and remediation copy, native zero-budget values, and the current reflection editor. The healthy Settings matrix uses an explicit ready fixture rather than the capture host's helper state. Denied-access, interrupted-tap, and helper-failure states remain separate asserted captures. The five observed capture failures in CI run 40026791620 provide the regression evidence.
