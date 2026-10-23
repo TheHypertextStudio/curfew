@@ -2289,3 +2289,9 @@ The October 23 integration restores the closed-window lifecycle and recovery reg
 | Zero weekly budgets remain visible as zero in both native steppers | `MarketingCaptureTests.testCaptureDistinctSettingsStates` |
 | Denied access and interrupted keyboard blocking show the current repair action | `MarketingCaptureTests.testCaptureMenuBar` |
 | Journal prompt captures show the current reflection editor | `MarketingCaptureTests.testCaptureWorkspaceMatrix` |
+
+| Fixture lifecycle behavior | Regression |
+| --- | --- |
+| Ordinary visual activation preserves seeded permission and interrupted-tap health | `DemoFixtureTests.activationPreservesVisualHealth` |
+| Background acceptance activation still refreshes permission | `DemoFixtureTests.backgroundActivationRefreshesHealth` |
+| Budget and menu capture failures stop CI before the full layout sweep | `scripts/xcode-package-layout.test.mjs` verifies both existing matrices are in the preflight selection |
