@@ -1,5 +1,12 @@
 # Curfew Implementation TODOs
 
+## Uncommitted copy and Settings work
+
+- [x] Replace the tall Settings page with nine categories. Keep upstream General for permission health, background protection, and setup. Keep allowances and warning times on Lockout. Retain native grouped forms and arrow-key sidebar navigation. See `settings-ui.md`.
+- [x] Retain aligned values, paired counts and durations, trailing switches, separate camera/reminder sections, and visible consent summaries. Preserve upstream account recovery, enrollment gates, and review fixtures. Include the upstream five-minute override wait in shared instructions.
+
+The October 20, 2026 rebase resolved 48 restore conflicts and adapted the permission seams and Settings controls to the upstream Observation model, relocated Swift package, and Astro site. All 1,074 macOS unit tests, seven focused package tests, formatting, strict lint, and the unsigned Debug build pass. Native captures cover all nine pages, compact windows, expanded details, dark appearance, and disabled reminders. Live checks reached all categories and verified arrow keys, disclosures, control labels, and a reversible stepper edit. Spoken VoiceOver, signed permission acceptance, and automated UI-runner acceptance remain unverified. The extension has 68 passing tests and one unchanged-input icon-rendering mismatch; typechecking passes, and publishing still requires the production Web Store identity.
+
 ## Update retry and first-run instructions
 
 - [x] Observe Sparkle availability throughout an update check so the command

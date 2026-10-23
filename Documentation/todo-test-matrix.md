@@ -1,5 +1,25 @@
 # Todo Test Matrix
 
+## Uncommitted copy and Settings work
+
+- `Settings shows one category at a time and keeps permission and shutdown consequences visible.`
+  - `SettingsSectionTests/sectionSet()` checks the nine labels and existing route identifiers.
+  - `GettingStartedCopyTests/localAISetupCopyIsTruthfulAndPlain()` checks local AI setup and its order without account controls.
+  - `CurfewUITests/testSettingsShowsOneCategoryAtATime()` checks navigation and collapsed process lists.
+  - Existing browser-action regressions remain in `CurfewUITests`; the merged native page retains their identifiers.
+  - `DestinationSnapshotTests/testRenderSettingsCategories()` captures all nine pages at 900×680 and Protected Work at 760×580.
+  - `DestinationSnapshotTests/testRenderPresenceReminderControls()` captures active reminder controls at 760×580 without opening the camera.
+  - `DestinationSnapshotTests/testRenderShippingSettingsIntegrations()` checks the production feature gates at 900×680 without starting integrations.
+  - Live October 20 checks reached all nine categories and verified arrow keys, privacy disclosure, control labels, and a reversible stepper change. Automated UI-runner acceptance and spoken VoiceOver remain unverified.
+  - `LiteralCopyTests/presenceIntroductionNamesTheCameraLimit()` checks the concise camera explanation.
+  - `LiteralCopyTests/localAssistantSummaryNamesDataAndLimits()` checks readable data and lockout limits before enabling local AI access.
+  - `GettingStartedCopyTests/localAISetupCopyIsTruthfulAndPlain()` also checks the full authority explanation retained in its disclosure.
+  - `DestinationSnapshotTests/testRenderSettingsDetailsAndDarkAppearance()` captures expanded warnings, camera privacy, and process editors, dark appearance, and disabled reminder values.
+  - `settings-ui.md` records the retained bindings, permissions, feature gates, enrollment state, and rollback.
+
+
+The October 20, 2026 rebase preserves the current upstream Observation model, account recovery, signing configuration, Swift package layout, and Astro site. The existing permission seams and grouped Settings controls are adapted to those interfaces. Post-rebase validation passed 979 Swift Testing cases and 95 XCTest cases, seven focused package tests, formatting, strict lint, and the unsigned Debug build. `CopyDeckTests/testOverrideInstructionsMatchTheConfirmationPolicy()` failed before the five-minute override wait was restored to shared copy. `PresentationStateTests/canonicalSync()` now checks the enrollment gate at its Account-page location.
+
 ## Update retry and first-run instructions
 
 `CurfewUpdaterTests` covers initial unavailability, availability changes,

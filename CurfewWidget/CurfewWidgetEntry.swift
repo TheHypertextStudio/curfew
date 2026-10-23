@@ -1,5 +1,5 @@
-import Foundation
 import CurfewKit
+import Foundation
 import WidgetKit
 
 /// Snapshot of enforcement state passed to the widget view.

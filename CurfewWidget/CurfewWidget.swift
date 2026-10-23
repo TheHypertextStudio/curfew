@@ -1,5 +1,5 @@
-import SwiftUI
 import CurfewKit
+import SwiftUI
 import WidgetKit
 
 /// WidgetKit bundle entry point. The target also compiles Curfew's shared
