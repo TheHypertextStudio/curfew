@@ -2214,3 +2214,7 @@ flows and the public updater path require their own acceptance.
 | Publication includes notes for the candidate version with the retained site’s navigation, fonts, and styles | `scripts/publication.test.mjs` exercises the prepared output and unchanged retained input |
 | Missing or wrong-version notes prevent output creation | `scripts/publication.test.mjs` rejects incomplete notes before publication writes |
 | Live acceptance accepts the expected same-origin hosting redirect and rejects unexpected destinations, missing or wrong-version updater notes | `scripts/publication.test.mjs` exercises customer-facing responses; actual deployed-page inspection remains required |
+
+## Current-main background recovery integration
+
+The October 23 integration restores the closed-window lifecycle and recovery regressions on current main. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. Integration and final verification remain in progress.

@@ -1760,3 +1760,7 @@ asserts its own screen and state before attaching an image.
   candidate and source website, and keep Plus unavailable. Refuse publication
   without notes for the candidate version; verify the actual notes page after
   deployment alongside the installer and feed.
+
+## Current-main background recovery integration
+
+The October 23 integration restores the closed-window lifecycle and recovery regressions on current main. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. Integration and final verification remain in progress.
