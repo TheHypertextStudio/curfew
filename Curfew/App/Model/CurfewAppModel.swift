@@ -144,7 +144,7 @@ final class CurfewAppModel: NSObject {
 
     /// CGEventTap installer that blocks bypass keyboard shortcuts during
     /// lockout (⌘⇥, ⌘Q, ⌘⌥Esc, …).
-    let lockoutKeyInterceptor: LockoutKeyInterceptor
+    let lockoutKeyInterceptor: any KeyboardShieldControlling
 
     /// AppleScript wrapper for auto-shutdown. Abstracted behind a protocol
     /// so tests can assert the sequence without telling the OS to power off.
@@ -348,6 +348,7 @@ final class CurfewAppModel: NSObject {
         accountWakeLedgerStore: AccountWakeLedgerStore = AccountWakeLedgerStore(),
         accessibilityAuthorization: AccessibilityAuthorizing? = nil,
         browserNativeRuntime: BrowserNativeRuntime? = nil,
+        keyboardShield: (any KeyboardShieldControlling)? = nil,
         observedStatusPublisher: CurfewObservedStatusPublisher? = nil,
         runtimeStateStore: EnforcementRuntimeStateStore = EnforcementRuntimeStateStore(),
         runtimeNow: Date = Date(),
@@ -360,8 +361,7 @@ final class CurfewAppModel: NSObject {
         self.runtimeStateStore = runtimeStateStore
         self.enforcementClock = enforcementClock
         self.policyEngine = SchedulePolicyEngine()
-        let enforcementEngine = CurfewEnforcementEngine()
-        self.enforcementEngine = enforcementEngine
+        self.enforcementEngine = CurfewEnforcementEngine()
         if let notificationManager {
             self.notificationManager = notificationManager
         } else if RuntimeEnvironment.isUnitTestHost {
@@ -370,7 +370,8 @@ final class CurfewAppModel: NSObject {
             self.notificationManager = WarningNotificationManager()
         }
         self.overlayCoordinator = OverlayCoordinator()
-        self.lockoutKeyInterceptor = LockoutKeyInterceptor()
+        self.lockoutKeyInterceptor = keyboardShield ?? Self
+            .defaultKeyboardShield(accessibilityAuthorization)
         self.shutdownController = SystemShutdownController()
         self.appRouter = appRouter
         self.featureFlags = featureFlags ?? .default
@@ -437,9 +438,8 @@ final class CurfewAppModel: NSObject {
         self.extensionTracker = trackers.extension
         self.overrideTracker = trackers.override
 
-        let now = runtimeNow
-        self.currentTime = now
-        self.currentDayToken = Self.dayToken(for: now)
+        self.currentTime = runtimeNow
+        self.currentDayToken = Self.dayToken(for: runtimeNow)
         if runtime.state.dayToken == currentDayToken {
             self.extensionMinutesGrantedToday = runtime.state.extensionMinutes
             self.snoozeMinutesGrantedToday = runtime.state.snoozeMinutes
@@ -448,7 +448,7 @@ final class CurfewAppModel: NSObject {
         self.state = Self.initialEvaluation(
             settings: loadedSettings,
             automaticScheduleEnabled: resolvedScheduleConsent,
-            now: now,
+            now: runtimeNow,
             enforcementEngine: enforcementEngine,
             extensionMinutes: extensionMinutesGrantedToday + snoozeMinutesGrantedToday,
             overrideUntil: overrideUntil
