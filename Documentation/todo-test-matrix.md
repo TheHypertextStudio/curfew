@@ -2280,3 +2280,5 @@ The October 23 integration restores the closed-window lifecycle and recovery reg
 - Real universal output for all five tools and final signed/notarized artifact
   checks remain distinct from synthetic fixtures. Installed app, permissions,
   license, updater, and populated upgrade acceptance are separate release gates.
+
+`CurfewUITests` retains full setup-gate and assistant-access checks after current-main integration. Its four observed CI failures identify the current schedule instruction, use the native assistant checkbox, match the complete read-access explanation without XCTest's 128-character identifier limit, and verify Settings destination identifiers across repeated navigation. Permission-dependent content is tested separately by the minimum-window permission/helper cases.

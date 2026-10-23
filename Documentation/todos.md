@@ -1794,3 +1794,5 @@ The integration also isolates command-line development uninstall from production
   Packaging regressions exercise the real Xcode shell phase with synthetic
   Mach-O fixtures; a real universal package build verifies toolchain output.
   Signed candidate, installation, and update acceptance remain release gates.
+
+The integrated graphical run exposed four stale setup and assistant-access tests. Their repair retains schedule-consent and navigation assertions, queries the native checkbox directly, matches long explanatory text through a predicate, and checks the selected Settings page independently of its permission health.
