@@ -25,6 +25,14 @@
 - [ ] Issue matching Studio production profiles and verify a signed install,
   retained data/key access, helper registration, widgets and update behavior.
 
+## Copy, permissions, and Settings
+
+- [x] Replace the tall Settings page with nine categories. Keep upstream Protection for permission health, background protection, and setup. Keep allowances and warning times on Lockout. Retain native grouped forms and arrow-key sidebar navigation. See `settings-ui.md`.
+- [x] Compare extension icon rasters within the documented SDK tolerance while retaining dimensions, transparency, and safe-margin checks. Preserve the committed artwork.
+- [x] Retain aligned values, paired counts and durations, trailing switches, separate camera/reminder sections, and visible consent summaries. Preserve upstream account recovery, enrollment gates, and review fixtures. Include the upstream five-minute override wait in shared instructions.
+
+The October 23, 2026 rebase reached `448c1e9` and resolved ten restore conflicts. It preserves upstream app identities, signing configuration, setup routing, and the pinned formatter. Protection remains the permission/setup destination. All 1,094 macOS unit tests, 134 package tests, 182 repository checks, formatting, strict lint, and 69 extension tests pass. Extension typechecking and the production-mode build with a test identity pass. Local website validation cannot install the private Studio packages: the existing GitHub token lacks package access, and the offline retry also fails. Signed permission acceptance and spoken VoiceOver remain separate release gates.
+
 ## Update retry and first-run instructions
 
 - [x] Route every homepage Mac download link through the installer-availability
