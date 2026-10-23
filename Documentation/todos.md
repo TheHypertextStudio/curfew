@@ -1531,7 +1531,8 @@ asserts its own screen and state before attaching an image.
 
 - [x] Support an explicitly selected, isolated Settings capture without repeating
   unrelated app checks. Keep focused output distinct from full CI acceptance and
-  reject unknown test selectors before a build starts.
+  reject unknown test selectors before a build starts. Keep the existing
+  unsigned capture-step contract unchanged.
 
 ## Website visual identity release
 
@@ -1802,12 +1803,20 @@ asserts its own screen and state before attaching an image.
 
 ## Current-main background recovery integration
 
-The October 23 integration includes main through `9880a43` and restores the closed-window lifecycle and recovery regressions. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. The pull request records current-main verification results. Signed background-service acceptance remains a release gate.
+The October 23 integration includes main through `35b7587` and restores the closed-window lifecycle and recovery regressions. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. The pull request records current-main verification results. Signed background-service acceptance remains a release gate.
 
 The integration also isolates command-line development uninstall from production and privileged state. A sandboxed regression exercises the actual script. Background acceptance sessions suppress app termination and shutdown even if settings enable shutdown. Ordinary Debug builds require explicit signed-fixture opt-in before supervisor registration.
 
 
 ## Universal embedded executables
+
+- [x] Keep the browser host's `@main` declaration in a named Swift source file
+  rather than reserved `main.swift`, so universal SwiftPM builds select library
+  parsing without product-specific compiler flags. Preserve entrypoint bytes,
+  architecture verification, staging isolation and signing behavior.
+- [ ] Verify entrypoint repairs with the focused hosted `browser-bridge` scope
+  before tagging a candidate. Keep ordinary full CI's unsigned universal-tool
+  packaging distinct from the final signed archive and installed acceptance.
 
 - [x] Build all five embedded tools for the app's resolved Xcode architectures,
   preserve Debug staging and signing behavior, and reject Release artifacts

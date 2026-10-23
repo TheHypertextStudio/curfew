@@ -2290,7 +2290,7 @@ flows and the public updater path require their own acceptance.
 
 ## Current-main background recovery integration
 
-The October 23 integration includes main through `9880a43` and restores the closed-window lifecycle and recovery regressions. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. The pull request records current-main verification results. Signed background-service acceptance remains a release gate.
+The October 23 integration includes main through `35b7587` and restores the closed-window lifecycle and recovery regressions. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. The pull request records current-main verification results. Signed background-service acceptance remains a release gate.
 
 | Integration safety behavior | Regression |
 | --- | --- |
@@ -2300,6 +2300,20 @@ The October 23 integration includes main through `9880a43` and restores the clos
 
 
 ## Universal embedded executables
+
+- The browser entrypoint filename regression runs the installed Swift compiler
+  for Apple silicon and Intel in an explicit library context using the actual
+  target entry filename. Reserved `main.swift` fails with `@main`; a named
+  declaration file succeeds without a parser override. This isolates filename
+  semantics from direct single-file `swiftc` script defaults.
+- Real universal SwiftPM builds must separately compile and link the actual
+  browser body, supply the appropriate library parse mode and produce both
+  executable slices. Local toolchain success does not replace the hosted signed
+  archive, final artifact verification or installed browser acceptance.
+- The `browser-bridge` CI scope compiles only the real universal browser product
+  on the hosted release toolchain. Normal full CI runs unsigned universal-tool
+  packaging against actual `ARCHS`. These compiler/linking checks precede the
+  separate signed archive, final artifact verifier and installed acceptance.
 
 - `scripts/bundle-cli-tools.test.mjs` executes the Xcode bundle phase for
   universal and active-architecture builds, verifies every copied tool with
@@ -2378,3 +2392,7 @@ The zero-budget Settings capture normalizes native stepper values to numbers bef
   independent signed installer/upgrade checks retain their existing scope.
 
 Current-main integration preserves license-expiry reevaluation beside the injected enforcement clock. Capture-workflow checks retain unsigned Xcode settings while allowing the independently selected capture scope. Existing lifecycle, expiry, clock, and packaging regressions cover these merge boundaries.
+
+- `release-entitlements.test.mjs` verifies that the capture command forwards
+  unsigned Xcode settings; the focused selector is inherited from its job without
+  changing that command's signing boundary.
