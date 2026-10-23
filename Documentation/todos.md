@@ -1245,14 +1245,16 @@ architecture and privacy limits are in `Documentation/browser-enforcement.md`.
 
 ## 19. UI simplification and visual acceptance
 
-- [x] Replace Settings toolbar tabs with General, Limits, Warnings, Connections,
-  Advanced, and About; retain legacy section raw identifiers.
+- [x] Replace Settings toolbar tabs with a task-based sidebar; retain stable
+  accessibility destinations when category titles change.
 - [x] Use native grouped forms, conditional durations, and disclosed technical
   setup. Show only build-enabled Plus benefits and connections.
 - [x] Clarify readiness versus active enforcement; simplify setup, schedule,
   assistant consent, purchase, and shutdown copy.
 - [x] Make assistant configuration copy feedback visible and registration status
   refresh immediately; route pending-request review to the main consent sheet.
+  Interaction checks target the native checkbox and exact explanation text,
+  and verify the selected Settings destination across repeated opens.
 - [x] Isolate Debug review models from enforcement, shared queues, widgets,
   helper services, assistant configuration, and real settings/history.
 - [x] Make disabled shared buttons visibly subdued and suppress press animation
@@ -1522,6 +1524,15 @@ asserts its own screen and state before attaching an image.
   Consent explains the weekly limit and disables approval; remote verification
   of the final guard and its four visual captures remains required before merge.
 
+- [x] Keep full marketing captures aligned with current protection, repair,
+  reflection and Calendar states. Seed healthy Settings independently of the
+  host helper and assert zero weekly budgets through native controls. Dedicated
+  degraded-state captures remain required; test-only changes do not alter the app.
+
+- [x] Support an explicitly selected, isolated Settings capture without repeating
+  unrelated app checks. Keep focused output distinct from full CI acceptance and
+  reject unknown test selectors before a build starts.
+
 ## Website visual identity release
 
 - [x] Group current legal headings and publication/effective metadata, keep the
@@ -1599,6 +1610,16 @@ asserts its own screen and state before attaching an image.
 - [x] Keep the public policy announcement below the navigation at wide and narrow widths; keep current policy copy focused on user choices, rights, sharing, and retention. Version changed stylesheets by their content so normal reloads receive the correction.
 
 ## 20. Plus activation and purchase restoration
+
+- [x] Publish live subscription eligibility when its signed deadline passes,
+      including display-clock, app-activation and wake reevaluation. Retain the
+      verified key for restoration, reconcile Plus modules once per transition,
+      and keep free scheduling independent of licensing.
+- [x] Bind activation success to the eligible purchase without cancelling restore
+      work or hiding its result/errors. Reevaluate same-key load and activation
+      immediately, and preserve renewal purchase-identity checks.
+- [ ] Observe paid expiry, accurate status and restoration on the final signed
+      candidate, with unchanged system time and preserved local app data.
 
 - [-] End checkout with **Activate in Curfew**, verify and save the signed key,
       and show the result in Settings → About. Keep manual key entry available.
@@ -1781,7 +1802,7 @@ asserts its own screen and state before attaching an image.
 
 ## Current-main background recovery integration
 
-The October 23 integration restores the closed-window lifecycle and recovery regressions on current main. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. The pull request records current-main verification results. Signed background-service acceptance remains a release gate.
+The October 23 integration includes main through `9880a43` and restores the closed-window lifecycle and recovery regressions. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. The pull request records current-main verification results. Signed background-service acceptance remains a release gate.
 
 The integration also isolates command-line development uninstall from production and privileged state. A sandboxed regression exercises the actual script. Background acceptance sessions suppress app termination and shutdown even if settings enable shutdown. Ordinary Debug builds require explicit signed-fixture opt-in before supervisor registration.
 
@@ -1800,3 +1821,27 @@ The integrated graphical run exposed four stale setup and assistant-access tests
 The full marketing sweep also verifies current shortcut-blocking status and remediation copy, native zero-budget values, and the current reflection editor. The healthy Settings matrix uses an explicit ready fixture rather than the capture host's helper state. Denied-access, interrupted-tap, and helper-failure states remain separate asserted captures. The five observed capture failures in CI run 40026791620 provide the regression evidence.
 
 Ordinary visual captures preserve synthetic permission and interrupted-keyboard health across app activation. Background acceptance still refreshes live permission and recovery state. The native activation regression failed before the guard. The capture preflight now exercises the complete distinct-Settings and menu matrices before the full layout sweep, including numeric native stepper values.
+
+## Disposable signed updater acceptance
+
+- [x] Extend the existing signed-installer lane with an opt-in real Sparkle
+  upgrade from the pinned older signed build to the explicitly selected newer
+  candidate. Keep original fresh installation available; preserve exact origin,
+  DMG, key, configuration, source verifier, and installed-file checks.
+  Localhost transport and the testing feed override stay in the disposable
+  hosted user's context, with cleanup on success and failure.
+- [ ] Complete and retain the actual signed updater UI/bytes result for the
+  release candidate. Source and boundary tests do not establish this outcome.
+  Populated owner data, helper/permission continuity, and recovery remain
+  separate installed-device acceptance; no public feed or owner settings change
+  is required to run the disposable updater check. See `RELEASE.md`.
+
+- [x] Bind fresh-installer artifact verification to the selected candidate's
+  validated immutable producer source and its own fresh signed UI walkthrough.
+  Both dispatched signed modes require the explicit version, run, source and
+  DMG hash; PRs run boundary checks without selecting/installing a candidate.
+  Unsupported producers fail clearly; the pinned older build is an upgrade
+  baseline only. Newer candidates keep their architecture and trust gates.
+- [ ] Retain passing fresh-install and older-to-newer Sparkle UI/bytes receipts
+  for the same final candidate. Version-neutral harness tests do not replace
+  those signed outcomes.

@@ -402,6 +402,17 @@ leave lockout active, avoid retry churn, and point the user to System Settings.
 5. Confirm CloudKit and Calendar UI never appears and neither engine emits
    activity in the shipping build.
 
+For a subscription, also observe the actual signed expiry with unchanged system
+time. Plus status and activation success must update on the next display-clock
+cycle, including while enforcement is off or windows are closed. App-return and
+wake entrypoints also reevaluate when invoked; the existing wake observers run
+while enforcement is armed. A disarmed app resumes reevaluation on its display
+clock or app activation. Keep the verified key and free schedule
+available. Confirm a replacement lifetime/new subscription ignores the former
+deadline, while restore progress, its result and errors survive expiry. Only
+explicitly enabled Plus modules should stop; retained key/signature fixtures do
+not establish this final signed-app behavior.
+
 ### Sparkle staging upgrade
 
 1. Produce an older signed `0.0.x` validation build with an isolated staging feed.
@@ -410,6 +421,70 @@ leave lockout active, avoid retry churn, and point the user to System Settings.
 3. Install the older build, choose **Check for Updates…**, and complete the upgrade.
 4. Verify the relaunched app is the exact signed candidate and Gatekeeper
    accepts it.
+
+The existing **Signed installer acceptance** workflow has an opt-in
+`staging-upgrade` mode for this gate. It uses the retained signed `0.0.8`
+artifact as its older validation build and requires an explicit newer `0.0.N`
+version (strictly greater than `0.0.8`), release run, source commit, and DMG
+SHA-256. Dispatch it from that same frozen source after both packaging and
+acceptance tooling are integrated:
+
+```bash
+gh workflow run signed-installer-acceptance.yml --repo TheHypertextStudio/curfew \
+  --ref "$CANDIDATE_SOURCE_COMMIT" \
+  -f mode=staging-upgrade \
+  -f candidate_version="$CANDIDATE_VERSION" \
+  -f candidate_run_id="$CANDIDATE_RUN_ID" \
+  -f candidate_source_commit="$CANDIDATE_SOURCE_COMMIT" \
+  -f candidate_dmg_sha256="$CANDIDATE_DMG_SHA256"
+```
+
+The baseline's original verifier checks its retained bytes; the new candidate
+uses the final source's artifact verifier, including universal executable
+checks. Origin, hashes, configuration, and the unchanged EdDSA key are verified
+before either artifact is used. The mode never substitutes a newer candidate.
+
+On the disposable hosted Mac only, the driver applies Sparkle's documented
+testing `SUFeedURL` defaults override. It serves a derived appcast and the exact
+candidate DMG from `http://localhost:<ephemeral-port>/`, bound only to loopback.
+Sparkle's pinned downloader supports HTTP/HTTPS and rejects `file:` URLs. Its
+local-network testing warning is distinct from a browser security interstitial;
+never bypass a browser warning. No ATS exception, TLS setting, signature gate,
+public feed, Access policy, or installed owner preference changes are needed.
+
+The actual UI must offer the selected version and complete **Install Update →
+Install and Relaunch**. A changed process ID establishes relaunch; the final
+verifier compares every installed bundle file and symlink against the mounted
+candidate. Retain both subjects, the derived feed, transfer log, screenshots,
+UI results, and installed verification. Always remove only the disposable
+user's owned feed override and stop its loopback server, including on failure.
+The updated bundle retains the canonical feed; cleanup verifies the override
+is absent. Withholding or failing this test is not a successful upgrade.
+
+This fresh older-build upgrade establishes Sparkle trust and installation only.
+It does not establish the owner's populated `0.0.9` upgrade, saved credentials,
+licenses, schedules, permissions, helper approval, or active enforcement
+continuity. Keep those installed-device journeys separate. The original
+fresh-installer workflow mode also remains available.
+
+Fresh-installer acceptance likewise checks each retained candidate using the
+verifier from its own immutable source. Only after validating the tagged run,
+artifact origin, configuration, DMG hash, and EdDSA signature does preparation
+export the candidate's full source SHA for a separate checkout. Historical
+signed builds therefore retain their original checks; a new candidate uses its
+own newer checks, including universal executables. It also runs that immutable
+producer's own `testFreshSignedInstallerOpensRealSetup` against the installed
+signed app. A producer without this walkthrough fails clearly; the retained
+`0.0.8` build is an upgrade baseline only. Do not substitute current UI tests or
+a historical verifier for another candidate.
+
+Pull requests run fast harness boundary tests; normal native CI compiles the
+current UI tests. Actual signed installation runs only after a candidate exists,
+by dispatching `fresh-install` with the same four explicit candidate inputs as
+above. Both fresh installation and the real older-to-newer Sparkle upgrade must
+pass against the same exact release subject. A passing PR check establishes
+neither installed outcome. Missing or failed receipts keep release acceptance
+open; these changes do not waive any installer or updater gate.
 
 ## CI boundary
 

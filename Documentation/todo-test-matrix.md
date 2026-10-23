@@ -1574,8 +1574,11 @@ tests cannot read or mutate a user's App Group lockout record.
   - `CurfewUITests/testReadyFixtureDoesNotImplyCurfewIsOn`
 - Setup gating, conditional schedule controls, assistant feedback:
   - `CurfewUITests/testSetupUsesOneInstructionAndPreservesScheduleGate`
+    follows the current schedule instruction and retains all seven-day review,
+    explicit-choice, and disabled-Next assertions.
   - `CurfewUITests/testScheduleHidesTimeControlsForDaysOff`
   - `CurfewUITests/testAssistantSetupShowsCopyFeedback`
+    targets the native checkbox before checking policy and copy feedback.
   - `CurfewUITests/testPromptEditorDoesNotAdvertiseFutureFeatures`
 - Capture safety and visual evidence:
   - `DemoFixtureTests/demoModelCannotArmEnforcement()`
@@ -1584,6 +1587,13 @@ tests cannot read or mutate a user's App Group lockout record.
   - `CurfewUITests/testReviewOpensPendingRequestAndDenyDismissesIt`
   - `CurfewUITests/testExhaustedOverridesExplainWhyEntryIsUnavailable`
   - `MarketingCaptureTests` asserts fixture window/overlay identity before capture.
+  - `testCaptureSettingsMatrix` selects the explicit healthy `ready` fixture;
+    `testCaptureCriticalStateMatrix`, `testCaptureDistinctSettingsStates`, and
+    `testCaptureMenuBar` retain separate degraded-health and repair-action checks.
+    Zero budgets are asserted on both native weekly-limit steppers. Calendar and
+    reflection captures assert the current permission guidance and prompt editor.
+    These test-only corrections preserve app behavior; a passing full graphical
+    sweep and inspection of its rendered captures remain required.
   - Existing policy, MCP signing/consent, schedule, budget, override, and license
     tests remain the behavior regression gate; screenshots do not replace them.
 
@@ -1601,6 +1611,8 @@ tests cannot read or mutate a user's App Group lockout record.
 - Native Settings navigation and reliable lower-position captures:
   - `CurfewUITests/testSettingsSidebarSupportsArrowKeys`
   - `CurfewUITests/testManageAIAccessAlwaysOpensConnections`
+    checks stable page destinations across repeated opens, independently of
+    permission-dependent status content.
   - `MarketingCaptureTests/scrollToBottom` targets the detail pane, asserts its
     vertical position is at the bottom, or proves lower content fits without a bar.
 
@@ -1608,6 +1620,8 @@ tests cannot read or mutate a user's App Group lockout record.
   - `CurfewUITests/testGeneralHelperFailureFitsMinimumWindow`
 - Explain assistant read access before its toggle is enabled:
   - `CurfewUITests/testAssistantReadAccessIsExplainedBeforeEnabling`
+    matches the complete explanation through an exact predicate, avoiding
+    XCTest's identifier-length limit without shortening the consent check.
 
 - Capture the actual warning timer instead of the desktop:
   - `MarketingCaptureTests/testCaptureOverlays` asserts `warning-timer` and
@@ -1616,9 +1630,8 @@ tests cannot read or mutate a user's App Group lockout record.
 
 - Capture state assertions use a frozen accessibility tree; native disclosure
   expansion and destructive-dialog cancellation are asserted before capture.
-  Final critical-state and overlay suites pass in
-  `build/ui-capture-snapshot-final.xcresult`; the gallery retains 160 current images.
-  Outstanding state and assistive-technology coverage is listed in
+  Critical-state and overlay suites must retain their results with the image
+  gallery. State and assistive-technology coverage is defined in
   `Documentation/ui-state-review.md`.
 
 - Unified app theme:
@@ -1974,6 +1987,23 @@ changes; rollback restores the prior landing release and docs commit.
 
 ## 20. Plus activation and purchase restoration
 
+- `Subscription expiry publishes eligibility and reconciles Plus modules without a key mutation.`
+  - `LicenseExpiryTests`: real signed keys with an injected local clock verify
+    the exact deadline, observable state, one callback, unchanged persisted
+    purchase, lifetime/new-subscription replacement, cancellation, matching
+    renewal, same-key API reevaluation and failed incoming-key boundaries.
+  - `LifecycleWiringTests/expiryBoundaryStopsModules`: display, armed and wake
+    entrypoints close eligibility and stop an injected Calendar source. These
+    model integration cases run in the isolated native suite.
+  - Typed activation notices lose success when that purchase expires or is
+    replaced; expiry preserves in-flight restore work, sent confirmation and
+    user errors. `LicenseExpiryTests` exercises those transitions.
+  - Existing cryptographic, stale-renewal and free-schedule tests remain required.
+    Signed installation must separately observe real paid expiry, background
+    status, return from sleep and restoration without changing system time.
+    Reverting this change restores delayed eligibility updates; it does not
+    migrate persisted licenses or change their signature/issuer contract.
+
 - `A paid checkout opens Curfew in one click and persists a verified license.`
   - `web/worker/test/purchase-flow.test.ts`: paid/unpaid webhook boundary,
     activation ticket exchange/redemption, expiration, no-store responses.
@@ -2260,7 +2290,7 @@ flows and the public updater path require their own acceptance.
 
 ## Current-main background recovery integration
 
-The October 23 integration restores the closed-window lifecycle and recovery regressions on current main. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. The pull request records current-main verification results. Signed background-service acceptance remains a release gate.
+The October 23 integration includes main through `9880a43` and restores the closed-window lifecycle and recovery regressions. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. The pull request records current-main verification results. Signed background-service acceptance remains a release gate.
 
 | Integration safety behavior | Regression |
 | --- | --- |
@@ -2297,3 +2327,54 @@ The October 23 integration restores the closed-window lifecycle and recovery reg
 | Budget and menu capture failures stop CI before the full layout sweep | `scripts/xcode-package-layout.test.mjs` verifies both existing matrices are in the preflight selection |
 
 The zero-budget Settings capture normalizes native stepper values to numbers before asserting zero. It accepts numeric and string representations and rejects missing, nonnumeric, and nonzero values.
+
+## Disposable signed updater acceptance
+
+- `scripts/signed-installer-acceptance.test.mjs` covers exact-run selection,
+  immutable candidate origin/digest/artifact binding, the pinned baseline and
+  existing EdDSA key, real runner identity guards, localhost-only feed URLs,
+  preservation of signed enclosure fields, foreign-override cleanup refusal,
+  and actual loopback HTTP allowlisting, transfer recording, and traversal denial.
+- `SignedInstallerAcceptanceTests.testSignedStagingUpgrade` is opt-in and uses
+  the real signed app without demo fixtures. It requires the expected update
+  offer, Install Update, Install and Relaunch, and a new running process ID.
+  The existing fresh-installer walkthrough remains separate.
+- The workflow must retain actual UI results, both exact subjects, server
+  transfers, cleanup, and final installed-file verification against the mounted
+  candidate with its source's artifact verifier. Unit fixtures cannot satisfy
+  that runtime result or the owner's populated upgrade/helper acceptance.
+- Rollback removes only the disposable user's owned override and loopback
+  process. No application source, ATS/TLS policy, signing key, Access policy, production feed,
+  or owner preference changes are part of this gate.
+
+- Fresh producer-source coverage: `scripts/signed-installer-acceptance.test.mjs`
+  executes the workflow's actual verifier command against historical and modern
+  fixtures, preserving rejection of a newer missing-architecture artifact. It
+  also rejects non-SHA or output-injection values for the verifier checkout.
+  Full artifact verification against real retained bytes remains separate from
+  these source-routing fixtures; a historical pass does not waive a newer gate.
+
+
+- Explicit signed-subject routing: boundary tests accept a newer patch version,
+  reject old/same/malformed or missing versions and authority, and reject silent
+  latest-candidate selection. Both signed modes bind run, tag, source, digest,
+  configuration and EdDSA signature before installation.
+- PR checks do not install a retained app. Workflow routing tests require
+  explicit dispatched subjects; an executed command fixture confirms fresh UI
+  runs only the producer checkout's single signed walkthrough. Unsupported
+  producer source fails clearly. The current walkthrough follows the Schedule,
+  Extra time and Accessibility steps; only a real signed UI run proves them.
+- Release acceptance requires separate fresh-install and pinned-baseline Sparkle
+  receipts for the same final subject. Reverting harness changes leaves those
+  outcomes unverified and does not alter any owner app or preference.
+
+## Focused Settings capture
+
+- `scripts/extract-screenshots.test.mjs` verifies default full selection, exact
+  Settings method selection, rejection before build for an invalid selector,
+  and preservation of Xcode's failure exit status.
+- CI's manual `settings` scope runs that method on an isolated macOS runner;
+  its result establishes only Settings capture acceptance. Normal full CI and
+  independent signed installer/upgrade checks retain their existing scope.
+
+Current-main integration preserves license-expiry reevaluation beside the injected enforcement clock. Capture-workflow checks retain unsigned Xcode settings while allowing the independently selected capture scope. Existing lifecycle, expiry, clock, and packaging regressions cover these merge boundaries.
