@@ -414,6 +414,14 @@ Status legend: `[ ]` todo, `[-]` in progress, `[x]` done
 
 ---
 
+## Background enforcement
+
+- [x] Keep Curfew enforcing with every ordinary window closed. The user-session supervisor restarts the app after termination, while the app retains schedule and overlay ownership. Signed staging verified Quit, Force Quit, lockout with zero ordinary windows, reused launches, deliberate foreground reopen, and unregister cleanup on October 4, 2026. Login, wake, approval/revocation, and keyboard-shield acceptance remain release gates below.
+- [x] Persist local extension, snooze, override expiry, weekly uses, and reset boundaries before applying grants. Preserve spent uses when weekly limits change. Corrupt state denies new local grants and surfaces a storage error.
+- [x] Preserve current main's company-team Debug App Group and separate development storage. WidgetKit remains disabled in development. The October 4 entitlement removal applied to the older development identity and is not part of this integration.
+- [x] Add explicit keyboard-shield acceptance to signed staging fixtures. Only Debug compiled with `CURFEW_STAGING` honors `CurfewAcceptanceKeyboardShield`; ordinary captures and test hosts remain disarmed. Shutdown and shared enforcement ownership remain disabled in the fixture.
+- [ ] Pass the signed supervisor acceptance gate in [RELEASE.md](RELEASE.md): registration, approval, Quit, Force Quit, login, wake, concurrent launch, degraded permissions, and unregister cleanup. See [background-enforcement.md](background-enforcement.md) for the recovery gap and rollback.
+
 ## 0. Foundation and Project Structure
 
 - [-] Adopt the Studio Mintlify configuration, setup, and authoring standard while retaining Mintlify and product branding. Use the accessible docs primary orange `#b25e30` and preserve the approved light/dark themes. Publish reviewed `main/web/docs` source through the existing Git connection and retain `/docs/mcp` through the nonreserved `mcp-guide` alias. Use shared packages and frozen registry locks with repository Actions Read access. Accept navigation, anchors, assets, search and discovery on the protected marketing Worker preview before production cutover. See `Documentation/website.md`.
@@ -1793,6 +1801,12 @@ asserts its own screen and state before attaching an image.
   without notes for the candidate version; verify the actual notes page after
   deployment alongside the installer and feed.
 
+## Current-main background recovery integration
+
+The October 23 integration includes main through `35b7587` and restores the closed-window lifecycle and recovery regressions. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. The pull request records current-main verification results. Signed background-service acceptance remains a release gate.
+
+The integration also isolates command-line development uninstall from production and privileged state. A sandboxed regression exercises the actual script. Background acceptance sessions suppress app termination and shutdown even if settings enable shutdown. Ordinary Debug builds require explicit signed-fixture opt-in before supervisor registration.
+
 
 ## Universal embedded executables
 
@@ -1804,12 +1818,18 @@ asserts its own screen and state before attaching an image.
   before tagging a candidate. Keep ordinary full CI's unsigned universal-tool
   packaging distinct from the final signed archive and installed acceptance.
 
-- [x] Build all four embedded tools for the app's resolved Xcode architectures,
+- [x] Build all five embedded tools for the app's resolved Xcode architectures,
   preserve Debug staging and signing behavior, and reject Release artifacts
   missing Apple silicon or Intel slices. See `Documentation/RELEASE.md`.
   Packaging regressions exercise the real Xcode shell phase with synthetic
   Mach-O fixtures; a real universal package build verifies toolchain output.
   Signed candidate, installation, and update acceptance remain release gates.
+
+The integrated graphical run exposed four stale setup and assistant-access tests. Their repair retains schedule-consent and navigation assertions, queries the native checkbox directly, matches long explanatory text through a predicate, and checks the selected Settings page independently of its permission health.
+
+The full marketing sweep also verifies current shortcut-blocking status and remediation copy, native zero-budget values, and the current reflection editor. The healthy Settings matrix uses an explicit ready fixture rather than the capture host's helper state. Denied-access, interrupted-tap, and helper-failure states remain separate asserted captures. The five observed capture failures in CI run 40026791620 provide the regression evidence.
+
+Ordinary visual captures preserve synthetic permission and interrupted-keyboard health across app activation. Background acceptance still refreshes live permission and recovery state. The native activation regression failed before the guard. The capture preflight now exercises the complete distinct-Settings and menu matrices before the full layout sweep, including numeric native stepper values.
 
 ## Disposable signed updater acceptance
 

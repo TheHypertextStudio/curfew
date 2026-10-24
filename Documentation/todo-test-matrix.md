@@ -507,6 +507,24 @@ missing-handler failures remain assertions, reported on the main thread with
 the request path. Already-running callbacks may finish during cancellation.
 No timeout budgets were increased. Full hosted verification remains pending.
 
+The background-enforcement change maps to these regression suites:
+
+| Behavior | Automated evidence | Signed acceptance |
+|---|---|---|
+| Closed ordinary windows retain enforcement and reach lockout | `BackgroundLifecycleTests.closedWindowsReachLockout`, `BackgroundEnforcementTests`, `BackgroundServiceTests.windowClosureDoesNotTerminate` | Closed-window and lockout screenshots |
+| Quiet recovery, one launch in flight, capped retry, healthy reset | `AppSupervisorPolicyTests`, `BackgroundServiceTests` | Quit, Force Quit, concurrent launch, login |
+| Approval and failed registration retain legacy recovery | `BackgroundServiceTests` | Login Items approval and revocation |
+| Grant/usage restoration precedes evaluation, rollover, failed writes | `RuntimeRestartTests`, `EnforcementRuntimeStateStoreTests` | Relaunch with valid grants |
+| Unregister precedes cleanup and development preserves production | `BackgroundServiceUninstallTests` | Signed unregister and no recovery |
+| Wake evaluates elapsed curfew immediately | `BackgroundLifecycleTests` | Wake after deadline |
+| launchd locates its enclosing bundle independently of relative service argv | `SupervisorBundleLocationTests` | Bundled signed helper remains running |
+| Uninstall cannot rearm lockout on activation or wake | `BackgroundLifecycleTests.uninstallStopsEnforcement` | Quit after successful cleanup |
+| Homebrew unregisters before quit/removal and aborts on refusal | `Tests/Packaging/cask_uninstall_test.rb` through `brew ruby` | Cask uninstall and upgrade |
+| Replacement builds register after explicit package unregister | `BackgroundServiceTests.unregisterAllowsUpgradeRegistration` | Cask upgrade/reinstall |
+| Development builds and their acceptance fixtures cannot claim the real browser host | `BrowserNativeStartupTests.studioDevelopmentNeverClaimsChromeNativeHost` | Fixture recovery leaves host manifests untouched |
+| Development signing cannot authorize the production widget container | `DevelopmentEntitlementsTests.developmentCannotAuthorizeProductionContainer` | Company-team Debug build with declared entitlements |
+| Live fixture keyboard shielding requires staging and explicit opt-in; test hosts stay disarmed | `StagingKeyboardShieldTests.fixturePermissionBoundary` | Accessibility grant, blocked Quit, Force Quit and restored tap |
+
 This file maps completed todo items (`[x]`) in `Documentation/todos.md` to automated behavior tests.
 
 Signed-build/manual validation for shutdown, WidgetKit, the privileged helper,
@@ -2270,6 +2288,16 @@ flows and the public updater path require their own acceptance.
 | Missing or wrong-version notes prevent output creation | `scripts/publication.test.mjs` rejects incomplete notes before publication writes |
 | Live acceptance accepts the expected same-origin hosting redirect and rejects unexpected destinations, missing or wrong-version updater notes | `scripts/publication.test.mjs` exercises customer-facing responses; actual deployed-page inspection remains required |
 
+## Current-main background recovery integration
+
+The October 23 integration includes main through `35b7587` and restores the closed-window lifecycle and recovery regressions. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. The pull request records current-main verification results. Signed background-service acceptance remains a release gate.
+
+| Integration safety behavior | Regression |
+| --- | --- |
+| Development uninstall uses its selected bundle and leaves production and privileged state intact | `scripts/uninstall.test.mjs` executes the script inside an OS sandbox; `BackgroundServiceUninstallTests` verifies refusal preserves state and stops cleanup |
+| Background acceptance never terminates apps or shuts down after settings edits | `DemoFixtureTests.backgroundFixtureCannotShutDown` uses a controller spy and an elapsed shutdown deadline |
+| Ordinary Debug and test processes never register a supervisor | `SupervisorRegistrationPolicyTests` covers release, ordinary Debug, explicit staging, test, and demo combinations |
+
 
 ## Universal embedded executables
 
@@ -2293,9 +2321,26 @@ flows and the public updater path require their own acceptance.
   narrowed main executable through the final artifact packaging verifier.
 - `scripts/release-entitlements.test.mjs` retains configuration, helper label,
   staging boundary, and signing assertions after extracting the bundle script.
-- Real universal output for all four tools and final signed/notarized artifact
+- Real universal output for all five tools and final signed/notarized artifact
   checks remain distinct from synthetic fixtures. Installed app, permissions,
   license, updater, and populated upgrade acceptance are separate release gates.
+
+`CurfewUITests` retains full setup-gate and assistant-access checks after current-main integration. Its four observed CI failures identify the current schedule instruction, use the native assistant checkbox, match the complete read-access explanation without XCTest's 128-character identifier limit, and verify Settings destination identifiers across repeated navigation. Permission-dependent content is tested separately by the minimum-window permission/helper cases.
+
+| Current capture behavior | Graphical regression |
+| --- | --- |
+| Healthy Protection captures use an explicit ready fixture; degraded states retain their own assertions | `MarketingCaptureTests.testCaptureSettingsMatrix`, `testCaptureCriticalStateMatrix`, and `testCaptureDistinctSettingsStates` |
+| Zero weekly budgets remain visible as zero in both native steppers | `MarketingCaptureTests.testCaptureDistinctSettingsStates` |
+| Denied access and interrupted keyboard blocking show the current repair action | `MarketingCaptureTests.testCaptureMenuBar` |
+| Journal prompt captures show the current reflection editor | `MarketingCaptureTests.testCaptureWorkspaceMatrix` |
+
+| Fixture lifecycle behavior | Regression |
+| --- | --- |
+| Ordinary visual activation preserves seeded permission and interrupted-tap health | `DemoFixtureTests.activationPreservesVisualHealth` |
+| Background acceptance activation still refreshes permission | `DemoFixtureTests.backgroundActivationRefreshesHealth` |
+| Budget and menu capture failures stop CI before the full layout sweep | `scripts/xcode-package-layout.test.mjs` verifies both existing matrices are in the preflight selection |
+
+The zero-budget Settings capture normalizes native stepper values to numbers before asserting zero. It accepts numeric and string representations and rejects missing, nonnumeric, and nonzero values.
 
 ## Disposable signed updater acceptance
 
@@ -2345,6 +2390,8 @@ flows and the public updater path require their own acceptance.
 - CI's manual `settings` scope runs that method on an isolated macOS runner;
   its result establishes only Settings capture acceptance. Normal full CI and
   independent signed installer/upgrade checks retain their existing scope.
+
+Current-main integration preserves license-expiry reevaluation beside the injected enforcement clock. Capture-workflow checks retain unsigned Xcode settings while allowing the independently selected capture scope. Existing lifecycle, expiry, clock, and packaging regressions cover these merge boundaries.
 
 - `release-entitlements.test.mjs` verifies that the capture command forwards
   unsigned Xcode settings; the focused selector is inherited from its job without
