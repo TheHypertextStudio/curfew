@@ -3014,3 +3014,19 @@ All 96 XCTest cases and 1,012 Swift Testing cases in `CurfewTests`, all 140 test
 | Settings and first-run setup share one account enrollment, and it is built only when one of them opens                                                                                                                                                                       | `AppArchitectureIsolationTests.accountEnrollmentIsSharedAndLazy`                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `EnvironmentValues.areDisplaysAsleep` defaults to awake and carries the value of an injected `DisplayActivityState`                                                                                                                                                          | `AppArchitectureIsolationTests.environmentCarriesDisplaySleep`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `OverlayWindowReconciler`, `NativeAccountSyncWireMapper`, `AccountDeviceIdentityStore`, `AccountReadyReauthorization`, `PrivilegedHelperRepairRunner`, and standalone `Curfew/UI/Settings/` panel views replace 22 `Type+Part.swift` extension files and keep their behavior | `OverlayWindowLifecycleTests`, `OverlayPanelTests`, `RestWindowAppearanceTests`, `RestWindowModalAccessibilityTests`, `DaybreakOverlayReconciliationTests`, `NativeAccountSyncMappingTests`, `ReadyAccountReauthorizationSafetyTests`, `HelperRepairIntegrationTests`, `ThemeConsistencyTests`, `PresentationStateTests`, `LiteralCopyTests`, `SystemSurfaceBehaviorTests`, `OnboardingAndUIBehaviorTests`, `SettingsSnapshotTests`, `DestinationSnapshotTests`, `scripts/protection-settings.test.mjs` |
+# SSH enrollment and encrypted schedule sync
+
+The SSH enrollment work tracks a headless OAuth session, the existing-account
+Recovery Key path, and encrypted settings records separately. A successful
+account status poll must not count as a settings-sync acknowledgement.
+
+- `HeadlessAccountOAuthTests/testSignInWithoutWindowProvidesAuthorizationURL`
+  exercises authorization without a presentation window.
+- `AccountEnrollmentCompletionTests` exercises recovery of an existing account.
+- `AccountStatusSyncTests/testCoordinatorPollDoesNotConfirmEncryptedSettingsSync`
+  distinguishes a coordinator poll from synchronized settings.
+- `AccountEncryptedRecordWireTests` covers protocol encoding and canonical
+  signatures, and `NativeAccountSyncTransportTests` covers record retrieval.
+
+These tests describe work in progress. They do not establish a signed release,
+successful account enrollment, or convergence on either Mac.
