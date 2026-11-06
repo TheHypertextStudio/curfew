@@ -465,6 +465,10 @@ nonisolated enum DocketMCPWire {
 }
 
 nonisolated protocol DocketMCPTransporting: Sendable {
+    func readTimeGoalProgress(
+        _ query: DocketTimeGoalQuery,
+        accessToken: String
+    ) async throws -> DocketTimeGoalProgress
     func readActiveWork(accessToken: String) async throws -> DocketActiveWork
     func readTaskState(
         organizationID: String,
@@ -479,6 +483,13 @@ nonisolated protocol DocketMCPTransporting: Sendable {
 }
 
 extension DocketMCPTransporting {
+    func readTimeGoalProgress(
+        _: DocketTimeGoalQuery,
+        accessToken _: String
+    ) async throws -> DocketTimeGoalProgress {
+        throw DocketClientError.unavailable
+    }
+
     func resetSession() async {}
 }
 
@@ -547,6 +558,27 @@ actor DocketMCPHTTPTransport: DocketMCPTransporting {
                 .decodeReview(JSONSerialization.data(withJSONObject: structured))
         }
         return try DocketMCPWire.decodeReview(toolText(from: result))
+    }
+
+    func readTimeGoalProgress(
+        _ query: DocketTimeGoalQuery,
+        accessToken: String
+    ) async throws -> DocketTimeGoalProgress {
+        let arguments = try jsonObject(JSONEncoder().encode(query))
+        let result = try await call(
+            method: "tools/call",
+            parameters: ["name": "time_goal_progress", "arguments": arguments],
+            accessToken: accessToken
+        )
+        guard result["isError"] as? Bool != true else { throw DocketClientError.unavailable }
+        let data: Data = if let structured = result["structuredContent"] as? [String: Any] {
+            try JSONSerialization.data(withJSONObject: structured)
+        } else {
+            try toolText(from: result)
+        }
+        return try DocketTimeGoalProgress.decode(
+            data, targetMilliseconds: query.targetMilliseconds, now: Date()
+        )
     }
 
     private func call(
@@ -797,6 +829,15 @@ final class DocketBrowserPolicyCoordinator {
             return try credentials.load() != nil
         } catch {
             return false
+        }
+    }
+
+    func readTimeGoalProgress(
+        _ query: DocketTimeGoalQuery,
+        at date: Date
+    ) async throws -> DocketTimeGoalProgress {
+        try await withAuthorizedAccess(at: date) { accessToken in
+            try await self.transport.readTimeGoalProgress(query, accessToken: accessToken)
         }
     }
 

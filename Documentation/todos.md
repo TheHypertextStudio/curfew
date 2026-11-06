@@ -1,5 +1,10 @@
 # Curfew Implementation TODOs
 
+## Commitment progress
+
+- [x] Read a selected Docket time-goal result over the existing authenticated MCP connection, and reject stale or inconsistent results. This is a client component only; it does not configure or enforce commitments.
+- [ ] Connect commitment configuration, Docket authorization, and verified condition results to local and cross-device enforcement. The Docket time-goal tool is not deployed.
+
 ## Background recovery after clock corrections
 
 - [x] Keep only the remaining restart backoff when the wall clock moves backward,

@@ -1,5 +1,10 @@
 # Todo Test Matrix
 
+## Commitment progress
+
+- `DocketTimeGoalProgressTests` covers selected filters, time windows, and stale or inconsistent observations.
+- `DocketBrowserPolicyClientTests/timeGoalTransport` covers the authenticated MCP request and matching response.
+
 ## Background recovery after clock corrections
 
 `AppSupervisorPolicyTests.backwardClockDoesNotStrandRecovery` proves that a
