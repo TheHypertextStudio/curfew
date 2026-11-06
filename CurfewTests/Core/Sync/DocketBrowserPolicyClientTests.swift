@@ -299,6 +299,72 @@ struct DocketBrowserPolicyClientTests {
         #expect(published?.scopes.contains(scope) == true)
     }
 
+    @Test("Docket time progress uses the selected goal and checks the returned target")
+    // swiftlint:disable:next function_body_length
+    func timeGoalTransport() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [DocketURLProtocol.self]
+        DocketURLProtocol.handler = { request in
+            let object = try #require(JSONSerialization
+                .jsonObject(with: requestBody(request)) as? [String: Any])
+            let method = try #require(object["method"] as? String)
+            let url = try #require(request.url)
+            if method == "initialize" {
+                return try sseResponse([
+                    "jsonrpc": "2.0", "id": object["id"]!,
+                    "result": [
+                        "protocolVersion": "2025-11-25",
+                        "capabilities": [:],
+                        "serverInfo": ["name": "Docket", "version": "1"]
+                    ]
+                ], url: url, sessionID: "time-session")
+            }
+            if method == "notifications/initialized" {
+                return (
+                    HTTPURLResponse(
+                        url: url,
+                        statusCode: 202,
+                        httpVersion: nil,
+                        headerFields: nil
+                    )!,
+                    Data()
+                )
+            }
+            let params = try #require(object["params"] as? [String: Any])
+            #expect(params["name"] as? String == "time_goal_progress")
+            let arguments = try #require(params["arguments"] as? [String: Any])
+            #expect(arguments["targetMs"] as? Int == 7_200_000)
+            #expect(arguments["categoryId"] as? String == "category-1")
+            let observedAt = ISO8601DateFormatter().string(from: Date())
+            return try sseResponse([
+                "jsonrpc": "2.0", "id": object["id"]!,
+                "result": ["structuredContent": [
+                    "elapsedMs": 7_200_000,
+                    "targetMs": 7_200_000,
+                    "satisfied": true,
+                    "observedAt": observedAt
+                ]]
+            ], url: url)
+        }
+        defer { DocketURLProtocol.handler = nil }
+        let transport = DocketMCPHTTPTransport(
+            endpoint: DocketServiceEndpoints.production.mcpResource,
+            session: URLSession(configuration: configuration)
+        )
+        let query = try DocketTimeGoalQuery(
+            start: "2026-11-06T09:00:00Z", end: "2026-11-06T12:00:00Z",
+            targetMilliseconds: 7_200_000, categoryID: "category-1"
+        )
+        let store = DocketCredentialStore(secretStore: MemoryDocketSecretStore())
+        try store.save(.init(
+            accessToken: "access", refreshToken: "refresh",
+            expiresAt: Date().addingTimeInterval(3600)
+        ))
+        let coordinator = DocketBrowserPolicyCoordinator(transport: transport, credentials: store)
+        let result = try await coordinator.readTimeGoalProgress(query, at: Date())
+        #expect(result.satisfied)
+    }
+
     @Test("The HTTP transport sends real MCP initialize, resource, and review calls")
     // swiftlint:disable:next function_body_length
     func httpTransportUsesDocketMCPShapes() async throws {
