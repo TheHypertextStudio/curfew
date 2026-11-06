@@ -5,6 +5,10 @@
 - `DocketTimeGoalProgressTests` covers selected filters, time windows, and stale or inconsistent observations.
 - `DocketBrowserPolicyClientTests/timeGoalTransport` covers the authenticated MCP request and matching response.
 
+## Lockout entrance
+
+`AccessibilityConfigurationTests/lockoutEntranceMotion` checks the Reduce Motion policy. Visual transition acceptance remains open because the local UI runner exited before connecting.
+
 ## Background recovery after clock corrections
 
 `AppSupervisorPolicyTests.backwardClockDoesNotStrandRecovery` proves that a
@@ -730,8 +734,8 @@ tests cannot read or mutate a user's App Group lockout record.
   - `LockoutShortcutPolicyTests/allowsUnrelatedShortcuts()`
 - `Show the lockout before blocking shortcuts and fade content without exposing the desktop.`
   - `OverlayWindowConfigurationTests/lockoutWindowConfiguration()`
-  - `LockoutArrivalAnimationTests/motionPolicy()`
-  - `PresentationStateTests/liveLockoutMessage()` keeps the lockout text bound to the model while the arrival view stays mounted.
+  - `AccessibilityConfigurationTests/lockoutEntranceMotion()`
+  - `PresentationStateTests/liveLockoutMessage()` keeps the lockout text bound to the model while the lockout view stays mounted.
   - `CurfewUITests/testWarningAndLockoutPresentation()`
 - `Implement rotating encouragement messages.`
   - `EncouragementMessageRotationTests/messageRotationWraps()`

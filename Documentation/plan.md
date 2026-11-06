@@ -105,7 +105,7 @@ Curfew solves this by treating your schedule as a binding commitment, not a sugg
 | T-5 min             | Persistent countdown and 10% screen dim. A notification with sound prompts the user to save work.                                                      |
 | T-2 min             | Persistent countdown and 25% screen dim. A notification plays a gentle chime.                                                                          |
 | T-1 min             | Persistent countdown and 40% screen dim. A notification gives the final save cue.                                                                      |
-| T-0                 | The input-capturing lockout window covers every display before shortcut blocking starts. Its content fades in over 3 seconds, with no separate banner. |
+| T-0                 | The input-capturing lockout window covers every display before shortcut blocking starts. Its content enters on the lockout screen, with no separate arrival view. |
 
 - Warning intervals are user-configurable (advanced settings)
 - Each warning includes a "Snooze 1 min" action (but only at T-15 and T-30; not available in the final 5 minutes)

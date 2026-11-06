@@ -53,12 +53,13 @@ struct PresentationStateTests {
         #expect(capture.contains("XCTAssertEqual( horizontalScale, verticalScale"))
     }
 
-    @Test("Lockout arrival reads the live encouragement message")
+    @Test("The lockout screen reads the live encouragement message directly")
     func liveLockoutMessage() throws {
-        let arrival = try source("Curfew/UI/LockoutArrivalView.swift")
-        #expect(arrival.contains("LockoutScreenView(message: model.lockoutMessage)"))
+        let screen = try source("Curfew/UI/LockoutScreenView.swift")
+        #expect(screen.contains("model.lockoutMessage"))
         let overlay = try source("Curfew/App/Infrastructure/OverlayCoordinator.swift")
-        #expect(overlay.contains("LockoutArrivalView().environment(model)"))
+        #expect(overlay.contains("LockoutScreenView().environment(model)"))
+        #expect(!overlay.contains("LockoutArrivalView"))
     }
 
     @Test("Contradictory states have isolated fixtures for remote review")

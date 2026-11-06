@@ -128,6 +128,21 @@ struct LockoutShortcutPolicyTests {
 }
 
 struct AccessibilityConfigurationTests {
+    @Test("Lockout content enters smoothly unless Reduce Motion is enabled")
+    func lockoutEntranceMotion() {
+        let normal = LockoutVisualConfiguration.resolve(
+            reduceMotion: false,
+            reduceTransparency: false
+        )
+        let reduced = LockoutVisualConfiguration.resolve(
+            reduceMotion: true,
+            reduceTransparency: false
+        )
+        #expect(normal.entranceDuration > 0)
+        #expect(normal.entranceDuration <= 1)
+        #expect(reduced.entranceDuration == 0)
+    }
+
     @Test("Reduce motion disables lockout background animation")
     func reduceMotionConfiguration() {
         let animated = LockoutVisualConfiguration.resolve(

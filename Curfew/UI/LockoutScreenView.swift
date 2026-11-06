@@ -25,6 +25,9 @@ struct LockoutVisualConfiguration: Equatable {
     /// When `true`, semi-transparent panels switch to solid fills so
     /// content remains legible for users who can't parse translucency.
     var usesSolidPanels: Bool
+    var entranceDuration: Double {
+        animateBackground ? 0.7 : 0
+    }
 
     /// Derives a configuration from the two accessibility environment
     /// values. Kept as a pure static so `LockoutBackgroundView` and the
@@ -48,12 +51,13 @@ struct LockoutScreenView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    /// The user-facing message body — varies by trigger (wall time vs.
-    /// hours exhausted vs. combined). Formatted by the app model.
-    let message: String
+    private var message: String {
+        model.lockoutMessage
+    }
 
     /// Tracks hold-gesture progress (0 → 1) for the confirm-override button.
     @State private var holdProgress: Double = 0
+    @State private var contentIsVisible = false
 
     private var visualConfiguration: LockoutVisualConfiguration {
         LockoutVisualConfiguration.resolve(
@@ -94,6 +98,13 @@ struct LockoutScreenView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(40)
+            .opacity(contentIsVisible || reduceMotion ? 1 : 0)
+            .offset(y: contentIsVisible || reduceMotion ? 0 : 10)
+        }
+        .onAppear {
+            withAnimation(.easeOut(duration: visualConfiguration.entranceDuration)) {
+                contentIsVisible = true
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilitySummary)

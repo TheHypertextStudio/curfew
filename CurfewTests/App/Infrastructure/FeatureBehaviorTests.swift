@@ -127,14 +127,6 @@ struct WarningNoticeVisibilityTests {
     }
 }
 
-struct LockoutArrivalAnimationTests {
-    @Test("Lockout fades in for three seconds unless Reduce Motion is enabled")
-    func motionPolicy() {
-        #expect(LockoutArrivalAnimation.duration(reduceMotion: false) == 3)
-        #expect(LockoutArrivalAnimation.duration(reduceMotion: true) == 0)
-    }
-}
-
 struct EncouragementMessageRotationTests {
     @Test("Encouragement messages rotate through all entries and wrap")
     func messageRotationWraps() {

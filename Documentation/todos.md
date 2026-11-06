@@ -5,6 +5,11 @@
 - [x] Read a selected Docket time-goal result over the existing authenticated MCP connection, and reject stale or inconsistent results. This is a client component only; it does not configure or enforce commitments.
 - [ ] Connect commitment configuration, Docket authorization, and verified condition results to local and cross-device enforcement. The Docket time-goal tool is not deployed.
 
+## Lockout entrance
+
+- [x] Animate the existing lockout content on entry without a separate arrival screen. Keep the window opaque and preserve the hosting view across timer updates. Reduce Motion skips the entrance animation.
+- [ ] Verify the transition visually in an isolated acceptance environment. The local UI test runner exited before connecting on November 6, 2026.
+
 ## Background recovery after clock corrections
 
 - [x] Keep only the remaining restart backoff when the wall clock moves backward,
@@ -505,7 +510,7 @@ Status legend: `[ ]` todo, `[-]` in progress, `[x]` done
 - [x] Build full-screen lockout windows on all displays and spaces.
 - [x] Add `.screenSaver`-level window behavior and input capture.
 - [x] Add keyboard shortcut interception during lockout (⌘⇥, ⌘Q, ⌘⌥Esc, …).
-- [x] Cover every display before starting the keyboard shield. Fade the lockout content in over three seconds inside an opaque, input-capturing window; show it at once for Reduce Motion. Correct the F3 and F4 Mission Control/Launchpad key codes and block Fn+H Show Desktop.
+- [x] Cover every display before starting the keyboard shield. Animate the lockout content inside an opaque, input-capturing window; show it at once for Reduce Motion. Correct the F3 and F4 Mission Control/Launchpad key codes and block Fn+H Show Desktop.
 - [x] Implement rotating encouragement messages.
 - [x] Implement lockout visual design (time, unlock time, optional stats card).
 - [x] Respect accessibility settings: VoiceOver, reduce motion, reduce transparency; warning countdowns, lockout controls, and Settings tabs expose stable semantic accessibility values/identifiers for UI automation and assistive technology.

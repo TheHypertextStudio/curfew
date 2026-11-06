@@ -264,7 +264,7 @@ final class OverlayCoordinator {
                 screen: screen
             )
             apply(configuration: Self.lockoutWindowConfiguration, to: window)
-            let root = LockoutArrivalView().environment(model)
+            let root = LockoutScreenView().environment(model)
             window.contentView = NSHostingView(rootView: root)
             window.makeKeyAndOrderFront(nil)
             lockoutWindows[key] = window
