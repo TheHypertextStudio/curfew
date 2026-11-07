@@ -157,7 +157,14 @@ struct SettingsView: View {
                 }
             )) {
                 Section {
-                    navigationGroup([.general, .enforcement, .presence, .shutdown, .protectedWork])
+                    navigationGroup([
+                        .general,
+                        .enforcement,
+                        .commitments,
+                        .presence,
+                        .shutdown,
+                        .protectedWork
+                    ])
                 }
                 Section {
                     navigationGroup([.account, .integrations])
@@ -196,6 +203,8 @@ struct SettingsView: View {
         case .enforcement:
             extensionsPanel
             warningPanel
+        case .commitments:
+            CommitmentSettingsPanel()
         case .presence:
             presencePanel
         case .shutdown:
