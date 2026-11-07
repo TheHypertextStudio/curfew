@@ -83,12 +83,43 @@ struct CommitmentVerificationSchedulerTests {
         #expect(failed == 1)
         #expect(Set(checked) == Set([first.occurrenceID, second.occurrenceID]))
         checked = []
-        _ = try await scheduler
+        let waiting = try await scheduler
+            .refresh(deviceID: device, at: now.addingTimeInterval(15)) { checked.append($0) }
+        #expect(waiting == 1)
+        #expect(checked.isEmpty)
+        checked = []
+        let recovered = try await scheduler
             .refresh(deviceID: device, at: now.addingTimeInterval(60)) { checked.append($0) }
+        #expect(recovered == 0)
         #expect(checked == [first.occurrenceID])
         checked = []
         _ = try await scheduler
             .refresh(deviceID: device, at: now.addingTimeInterval(-1)) { checked.append($0) }
         #expect(Set(checked) == Set([first.occurrenceID, second.occurrenceID]))
+    }
+
+    @Test("A withdrawn window no longer contributes a verifier failure")
+    func withdrawnFailure() async throws {
+        enum Offline: Error { case unavailable }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = CommitmentOccurrenceStore(url: dir.appendingPathComponent("occurrences.json"))
+        let now = Date(timeIntervalSince1970: 1_793_635_200)
+        let device = UUID()
+        let occurrence = try store.activate(
+            goalID: UUID(), revision: 1, startsAt: now,
+            endsAt: now.addingTimeInterval(3600), verifierDeviceID: device
+        )
+        try store.setVerificationAuthorized(true, occurrenceID: occurrence.occurrenceID)
+        let scheduler = CommitmentVerificationScheduler(occurrences: store)
+        let failed = try await scheduler.refresh(deviceID: device, at: now) { _ in
+            throw Offline.unavailable
+        }
+        #expect(failed == 1)
+        try store.setVerificationAuthorized(false, occurrenceID: occurrence.occurrenceID)
+        let afterWithdrawal = try await scheduler.refresh(deviceID: device, at: now) { _ in
+            Issue.record("A withdrawn occurrence must not be checked")
+        }
+        #expect(afterWithdrawal == 0)
     }
 }

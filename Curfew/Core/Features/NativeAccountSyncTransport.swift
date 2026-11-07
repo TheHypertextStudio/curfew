@@ -60,6 +60,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     let commitmentOccurrences = CommitmentOccurrenceStore()
     lazy var commitmentScheduler =
         CommitmentVerificationScheduler(occurrences: commitmentOccurrences)
+    var commitmentVerificationFailed = false
     lazy var commitmentPublisher = CommitmentResultPublisher(
         service: DocketTimeGoalConnection().service(store: CommitmentTimeGoalStore()),
         occurrences: commitmentOccurrences, keyStore: keyStore, now: now
@@ -226,6 +227,7 @@ extension NativeAccountSyncTransport {
         onRemoteCommandResult = nil
         onFailure = nil
         healthyChannels.removeAll()
+        commitmentVerificationFailed = false
         distributedPeerEpochs.removeAll()
         requiredChannels = [
             .accountState,
