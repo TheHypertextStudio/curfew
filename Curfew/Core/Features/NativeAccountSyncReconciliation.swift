@@ -187,9 +187,13 @@ extension NativeAccountSyncTransport {
                 self.isCurrentConnection(generation)
             }
         }
-        if failures > 0 {
+        let failed = failures > 0
+        if failed, !commitmentVerificationFailed {
             commitmentSyncLogger.error("Could not refresh one or more commitment observations.")
+        } else if !failed, commitmentVerificationFailed {
+            commitmentSyncLogger.info("Commitment observations recovered or are no longer active.")
         }
+        commitmentVerificationFailed = failed
     }
 
     private func encryptedOutbox(deviceID: UUID) -> EncryptedRecordOutbox {

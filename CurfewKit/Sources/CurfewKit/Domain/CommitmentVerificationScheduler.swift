@@ -6,6 +6,7 @@ public final class CommitmentVerificationScheduler {
     private struct Attempt {
         let date: Date
         let interval: TimeInterval
+        let failed: Bool
     }
 
     private let occurrences: CommitmentOccurrenceStore
@@ -15,7 +16,7 @@ public final class CommitmentVerificationScheduler {
         self.occurrences = occurrences
     }
 
-    /// Returns the number of failed checks. One failed check does not suppress other occurrences.
+    /// Returns the number of active occurrences whose last check failed.
     public func refresh(
         deviceID: UUID, at now: Date, publish: (UUID) async throws -> Void
     ) async throws -> Int {
@@ -30,17 +31,20 @@ public final class CommitmentVerificationScheduler {
             try Task.checkCancellation()
             if let previous = attempts[occurrence.occurrenceID], now >= previous.date,
                now.timeIntervalSince(previous.date) < previous.interval {
+                if previous.failed {
+                    failures += 1
+                }
                 continue
             }
             do {
                 try await publish(occurrence.occurrenceID)
                 try Task.checkCancellation()
-                attempts[occurrence.occurrenceID] = Attempt(date: now, interval: 300)
+                attempts[occurrence.occurrenceID] = Attempt(date: now, interval: 300, failed: false)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
                 failures += 1
-                attempts[occurrence.occurrenceID] = Attempt(date: now, interval: 60)
+                attempts[occurrence.occurrenceID] = Attempt(date: now, interval: 60, failed: true)
             }
         }
         return failures
