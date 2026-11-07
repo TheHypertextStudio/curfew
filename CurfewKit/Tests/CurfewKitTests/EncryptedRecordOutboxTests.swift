@@ -5,6 +5,36 @@ import Testing
 @Suite("Encrypted record outbox")
 @MainActor
 struct EncryptedRecordOutboxTests {
+    @Test("A condition reuses one record with consecutive versions across restarts")
+    func versionedUpdates() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("outbox.json")
+        let writer = UUID()
+        let id = UUID()
+        let outbox = EncryptedRecordOutbox(url: url, writerDeviceID: writer)
+        let first = try outbox.enqueueVersioned(recordID: id) { counter, version in
+            Data("\(counter):\(version)".utf8)
+        }
+        #expect(first.encryptedRecord == Data("1:1".utf8))
+        let retry = try outbox.enqueueVersioned(recordID: id) { _, _ in
+            Issue.record("An outstanding record must not be replaced")
+            return Data()
+        }
+        #expect(retry == first)
+        try outbox.acknowledge(first)
+        enum Failure: Error { case seal }
+        #expect(throws: Failure.seal) {
+            try outbox.enqueueVersioned(recordID: id) { _, _ in throw Failure.seal }
+        }
+        _ = try outbox.enqueue(recordID: UUID()) { _ in Data("unrelated".utf8) }
+        let restored = EncryptedRecordOutbox(url: url, writerDeviceID: writer)
+        let second = try restored.enqueueVersioned(recordID: id) { counter, version in
+            Data("\(counter):\(version)".utf8)
+        }
+        #expect(second.encryptedRecord == Data("3:2".utf8))
+    }
+
     @Test("Retries keep ciphertext and the writer counter across restarts")
     func retryAndRestart() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

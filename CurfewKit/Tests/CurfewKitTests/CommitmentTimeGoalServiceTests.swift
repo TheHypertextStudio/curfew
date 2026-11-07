@@ -186,19 +186,18 @@ struct CommitmentTimeGoalServiceTests {
                 prepared,
                 writerDeviceID: UUID(),
                 occurrences: occurrences,
-                outbox: outbox,
-                recordID: UUID()
-            ) { _, _ in Data("bad".utf8) }
+                outbox: outbox
+            ) { _, _, _ in Data("bad".utf8) }
         }
         let entry = try service.enqueueResult(
             prepared,
             writerDeviceID: writer,
             occurrences: occurrences,
-            outbox: outbox,
-            recordID: UUID()
-        ) { result, counter in
+            outbox: outbox
+        ) { result, counter, version in
             #expect(result.occurrenceID == active.occurrenceID)
             #expect(counter == 1)
+            #expect(version == 1)
             return Data("encrypted".utf8)
         }
         #expect(try outbox.pending() == [entry])
@@ -208,9 +207,8 @@ struct CommitmentTimeGoalServiceTests {
                 prepared,
                 writerDeviceID: writer,
                 occurrences: occurrences,
-                outbox: outbox,
-                recordID: UUID()
-            ) { _, _ in Data("stale".utf8) }
+                outbox: outbox
+            ) { _, _, _ in Data("stale".utf8) }
         }
         #expect(try outbox.pending() == [entry])
     }
@@ -252,9 +250,8 @@ struct CommitmentTimeGoalServiceTests {
                 prepared,
                 writerDeviceID: writer,
                 occurrences: occurrences,
-                outbox: outbox,
-                recordID: UUID()
-            ) { _, _ in
+                outbox: outbox
+            ) { _, _, _ in
                 Issue.record("A stale result must not be sealed")
                 return Data("unexpected".utf8)
             }

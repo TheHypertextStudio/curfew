@@ -76,8 +76,8 @@ public final class CommitmentTimeGoalService {
     /// Locks the saved rule and occurrence until the sealed record is durably queued.
     public func enqueueResult(
         _ prepared: PreparedResult, writerDeviceID: UUID, occurrences: CommitmentOccurrenceStore,
-        outbox: EncryptedRecordOutbox, recordID: UUID,
-        seal: (PreparedResult, Int) throws -> Data
+        outbox: EncryptedRecordOutbox,
+        seal: (PreparedResult, Int, Int) throws -> Data
     ) throws -> EncryptedRecordOutbox.Entry {
         guard outbox.writerDeviceID == writerDeviceID,
               let reference = try occurrences.load()
@@ -101,10 +101,11 @@ public final class CommitmentTimeGoalService {
                     else { throw ServiceError.changed }
                 }
                 try validateTime()
-                return try outbox.enqueue(recordID: recordID) { counter in
-                    try validateTime()
-                    return try seal(prepared, counter)
-                }
+                return try outbox
+                    .enqueueVersioned(recordID: prepared.conditionID) { counter, version in
+                        try validateTime()
+                        return try seal(prepared, counter, version)
+                    }
             }
         }
     }
