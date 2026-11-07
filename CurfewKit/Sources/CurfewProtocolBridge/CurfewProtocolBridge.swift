@@ -51,6 +51,28 @@ public enum ProtocolV2Bridge {
         )
     }
 
+    public static func commitmentDeviceOffer(
+        _ goal: CommitmentTimeGoal, occurrence: CommitmentOccurrenceStore.Occurrence,
+        targets: [UUID]
+    ) -> CurfewProtocols.CommitmentDeviceOffer {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let window = CurfewProtocols.CommitmentOccurrence(
+            commitmentID: occurrence.goalID.uuidString.lowercased(),
+            endsAt: formatter.string(from: occurrence.endsAt),
+            occurrenceID: occurrence.occurrenceID.uuidString.lowercased(),
+            policyVersion: occurrence.revision,
+            startsAt: formatter.string(from: occurrence.startsAt)
+        )
+        return CurfewProtocols.CommitmentDeviceOffer(
+            conditionID: occurrence.conditionID.uuidString.lowercased(), occurrence: window,
+            restrictWhenUnavailable: goal.restrictWhenUnavailable,
+            targetDeviceIDS: targets.map { $0.uuidString.lowercased() }, title: goal.title,
+            trigger: goal.limit == .minimum ? .untilSatisfied : .whenSatisfied,
+            verifierDeviceID: occurrence.verifierDeviceID.uuidString.lowercased()
+        )
+    }
+
     public static func releasePolicy(
         _ value: CurfewProtocols.ReleasePolicy
     ) throws -> MorningReleasePolicy {

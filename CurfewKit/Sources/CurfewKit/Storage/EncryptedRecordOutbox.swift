@@ -63,12 +63,13 @@ public final class EncryptedRecordOutbox {
 
     /// Keep one coordinator record per logical condition while retaining retry ordering.
     public func enqueueVersioned(
-        recordID: UUID, seal: (Int, Int) throws -> Data
+        recordID: UUID, newRecordOnly: Bool = false, seal: (Int, Int) throws -> Data
     ) throws -> Entry {
         try MCPRequestQueue.withExclusiveLock(at: url) {
             var state = try read()
             let key = recordID.uuidString.lowercased()
             var versions = state.versions ?? [:]
+            guard !newRecordOnly || versions[key] == nil else { throw OutboxError.invalidData }
             if let existing = state.entries.first(where: { $0.recordID == recordID }) {
                 guard versions[key] != nil else { throw OutboxError.invalidData }
                 return existing

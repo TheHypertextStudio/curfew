@@ -58,4 +58,39 @@ final class CommitmentResultPublisher {
             return try record.policyWireRecord().jsonData()
         }
     }
+
+    /// `enrolledDevices` must be the current authenticated account response.
+    func enqueueOffer(
+        occurrenceID: UUID, enrollment: CurfewKit.AccountDeviceEnrollment, targets: [UUID],
+        enrolledDevices: [CurfewProtocols.AccountDeviceEnrollment]
+    ) throws {
+        guard let keys = try keyStore.load(deviceID: enrollment.deviceID), enrollment.keyEpoch > 0,
+              !targets.isEmpty, Set(targets).count == targets.count,
+              targets.allSatisfy({ target in
+                  enrolledDevices.filter { $0.deviceID == target.uuidString.lowercased() }
+                      .count == 1
+              }), enrolledDevices.filter({
+                  $0.deviceID == enrollment.deviceID.uuidString.lowercased() &&
+                      $0.keyEpoch == enrollment.keyEpoch
+              }).count == 1
+        else { throw NativeAccountSyncError.invalidResponse }
+        let outbox = EncryptedRecordOutbox(url: outboxURL, writerDeviceID: enrollment.deviceID)
+        _ = try service.enqueueDeviceOffer(
+            occurrenceID: occurrenceID, writerDeviceID: enrollment.deviceID,
+            targets: targets, occurrences: occurrences, outbox: outbox
+        ) { goal, occurrence, selected, counter, version in
+            let record = try AccountRecordCrypto().seal(
+                ProtocolV2Bridge.commitmentDeviceOffer(
+                    goal,
+                    occurrence: occurrence,
+                    targets: selected
+                ),
+                namespace: .policy, recordID: occurrenceID, version: version,
+                writerCounter: counter,
+                writerDeviceID: enrollment.deviceID, keyEpoch: enrollment.keyEpoch,
+                updatedAt: now(), keys: keys
+            )
+            return try record.policyWireRecord().jsonData()
+        }
+    }
 }
