@@ -26,7 +26,7 @@ public final class EncryptedRecordOutbox {
     private static let maximumEntries = 100
     private static let maximumCounter = 9_007_199_254_740_991
     private let url: URL
-    private let writerDeviceID: UUID
+    public let writerDeviceID: UUID
 
     public init(url: URL, writerDeviceID: UUID) {
         self.url = url

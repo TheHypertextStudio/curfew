@@ -72,4 +72,40 @@ public final class CommitmentTimeGoalService {
             observedAt: observedAt, expiresAt: expiresAt
         )
     }
+
+    /// Locks the saved rule and occurrence until the sealed record is durably queued.
+    public func enqueueResult(
+        _ prepared: PreparedResult, writerDeviceID: UUID, occurrences: CommitmentOccurrenceStore,
+        outbox: EncryptedRecordOutbox, recordID: UUID,
+        seal: (PreparedResult, Int) throws -> Data
+    ) throws -> EncryptedRecordOutbox.Entry {
+        guard outbox.writerDeviceID == writerDeviceID,
+              let reference = try occurrences.load()
+                  .first(where: { $0.occurrenceID == prepared.occurrenceID })
+        else { throw ServiceError.changed }
+        return try store.withCurrent(id: reference.goalID, revision: prepared.revision) { goal in
+            try occurrences.withCurrent(id: prepared.occurrenceID) { occurrence in
+                guard occurrence == reference, occurrence.conditionID == prepared.conditionID,
+                      occurrence.revision == prepared.revision,
+                      occurrence.verifierDeviceID == writerDeviceID
+                else { throw ServiceError.changed }
+                @MainActor func validateTime() throws {
+                    let current = now()
+                    guard let window = goal.schedule.occurrence(containing: current),
+                          window.startsAt == occurrence.startsAt,
+                          window.endsAt == occurrence.endsAt,
+                          prepared.observedAt >= occurrence.startsAt,
+                          prepared.observedAt <= current,
+                          prepared.observedAt >= current.addingTimeInterval(-60),
+                          prepared.expiresAt > current, prepared.expiresAt <= occurrence.endsAt
+                    else { throw ServiceError.changed }
+                }
+                try validateTime()
+                return try outbox.enqueue(recordID: recordID) { counter in
+                    try validateTime()
+                    return try seal(prepared, counter)
+                }
+            }
+        }
+    }
 }
