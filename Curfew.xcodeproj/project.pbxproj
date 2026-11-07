@@ -26,6 +26,7 @@
 		C0FE0000000000000000C202 /* curfew-daemon in Embed CLI Tools */ = {isa = PBXBuildFile; fileRef = C0FE0000000000000000C102 /* curfew-daemon */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		C0FE0000000000000000C203 /* curfew-supervisor in Embed CLI Tools */ = {isa = PBXBuildFile; fileRef = C0FE0000000000000000C103 /* curfew-supervisor */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		C0FE0000000000000000C204 /* studio.hypertext.curfew.browser in Embed CLI Tools */ = {isa = PBXBuildFile; fileRef = C0FE0000000000000000C104 /* studio.hypertext.curfew.browser */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		C0FE00000000000000000117 /* CurfewProtocolBridge in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000107 /* CurfewProtocolBridge */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -185,6 +186,7 @@
 				C0FE00000000000000000070 /* CurfewProtocols in Frameworks */,
 				C0FE00000000000000000111 /* CurfewKit in Frameworks */,
                 C0FE00000000000000000115 /* CurfewAtmosphere in Frameworks */,
+				C0FE00000000000000000117 /* CurfewProtocolBridge in Frameworks */,
 				C0FE00000000000000000114 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -310,6 +312,7 @@
 				C0FE00000000000000000072 /* CurfewProtocols */,
 				C0FE00000000000000000101 /* CurfewKit */,
                 C0FE00000000000000000106 /* CurfewAtmosphere */,
+				C0FE00000000000000000107 /* CurfewProtocolBridge */,
 				C0FE00000000000000000105 /* Sparkle */,
 			);
 			productName = Curfew;
@@ -487,6 +490,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C0FE00000000000000000104 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		C0FE00000000000000000107 /* CurfewProtocolBridge */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CurfewProtocolBridge;
 		};
 /* End XCSwiftPackageProductDependency section */
 
