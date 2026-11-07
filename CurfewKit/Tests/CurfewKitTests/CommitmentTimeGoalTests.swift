@@ -73,7 +73,7 @@ struct CommitmentTimeGoalTests {
             schedule: original.schedule, targetMilliseconds: original.targetMilliseconds,
             limit: original.limit, filter: original.filter,
             restrictWhenUnavailable: original.restrictWhenUnavailable,
-            applications: [app]
+            applications: [app], applicationAccess: .allowOnlySelected
         )
         #expect(try JSONDecoder().decode(
             CommitmentTimeGoal.self,
@@ -82,11 +82,13 @@ struct CommitmentTimeGoalTests {
         let oldData = try JSONEncoder().encode(original)
         var old = try #require(JSONSerialization.jsonObject(with: oldData) as? [String: Any])
         old.removeValue(forKey: "applications")
+        old.removeValue(forKey: "applicationAccess")
         let decoded = try JSONDecoder().decode(
             CommitmentTimeGoal.self,
             from: JSONSerialization.data(withJSONObject: old)
         )
         #expect(decoded.applications.isEmpty)
+        #expect(decoded.applicationAccess == .blockSelected)
         #expect(throws: CommitmentTimeGoal.ValidationError.self) {
             try CommitmentTimeGoal(
                 id: original.id, revision: 2, title: original.title,
