@@ -150,4 +150,115 @@ struct CommitmentTimeGoalServiceTests {
             )
         }
     }
+
+    @Test("Queueing rechecks the occurrence, writer, and saved revision before sealing")
+    func queuesOnlyCurrentResult() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = CommitmentTimeGoalStore(url: directory.appendingPathComponent("goals.json"))
+        let occurrences = CommitmentOccurrenceStore(url: directory
+            .appendingPathComponent("occurrences.json"))
+        let initial = try goal(id: UUID(), revision: 1)
+        try store.save(initial, expectedRevision: nil)
+        let window = try #require(initial.schedule.occurrence(containing: now))
+        let writer = UUID()
+        let active = try occurrences.activate(
+            goalID: initial.id, revision: 1, startsAt: window.startsAt, endsAt: window.endsAt,
+            verifierDeviceID: writer
+        )
+        let service = CommitmentTimeGoalService(
+            store: store,
+            reader: .init { _ in try result() },
+            now: { now }
+        )
+        let prepared = try await service.prepareResult(
+            occurrenceID: active.occurrenceID,
+            writerDeviceID: writer,
+            occurrences: occurrences
+        )
+        let outbox = EncryptedRecordOutbox(
+            url: directory.appendingPathComponent("outbox.json"),
+            writerDeviceID: writer
+        )
+        #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
+            try service.enqueueResult(
+                prepared,
+                writerDeviceID: UUID(),
+                occurrences: occurrences,
+                outbox: outbox,
+                recordID: UUID()
+            ) { _, _ in Data("bad".utf8) }
+        }
+        let entry = try service.enqueueResult(
+            prepared,
+            writerDeviceID: writer,
+            occurrences: occurrences,
+            outbox: outbox,
+            recordID: UUID()
+        ) { result, counter in
+            #expect(result.occurrenceID == active.occurrenceID)
+            #expect(counter == 1)
+            return Data("encrypted".utf8)
+        }
+        #expect(try outbox.pending() == [entry])
+        try store.save(goal(id: initial.id, revision: 2), expectedRevision: 1)
+        #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
+            try service.enqueueResult(
+                prepared,
+                writerDeviceID: writer,
+                occurrences: occurrences,
+                outbox: outbox,
+                recordID: UUID()
+            ) { _, _ in Data("stale".utf8) }
+        }
+        #expect(try outbox.pending() == [entry])
+    }
+
+    @Test("An observation that ages out before signing is not queued")
+    func refusesAgedResult() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = CommitmentTimeGoalStore(url: directory.appendingPathComponent("goals.json"))
+        let occurrences = CommitmentOccurrenceStore(url: directory
+            .appendingPathComponent("occurrences.json"))
+        let initial = try goal(id: UUID(), revision: 1)
+        try store.save(initial, expectedRevision: nil)
+        let window = try #require(initial.schedule.occurrence(containing: now))
+        let writer = UUID()
+        let active = try occurrences.activate(
+            goalID: initial.id, revision: 1, startsAt: window.startsAt, endsAt: window.endsAt,
+            verifierDeviceID: writer
+        )
+        var clock = now
+        let service = CommitmentTimeGoalService(
+            store: store,
+            reader: .init { _ in try result() },
+            now: { clock }
+        )
+        let prepared = try await service.prepareResult(
+            occurrenceID: active.occurrenceID,
+            writerDeviceID: writer,
+            occurrences: occurrences
+        )
+        clock = now.addingTimeInterval(61)
+        let outbox = EncryptedRecordOutbox(
+            url: directory.appendingPathComponent("outbox.json"),
+            writerDeviceID: writer
+        )
+        #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
+            try service.enqueueResult(
+                prepared,
+                writerDeviceID: writer,
+                occurrences: occurrences,
+                outbox: outbox,
+                recordID: UUID()
+            ) { _, _ in
+                Issue.record("A stale result must not be sealed")
+                return Data("unexpected".utf8)
+            }
+        }
+        #expect(try outbox.pending().isEmpty)
+    }
 }

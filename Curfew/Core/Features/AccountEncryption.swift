@@ -438,7 +438,7 @@ struct AccountRecordCrypto {
             "nonce": record.nonce,
             "recordId": record.recordID.uuidString.lowercased(),
             "signatureAlgorithm": record.signatureAlgorithm,
-            "updatedAt": wireDate(record.updatedAt),
+            "updatedAt": recordWireDate(record.updatedAt, namespace: record.namespace),
             "version": record.version,
             "writerCounter": record.writerCounter,
             "writerDeviceId": record.writerDeviceID.uuidString.lowercased()
@@ -475,7 +475,7 @@ private func headerObject(
         "keyEpoch": keyEpoch,
         "namespace": namespace.rawValue,
         "recordId": recordID.uuidString.lowercased(),
-        "updatedAt": wireDate(updatedAt),
+        "updatedAt": recordWireDate(updatedAt, namespace: namespace),
         "version": version,
         "writerCounter": writerCounter,
         "writerDeviceId": writerDeviceID.uuidString.lowercased()
@@ -487,6 +487,30 @@ private func canonicalJSON(_ object: [String: Any]) throws -> Data {
         withJSONObject: object,
         options: [.sortedKeys, .withoutEscapingSlashes]
     )
+}
+
+private func recordWireDate(_ date: Date, namespace: AccountEncryptedRecordNamespace) -> String {
+    guard namespace == .policy else { return wireDate(date) }
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return formatter.string(from: date)
+}
+
+extension AccountEncryptedRecord {
+    func policyWireRecord() throws -> CurfewProtocols.EncryptedRecord {
+        guard namespace == .policy, cipherSuite == "AES-256-GCM",
+              signatureAlgorithm == "ES256-P1363-SHA256" else {
+            throw AccountEncryptionError.invalidKeyMaterial
+        }
+        return CurfewProtocols.EncryptedRecord(
+            aadDigest: aadDigest, cipherSuite: .aes256Gcm, ciphertext: ciphertext,
+            keyEpoch: keyEpoch, namespace: .policy, nonce: nonce,
+            recordID: recordID.uuidString.lowercased(), signature: signature,
+            signatureAlgorithm: .es256P1363Sha256,
+            updatedAt: recordWireDate(updatedAt, namespace: namespace), version: version,
+            writerCounter: writerCounter, writerDeviceID: writerDeviceID.uuidString.lowercased()
+        )
+    }
 }
 
 private func wireDate(_ date: Date) -> String {

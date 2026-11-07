@@ -20,6 +20,18 @@ public final class CommitmentTimeGoalStore {
         try MCPRequestQueue.withExclusiveLock(at: url) { try read() }
     }
 
+    func withCurrent<T>(
+        id: UUID,
+        revision: Int,
+        body: (CommitmentTimeGoal) throws -> T
+    ) throws -> T {
+        try MCPRequestQueue.withExclusiveLock(at: url) {
+            guard let goal = try read().first(where: { $0.id == id && $0.revision == revision })
+            else { throw CommitmentTimeGoalService.ServiceError.changed }
+            return try body(goal)
+        }
+    }
+
     /// A successful edit advances exactly one revision so old observations cannot release it.
     public func save(_ goal: CommitmentTimeGoal, expectedRevision: Int?) throws {
         try MCPRequestQueue.withExclusiveLock(at: url) {
