@@ -218,6 +218,8 @@ struct SettingsView: View {
         case .restScreen:
             RestScreenSettingsView()
         case .sunrise: SunriseSettingsView()
+        case .commitments:
+            CommitmentSettingsPanel()
         case .presence:
             SettingsPresencePanel(expandedDetails: expandedDetails)
         case .shutdown:

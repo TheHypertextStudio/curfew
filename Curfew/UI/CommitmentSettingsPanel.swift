@@ -1,0 +1,281 @@
+import CurfewKit
+import SwiftUI
+
+/// Local drafts stay inactive until device restrictions are configured.
+struct CommitmentSettingsPanel: View {
+    @StateObject private var controller = CommitmentSetupController(
+        store: CommitmentTimeGoalStore(), connection: DocketTimeGoalConnection()
+    )
+    @State private var showsEditor = false
+    @State private var editing: CommitmentTimeGoal?
+    @State private var pendingRemoval: CommitmentTimeGoal?
+    @State private var showsRemovalConfirmation = false
+    @State private var title = ""
+    @State private var weekdays: Set<Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
+    @State private var start = Self.time(8 * 60)
+    @State private var end = Self.time(18 * 60)
+    @State private var timeZone = TimeZone.current.identifier
+    @State private var minutes = 60
+    @State private var limit: CommitmentTimeGoal.Limit = .minimum
+    @State private var categoryID = ""
+    @State private var includeManual = false
+    @State private var restrictWhenUnavailable = true
+    @State private var editorMessage: String?
+
+    var body: some View {
+        Group {
+            Section("Docket") {
+                Text("Connect Docket to choose a time category and check tracked time.")
+                    .foregroundStyle(CurfewTheme.mutedInk)
+                HStack {
+                    Text(controller.connected ? "Connected" : "Not connected")
+                    Spacer()
+                    Button(controller.connected ? "Disconnect" : "Connect Docket") {
+                        Task {
+                            if controller.connected {
+                                await controller.disconnect()
+                            } else {
+                                await controller.connect()
+                            }
+                        }
+                    }
+                    .disabled(controller.busy)
+                }
+                if controller.connected {
+                    Button("Refresh categories") { Task { await controller.refreshCategories() } }
+                        .disabled(controller.busy)
+                }
+                if controller.categoriesTruncated {
+                    Text("Docket returned only the first 500 categories.")
+                        .foregroundStyle(CurfewTheme.warning)
+                }
+                if let message = controller.message {
+                    Text(message).foregroundStyle(CurfewTheme.warning)
+                }
+            }
+
+            Section("Commitments") {
+                Text("Drafts are saved on this Mac. They do not restrict access yet.")
+                    .foregroundStyle(CurfewTheme.mutedInk)
+                ForEach(controller.goals, id: \.id) { goal in
+                    goalRow(goal)
+                }
+                if !showsEditor {
+                    Button("Add commitment") { beginEditing(nil) }
+                }
+            }
+            if showsEditor {
+                editor
+            }
+        }
+        .task {
+            controller.load()
+            await controller.refreshCategories()
+        }
+        .alert(
+            "Delete this draft?",
+            isPresented: $showsRemovalConfirmation,
+            presenting: pendingRemoval
+        ) { goal in
+            Button("Delete", role: .destructive) { controller.remove(goal) }
+            Button("Cancel", role: .cancel) {}
+        } message: { goal in
+            Text("Delete “\(goal.title)” from this Mac?")
+        }
+    }
+
+    private func goalRow(_ goal: CommitmentTimeGoal) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text(goal.title).font(CurfewTypography.bodyEmphasis(13))
+                    Text(goalSummary(goal))
+                        .foregroundStyle(CurfewTheme.mutedInk)
+                    Text("Draft · Not enforcing")
+                        .foregroundStyle(CurfewTheme.mutedInk)
+                }
+                Spacer()
+                Button("Edit") { beginEditing(goal) }
+                Button("Delete") {
+                    pendingRemoval = goal
+                    showsRemovalConfirmation = true
+                }
+            }
+            if let evaluation = controller.evaluations[goal.id] {
+                Text(progressText(evaluation, goal: goal))
+                    .foregroundStyle(CurfewTheme.mutedInk)
+            }
+            Button("Check progress") { Task { await controller.check(goal) } }
+                .disabled(!controller.connected || controller.busy)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var editor: some View {
+        Section(editing == nil ? "New commitment" : "Edit commitment") {
+            TextField("Name", text: $title)
+            Picker("Time goal", selection: $limit) {
+                Text("At least").tag(CommitmentTimeGoal.Limit.minimum)
+                Text("At most").tag(CommitmentTimeGoal.Limit.maximum)
+            }
+            Stepper(value: $minutes, in: 1 ... 1440, step: 15) {
+                Text("\(minutes) minutes")
+            }
+            Picker("Tracked work", selection: $categoryID) {
+                Text("All tracked time").tag("")
+                if !categoryID.isEmpty,
+                   !controller.categories.contains(where: { $0.id == categoryID }) {
+                    Text("Previously selected category").tag(categoryID)
+                }
+                ForEach(controller.categories) { category in
+                    Text(categoryTitle(category)).tag(category.id)
+                }
+            }
+            if editing?.filter.taskID != nil || editing?.filter.projectID != nil ||
+                editing?.filter.workspaceID != nil {
+                Text("This draft also filters specific Docket work.")
+                    .foregroundStyle(CurfewTheme.mutedInk)
+            }
+            Toggle("Include manually entered time", isOn: $includeManual)
+            LabeledContent("Repeat") {
+                HStack(spacing: 4) {
+                    ForEach(Weekday.allCases) { day in
+                        Toggle(day.shortName, isOn: Binding(
+                            get: { weekdays.contains(day) },
+                            set: { selected in
+                                if selected {
+                                    weekdays.insert(day)
+                                } else {
+                                    weekdays.remove(day)
+                                }
+                            }
+                        ))
+                        .toggleStyle(.button)
+                    }
+                }
+            }
+            DatePicker("Starts", selection: $start, displayedComponents: .hourAndMinute)
+            DatePicker("Ends", selection: $end, displayedComponents: .hourAndMinute)
+            Picker("Time zone", selection: $timeZone) {
+                ForEach(Self.timeZones(current: timeZone), id: \.self) { identifier in
+                    Text(Self.timeZoneTitle(identifier)).tag(identifier)
+                }
+            }
+            if Self.minute(start) == Self.minute(end) {
+                Text("Matching start and end times cover the full day.")
+                    .foregroundStyle(CurfewTheme.mutedInk)
+            }
+            Toggle(
+                "Keep restrictions when progress can’t be checked",
+                isOn: $restrictWhenUnavailable
+            )
+            if let editorMessage {
+                Text(editorMessage).foregroundStyle(CurfewTheme.warning)
+            }
+            HStack {
+                Button("Cancel") { showsEditor = false }
+                Button("Save draft") { save() }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+    }
+
+    private func beginEditing(_ goal: CommitmentTimeGoal?) {
+        editing = goal
+        title = goal?.title ?? ""
+        weekdays = goal?.schedule.weekdays ?? [.monday, .tuesday, .wednesday, .thursday, .friday]
+        start = Self.time(goal?.schedule.startMinute ?? 8 * 60)
+        end = Self.time(goal?.schedule.endMinute ?? 18 * 60)
+        timeZone = goal?.schedule.timeZoneIdentifier ?? TimeZone.current.identifier
+        minutes = (goal?.targetMilliseconds ?? 3_600_000) / 60000
+        limit = goal?.limit ?? .minimum
+        categoryID = goal?.filter.categoryID ?? ""
+        includeManual = goal?.filter.includeManual ?? false
+        restrictWhenUnavailable = goal?.restrictWhenUnavailable ?? true
+        editorMessage = nil
+        showsEditor = true
+    }
+
+    private func save() {
+        do {
+            let schedule = try CommitmentSchedule(
+                weekdays: weekdays, startMinute: Self.minute(start), endMinute: Self.minute(end),
+                timeZoneIdentifier: timeZone
+            )
+            let goal = try CommitmentTimeGoal(
+                id: editing?.id ?? UUID(), revision: (editing?.revision ?? 0) + 1,
+                title: title, schedule: schedule, targetMilliseconds: minutes * 60000,
+                limit: limit, filter: .init(
+                    taskID: editing?.filter.taskID,
+                    projectID: editing?.filter.projectID,
+                    workspaceID: editing?.filter.workspaceID,
+                    categoryID: categoryID.isEmpty ? nil : categoryID,
+                    includeManual: includeManual
+                ),
+                restrictWhenUnavailable: restrictWhenUnavailable
+            )
+            if controller.save(goal, expectedRevision: editing?.revision) {
+                showsEditor = false
+            }
+        } catch {
+            editorMessage = "Enter a name and select at least one day."
+        }
+    }
+
+    private func categoryTitle(_ category: DocketTimeCategories.Category) -> String {
+        let prefix = category.parentID.flatMap { id in
+            controller.categories.first(where: { $0.id == id })?.name
+        }.map { "\($0) / " } ?? ""
+        return prefix + category.name + (category.archived ? " (archived)" : "")
+    }
+
+    private func progressText(
+        _ evaluation: CommitmentTimeGoal.Evaluation,
+        goal: CommitmentTimeGoal
+    ) -> String {
+        switch evaluation {
+        case .inactive: "Outside this commitment’s scheduled time."
+        case .unavailable: "Progress isn’t available. Try checking again."
+        case .measured(let elapsed, _):
+            "\(elapsed / 60000) of \(goal.targetMilliseconds / 60000) minutes tracked."
+        }
+    }
+
+    private func goalSummary(_ goal: CommitmentTimeGoal) -> String {
+        let direction = goal.limit == .minimum ? "At least" : "At most"
+        let days = Weekday.allCases.filter { goal.schedule.weekdays.contains($0) }
+            .map(\.shortName).joined(separator: ", ")
+        let category = goal.filter.categoryID.map { id in
+            controller.categories.first(where: { $0.id == id }).map(categoryTitle) ?? "Selected category"
+        } ?? "All tracked time"
+        return "\(direction) \(goal.targetMilliseconds / 60000) min · \(category) · \(days)"
+    }
+
+    private static func minute(_ date: Date) -> Int {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+
+    private static func time(_ minute: Int) -> Date {
+        var components = DateComponents()
+        components.calendar = Calendar.current
+        components.year = 2025
+        components.month = 1
+        components.day = 15
+        components.hour = minute / 60
+        components.minute = minute % 60
+        return components.date ?? Date()
+    }
+
+    private static func timeZones(current: String) -> [String] {
+        Array(Set(TimeZone.knownTimeZoneIdentifiers + [current])).sorted()
+    }
+
+    private static func timeZoneTitle(_ identifier: String) -> String {
+        let display = TimeZone(identifier: identifier)?.localizedName(
+            for: .generic,
+            locale: .current
+        )
+        return display.map { "\($0) — \(identifier)" } ?? identifier
+    }
+}
