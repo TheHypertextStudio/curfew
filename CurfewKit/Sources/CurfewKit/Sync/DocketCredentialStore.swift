@@ -11,6 +11,18 @@ public nonisolated struct DocketOAuthTokens: Codable, Equatable, Sendable {
     }
 }
 
+public nonisolated enum DocketCredentialPurpose: Equatable, Sendable {
+    case browserPolicy
+    case timeProgress
+
+    public var scopes: [String] {
+        switch self {
+        case .browserPolicy: ["work:read", "agents:run", "offline_access"]
+        case .timeProgress: ["time:progress", "offline_access"]
+        }
+    }
+}
+
 @MainActor
 public final class DocketCredentialStore {
     public static let clientIDAccount = "oauth-client-id"
@@ -19,6 +31,7 @@ public final class DocketCredentialStore {
     public static let expirationAccount = "oauth-expiration"
 
     private let secretStore: any AccountSecretStoring
+    public let purpose: DocketCredentialPurpose
     private var cachedTokens: DocketOAuthTokens?
     private var hasLoadedTokens = false
     private var cachedRefreshToken: String?
@@ -28,21 +41,30 @@ public final class DocketCredentialStore {
 
     public init(
         secretStore: (any AccountSecretStoring)? = nil,
-        endpoints: DocketServiceEndpoints = .current
+        endpoints: DocketServiceEndpoints = .current,
+        purpose: DocketCredentialPurpose = .browserPolicy
     ) {
+        self.purpose = purpose
         self.secretStore = secretStore ?? KeychainAccountSecretStore(
             service: endpoints.keychainService
         )
+    }
+
+    private func account(_ name: String) -> String {
+        switch purpose {
+        case .browserPolicy: name
+        case .timeProgress: "time-progress-\(name)"
+        }
     }
 
     public func load() throws -> DocketOAuthTokens? {
         if hasLoadedTokens {
             return cachedTokens
         }
-        guard let accessData = try secretStore.data(for: Self.accessTokenAccount),
+        guard let accessData = try secretStore.data(for: account(Self.accessTokenAccount)),
               let accessToken = String(data: accessData, encoding: .utf8),
               let refreshToken = try loadRefreshToken(),
-              let expirationData = try secretStore.data(for: Self.expirationAccount),
+              let expirationData = try secretStore.data(for: account(Self.expirationAccount)),
               let expirationString = String(data: expirationData, encoding: .utf8),
               let expiration = TimeInterval(expirationString)
         else {
@@ -64,7 +86,7 @@ public final class DocketCredentialStore {
         if hasLoadedClientID {
             return cachedClientID
         }
-        let clientID = try secretStore.data(for: Self.clientIDAccount)
+        let clientID = try secretStore.data(for: account(Self.clientIDAccount))
             .flatMap { String(data: $0, encoding: .utf8) }
         cachedClientID = clientID
         hasLoadedClientID = true
@@ -72,7 +94,7 @@ public final class DocketCredentialStore {
     }
 
     public func saveClientID(_ clientID: String) throws {
-        try secretStore.save(Data(clientID.utf8), for: Self.clientIDAccount)
+        try secretStore.save(Data(clientID.utf8), for: account(Self.clientIDAccount))
         cachedClientID = clientID
         hasLoadedClientID = true
     }
@@ -81,7 +103,7 @@ public final class DocketCredentialStore {
         if hasLoadedRefreshToken {
             return cachedRefreshToken
         }
-        let refreshToken = try secretStore.data(for: Self.refreshTokenAccount)
+        let refreshToken = try secretStore.data(for: account(Self.refreshTokenAccount))
             .flatMap { String(data: $0, encoding: .utf8) }
         cachedRefreshToken = refreshToken
         hasLoadedRefreshToken = true
@@ -91,11 +113,11 @@ public final class DocketCredentialStore {
     public func save(_ tokens: DocketOAuthTokens) throws {
         // Save the rotating credential first. A crash cannot leave a spent
         // refresh token paired with a newer access token.
-        try secretStore.save(Data(tokens.refreshToken.utf8), for: Self.refreshTokenAccount)
-        try secretStore.save(Data(tokens.accessToken.utf8), for: Self.accessTokenAccount)
+        try secretStore.save(Data(tokens.refreshToken.utf8), for: account(Self.refreshTokenAccount))
+        try secretStore.save(Data(tokens.accessToken.utf8), for: account(Self.accessTokenAccount))
         try secretStore.save(
             Data(String(tokens.expiresAt.timeIntervalSince1970).utf8),
-            for: Self.expirationAccount
+            for: account(Self.expirationAccount)
         )
         cachedRefreshToken = tokens.refreshToken
         hasLoadedRefreshToken = true
@@ -110,9 +132,9 @@ public final class DocketCredentialStore {
         hasLoadedRefreshToken = true
         cachedTokens = nil
         hasLoadedTokens = true
-        try secretStore.delete(Self.clientIDAccount)
-        try secretStore.delete(Self.accessTokenAccount)
-        try secretStore.delete(Self.refreshTokenAccount)
-        try secretStore.delete(Self.expirationAccount)
+        try secretStore.delete(account(Self.clientIDAccount))
+        try secretStore.delete(account(Self.accessTokenAccount))
+        try secretStore.delete(account(Self.refreshTokenAccount))
+        try secretStore.delete(account(Self.expirationAccount))
     }
 }

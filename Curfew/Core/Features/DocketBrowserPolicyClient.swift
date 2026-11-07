@@ -21,7 +21,6 @@ nonisolated struct DocketOAuthAuthorizationRequest: Equatable, Sendable {
     let state: String
     let verifier: String
 
-    static let scopes = ["work:read", "agents:run", "offline_access"]
     static func callbackScheme(for flavor: CurfewFlavor) -> String {
         flavor == .development
             ? "studio.hypertext.curfew.studio.dev"
@@ -33,7 +32,8 @@ nonisolated struct DocketOAuthAuthorizationRequest: Equatable, Sendable {
         state: String,
         verifier: String,
         endpoints: DocketServiceEndpoints = .current,
-        flavor: CurfewFlavor = .current
+        flavor: CurfewFlavor = .current,
+        purpose: DocketCredentialPurpose = .browserPolicy
     ) throws -> DocketOAuthAuthorizationRequest {
         guard !clientID.isEmpty, !state.isEmpty, (43 ... 128).contains(verifier.count) else {
             throw DocketClientError.invalidOAuthRequest
@@ -48,7 +48,7 @@ nonisolated struct DocketOAuthAuthorizationRequest: Equatable, Sendable {
             .init(name: "client_id", value: clientID),
             .init(name: "redirect_uri", value: redirectURI),
             .init(name: "response_type", value: "code"),
-            .init(name: "scope", value: scopes.joined(separator: " ")),
+            .init(name: "scope", value: purpose.scopes.joined(separator: " ")),
             .init(name: "resource", value: endpoints.mcpResource.absoluteString),
             .init(name: "state", value: state),
             .init(name: "code_challenge", value: challenge),
@@ -116,19 +116,23 @@ final class DocketOAuthClient: NSObject, DocketOAuthAuthorizing,
     private let ownsSession: Bool
     private let endpoints: DocketServiceEndpoints
     private let flavor: CurfewFlavor
+    private let purpose: DocketCredentialPurpose
     private var browserSession: ASWebAuthenticationSession?
 
     init(
         store: DocketCredentialStore? = nil,
         session: URLSession? = nil,
         endpoints: DocketServiceEndpoints = .current,
-        flavor: CurfewFlavor = .current
+        flavor: CurfewFlavor = .current,
+        purpose: DocketCredentialPurpose = .browserPolicy
     ) {
-        self.store = store ?? DocketCredentialStore(endpoints: endpoints)
+        precondition(store == nil || store?.purpose == purpose)
+        self.store = store ?? DocketCredentialStore(endpoints: endpoints, purpose: purpose)
         self.ownsSession = session == nil
         self.session = session ?? URLSession(configuration: .ephemeral)
         self.endpoints = endpoints
         self.flavor = flavor
+        self.purpose = purpose
         super.init()
     }
 
@@ -201,7 +205,7 @@ final class DocketOAuthClient: NSObject, DocketOAuthAuthorizing,
             "token_endpoint_auth_method": "none",
             "grant_types": ["authorization_code", "refresh_token"],
             "response_types": ["code"],
-            "scope": DocketOAuthAuthorizationRequest.scopes.joined(separator: " ")
+            "scope": purpose.scopes.joined(separator: " ")
         ])
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse,
@@ -223,7 +227,8 @@ final class DocketOAuthClient: NSObject, DocketOAuthAuthorizing,
             state: state,
             verifier: verifier,
             endpoints: endpoints,
-            flavor: flavor
+            flavor: flavor,
+            purpose: purpose
         )
     }
 
@@ -835,7 +840,7 @@ final class DocketBrowserPolicyCoordinator {
         let credentials = credentials ?? DocketCredentialStore()
         self.transport = transport ?? DocketMCPHTTPTransport()
         self.credentials = credentials
-        self.oauth = oauth ?? DocketOAuthClient(store: credentials)
+        self.oauth = oauth ?? DocketOAuthClient(store: credentials, purpose: credentials.purpose)
         self.auditLog = auditLog
         self.reducer = .init(docketWebOrigin: docketWebOrigin, mappings: mappings)
     }
