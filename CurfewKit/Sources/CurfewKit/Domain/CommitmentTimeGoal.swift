@@ -2,6 +2,35 @@ import Foundation
 
 /// A local commitment rule that interprets tracked human time reported by Docket.
 public struct CommitmentTimeGoal: Codable, Equatable {
+    /// A restriction selected on this Mac, identified by its application bundle.
+    public struct Application: Codable, Equatable, Identifiable {
+        public let bundleIdentifier: String
+        public let name: String
+        public var id: String {
+            bundleIdentifier
+        }
+
+        public init(bundleIdentifier: String, name: String) throws {
+            let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !bundleIdentifier.isEmpty, bundleIdentifier.count <= 255,
+                  bundleIdentifier.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
+                  !trimmedName.isEmpty, trimmedName.count <= 120
+            else { throw ValidationError.invalidGoal }
+            self.bundleIdentifier = bundleIdentifier
+            self.name = trimmedName
+        }
+
+        private enum CodingKeys: String, CodingKey { case bundleIdentifier, name }
+
+        public init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            try self.init(
+                bundleIdentifier: values.decode(String.self, forKey: .bundleIdentifier),
+                name: values.decode(String.self, forKey: .name)
+            )
+        }
+    }
+
     public enum Limit: String, Codable, Hashable {
         case minimum
         case maximum
@@ -77,15 +106,26 @@ public struct CommitmentTimeGoal: Codable, Equatable {
     public let limit: Limit
     public let filter: Filter
     public let restrictWhenUnavailable: Bool
+    public let applications: [Application]
 
     public init(
         id: UUID, revision: Int, title: String, schedule: CommitmentSchedule,
-        targetMilliseconds: Int, limit: Limit, filter: Filter, restrictWhenUnavailable: Bool
+        targetMilliseconds: Int, limit: Limit, filter: Filter, restrictWhenUnavailable: Bool,
+        applications: [Application] = []
     ) throws {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (1 ... Int(Int32.max)).contains(revision), !trimmedTitle.isEmpty,
               trimmedTitle.count <= 120,
-              (1 ... 2_678_400_000).contains(targetMilliseconds), filter.isValid
+              (1 ... 2_678_400_000).contains(targetMilliseconds), filter.isValid,
+              applications.count <= 500,
+              Set(applications.map { $0.bundleIdentifier.lowercased() }).count == applications
+                  .count,
+              applications.allSatisfy({
+                  !CommitmentProtectedApplications.contains(
+                      $0.bundleIdentifier,
+                      ownBundleIdentifier: nil
+                  )
+              })
         else { throw ValidationError.invalidGoal }
         self.id = id
         self.revision = revision
@@ -95,11 +135,12 @@ public struct CommitmentTimeGoal: Codable, Equatable {
         self.limit = limit
         self.filter = filter
         self.restrictWhenUnavailable = restrictWhenUnavailable
+        self.applications = applications
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, revision, title, schedule, targetMilliseconds, limit, filter,
-             restrictWhenUnavailable
+             restrictWhenUnavailable, applications
     }
 
     public init(from decoder: Decoder) throws {
@@ -112,7 +153,8 @@ public struct CommitmentTimeGoal: Codable, Equatable {
             targetMilliseconds: values.decode(Int.self, forKey: .targetMilliseconds),
             limit: values.decode(Limit.self, forKey: .limit),
             filter: values.decode(Filter.self, forKey: .filter),
-            restrictWhenUnavailable: values.decode(Bool.self, forKey: .restrictWhenUnavailable)
+            restrictWhenUnavailable: values.decode(Bool.self, forKey: .restrictWhenUnavailable),
+            applications: values.decodeIfPresent([Application].self, forKey: .applications) ?? []
         )
     }
 
