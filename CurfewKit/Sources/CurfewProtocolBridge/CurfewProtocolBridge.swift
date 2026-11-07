@@ -37,6 +37,20 @@ public enum ProtocolV2Bridge {
         return try encoder.encode(local) == encoder.encode(remote)
     }
 
+    public static func commitmentConditionResult(
+        _ value: CommitmentTimeGoalService.PreparedResult
+    ) -> CurfewProtocols.CommitmentConditionResult {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return CurfewProtocols.CommitmentConditionResult(
+            conditionID: value.conditionID.uuidString.lowercased(),
+            expiresAt: formatter.string(from: value.expiresAt),
+            observedAt: formatter.string(from: value.observedAt),
+            occurrenceID: value.occurrenceID.uuidString.lowercased(),
+            policyVersion: value.revision, status: value.satisfied ? .satisfied : .pending
+        )
+    }
+
     public static func releasePolicy(
         _ value: CurfewProtocols.ReleasePolicy
     ) throws -> MorningReleasePolicy {

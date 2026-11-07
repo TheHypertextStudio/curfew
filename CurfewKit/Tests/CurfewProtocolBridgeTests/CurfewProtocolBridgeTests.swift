@@ -1,4 +1,4 @@
-import CurfewKit
+@testable import CurfewKit
 import CurfewProtocolBridge
 import CurfewProtocols
 import XCTest
@@ -104,5 +104,28 @@ final class CurfewProtocolBridgeTests: XCTestCase {
             recordID: XCTUnwrap(UUID(uuidString: campaignID)), counter: 1,
             writerDeviceID: XCTUnwrap(UUID(uuidString: deviceID))
         ))
+    }
+
+    func testDocketObservationMapsToOccurrenceBoundWireResult() throws {
+        let occurrence = try XCTUnwrap(UUID(uuidString: campaignID))
+        let condition = try XCTUnwrap(UUID(uuidString: deviceID))
+        let observed = Date(timeIntervalSince1970: 1_793_635_200)
+        let prepared = CommitmentTimeGoalService.PreparedResult(
+            occurrenceID: occurrence, conditionID: condition, revision: 3, satisfied: true,
+            observedAt: observed, expiresAt: observed.addingTimeInterval(300)
+        )
+        let result = ProtocolV2Bridge.commitmentConditionResult(prepared)
+        XCTAssertEqual(result.occurrenceID, campaignID)
+        XCTAssertEqual(result.conditionID, deviceID)
+        XCTAssertEqual(result.policyVersion, 3)
+        XCTAssertEqual(result.status, .satisfied)
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        XCTAssertEqual(formatter.date(from: result.observedAt), observed)
+        let pending = CommitmentTimeGoalService.PreparedResult(
+            occurrenceID: occurrence, conditionID: condition, revision: 3, satisfied: false,
+            observedAt: observed, expiresAt: observed.addingTimeInterval(300)
+        )
+        XCTAssertEqual(ProtocolV2Bridge.commitmentConditionResult(pending).status, .pending)
     }
 }
