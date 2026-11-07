@@ -8,11 +8,15 @@ public final class CommitmentTimeGoalService {
         case changed
     }
 
+    public enum ResultStatus: Equatable {
+        case pending, satisfied, unavailable
+    }
+
     public struct PreparedResult: Equatable {
         public let occurrenceID: UUID
         public let conditionID: UUID
         public let revision: Int
-        public let satisfied: Bool
+        public let status: ResultStatus
         public let observedAt: Date
         public let expiresAt: Date
     }
@@ -55,21 +59,37 @@ public final class CommitmentTimeGoalService {
               let window = goal.schedule.occurrence(containing: now()),
               window.startsAt == occurrence.startsAt, window.endsAt == occurrence.endsAt
         else { throw ServiceError.changed }
-        let observation = try await reader.read(goal, at: now())
+        let observation: CommitmentTimeGoal.Observation?
+        do {
+            observation = try await reader.read(goal, at: now())
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            observation = nil
+        }
         try Task.checkCancellation()
         let checkedAt = now()
         guard try store.load().first(where: { $0.id == goal.id }) == goal,
               try occurrences.load().contains(occurrence),
-              let observation,
-              case .measured = goal.evaluate(at: checkedAt, observation: observation),
-              observation.progress.observedAt <= checkedAt
+              let window = goal.schedule.occurrence(containing: checkedAt),
+              window.startsAt == occurrence.startsAt, window.endsAt == occurrence.endsAt
         else { throw ServiceError.changed }
-        let observedAt = observation.progress.observedAt
+        let status: ResultStatus
+        let observedAt: Date
+        if let observation,
+           case .measured = goal.evaluate(at: checkedAt, observation: observation),
+           observation.progress.observedAt <= checkedAt {
+            status = observation.progress.satisfied ? .satisfied : .pending
+            observedAt = observation.progress.observedAt
+        } else {
+            status = .unavailable
+            observedAt = checkedAt
+        }
         let expiresAt = min(observedAt.addingTimeInterval(3600), occurrence.endsAt)
         guard expiresAt > checkedAt else { throw ServiceError.changed }
         return PreparedResult(
             occurrenceID: occurrence.occurrenceID, conditionID: occurrence.conditionID,
-            revision: occurrence.revision, satisfied: observation.progress.satisfied,
+            revision: occurrence.revision, status: status,
             observedAt: observedAt, expiresAt: expiresAt
         )
     }

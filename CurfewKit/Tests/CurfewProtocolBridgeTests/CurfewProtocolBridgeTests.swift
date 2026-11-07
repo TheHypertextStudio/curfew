@@ -179,7 +179,7 @@ final class CurfewProtocolBridgeTests: XCTestCase {
         let condition = try XCTUnwrap(UUID(uuidString: deviceID))
         let observed = Date(timeIntervalSince1970: 1_793_635_200)
         let prepared = CommitmentTimeGoalService.PreparedResult(
-            occurrenceID: occurrence, conditionID: condition, revision: 3, satisfied: true,
+            occurrenceID: occurrence, conditionID: condition, revision: 3, status: .satisfied,
             observedAt: observed, expiresAt: observed.addingTimeInterval(300)
         )
         let result = ProtocolV2Bridge.commitmentConditionResult(prepared)
@@ -191,9 +191,14 @@ final class CurfewProtocolBridgeTests: XCTestCase {
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         XCTAssertEqual(formatter.date(from: result.observedAt), observed)
         let pending = CommitmentTimeGoalService.PreparedResult(
-            occurrenceID: occurrence, conditionID: condition, revision: 3, satisfied: false,
+            occurrenceID: occurrence, conditionID: condition, revision: 3, status: .pending,
             observedAt: observed, expiresAt: observed.addingTimeInterval(300)
         )
         XCTAssertEqual(ProtocolV2Bridge.commitmentConditionResult(pending).status, .pending)
+        let unavailable = CommitmentTimeGoalService.PreparedResult(
+            occurrenceID: occurrence, conditionID: condition, revision: 3, status: .unavailable,
+            observedAt: observed, expiresAt: observed.addingTimeInterval(300)
+        )
+        XCTAssertEqual(ProtocolV2Bridge.commitmentConditionResult(unavailable).status, .unavailable)
     }
 }

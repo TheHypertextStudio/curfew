@@ -115,7 +115,7 @@ struct CommitmentTimeGoalServiceTests {
         #expect(prepared.occurrenceID == active.occurrenceID)
         #expect(prepared.conditionID == active.conditionID)
         #expect(prepared.revision == goal.revision)
-        #expect(prepared.satisfied)
+        #expect(prepared.status == .satisfied)
         #expect(prepared.observedAt == now)
         #expect(prepared.expiresAt == now.addingTimeInterval(3600))
         try store.save(self.goal(id: goal.id, revision: 2), expectedRevision: 1)
@@ -123,6 +123,72 @@ struct CommitmentTimeGoalServiceTests {
             try await service.prepareResult(
                 occurrenceID: active.occurrenceID,
                 writerDeviceID: verifier,
+                occurrences: occurrences
+            )
+        }
+    }
+
+    @Test("A failed Docket check prepares an occurrence-bound unavailable result")
+    func preparesUnavailableResult() async throws {
+        enum Failure: Error { case offline }
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = CommitmentTimeGoalStore(url: directory.appendingPathComponent("goals.json"))
+        let occurrences = CommitmentOccurrenceStore(url: directory
+            .appendingPathComponent("occurrences.json"))
+        let goal = try goal(id: UUID(), revision: 1)
+        try store.save(goal, expectedRevision: nil)
+        let window = try #require(goal.schedule.occurrence(containing: now))
+        let writer = UUID()
+        let occurrence = try occurrences.activate(
+            goalID: goal.id, revision: goal.revision, startsAt: window.startsAt,
+            endsAt: window.endsAt, verifierDeviceID: writer
+        )
+        try occurrences.setVerificationAuthorized(true, occurrenceID: occurrence.occurrenceID)
+        let service = CommitmentTimeGoalService(
+            store: store, reader: .init { _ in throw Failure.offline }, now: { now }
+        )
+        let prepared = try await service.prepareResult(
+            occurrenceID: occurrence.occurrenceID, writerDeviceID: writer, occurrences: occurrences
+        )
+        #expect(prepared.status == .unavailable)
+        #expect(prepared.observedAt == now)
+        #expect(prepared.expiresAt <= window.endsAt)
+        #expect(prepared.occurrenceID == occurrence.occurrenceID)
+        #expect(prepared.conditionID == occurrence.conditionID)
+        #expect(prepared.revision == goal.revision)
+        let outbox = EncryptedRecordOutbox(
+            url: directory.appendingPathComponent("outbox.json"), writerDeviceID: writer
+        )
+        _ = try service.enqueueResult(
+            prepared, writerDeviceID: writer, occurrences: occurrences, outbox: outbox
+        ) { value, _, _ in
+            #expect(value.status == .unavailable)
+            return Data("encrypted".utf8)
+        }
+        #expect(try outbox.pending().count == 1)
+        let cancelled = CommitmentTimeGoalService(
+            store: store, reader: .init { _ in throw CancellationError() }, now: { now }
+        )
+        await #expect(throws: CancellationError.self) {
+            try await cancelled.prepareResult(
+                occurrenceID: occurrence.occurrenceID, writerDeviceID: writer,
+                occurrences: occurrences
+            )
+        }
+        let withdrawn = CommitmentTimeGoalService(
+            store: store, reader: .init { _ in
+                try occurrences.setVerificationAuthorized(
+                    false,
+                    occurrenceID: occurrence.occurrenceID
+                )
+                throw Failure.offline
+            }, now: { now }
+        )
+        await #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
+            try await withdrawn.prepareResult(
+                occurrenceID: occurrence.occurrenceID, writerDeviceID: writer,
                 occurrences: occurrences
             )
         }
