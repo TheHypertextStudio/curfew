@@ -6,6 +6,7 @@ import Foundation
 /// Queues results only for occurrences that name this enrolled verifier.
 @MainActor
 final class CommitmentResultPublisher {
+    enum VerificationError: Error { case unavailable }
     private let service: CommitmentTimeGoalService
     private let occurrences: CommitmentOccurrenceStore
     private let keyStore: AccountDeviceKeyStore
@@ -56,6 +57,9 @@ final class CommitmentResultPublisher {
                 updatedAt: signedAt, keys: keys
             )
             return try record.policyWireRecord().jsonData()
+        }
+        if prepared.status == .unavailable {
+            throw VerificationError.unavailable
         }
     }
 

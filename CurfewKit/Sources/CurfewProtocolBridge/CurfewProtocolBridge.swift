@@ -57,12 +57,17 @@ public enum ProtocolV2Bridge {
     ) -> CurfewProtocols.CommitmentConditionResult {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let status: CurfewProtocols.ConditionResultStatus = switch value.status {
+        case .pending: .pending
+        case .satisfied: .satisfied
+        case .unavailable: .unavailable
+        }
         return CurfewProtocols.CommitmentConditionResult(
             conditionID: value.conditionID.uuidString.lowercased(),
             expiresAt: formatter.string(from: value.expiresAt),
             observedAt: formatter.string(from: value.observedAt),
             occurrenceID: value.occurrenceID.uuidString.lowercased(),
-            policyVersion: value.revision, status: value.satisfied ? .satisfied : .pending
+            policyVersion: value.revision, status: status
         )
     }
 
