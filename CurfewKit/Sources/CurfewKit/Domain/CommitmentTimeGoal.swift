@@ -31,6 +31,11 @@ public struct CommitmentTimeGoal: Codable, Equatable {
         }
     }
 
+    public enum ApplicationAccess: String, Codable, Hashable {
+        case blockSelected
+        case allowOnlySelected
+    }
+
     public enum Limit: String, Codable, Hashable {
         case minimum
         case maximum
@@ -107,11 +112,12 @@ public struct CommitmentTimeGoal: Codable, Equatable {
     public let filter: Filter
     public let restrictWhenUnavailable: Bool
     public let applications: [Application]
+    public let applicationAccess: ApplicationAccess
 
     public init(
         id: UUID, revision: Int, title: String, schedule: CommitmentSchedule,
         targetMilliseconds: Int, limit: Limit, filter: Filter, restrictWhenUnavailable: Bool,
-        applications: [Application] = []
+        applications: [Application] = [], applicationAccess: ApplicationAccess = .blockSelected
     ) throws {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (1 ... Int(Int32.max)).contains(revision), !trimmedTitle.isEmpty,
@@ -136,11 +142,12 @@ public struct CommitmentTimeGoal: Codable, Equatable {
         self.filter = filter
         self.restrictWhenUnavailable = restrictWhenUnavailable
         self.applications = applications
+        self.applicationAccess = applicationAccess
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, revision, title, schedule, targetMilliseconds, limit, filter,
-             restrictWhenUnavailable, applications
+             restrictWhenUnavailable, applications, applicationAccess
     }
 
     public init(from decoder: Decoder) throws {
@@ -154,7 +161,11 @@ public struct CommitmentTimeGoal: Codable, Equatable {
             limit: values.decode(Limit.self, forKey: .limit),
             filter: values.decode(Filter.self, forKey: .filter),
             restrictWhenUnavailable: values.decode(Bool.self, forKey: .restrictWhenUnavailable),
-            applications: values.decodeIfPresent([Application].self, forKey: .applications) ?? []
+            applications: values.decodeIfPresent([Application].self, forKey: .applications) ?? [],
+            applicationAccess: values.decodeIfPresent(
+                ApplicationAccess.self,
+                forKey: .applicationAccess
+            ) ?? .blockSelected
         )
     }
 

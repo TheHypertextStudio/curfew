@@ -3,7 +3,7 @@
 ## Commitment progress
 
 - [x] Read a selected Docket time-goal result over the existing authenticated MCP connection, and reject stale or inconsistent results. This is a client component only; it does not configure or enforce commitments.
-- [x] Implement local time-goal drafts with a weekly time-zone schedule, minimum or maximum rule, Docket category, and manual-time choice. Check a draft against the separate Docket time-progress connection. Drafts do not enforce or sync.
+- [x] Implement local time-goal drafts with a weekly time-zone schedule, minimum or maximum rule, Docket category, and manual-time choice. Check a draft against the separate Docket time-progress connection. Drafts do not enforce or sync. App selection supports blocking selected apps or allowing only selected apps on this Mac.
 - [ ] Review the draft editor in an isolated visual environment. Add task, project, workspace, device, and website selection, plus app selection on other devices, before treating setup as complete.
 - [x] Reserve local occurrence and condition identities with a fixed verifier. Prepare a fresh Docket result only while the saved revision and occurrence still match. This does not activate, sign, or publish a rule.
 - [x] Persist an ordered encrypted-record outbox and have account sync verify the coordinator's exact acceptance before acknowledging an entry. A lost response is reconciled against the stored record. The outbox does not yet have a commitment producer.
