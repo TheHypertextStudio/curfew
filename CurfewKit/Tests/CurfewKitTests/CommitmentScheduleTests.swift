@@ -8,6 +8,32 @@ struct CommitmentScheduleTests {
         try #require(ISO8601DateFormatter().date(from: value))
     }
 
+    @Test("The current or next scheduled window can be prepared ahead of time")
+    func currentOrNext() throws {
+        let schedule = try CommitmentSchedule(
+            weekdays: [.monday], startMinute: 23 * 60, endMinute: 7 * 60,
+            timeZoneIdentifier: "America/Los_Angeles"
+        )
+        let upcoming = try #require(schedule
+            .currentOrNextOccurrence(at: date("2026-11-01T12:00:00Z")))
+        #expect(try upcoming.startsAt == date("2026-11-03T07:00:00Z"))
+        #expect(try schedule.currentOrNextOccurrence(at: date("2026-11-03T09:00:00Z")) == upcoming)
+        let next = try #require(schedule.currentOrNextOccurrence(at: date("2026-11-03T15:00:00Z")))
+        #expect(try next.startsAt == date("2026-11-10T07:00:00Z"))
+    }
+
+    @Test("The next window follows the first valid time through a clock change")
+    func nextSpringGap() throws {
+        let schedule = try CommitmentSchedule(
+            weekdays: [.sunday],
+            startMinute: 150,
+            endMinute: 240,
+            timeZoneIdentifier: "America/Los_Angeles"
+        )
+        let next = try #require(schedule.currentOrNextOccurrence(at: date("2026-03-07T18:00:00Z")))
+        #expect(try next.startsAt == date("2026-03-08T10:00:00Z"))
+    }
+
     @Test("An overnight occurrence belongs to the day on which it starts")
     func overnight() throws {
         let schedule = try CommitmentSchedule(

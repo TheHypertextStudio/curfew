@@ -50,17 +50,43 @@ public struct CommitmentSchedule: Codable, Equatable {
         let today = calendar.startOfDay(for: date)
         guard let previous = calendar.date(byAdding: .day, value: -1, to: today) else { return nil }
         for day in [previous, today] {
-            guard weekdays.contains(Weekday(from: day, calendar: calendar)),
-                  let start = resolve(startMinute, on: day, calendar: calendar)
+            guard let window = occurrence(on: day, calendar: calendar),
+                  date >= window.startsAt, date < window.endsAt
             else { continue }
-            let endsNextDay = endMinute <= startMinute
-            guard let endDay = calendar.date(byAdding: .day, value: endsNextDay ? 1 : 0, to: day),
-                  let end = resolve(endMinute, on: endDay, calendar: calendar),
-                  end > start, date >= start, date < end
-            else { continue }
-            return Occurrence(startsAt: start, endsAt: end)
+            return window
         }
         return nil
+    }
+
+    /// Returns the active window or the next valid scheduled window in its time zone.
+    public func currentOrNextOccurrence(at date: Date) -> Occurrence? {
+        if let active = occurrence(containing: date) {
+            return active
+        }
+        guard let zone = TimeZone(identifier: timeZoneIdentifier) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let today = calendar.startOfDay(for: date)
+        for offset in 0 ... 14 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  let window = occurrence(on: day, calendar: calendar), window.startsAt > date
+            else { continue }
+            return window
+        }
+        return nil
+    }
+
+    private func occurrence(on day: Date, calendar: Calendar) -> Occurrence? {
+        guard weekdays.contains(Weekday(from: day, calendar: calendar)),
+              let start = resolve(startMinute, on: day, calendar: calendar),
+              let endDay = calendar.date(
+                  byAdding: .day,
+                  value: endMinute <= startMinute ? 1 : 0,
+                  to: day
+              ),
+              let end = resolve(endMinute, on: endDay, calendar: calendar), end > start
+        else { return nil }
+        return Occurrence(startsAt: start, endsAt: end)
     }
 
     private func resolve(_ minute: Int, on day: Date, calendar: Calendar) -> Date? {
