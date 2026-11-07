@@ -1,5 +1,7 @@
+import AppKit
 import CurfewKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Local drafts stay inactive until device restrictions are configured.
 struct CommitmentSettingsPanel: View {
@@ -20,6 +22,7 @@ struct CommitmentSettingsPanel: View {
     @State private var categoryID = ""
     @State private var includeManual = false
     @State private var restrictWhenUnavailable = true
+    @State private var applications: [CommitmentTimeGoal.Application] = []
     @State private var editorMessage: String?
 
     var body: some View {
@@ -169,6 +172,23 @@ struct CommitmentSettingsPanel: View {
                 "Keep restrictions when progress can’t be checked",
                 isOn: $restrictWhenUnavailable
             )
+            LabeledContent("Apps on this Mac") {
+                Button("Choose apps…") { chooseApplications() }
+            }
+            if applications.isEmpty {
+                Text("No apps selected.").foregroundStyle(CurfewTheme.mutedInk)
+            } else {
+                ForEach(applications) { app in
+                    HStack {
+                        Text(app.name)
+                        Spacer()
+                        Button("Remove") {
+                            applications.removeAll { $0.id == app.id }
+                        }
+                        .accessibilityLabel("Remove \(app.name)")
+                    }
+                }
+            }
             if let editorMessage {
                 Text(editorMessage).foregroundStyle(CurfewTheme.warning)
             }
@@ -179,8 +199,10 @@ struct CommitmentSettingsPanel: View {
             }
         }
     }
+}
 
-    private func beginEditing(_ goal: CommitmentTimeGoal?) {
+private extension CommitmentSettingsPanel {
+    func beginEditing(_ goal: CommitmentTimeGoal?) {
         editing = goal
         title = goal?.title ?? ""
         weekdays = goal?.schedule.weekdays ?? [.monday, .tuesday, .wednesday, .thursday, .friday]
@@ -192,6 +214,7 @@ struct CommitmentSettingsPanel: View {
         categoryID = goal?.filter.categoryID ?? ""
         includeManual = goal?.filter.includeManual ?? false
         restrictWhenUnavailable = goal?.restrictWhenUnavailable ?? true
+        applications = goal?.applications ?? []
         editorMessage = nil
         showsEditor = true
     }
@@ -212,7 +235,8 @@ struct CommitmentSettingsPanel: View {
                     categoryID: categoryID.isEmpty ? nil : categoryID,
                     includeManual: includeManual
                 ),
-                restrictWhenUnavailable: restrictWhenUnavailable
+                restrictWhenUnavailable: restrictWhenUnavailable,
+                applications: applications
             )
             if controller.save(goal, expectedRevision: editing?.revision) {
                 showsEditor = false
@@ -220,6 +244,35 @@ struct CommitmentSettingsPanel: View {
         } catch {
             editorMessage = "Enter a name and select at least one day."
         }
+    }
+
+    private func chooseApplications() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.allowsMultipleSelection = true
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.treatsFilePackagesAsDirectories = false
+        panel.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
+        guard panel.runModal() == .OK else { return }
+        var rejected = false
+        for url in panel.urls {
+            guard let bundle = Bundle(url: url), let id = bundle.bundleIdentifier,
+                  !CommitmentProtectedApplications.contains(
+                      id, ownBundleIdentifier: Bundle.main.bundleIdentifier
+                  ),
+                  let app = try? CommitmentTimeGoal.Application(
+                      bundleIdentifier: id,
+                      name: FileManager.default.displayName(atPath: url.path)
+                  ) else {
+                rejected = true
+                continue
+            }
+            if !applications.contains(where: { $0.id.lowercased() == app.id.lowercased() }) {
+                applications.append(app)
+            }
+        }
+        editorMessage = rejected ? "Some selected apps can’t be restricted." : nil
     }
 
     private func categoryTitle(_ category: DocketTimeCategories.Category) -> String {
@@ -246,7 +299,8 @@ struct CommitmentSettingsPanel: View {
         let days = Weekday.allCases.filter { goal.schedule.weekdays.contains($0) }
             .map(\.shortName).joined(separator: ", ")
         let category = goal.filter.categoryID.map { id in
-            controller.categories.first(where: { $0.id == id }).map(categoryTitle) ?? "Selected category"
+            controller.categories.first(where: { $0.id == id })
+                .map(categoryTitle) ?? "Selected category"
         } ?? "All tracked time"
         return "\(direction) \(goal.targetMilliseconds / 60000) min · \(category) · \(days)"
     }
