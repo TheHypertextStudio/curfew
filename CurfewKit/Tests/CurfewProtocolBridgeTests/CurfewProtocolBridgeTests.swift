@@ -75,4 +75,34 @@ final class CurfewProtocolBridgeTests: XCTestCase {
         )
         XCTAssertThrowsError(try ProtocolV2Bridge.wakeStatus(status))
     }
+
+    func testEncryptedRecordAcceptanceMustMatchQueuedCiphertext() throws {
+        let record = CurfewProtocols.EncryptedRecord(
+            aadDigest: "digest", cipherSuite: .aes256Gcm, ciphertext: "ciphertext", keyEpoch: 1,
+            namespace: .policy, nonce: "nonce", recordID: campaignID, signature: "signature",
+            signatureAlgorithm: .es256P1363Sha256, updatedAt: "2026-11-07T16:00:00Z",
+            version: 1, writerCounter: 1, writerDeviceID: deviceID
+        )
+        let acceptance = CurfewProtocols.EncryptedRecordAcceptance(
+            epochDisposition: .current, record: record, signatureDisposition: .valid,
+            versionDisposition: .nextVersion, writerDisposition: .monotonic
+        )
+        let encoded = try JSONEncoder().encode(record)
+        XCTAssertTrue(try ProtocolV2Bridge.matchesEncryptedRecordAcceptance(
+            JSONEncoder().encode(acceptance), queued: encoded,
+            recordID: XCTUnwrap(UUID(uuidString: campaignID)), counter: 1,
+            writerDeviceID: XCTUnwrap(UUID(uuidString: deviceID))
+        ))
+        XCTAssertFalse(try ProtocolV2Bridge.matchesEncryptedRecordAcceptance(
+            JSONEncoder().encode(acceptance), queued: encoded,
+            recordID: XCTUnwrap(UUID(uuidString: campaignID)), counter: 2,
+            writerDeviceID: XCTUnwrap(UUID(uuidString: deviceID))
+        ))
+        let changed = record.with(ciphertext: "different")
+        XCTAssertFalse(try ProtocolV2Bridge.matchesEncryptedRecordAcceptance(
+            JSONEncoder().encode(acceptance), queued: JSONEncoder().encode(changed),
+            recordID: XCTUnwrap(UUID(uuidString: campaignID)), counter: 1,
+            writerDeviceID: XCTUnwrap(UUID(uuidString: deviceID))
+        ))
+    }
 }

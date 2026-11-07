@@ -12,6 +12,31 @@ public enum ProtocolV2BridgeError: Error, Equatable, Sendable {
 /// The one conversion boundary between generated v2 wire values and Curfew's
 /// app-domain values. Wire Codable behavior remains owned by CurfewProtocols.
 public enum ProtocolV2Bridge {
+    public static func matchesEncryptedRecordAcceptance(
+        _ response: Data, queued: Data, recordID: UUID, counter: Int, writerDeviceID: UUID
+    ) throws -> Bool {
+        let acceptance = try JSONDecoder().decode(
+            CurfewProtocols.EncryptedRecordAcceptance.self,
+            from: response
+        )
+        return try matchesEncryptedRecord(
+            acceptance.record, queued: queued, recordID: recordID, counter: counter,
+            writerDeviceID: writerDeviceID
+        )
+    }
+
+    public static func matchesEncryptedRecord(
+        _ remote: CurfewProtocols.EncryptedRecord, queued: Data, recordID: UUID,
+        counter: Int, writerDeviceID: UUID
+    ) throws -> Bool {
+        let local = try JSONDecoder().decode(CurfewProtocols.EncryptedRecord.self, from: queued)
+        guard local.recordID == recordID.uuidString.lowercased(), local.writerCounter == counter,
+              local.writerDeviceID == writerDeviceID.uuidString.lowercased() else { return false }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(local) == encoder.encode(remote)
+    }
+
     public static func releasePolicy(
         _ value: CurfewProtocols.ReleasePolicy
     ) throws -> MorningReleasePolicy {
