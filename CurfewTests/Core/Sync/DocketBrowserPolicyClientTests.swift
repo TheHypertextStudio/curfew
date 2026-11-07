@@ -348,6 +348,18 @@ struct DocketBrowserPolicyClientTests {
                 )
             }
             let params = try #require(object["params"] as? [String: Any])
+            if params["name"] as? String == "time_goal_categories" {
+                return try sseResponse([
+                    "jsonrpc": "2.0", "id": object["id"]!,
+                    "result": ["structuredContent": [
+                        "categories": [[
+                            "id": "category-1", "name": "Design",
+                            "parentId": NSNull(), "archived": false
+                        ]],
+                        "truncated": false
+                    ]]
+                ], url: url)
+            }
             #expect(params["name"] as? String == "time_goal_progress")
             let arguments = try #require(params["arguments"] as? [String: Any])
             #expect(arguments["targetMs"] as? Int == 7_200_000)
@@ -380,6 +392,39 @@ struct DocketBrowserPolicyClientTests {
         let coordinator = DocketBrowserPolicyCoordinator(transport: transport, credentials: store)
         let result = try await coordinator.readTimeGoalProgress(query, at: Date())
         #expect(result.satisfied)
+
+        let timeCredentials = DocketCredentialStore(
+            secretStore: MemoryDocketSecretStore(), purpose: .timeProgress
+        )
+        try timeCredentials.save(.init(
+            accessToken: "time-access", refreshToken: "time-refresh",
+            expiresAt: Date().addingTimeInterval(3600)
+        ))
+        let connection = DocketTimeGoalConnection(
+            transport: transport,
+            credentials: timeCredentials
+        )
+        let categories = try await connection.categories(at: Date())
+        #expect(categories.categories.first?.name == "Design")
+        let date = Date()
+        let goal = try CommitmentTimeGoal(
+            id: UUID(), revision: 1, title: "Focused time",
+            schedule: CommitmentSchedule(
+                weekdays: Set(Weekday.allCases), startMinute: 0, endMinute: 0,
+                timeZoneIdentifier: "UTC"
+            ),
+            targetMilliseconds: 7_200_000, limit: .minimum,
+            filter: .init(categoryID: "category-1"), restrictWhenUnavailable: true
+        )
+        let observation = try await connection.read(goal, at: date)
+        #expect(goal.evaluate(at: date, observation: observation).shouldRestrict == false)
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let goalStore = CommitmentTimeGoalStore(url: directory.appendingPathComponent("goals.json"))
+        try goalStore.save(goal, expectedRevision: nil)
+        let evaluation = try await connection.service(store: goalStore).refresh(id: goal.id)
+        #expect(evaluation.shouldRestrict == false)
     }
 
     @Test("The HTTP transport sends real MCP initialize, resource, and review calls")

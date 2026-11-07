@@ -7,6 +7,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case enforcement
     case restScreen
     case sunrise
+    case commitments
     case presence
     case shutdown
     case protectedWork
@@ -22,7 +23,10 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     /// Sidebar groups, in display order. Every section must appear exactly once so no
     /// settings page is reachable only through an in-app handoff.
     static let sidebarGroups: [[Self]] = [
-        [.general, .enforcement, .restScreen, .sunrise, .presence, .shutdown, .protectedWork],
+        [
+            .general, .enforcement, .restScreen, .sunrise, .commitments, .presence, .shutdown,
+            .protectedWork
+        ],
         [.account, .integrations],
         [.advanced, .about]
     ]
@@ -37,6 +41,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .enforcement: "Warnings and limits"
         case .restScreen: "Rest screen"
         case .sunrise: "Sunrise"
+        case .commitments: "Commitments"
         case .presence: "Presence"
         case .shutdown: "Shutdown"
         case .protectedWork: "Protected work"
@@ -53,6 +58,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .enforcement: "bell"
         case .restScreen: "moon.stars"
         case .sunrise: "sunrise"
+        case .commitments: "checkmark.circle"
         case .presence: "person.crop.rectangle"
         case .shutdown: "power"
         case .protectedWork: "terminal"

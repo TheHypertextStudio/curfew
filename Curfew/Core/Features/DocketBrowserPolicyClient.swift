@@ -478,6 +478,7 @@ nonisolated enum DocketMCPWire {
 }
 
 nonisolated protocol DocketMCPTransporting: Sendable {
+    func readTimeGoalCategories(accessToken: String) async throws -> DocketTimeCategories
     func readTimeGoalProgress(
         _ query: DocketTimeGoalQuery,
         accessToken: String
@@ -496,6 +497,10 @@ nonisolated protocol DocketMCPTransporting: Sendable {
 }
 
 extension DocketMCPTransporting {
+    func readTimeGoalCategories(accessToken _: String) async throws -> DocketTimeCategories {
+        throw DocketClientError.unavailable
+    }
+
     func readTimeGoalProgress(
         _: DocketTimeGoalQuery,
         accessToken _: String
@@ -600,6 +605,21 @@ actor DocketMCPHTTPTransport: DocketMCPTransporting {
         return try DocketTimeGoalProgress.decode(
             data, targetMilliseconds: query.targetMilliseconds, now: Date()
         )
+    }
+
+    func readTimeGoalCategories(accessToken: String) async throws -> DocketTimeCategories {
+        let result = try await call(
+            method: "tools/call",
+            parameters: ["name": "time_goal_categories", "arguments": [String: String]()],
+            accessToken: accessToken
+        )
+        guard result["isError"] as? Bool != true else { throw DocketClientError.unavailable }
+        let data: Data = if let structured = result["structuredContent"] as? [String: Any] {
+            try JSONSerialization.data(withJSONObject: structured)
+        } else {
+            try toolText(from: result)
+        }
+        return try DocketTimeCategories.decode(data)
     }
 
     private func call(
