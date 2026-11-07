@@ -22,6 +22,7 @@ enum AccountHealthChannel: Hashable {
     case peerDevices
     case commandResults
     case encryptedSettings
+    case commitmentVerification
 }
 
 struct NativeDeviceProofChallenge: Decodable {
@@ -56,6 +57,13 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     nonisolated(unsafe) var tokenRefreshTask: Task<Void, Error>?
     var tokenRefreshGeneration = 0
     var encryptedRecordSender: (deviceID: UUID, sender: EncryptedRecordOutboxSender)?
+    let commitmentOccurrences = CommitmentOccurrenceStore()
+    lazy var commitmentScheduler =
+        CommitmentVerificationScheduler(occurrences: commitmentOccurrences)
+    lazy var commitmentPublisher = CommitmentResultPublisher(
+        service: DocketTimeGoalConnection().service(store: CommitmentTimeGoalStore()),
+        occurrences: commitmentOccurrences, keyStore: keyStore, now: now
+    )
     nonisolated(unsafe) var resultPublicationTask: Task<Void, Error>?
     var resultPublicationGeneration = 0
     var publishedResults: [(
@@ -345,6 +353,7 @@ extension NativeAccountSyncTransport {
         case .peers: .peerDevices
         case .results: .commandResults
         case .settings: .encryptedSettings
+        case .commitments: .commitmentVerification
         }
     }
 

@@ -6,6 +6,24 @@ import Testing
 struct CommitmentOccurrenceStoreTests {
     private let start = Date(timeIntervalSince1970: 1_793_635_200)
 
+    @Test("Reservation alone does not authorize background verification")
+    func explicitVerificationAuthorization() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("occurrences.json")
+        let store = CommitmentOccurrenceStore(url: url)
+        let occurrence = try store.activate(
+            goalID: UUID(), revision: 1, startsAt: start, endsAt: start.addingTimeInterval(3600),
+            verifierDeviceID: UUID()
+        )
+        #expect(!occurrence.verificationAuthorized)
+        try store.setVerificationAuthorized(true, occurrenceID: occurrence.occurrenceID)
+        #expect(try CommitmentOccurrenceStore(url: url).load().first?
+            .verificationAuthorized == true)
+        try store.setVerificationAuthorized(false, occurrenceID: occurrence.occurrenceID)
+        #expect(try store.load().first?.verificationAuthorized == false)
+    }
+
     @Test("An activation keeps its occurrence and condition identities across retries and restarts")
     func stableIdentity() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

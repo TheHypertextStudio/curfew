@@ -99,6 +99,13 @@ struct CommitmentTimeGoalServiceTests {
         )
         await #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
             try await service.prepareResult(
+                occurrenceID: active.occurrenceID, writerDeviceID: verifier,
+                occurrences: occurrences
+            )
+        }
+        try occurrences.setVerificationAuthorized(true, occurrenceID: active.occurrenceID)
+        await #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
+            try await service.prepareResult(
                 occurrenceID: active.occurrenceID,
                 writerDeviceID: UUID(),
                 occurrences: occurrences
@@ -141,6 +148,7 @@ struct CommitmentTimeGoalServiceTests {
             goalID: initial.id, revision: 1, startsAt: window.startsAt, endsAt: window.endsAt,
             verifierDeviceID: writer
         )
+        try occurrences.setVerificationAuthorized(true, occurrenceID: active.occurrenceID)
         let reader = CommitmentTimeGoalReader { _ in
             try store.save(goal(id: initial.id, revision: 2), expectedRevision: 1)
             return try result()
@@ -151,6 +159,37 @@ struct CommitmentTimeGoalServiceTests {
                 occurrenceID: active.occurrenceID,
                 writerDeviceID: writer,
                 occurrences: occurrences
+            )
+        }
+    }
+
+    @Test("Withdrawing authorization during a Docket check prevents preparing a result")
+    func withdrawDuringResultPreparation() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = CommitmentTimeGoalStore(url: directory.appendingPathComponent("goals.json"))
+        let occurrences = CommitmentOccurrenceStore(
+            url: directory
+                .appendingPathComponent("occurrences.json")
+        )
+        let goal = try goal(id: UUID(), revision: 1)
+        try store.save(goal, expectedRevision: nil)
+        let window = try #require(goal.schedule.occurrence(containing: now))
+        let writer = UUID()
+        let active = try occurrences.activate(
+            goalID: goal.id, revision: 1, startsAt: window.startsAt, endsAt: window.endsAt,
+            verifierDeviceID: writer
+        )
+        try occurrences.setVerificationAuthorized(true, occurrenceID: active.occurrenceID)
+        let reader = CommitmentTimeGoalReader { _ in
+            try occurrences.setVerificationAuthorized(false, occurrenceID: active.occurrenceID)
+            return try result()
+        }
+        let service = CommitmentTimeGoalService(store: store, reader: reader, now: { now })
+        await #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
+            try await service.prepareResult(
+                occurrenceID: active.occurrenceID, writerDeviceID: writer, occurrences: occurrences
             )
         }
     }
@@ -173,6 +212,7 @@ struct CommitmentTimeGoalServiceTests {
             goalID: initial.id, revision: 1, startsAt: window.startsAt, endsAt: window.endsAt,
             verifierDeviceID: writer
         )
+        try occurrences.setVerificationAuthorized(true, occurrenceID: active.occurrenceID)
         let service = CommitmentTimeGoalService(
             store: store,
             reader: .init { _ in try result() },
@@ -195,6 +235,13 @@ struct CommitmentTimeGoalServiceTests {
                 outbox: outbox
             ) { _, _, _ in Data("bad".utf8) }
         }
+        try occurrences.setVerificationAuthorized(false, occurrenceID: active.occurrenceID)
+        #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
+            try service.enqueueResult(
+                prepared, writerDeviceID: writer, occurrences: occurrences, outbox: outbox
+            ) { _, _, _ in Data("unauthorized".utf8) }
+        }
+        try occurrences.setVerificationAuthorized(true, occurrenceID: active.occurrenceID)
         let entry = try service.enqueueResult(
             prepared,
             writerDeviceID: writer,
@@ -237,6 +284,7 @@ struct CommitmentTimeGoalServiceTests {
             goalID: initial.id, revision: 1, startsAt: window.startsAt, endsAt: window.endsAt,
             verifierDeviceID: writer
         )
+        try occurrences.setVerificationAuthorized(true, occurrenceID: active.occurrenceID)
         var clock = now
         let service = CommitmentTimeGoalService(
             store: store,
