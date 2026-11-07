@@ -588,6 +588,23 @@ private func canonicalJSON(_ object: [String: Any]) throws -> Data {
     )
 }
 
+extension AccountEncryptedRecord {
+    func policyWireRecord() throws -> CurfewProtocols.EncryptedRecord {
+        guard namespace == .policy, cipherSuite == "AES-256-GCM",
+              signatureAlgorithm == "ES256-P1363-SHA256" else {
+            throw AccountEncryptionError.invalidKeyMaterial
+        }
+        return CurfewProtocols.EncryptedRecord(
+            aadDigest: aadDigest, cipherSuite: .aes256Gcm, ciphertext: ciphertext,
+            keyEpoch: keyEpoch, namespace: .policy, nonce: nonce,
+            recordID: recordID.uuidString.lowercased(), signature: signature,
+            signatureAlgorithm: .es256P1363Sha256,
+            updatedAt: signedUpdatedAt ?? wireDate(updatedAt), version: version,
+            writerCounter: writerCounter, writerDeviceID: writerDeviceID.uuidString.lowercased()
+        )
+    }
+}
+
 private func wireDate(_ date: Date) -> String {
     let seconds = date.timeIntervalSince1970
     let formatter = seconds == seconds.rounded(.down)

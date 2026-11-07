@@ -289,6 +289,31 @@ final class AccountEncryptionTests: XCTestCase {
     }
 }
 
+extension AccountEncryptionTests {
+    func testPolicyWireRecordPreservesFractionalTimestampAndVerifies() throws {
+        let store = AccountDeviceKeyStore(secretStore: MemoryAccountSecretStore())
+        _ = try store.createEnrollment(deviceID: deviceID, keyEpoch: 1, createdAt: createdAt)
+        let keys = try XCTUnwrap(store.load(deviceID: deviceID))
+        let date = createdAt.addingTimeInterval(0.75)
+        let record = try AccountRecordCrypto().seal(
+            ["status": "satisfied"], namespace: .policy, recordID: UUID(), version: 1,
+            writerCounter: 1, writerDeviceID: deviceID, keyEpoch: 1, updatedAt: date, keys: keys
+        )
+        let wire = try record.policyWireRecord()
+        XCTAssertTrue(wire.updatedAt.contains(".750Z"))
+        XCTAssertEqual(wire.namespace, .policy)
+        XCTAssertEqual(
+            try AccountRecordCrypto().open(
+                record,
+                as: [String: String].self,
+                accountRootKey: keys.accountRootKey,
+                signingPublicKey: keys.signingPublicKey
+            ),
+            ["status": "satisfied"]
+        )
+    }
+}
+
 private func decode(_ value: String) -> Data {
     var base64 = value.replacingOccurrences(of: "-", with: "+")
         .replacingOccurrences(of: "_", with: "/")

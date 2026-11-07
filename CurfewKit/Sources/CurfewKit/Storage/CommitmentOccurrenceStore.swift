@@ -34,6 +34,14 @@ public final class CommitmentOccurrenceStore {
         try MCPRequestQueue.withExclusiveLock(at: url) { try read() }
     }
 
+    func withCurrent<T>(id: UUID, body: (Occurrence) throws -> T) throws -> T {
+        try MCPRequestQueue.withExclusiveLock(at: url) {
+            guard let occurrence = try read().first(where: { $0.occurrenceID == id })
+            else { throw CommitmentTimeGoalService.ServiceError.changed }
+            return try body(occurrence)
+        }
+    }
+
     /// Repeated activation of the same window returns its original identity and authority.
     public func activate(
         goalID: UUID, revision: Int, startsAt: Date, endsAt: Date, verifierDeviceID: UUID
