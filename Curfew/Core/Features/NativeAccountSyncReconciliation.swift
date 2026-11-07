@@ -2,6 +2,11 @@ import CurfewKit
 import CurfewProtocolBridge
 import CurfewProtocols
 import Foundation
+import OSLog
+
+private let commitmentSyncLogger = Logger(
+    subsystem: "studio.hypertext.curfew", category: "commitment-verification"
+)
 
 @MainActor
 extension NativeAccountSyncTransport {
@@ -36,7 +41,8 @@ extension NativeAccountSyncTransport {
             .results,
             .peers,
             .wake,
-            .commands
+            .commands,
+            .commitments
         ] {
             guard isCurrentConnection(generation) else { return }
             await pollWithRefresh(
@@ -144,13 +150,13 @@ extension NativeAccountSyncTransport {
            try encryptedOutbox(deviceID: deviceID).pending().isEmpty {
             return
         }
-        if channel == .overrides {
+        switch channel {
+        case .overrides:
             let remoteOverride = try await fetchRemoteOverride(deviceID: deviceID)
             guard isCurrentConnection(generation) else { return }
             onRemoteOverride?(remoteOverride)
-            return
-        }
-        switch channel {
+        case .commitments:
+            try await refreshCommitmentResults(deviceID: deviceID, generation: generation)
         case .results:
             try await publishEncryptedRecords(deviceID: deviceID, generation: generation)
             try await reconcilePendingResults(deviceID: deviceID, generation: generation)
@@ -168,7 +174,21 @@ extension NativeAccountSyncTransport {
             try await reconcileStateRead(channel, deviceID: deviceID, generation: generation)
         case .wake:
             try await reconcileStateRead(channel, deviceID: deviceID, generation: generation)
-        case .overrides: break
+        }
+    }
+
+    private func refreshCommitmentResults(deviceID: UUID, generation: Int) async throws {
+        let failures = try await commitmentScheduler.refresh(deviceID: deviceID, at: now()) { id in
+            guard self.isCurrentConnection(generation) else { throw CancellationError() }
+            guard let enrollment = try CurfewSettingsStore.production().loadChecked()
+                .accountSync.enrollment, enrollment.deviceID == deviceID
+            else { throw NativeAccountSyncError.invalidResponse }
+            try await self.commitmentPublisher.enqueue(occurrenceID: id, enrollment: enrollment) {
+                self.isCurrentConnection(generation)
+            }
+        }
+        if failures > 0 {
+            commitmentSyncLogger.error("Could not refresh one or more commitment observations.")
         }
     }
 

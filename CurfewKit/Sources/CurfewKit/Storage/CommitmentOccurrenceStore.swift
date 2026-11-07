@@ -11,6 +11,32 @@ public final class CommitmentOccurrenceStore {
         public let startsAt: Date
         public let endsAt: Date
         public let verifierDeviceID: UUID
+        private let authorized: Bool?
+        public var verificationAuthorized: Bool {
+            authorized ?? false
+        }
+
+        fileprivate func authorizingVerification(_ value: Bool) -> Self {
+            Self(
+                occurrenceID: occurrenceID, conditionID: conditionID, goalID: goalID,
+                revision: revision, startsAt: startsAt, endsAt: endsAt,
+                verifierDeviceID: verifierDeviceID, authorized: value
+            )
+        }
+
+        fileprivate init(
+            occurrenceID: UUID, conditionID: UUID, goalID: UUID, revision: Int,
+            startsAt: Date, endsAt: Date, verifierDeviceID: UUID, authorized: Bool? = nil
+        ) {
+            self.occurrenceID = occurrenceID
+            self.conditionID = conditionID
+            self.goalID = goalID
+            self.revision = revision
+            self.startsAt = startsAt
+            self.endsAt = endsAt
+            self.verifierDeviceID = verifierDeviceID
+            self.authorized = authorized
+        }
     }
 
     public enum StoreError: Error, Equatable {
@@ -37,6 +63,19 @@ public final class CommitmentOccurrenceStore {
             guard let occurrence = try read().first(where: { $0.occurrenceID == id })
             else { throw CommitmentTimeGoalService.ServiceError.changed }
             return try body(occurrence)
+        }
+    }
+
+    /// Call only after the owner explicitly enables or disables verification for this occurrence.
+    public func setVerificationAuthorized(_ authorized: Bool, occurrenceID: UUID) throws {
+        try MCPRequestQueue.withExclusiveLock(at: url) {
+            var occurrences = try read()
+            guard let index = occurrences.firstIndex(where: { $0.occurrenceID == occurrenceID })
+            else { throw StoreError.conflict }
+            occurrences[index] = occurrences[index].authorizingVerification(authorized)
+            let data = try JSONEncoder().encode(occurrences)
+            guard data.count <= Self.maximumBytes else { throw StoreError.invalidData }
+            try BreakGlassPrivateFileWriter.write(data, to: url, replaceExisting: true)
         }
     }
 

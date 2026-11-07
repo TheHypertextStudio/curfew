@@ -2,6 +2,18 @@
 import Testing
 
 struct AccountSyncReconciliationScheduleTests {
+    @Test("A hung commitment check does not block command or outbox reconciliation")
+    func commitmentChecksAreIndependent() {
+        var schedule = AccountSyncReconciliationSchedule()
+        for channel in schedule.beginDue(at: .zero) where channel != .commitments {
+            schedule.finish(channel, at: .zero, succeeded: true)
+        }
+        let due = schedule.beginDue(at: .seconds(60))
+        #expect(due.contains(.commands))
+        #expect(due.contains(.results))
+        #expect(!due.contains(.commitments))
+    }
+
     @Test(
         "Explicit network restoration allows reconciliation without waiting on old failure backoff"
     )

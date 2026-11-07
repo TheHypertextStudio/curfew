@@ -2,7 +2,7 @@
 /// never authority or acknowledgements of HTTP reconciliation.
 public struct AccountSyncReconciliationSchedule {
     public enum Channel: CaseIterable, Hashable, Sendable {
-        case commands, overrides, wake, peers, results
+        case commands, overrides, wake, peers, results, commitments
     }
 
     private struct State {
@@ -38,7 +38,7 @@ public struct AccountSyncReconciliationSchedule {
     }
 
     public mutating func invalidate(at time: Duration) {
-        for channel in Channel.allCases where channel != .results {
+        for channel in Channel.allCases where channel != .results && channel != .commitments {
             var state = states[channel, default: State()]
             state.dirty = true
             let earliest = state.lastStart.map { $0 + minimumSpacing } ?? time
@@ -90,7 +90,7 @@ public struct AccountSyncReconciliationSchedule {
         }
         switch channel {
         case .commands: return .seconds(60)
-        case .results: return .seconds(15)
+        case .results, .commitments: return .seconds(15)
         case .overrides, .wake, .peers: return .seconds(300)
         }
     }
