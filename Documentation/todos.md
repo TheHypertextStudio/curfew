@@ -10,6 +10,7 @@
 - [x] Map a prepared Docket result to the published 0.0.14 condition-result contract. This conversion does not sign or enqueue the result.
 - [x] Revalidate the local rule under lock, sign a prepared condition result, and enqueue its encrypted record. Each condition uses one coordinator record with consecutive durable versions. Pending updates retain their original ciphertext until acknowledged.
 - [x] Check explicitly authorized active occurrences on the assigned verifier in a separate background sync channel. A reserved identity alone does not authorize a check. Failures retry without blocking other checks or account commands.
+- [x] Queue an encrypted per-occurrence device offer for selected enrolled devices. The matching Android receiver saves a verified offer for review without enabling restrictions. No setup flow calls the publisher yet.
 - [ ] Connect authorization to an explicit activation flow. Disabling authorization stops new checks but does not invalidate already queued or delivered results. Reconcile those results after deactivation or rule edits. Recover writer counters after account restoration, paginate record reconciliation, and synchronize occurrence identities. Connect commitment configuration, Docket authorization, and results to local and cross-device enforcement. Define retention for saved occurrences. The Docket time-goal tool is not deployed.
 
 ## Lockout entrance

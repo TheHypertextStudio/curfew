@@ -7,6 +7,53 @@ final class CurfewProtocolBridgeTests: XCTestCase {
     private let campaignID = "018f4f45-cafe-7f00-9a82-e47805fb4d34"
     private let deviceID = "018f4f45-cafe-7f00-9a82-e47805fb4d35"
 
+    func testDeviceOfferCarriesOnlySharedRuleAndSelectedTargets() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = CommitmentOccurrenceStore(url: directory
+            .appendingPathComponent("occurrences.json"))
+        let start = Date(timeIntervalSince1970: 1_793_635_200)
+        let device = try XCTUnwrap(UUID(uuidString: deviceID))
+        let occurrence = try store.activate(
+            goalID: XCTUnwrap(UUID(uuidString: campaignID)),
+            revision: 2,
+            startsAt: start,
+            endsAt: start.addingTimeInterval(3600),
+            verifierDeviceID: device
+        )
+        let goal = try CommitmentTimeGoal(
+            id: occurrence.goalID,
+            revision: 2,
+            title: "Focused time",
+            schedule: CommitmentSchedule(
+                weekdays: [.monday],
+                startMinute: 0,
+                endMinute: 0,
+                timeZoneIdentifier: "UTC"
+            ),
+            targetMilliseconds: 7_200_000,
+            limit: .minimum,
+            filter: .init(categoryID: "private-category"),
+            restrictWhenUnavailable: true
+        )
+        let offer = ProtocolV2Bridge.commitmentDeviceOffer(
+            goal,
+            occurrence: occurrence,
+            targets: [device]
+        )
+        XCTAssertEqual(
+            offer.occurrence.occurrenceID,
+            occurrence.occurrenceID.uuidString.lowercased()
+        )
+        XCTAssertEqual(offer.conditionID, occurrence.conditionID.uuidString.lowercased())
+        XCTAssertEqual(offer.verifierDeviceID, deviceID)
+        XCTAssertEqual(offer.targetDeviceIDS, [deviceID])
+        XCTAssertEqual(offer.trigger, .untilSatisfied)
+        let encoded = try XCTUnwrap(String(bytes: JSONEncoder().encode(offer), encoding: .utf8))
+        XCTAssertFalse(encoded.contains("private-category"))
+    }
+
     func testReleasedUnlockTargetScopesRemainDistinct() {
         XCTAssertEqual(CurfewOAuthScope.curfewUnlockDevice.rawValue, "curfew:unlock:device")
         XCTAssertEqual(CurfewOAuthScope.curfewUnlockAll.rawValue, "curfew:unlock:all")
