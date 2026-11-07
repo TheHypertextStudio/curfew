@@ -49,13 +49,14 @@ public final class CommitmentTimeGoalService {
         guard let occurrence = try occurrences.load()
             .first(where: { $0.occurrenceID == occurrenceID })
         else { throw ServiceError.missing }
-        guard occurrence.verifierDeviceID == writerDeviceID,
+        guard occurrence.verificationAuthorized, occurrence.verifierDeviceID == writerDeviceID,
               let goal = try store.load().first(where: { $0.id == occurrence.goalID }),
               goal.revision == occurrence.revision,
               let window = goal.schedule.occurrence(containing: now()),
               window.startsAt == occurrence.startsAt, window.endsAt == occurrence.endsAt
         else { throw ServiceError.changed }
         let observation = try await reader.read(goal, at: now())
+        try Task.checkCancellation()
         let checkedAt = now()
         guard try store.load().first(where: { $0.id == goal.id }) == goal,
               try occurrences.load().contains(occurrence),
@@ -85,7 +86,8 @@ public final class CommitmentTimeGoalService {
         else { throw ServiceError.changed }
         return try store.withCurrent(id: reference.goalID, revision: prepared.revision) { goal in
             try occurrences.withCurrent(id: prepared.occurrenceID) { occurrence in
-                guard occurrence == reference, occurrence.conditionID == prepared.conditionID,
+                guard occurrence.verificationAuthorized, occurrence == reference,
+                      occurrence.conditionID == prepared.conditionID,
                       occurrence.revision == prepared.revision,
                       occurrence.verifierDeviceID == writerDeviceID
                 else { throw ServiceError.changed }

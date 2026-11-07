@@ -27,13 +27,18 @@ final class CommitmentResultPublisher {
         self.now = now
     }
 
-    func enqueue(occurrenceID: UUID, enrollment: CurfewKit.AccountDeviceEnrollment) async throws {
+    func enqueue(
+        occurrenceID: UUID, enrollment: CurfewKit.AccountDeviceEnrollment,
+        isCurrent: () -> Bool = { true }
+    ) async throws {
         guard let keys = try keyStore.load(deviceID: enrollment.deviceID), enrollment.keyEpoch > 0
         else { throw NativeAccountSyncError.missingCredentials }
         let prepared = try await service.prepareResult(
             occurrenceID: occurrenceID, writerDeviceID: enrollment.deviceID,
             occurrences: occurrences
         )
+        try Task.checkCancellation()
+        guard isCurrent() else { throw CancellationError() }
         let recordID = prepared.conditionID
         let outbox = EncryptedRecordOutbox(url: outboxURL, writerDeviceID: enrollment.deviceID)
         _ = try service.enqueueResult(
