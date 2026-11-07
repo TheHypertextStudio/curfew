@@ -72,4 +72,86 @@ struct CommitmentTimeGoalServiceTests {
         let service = CommitmentTimeGoalService(store: store, reader: reader, now: { now })
         await #expect(throws: Failure.offline) { try await service.refresh(id: goal.id) }
     }
+
+    @Test("Only the configured verifier can prepare a fresh result for an activated window")
+    func preparesBoundResult() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = CommitmentTimeGoalStore(url: directory.appendingPathComponent("goals.json"))
+        let occurrences = CommitmentOccurrenceStore(
+            url: directory
+                .appendingPathComponent("occurrences.json")
+        )
+        let configuredGoal = try goal(id: UUID(), revision: 1)
+        try store.save(configuredGoal, expectedRevision: nil)
+        let goal = configuredGoal
+        let window = try #require(goal.schedule.occurrence(containing: now))
+        let verifier = UUID()
+        let active = try occurrences.activate(
+            goalID: goal.id, revision: goal.revision, startsAt: window.startsAt,
+            endsAt: window.endsAt, verifierDeviceID: verifier
+        )
+        let service = CommitmentTimeGoalService(
+            store: store,
+            reader: .init { _ in try result() },
+            now: { now }
+        )
+        await #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
+            try await service.prepareResult(
+                occurrenceID: active.occurrenceID,
+                writerDeviceID: UUID(),
+                occurrences: occurrences
+            )
+        }
+        let prepared = try await service.prepareResult(
+            occurrenceID: active.occurrenceID, writerDeviceID: verifier, occurrences: occurrences
+        )
+        #expect(prepared.occurrenceID == active.occurrenceID)
+        #expect(prepared.conditionID == active.conditionID)
+        #expect(prepared.revision == goal.revision)
+        #expect(prepared.satisfied)
+        #expect(prepared.observedAt == now)
+        #expect(prepared.expiresAt == now.addingTimeInterval(3600))
+        try store.save(self.goal(id: goal.id, revision: 2), expectedRevision: 1)
+        await #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
+            try await service.prepareResult(
+                occurrenceID: active.occurrenceID,
+                writerDeviceID: verifier,
+                occurrences: occurrences
+            )
+        }
+    }
+
+    @Test("An edit while Docket responds prevents preparing a result")
+    func editDuringResultPreparation() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = CommitmentTimeGoalStore(url: directory.appendingPathComponent("goals.json"))
+        let occurrences = CommitmentOccurrenceStore(
+            url: directory
+                .appendingPathComponent("occurrences.json")
+        )
+        let initial = try goal(id: UUID(), revision: 1)
+        try store.save(initial, expectedRevision: nil)
+        let window = try #require(initial.schedule.occurrence(containing: now))
+        let writer = UUID()
+        let active = try occurrences.activate(
+            goalID: initial.id, revision: 1, startsAt: window.startsAt, endsAt: window.endsAt,
+            verifierDeviceID: writer
+        )
+        let reader = CommitmentTimeGoalReader { _ in
+            try store.save(goal(id: initial.id, revision: 2), expectedRevision: 1)
+            return try result()
+        }
+        let service = CommitmentTimeGoalService(store: store, reader: reader, now: { now })
+        await #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
+            try await service.prepareResult(
+                occurrenceID: active.occurrenceID,
+                writerDeviceID: writer,
+                occurrences: occurrences
+            )
+        }
+    }
 }
