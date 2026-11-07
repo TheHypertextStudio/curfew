@@ -270,6 +270,7 @@ enum AccountRecoveryEnvelopeBridge {
 
 enum AccountEncryptedRecordNamespace: String, Codable, Sendable {
     case accountSettings = "account_settings"
+    case policy
     case wakePolicy = "wake_policy"
     case callbacks
     case campaigns
@@ -362,7 +363,9 @@ struct AccountRecordCrypto {
             updatedAt: updatedAt
         )
         let signingKey = try P256.Signing.PrivateKey(rawRepresentation: keys.signingPrivateKey)
-        let signature = try signingKey.signature(for: signatureInput(unsigned)).rawRepresentation
+        let signature = try ES256Signature.lowS(
+            signingKey.signature(for: signatureInput(unsigned)).rawRepresentation
+        )
         return AccountEncryptedRecord(
             namespace: unsigned.namespace,
             recordID: unsigned.recordID,
