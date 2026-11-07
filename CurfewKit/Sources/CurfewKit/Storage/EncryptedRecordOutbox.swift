@@ -38,6 +38,13 @@ public final class EncryptedRecordOutbox {
         try MCPRequestQueue.withExclusiveLock(at: url) { try read().entries }
     }
 
+    /// Remains true after acknowledgement so an immutable offer cannot be issued twice.
+    public func hasVersionedRecord(_ recordID: UUID) throws -> Bool {
+        try MCPRequestQueue.withExclusiveLock(at: url) {
+            try read().versions?[recordID.uuidString.lowercased()] != nil
+        }
+    }
+
     /// `seal` must return the full signed wire record using the supplied writer counter.
     public func enqueue(recordID: UUID, seal: (Int) throws -> Data) throws -> Entry {
         try MCPRequestQueue.withExclusiveLock(at: url) {

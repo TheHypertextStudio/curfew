@@ -13,6 +13,7 @@ struct EncryptedRecordOutboxTests {
         let writer = UUID()
         let id = UUID()
         let outbox = EncryptedRecordOutbox(url: url, writerDeviceID: writer)
+        #expect(try !outbox.hasVersionedRecord(id))
         let first = try outbox.enqueueVersioned(recordID: id) { counter, version in
             Data("\(counter):\(version)".utf8)
         }
@@ -23,6 +24,7 @@ struct EncryptedRecordOutboxTests {
         }
         #expect(retry == first)
         try outbox.acknowledge(first)
+        #expect(try EncryptedRecordOutbox(url: url, writerDeviceID: writer).hasVersionedRecord(id))
         enum Failure: Error { case seal }
         #expect(throws: Failure.seal) {
             try outbox.enqueueVersioned(recordID: id) { _, _ in throw Failure.seal }

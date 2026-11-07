@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import CurfewKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -8,10 +9,13 @@ struct CommitmentSettingsPanel: View {
     @StateObject private var controller = CommitmentSetupController(
         store: CommitmentTimeGoalStore(), connection: DocketTimeGoalConnection()
     )
+    @StateObject private var sharing = CommitmentSharingController()
     @State private var showsEditor = false
     @State private var editing: CommitmentTimeGoal?
     @State private var pendingRemoval: CommitmentTimeGoal?
     @State private var showsRemovalConfirmation = false
+    @State private var sharePreview: CommitmentSharingController.Preview?
+    @State private var showsShareConfirmation = false
     @State private var title = ""
     @State private var weekdays: Set<Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
     @State private var start = Self.time(8 * 60)
@@ -74,17 +78,45 @@ struct CommitmentSettingsPanel: View {
         }
         .task {
             controller.load()
+            sharing.refreshPreparedGoals()
             await controller.refreshCategories()
+        }
+        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
+            sharing.refreshPreparedGoals()
         }
         .alert(
             "Delete this draft?",
             isPresented: $showsRemovalConfirmation,
             presenting: pendingRemoval
         ) { goal in
-            Button("Delete", role: .destructive) { controller.remove(goal) }
+            Button("Delete", role: .destructive) {
+                sharing.refreshPreparedGoals()
+                if !sharing.busy, !sharing.statusUnavailable,
+                   !sharing.preparedGoalIDs.contains(goal.id) {
+                    controller.remove(goal)
+                }
+            }
             Button("Cancel", role: .cancel) {}
         } message: { goal in
             Text("Delete “\(goal.title)” from this Mac?")
+        }
+        .alert(
+            "Share this window?",
+            isPresented: $showsShareConfirmation,
+            presenting: sharePreview
+        ) { preview in
+            Button("Share") { Task { await sharing.share(preview) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { preview in
+            let start = preview.window.startsAt.formatted(date: .abbreviated, time: .shortened)
+            let end = preview.window.endsAt.formatted(date: .abbreviated, time: .shortened)
+            let devices = preview.targets.count == 1 ? "device" : "devices"
+            Text(
+                "Send \(start)–\(end) to your \(preview.targets.count) other enrolled \(devices). "
+                    + "Each compatible device needs setup. Curfew will check Docket on this Mac "
+                    + "while connected, but won’t block apps here yet. "
+                    + "You can’t change or withdraw this window yet."
+            )
         }
     }
 
@@ -95,15 +127,28 @@ struct CommitmentSettingsPanel: View {
                     Text(goal.title).font(CurfewTypography.bodyEmphasis(13))
                     Text(goalSummary(goal))
                         .foregroundStyle(CurfewTheme.mutedInk)
-                    Text("Draft · Not enforcing")
-                        .foregroundStyle(CurfewTheme.mutedInk)
+                    Text(
+                        sharing.statusUnavailable ? "Sharing status unavailable" :
+                            sharing.preparedGoalIDs
+                            .contains(goal.id) ? "Prepared for sharing · Not enforcing" :
+                            "Draft · Not enforcing"
+                    )
+                    .foregroundStyle(CurfewTheme.mutedInk)
                 }
                 Spacer()
                 Button("Edit") { beginEditing(goal) }
+                    .disabled(
+                        sharing.busy || sharing.statusUnavailable || sharing.preparedGoalIDs
+                            .contains(goal.id)
+                    )
                 Button("Delete") {
                     pendingRemoval = goal
                     showsRemovalConfirmation = true
                 }
+                .disabled(
+                    sharing.busy || sharing.statusUnavailable || sharing.preparedGoalIDs
+                        .contains(goal.id)
+                )
             }
             if let evaluation = controller.evaluations[goal.id] {
                 Text(progressText(evaluation, goal: goal))
@@ -111,6 +156,20 @@ struct CommitmentSettingsPanel: View {
             }
             Button("Check progress") { Task { await controller.check(goal) } }
                 .disabled(!controller.connected || controller.busy)
+            Button("Share window…") {
+                Task {
+                    if let preview = await sharing.prepare(goal) {
+                        sharePreview = preview
+                        showsShareConfirmation = true
+                    }
+                }
+            }
+            .disabled(!controller.connected || sharing.busy)
+            CommitmentSharingNotes(
+                message: sharing.messages[goal.id],
+                prepared: sharing.preparedGoalIDs.contains(goal.id),
+                unavailable: sharing.statusUnavailable
+            )
         }
         .padding(.vertical, 4)
     }
@@ -161,8 +220,11 @@ struct CommitmentSettingsPanel: View {
             DatePicker("Starts", selection: $start, displayedComponents: .hourAndMinute)
             DatePicker("Ends", selection: $end, displayedComponents: .hourAndMinute)
             Picker("Time zone", selection: $timeZone) {
-                ForEach(Self.timeZones(current: timeZone), id: \.self) { identifier in
-                    Text(Self.timeZoneTitle(identifier)).tag(identifier)
+                ForEach(
+                    CommitmentTimeZoneDisplay.identifiers(current: timeZone),
+                    id: \.self
+                ) { identifier in
+                    Text(CommitmentTimeZoneDisplay.title(identifier)).tag(identifier)
                 }
             }
             if Self.minute(start) == Self.minute(end) {
@@ -227,6 +289,15 @@ private extension CommitmentSettingsPanel {
     }
 
     private func save() {
+        if let editing {
+            sharing.refreshPreparedGoals()
+            guard !sharing.busy, !sharing.statusUnavailable,
+                  !sharing.preparedGoalIDs.contains(editing.id)
+            else {
+                editorMessage = "This window can’t be changed while it’s shared."
+                return
+            }
+        }
         do {
             let schedule = try CommitmentSchedule(
                 weekdays: weekdays, startMinute: Self.minute(start), endMinute: Self.minute(end),
@@ -326,17 +397,5 @@ private extension CommitmentSettingsPanel {
         components.hour = minute / 60
         components.minute = minute % 60
         return components.date ?? Date()
-    }
-
-    private static func timeZones(current: String) -> [String] {
-        Array(Set(TimeZone.knownTimeZoneIdentifiers + [current])).sorted()
-    }
-
-    private static func timeZoneTitle(_ identifier: String) -> String {
-        let display = TimeZone(identifier: identifier)?.localizedName(
-            for: .generic,
-            locale: .current
-        )
-        return display.map { "\($0) — \(identifier)" } ?? identifier
     }
 }
