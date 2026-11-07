@@ -4,7 +4,7 @@
 
 - [x] Read a selected Docket time-goal result over the existing authenticated MCP connection, and reject stale or inconsistent results. This is a client component only; it does not configure or enforce commitments.
 - [x] Implement local time-goal drafts with a weekly time-zone schedule, minimum or maximum rule, Docket category, and manual-time choice. Check a draft against the separate Docket time-progress connection. Drafts do not enforce or sync.
-- [ ] Review the draft editor in an isolated visual environment. Add task, project, workspace, device, app, and website selection before treating setup as complete.
+- [ ] Review the draft editor in an isolated visual environment. Add task, project, workspace, device, and website selection, plus app selection on other devices, before treating setup as complete.
 - [ ] Connect commitment configuration, Docket authorization, and verified condition results to local and cross-device enforcement. The Docket time-goal tool is not deployed.
 
 ## Lockout entrance

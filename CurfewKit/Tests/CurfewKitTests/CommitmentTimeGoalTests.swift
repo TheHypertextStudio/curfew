@@ -4,6 +4,24 @@ import Testing
 
 @Suite("Commitment time goal")
 struct CommitmentTimeGoalTests {
+    @Test("Curfew and essential system apps cannot be selected for restriction")
+    func protectedApplications() {
+        for id in [
+            "com.apple.finder", "com.apple.systempreferences", "com.apple.loginwindow",
+            "studio.hypertext.apps.curfew", "studio.hypertext.apps.curfew.dev",
+            "studio.hypertext.curfew", "studio.hypertext.curfew.dev", "local.current.curfew"
+        ] {
+            #expect(CommitmentProtectedApplications.contains(
+                id,
+                ownBundleIdentifier: "local.current.curfew"
+            ))
+        }
+        #expect(!CommitmentProtectedApplications.contains(
+            "com.example.browser",
+            ownBundleIdentifier: nil
+        ))
+    }
+
     private let now = ISO8601DateFormatter().date(from: "2026-11-02T16:00:00Z")!
 
     private func goal(_ limit: CommitmentTimeGoal.Limit) throws -> CommitmentTimeGoal {
@@ -39,6 +57,56 @@ struct CommitmentTimeGoalTests {
                 schedule: template.schedule, targetMilliseconds: template.targetMilliseconds,
                 limit: template.limit, filter: template.filter,
                 restrictWhenUnavailable: template.restrictWhenUnavailable
+            )
+        }
+    }
+
+    @Test("App selections survive saving and older drafts decode without them")
+    func applicationSelection() throws {
+        let original = try goal(.minimum)
+        let app = try CommitmentTimeGoal.Application(
+            bundleIdentifier: "com.example.browser",
+            name: "Browser"
+        )
+        let updated = try CommitmentTimeGoal(
+            id: original.id, revision: 2, title: original.title,
+            schedule: original.schedule, targetMilliseconds: original.targetMilliseconds,
+            limit: original.limit, filter: original.filter,
+            restrictWhenUnavailable: original.restrictWhenUnavailable,
+            applications: [app]
+        )
+        #expect(try JSONDecoder().decode(
+            CommitmentTimeGoal.self,
+            from: JSONEncoder().encode(updated)
+        ) == updated)
+        let oldData = try JSONEncoder().encode(original)
+        var old = try #require(JSONSerialization.jsonObject(with: oldData) as? [String: Any])
+        old.removeValue(forKey: "applications")
+        let decoded = try JSONDecoder().decode(
+            CommitmentTimeGoal.self,
+            from: JSONSerialization.data(withJSONObject: old)
+        )
+        #expect(decoded.applications.isEmpty)
+        #expect(throws: CommitmentTimeGoal.ValidationError.self) {
+            try CommitmentTimeGoal(
+                id: original.id, revision: 2, title: original.title,
+                schedule: original.schedule, targetMilliseconds: original.targetMilliseconds,
+                limit: original.limit, filter: original.filter,
+                restrictWhenUnavailable: original.restrictWhenUnavailable,
+                applications: [app, app]
+            )
+        }
+        let finder = try CommitmentTimeGoal.Application(
+            bundleIdentifier: "com.apple.finder",
+            name: "Finder"
+        )
+        #expect(throws: CommitmentTimeGoal.ValidationError.self) {
+            try CommitmentTimeGoal(
+                id: original.id, revision: 2, title: original.title,
+                schedule: original.schedule, targetMilliseconds: original.targetMilliseconds,
+                limit: original.limit, filter: original.filter,
+                restrictWhenUnavailable: original.restrictWhenUnavailable,
+                applications: [finder]
             )
         }
     }
