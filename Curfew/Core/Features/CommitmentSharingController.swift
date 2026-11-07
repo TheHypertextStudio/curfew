@@ -1,5 +1,6 @@
 import Combine
 import CurfewKit
+import CurfewProtocolBridge
 import CurfewProtocols
 import Foundation
 
@@ -11,6 +12,7 @@ final class CommitmentSharingController: ObservableObject {
         let enrollment: CurfewKit.AccountDeviceEnrollment
         let window: CommitmentSchedule.Occurrence
         let targets: [UUID]
+        let reviewedDevices: [CurfewProtocols.AccountDeviceEnrollment]
     }
 
     @Published private(set) var busy = false
@@ -76,7 +78,10 @@ final class CommitmentSharingController: ObservableObject {
                 return nil
             }
             messages.removeValue(forKey: goal.id)
-            return Preview(goal: goal, enrollment: enrollment, window: window, targets: targets)
+            return Preview(
+                goal: goal, enrollment: enrollment, window: window, targets: targets,
+                reviewedDevices: devices
+            )
         } catch {
             messages[goal.id] = "Couldn’t load your devices. Check your account and try again."
             return nil
@@ -91,6 +96,7 @@ final class CommitmentSharingController: ObservableObject {
             let devices = try await enrolledDevices(preview.enrollment)
             guard try currentEnrollment() == preview.enrollment,
                   try otherDeviceIDs(devices, local: preview.enrollment) == preview.targets,
+                  try ProtocolV2Bridge.sameEnrollments(preview.reviewedDevices, devices),
                   preview.goal.schedule.currentOrNextOccurrence(at: now()) == preview.window
             else {
                 messages[preview.goal.id] = "Your devices or schedule changed. Please review again."

@@ -7,6 +7,27 @@ final class CurfewProtocolBridgeTests: XCTestCase {
     private let campaignID = "018f4f45-cafe-7f00-9a82-e47805fb4d34"
     private let deviceID = "018f4f45-cafe-7f00-9a82-e47805fb4d35"
 
+    func testEnrollmentReviewDetectsChangedKeysAndEpochs() throws {
+        let key = AccountPublicKeyJWK(crv: .p256, kty: .ec, x: "first", y: "second")
+        let enrolled = CurfewProtocols.AccountDeviceEnrollment(
+            deviceID: deviceID, encryptionPublicKeyJwk: key,
+            enrolledAt: "2026-11-01T00:00:00Z", keyEpoch: 1,
+            protocolVersion: "0.0.15", signingPublicKeyJwk: key
+        )
+        XCTAssertTrue(try ProtocolV2Bridge.sameEnrollments([enrolled], [enrolled]))
+        XCTAssertFalse(try ProtocolV2Bridge.sameEnrollments(
+            [enrolled],
+            [enrolled.with(keyEpoch: 2)]
+        ))
+        XCTAssertFalse(try ProtocolV2Bridge.sameEnrollments(
+            [enrolled], [enrolled.with(signingPublicKeyJwk: key.with(x: "changed"))]
+        ))
+        XCTAssertFalse(try ProtocolV2Bridge.sameEnrollments([enrolled], []))
+        XCTAssertFalse(try ProtocolV2Bridge.sameEnrollments([enrolled], [enrolled, enrolled]))
+        let other = enrolled.with(deviceID: campaignID)
+        XCTAssertTrue(try ProtocolV2Bridge.sameEnrollments([enrolled, other], [other, enrolled]))
+    }
+
     func testDeviceOfferCarriesOnlySharedRuleAndSelectedTargets() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
