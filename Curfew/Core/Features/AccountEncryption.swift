@@ -275,6 +275,7 @@ enum AccountRecoveryEnvelopeBridge {
 
 enum AccountEncryptedRecordNamespace: String, Codable, Sendable {
     case accountSettings = "account_settings"
+    case policy
     case wakePolicy = "wake_policy"
     case callbacks
     case campaigns
