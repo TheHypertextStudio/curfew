@@ -34,19 +34,19 @@ final class CommitmentResultPublisher {
             occurrenceID: occurrenceID, writerDeviceID: enrollment.deviceID,
             occurrences: occurrences
         )
-        let recordID = UUID()
+        let recordID = prepared.conditionID
         let outbox = EncryptedRecordOutbox(url: outboxURL, writerDeviceID: enrollment.deviceID)
         _ = try service.enqueueResult(
             prepared, writerDeviceID: enrollment.deviceID, occurrences: occurrences,
-            outbox: outbox, recordID: recordID
-        ) { result, counter in
+            outbox: outbox
+        ) { result, counter, version in
             let signedAt = now()
             guard signedAt >= result.observedAt, signedAt < result.expiresAt else {
                 throw CommitmentTimeGoalService.ServiceError.changed
             }
             let record = try AccountRecordCrypto().seal(
                 ProtocolV2Bridge.commitmentConditionResult(result), namespace: .policy,
-                recordID: recordID, version: 1, writerCounter: counter,
+                recordID: recordID, version: version, writerCounter: counter,
                 writerDeviceID: enrollment.deviceID, keyEpoch: enrollment.keyEpoch,
                 updatedAt: signedAt, keys: keys
             )

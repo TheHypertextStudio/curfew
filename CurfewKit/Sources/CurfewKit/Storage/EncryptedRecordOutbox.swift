@@ -19,6 +19,7 @@ public final class EncryptedRecordOutbox {
         var writerDeviceID: UUID
         var lastCounter: Int
         var entries: [Entry]
+        var versions: [String: Int]?
     }
 
     private static let maximumFileBytes = 2_097_152
@@ -45,13 +46,47 @@ public final class EncryptedRecordOutbox {
                 .first(where: { $0.recordID == recordID }) {
                 return existing
             }
-            guard state.entries.count < Self.maximumEntries, state.lastCounter < Self.maximumCounter
+            guard state.versions?[recordID.uuidString.lowercased()] == nil,
+                  state.entries.count < Self.maximumEntries, state.lastCounter < Self.maximumCounter
             else { throw OutboxError.invalidData }
             let counter = state.lastCounter + 1
             let data = try seal(counter)
             guard !data.isEmpty,
                   data.count <= Self.maximumRecordBytes else { throw OutboxError.invalidData }
             let entry = Entry(recordID: recordID, counter: counter, encryptedRecord: data)
+            state.lastCounter = counter
+            state.entries.append(entry)
+            try write(state)
+            return entry
+        }
+    }
+
+    /// Keep one coordinator record per logical condition while retaining retry ordering.
+    public func enqueueVersioned(
+        recordID: UUID, seal: (Int, Int) throws -> Data
+    ) throws -> Entry {
+        try MCPRequestQueue.withExclusiveLock(at: url) {
+            var state = try read()
+            let key = recordID.uuidString.lowercased()
+            var versions = state.versions ?? [:]
+            if let existing = state.entries.first(where: { $0.recordID == recordID }) {
+                guard versions[key] != nil else { throw OutboxError.invalidData }
+                return existing
+            }
+            let previous = versions[key] ?? 0
+            guard state.entries.count < Self.maximumEntries,
+                  state.lastCounter < Self.maximumCounter,
+                  previous < Self.maximumCounter,
+                  versions.count < 2000 || versions[key] != nil
+            else { throw OutboxError.invalidData }
+            let counter = state.lastCounter + 1
+            let version = previous + 1
+            let data = try seal(counter, version)
+            guard !data.isEmpty, data.count <= Self.maximumRecordBytes
+            else { throw OutboxError.invalidData }
+            let entry = Entry(recordID: recordID, counter: counter, encryptedRecord: data)
+            versions[key] = version
+            state.versions = versions
             state.lastCounter = counter
             state.entries.append(entry)
             try write(state)
@@ -71,11 +106,21 @@ public final class EncryptedRecordOutbox {
 
     private func read() throws -> State {
         guard let data = try BoundedRegularFileReader.read(url, maximumBytes: Self.maximumFileBytes)
-        else { return State(writerDeviceID: writerDeviceID, lastCounter: 0, entries: []) }
+        else { return State(
+            writerDeviceID: writerDeviceID,
+            lastCounter: 0,
+            entries: [],
+            versions: nil
+        ) }
         let state = try JSONDecoder().decode(State.self, from: data)
         guard state.writerDeviceID == writerDeviceID else { throw OutboxError.wrongWriter }
         guard (0 ... Self.maximumCounter).contains(state.lastCounter),
               state.entries.count <= Self.maximumEntries,
+              (state.versions?.count ?? 0) <= 2000,
+              state.versions?.allSatisfy({ key, version in
+                  UUID(uuidString: key)?.uuidString.lowercased() == key &&
+                      version > 0 && version <= state.lastCounter
+              }) ?? true,
               Set(state.entries.map(\.recordID)).count == state.entries.count,
               state.entries.allSatisfy({
                   $0.counter > 0 && $0.counter <= state.lastCounter &&
