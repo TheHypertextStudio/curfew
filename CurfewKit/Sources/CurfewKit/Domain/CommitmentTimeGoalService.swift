@@ -111,4 +111,40 @@ public final class CommitmentTimeGoalService {
             }
         }
     }
+
+    // The caller must check that the owner's selected targets are currently enrolled devices.
+    // The stores and signer remain injectable so this boundary can be verified without an account.
+    // swiftlint:disable:next function_parameter_count
+    public func enqueueDeviceOffer(
+        occurrenceID: UUID, writerDeviceID: UUID, targets: [UUID],
+        occurrences: CommitmentOccurrenceStore, outbox: EncryptedRecordOutbox,
+        seal: (CommitmentTimeGoal, CommitmentOccurrenceStore.Occurrence, [UUID], Int, Int) throws
+            -> Data
+    ) throws -> EncryptedRecordOutbox.Entry {
+        guard outbox.writerDeviceID == writerDeviceID, !targets.isEmpty, targets.count <= 32,
+              Set(targets).count == targets.count,
+              let reference = try occurrences.load()
+                  .first(where: { $0.occurrenceID == occurrenceID })
+        else { throw ServiceError.changed }
+        return try store.withCurrent(id: reference.goalID, revision: reference.revision) { goal in
+            try occurrences.withCurrent(id: occurrenceID) { occurrence in
+                let current = now()
+                guard occurrence == reference, occurrence.verificationAuthorized,
+                      occurrence.verifierDeviceID == writerDeviceID,
+                      let window = goal.schedule.occurrence(containing: occurrence.startsAt),
+                      window.startsAt == occurrence.startsAt, window.endsAt == occurrence.endsAt,
+                      current < occurrence.endsAt,
+                      occurrence.startsAt <= current.addingTimeInterval(31 * 24 * 60 * 60)
+                else { throw ServiceError.changed }
+                return try outbox
+                    .enqueueVersioned(
+                        recordID: occurrenceID,
+                        newRecordOnly: true
+                    ) { counter, version in
+                        guard now() < occurrence.endsAt else { throw ServiceError.changed }
+                        return try seal(goal, occurrence, targets, counter, version)
+                    }
+            }
+        }
+    }
 }

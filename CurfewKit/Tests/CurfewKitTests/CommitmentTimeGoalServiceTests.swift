@@ -266,6 +266,82 @@ struct CommitmentTimeGoalServiceTests {
         #expect(try outbox.pending() == [entry])
     }
 
+    @Test("A device offer can only be queued for an authorized current occurrence")
+    func queuesDeviceOffer() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = CommitmentTimeGoalStore(url: directory.appendingPathComponent("goals.json"))
+        let occurrences = CommitmentOccurrenceStore(
+            url: directory
+                .appendingPathComponent("occurrences.json")
+        )
+        let initial = try goal(id: UUID(), revision: 1)
+        try store.save(initial, expectedRevision: nil)
+        let window = try #require(initial.schedule.occurrence(containing: now))
+        let writer = UUID()
+        let target = UUID()
+        let active = try occurrences.activate(
+            goalID: initial.id,
+            revision: 1,
+            startsAt: window.startsAt,
+            endsAt: window.endsAt,
+            verifierDeviceID: writer
+        )
+        let service = CommitmentTimeGoalService(
+            store: store,
+            reader: .init { _ in try result() },
+            now: { now }
+        )
+        let outbox = EncryptedRecordOutbox(
+            url: directory.appendingPathComponent("outbox.json"),
+            writerDeviceID: writer
+        )
+        #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
+            try service.enqueueDeviceOffer(
+                occurrenceID: active.occurrenceID,
+                writerDeviceID: writer,
+                targets: [target],
+                occurrences: occurrences,
+                outbox: outbox
+            ) { _, _, _, _, _ in Data("bad".utf8) }
+        }
+        try occurrences.setVerificationAuthorized(true, occurrenceID: active.occurrenceID)
+        let entry = try service.enqueueDeviceOffer(
+            occurrenceID: active.occurrenceID,
+            writerDeviceID: writer,
+            targets: [target],
+            occurrences: occurrences,
+            outbox: outbox
+        ) { goal, occurrence, devices, counter, version in
+            #expect(goal == initial)
+            #expect(occurrence.occurrenceID == active.occurrenceID)
+            #expect(devices == [target])
+            #expect(counter == 1 && version == 1)
+            return Data("offer".utf8)
+        }
+        #expect(entry.recordID == active.occurrenceID)
+        #expect(throws: EncryptedRecordOutbox.OutboxError.invalidData) {
+            try service.enqueueDeviceOffer(
+                occurrenceID: active.occurrenceID,
+                writerDeviceID: writer,
+                targets: [UUID()],
+                occurrences: occurrences,
+                outbox: outbox
+            ) { _, _, _, _, _ in Data("changed".utf8) }
+        }
+        try store.save(goal(id: initial.id, revision: 2), expectedRevision: 1)
+        #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
+            try service.enqueueDeviceOffer(
+                occurrenceID: active.occurrenceID,
+                writerDeviceID: writer,
+                targets: [target],
+                occurrences: occurrences,
+                outbox: outbox
+            ) { _, _, _, _, _ in Data("stale".utf8) }
+        }
+    }
+
     @Test("An observation that ages out before signing is not queued")
     func refusesAgedResult() async throws {
         let directory = FileManager.default.temporaryDirectory
