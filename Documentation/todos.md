@@ -7,6 +7,7 @@
 - [ ] Review the draft editor in an isolated visual environment. Add task, project, workspace, device, and website selection, plus app selection on other devices, before treating setup as complete.
 - [x] Reserve local occurrence and condition identities with a fixed verifier. Prepare a fresh Docket result only while the saved revision and occurrence still match. This does not activate, sign, or publish a rule.
 - [x] Persist an ordered encrypted-record outbox and have account sync verify the coordinator's exact acceptance before acknowledging an entry. A lost response is reconciled against the stored record. The outbox does not yet have a commitment producer.
+- [x] Map a prepared Docket result to the published 0.0.14 condition-result contract. This conversion does not sign or enqueue the result.
 - [ ] Sign and enqueue commitment results after revalidating the saved rule. Recover writer counters after account restoration, paginate record reconciliation, and synchronize occurrence identities. Connect commitment configuration, Docket authorization, and results to local and cross-device enforcement. Define retention for saved occurrences. The Docket time-goal tool is not deployed.
 
 ## Lockout entrance

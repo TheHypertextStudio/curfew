@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/TheHypertextStudio/curfew-protocols.git",
       "state" : {
-        "revision" : "764ec480a5e5424856150be767a33a8ab022ae08",
-        "version" : "0.0.13"
+        "revision" : "c9a45538e62383224a07495d84ad8c6045d49fe1",
+        "version" : "0.0.14"
       }
     },
     {
