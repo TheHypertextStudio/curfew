@@ -12,6 +12,23 @@ import Testing
 struct DocketBrowserPolicyClientTests {
     private let now = Date(timeIntervalSince1970: 1_788_537_600)
 
+    @Test("Time-goal authorization requests only aggregate progress")
+    func oauthTimeGoalScope() throws {
+        let request = try DocketOAuthAuthorizationRequest.create(
+            clientID: "registered-client",
+            state: "state-value",
+            verifier: String(repeating: "v", count: 64),
+            endpoints: .production,
+            purpose: .timeProgress
+        )
+        let components = try #require(URLComponents(
+            url: request.authorizationURL,
+            resolvingAgainstBaseURL: false
+        ))
+        let scope = try #require(components.queryItems?.first { $0.name == "scope" }?.value)
+        #expect(scope == "time:progress offline_access")
+    }
+
     @Test("Docket OAuth asks only for work review and offline access")
     func oauthRequestUsesSeparateDocketScopes() throws {
         let request = try DocketOAuthAuthorizationRequest.create(

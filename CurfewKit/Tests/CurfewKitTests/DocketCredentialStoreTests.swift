@@ -5,6 +5,50 @@ import Testing
 @Suite("Docket credential store")
 @MainActor
 struct DocketCredentialStoreTests {
+    @Test("Each connection requests only the permissions it needs")
+    func connectionScopes() {
+        #expect(DocketCredentialPurpose.browserPolicy.scopes == [
+            "work:read", "agents:run", "offline_access"
+        ])
+        #expect(DocketCredentialPurpose.timeProgress.scopes == [
+            "time:progress", "offline_access"
+        ])
+    }
+
+    @Test("Time-goal credentials do not replace or clear browser credentials")
+    func isolatesTimeGoalCredentials() throws {
+        let persistence = CountingSecretStore()
+        let browser = DocketCredentialStore(secretStore: persistence)
+        let progress = DocketCredentialStore(secretStore: persistence, purpose: .timeProgress)
+        let browserTokens = DocketOAuthTokens(
+            accessToken: "browser", refreshToken: "browser-refresh",
+            expiresAt: Date(timeIntervalSince1970: 2_000_000_000)
+        )
+        let progressTokens = DocketOAuthTokens(
+            accessToken: "progress", refreshToken: "progress-refresh",
+            expiresAt: Date(timeIntervalSince1970: 2_000_000_000)
+        )
+        try browser.saveClientID("browser-client")
+        try browser.save(browserTokens)
+        try progress.saveClientID("progress-client")
+        try progress.save(progressTokens)
+
+        let reloadedBrowser = DocketCredentialStore(secretStore: persistence)
+        let reloadedProgress = DocketCredentialStore(
+            secretStore: persistence,
+            purpose: .timeProgress
+        )
+        #expect(try reloadedBrowser.load() == browserTokens)
+        #expect(try reloadedProgress.load() == progressTokens)
+        #expect(try reloadedBrowser.loadClientID() == "browser-client")
+        #expect(try reloadedProgress.loadClientID() == "progress-client")
+
+        try progress.clear()
+        #expect(try DocketCredentialStore(secretStore: persistence).load() == browserTokens)
+        #expect(try DocketCredentialStore(secretStore: persistence, purpose: .timeProgress)
+            .load() == nil)
+    }
+
     @Test("Loads each token from persistence once per process")
     func loadsTokensOnce() throws {
         let expiration = Date(timeIntervalSince1970: 1_800_000_000)
