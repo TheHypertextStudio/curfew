@@ -5,6 +5,7 @@
 - `DocketTimeGoalProgressTests` covers selected filters, time windows, and stale or inconsistent observations.
 - `DocketBrowserPolicyClientTests/timeGoalTransport` covers the authenticated MCP request and matching response.
 - `CommitmentVerificationSchedulerTests` covers failure retention while a retry is pending, recovery, withdrawal, independent checks, and clock rollback. It does not verify account UI or delivery to another device.
+- `CurfewProtocolBridgeTests/testEnrollmentReviewDetectsChangedKeysAndEpochs` checks review against membership and key changes while accepting reordered responses. It does not verify a live account response.
 
 ## Lockout entrance
 

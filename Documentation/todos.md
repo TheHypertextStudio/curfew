@@ -12,7 +12,9 @@
 - [x] Check explicitly authorized active occurrences on the assigned verifier in a separate background sync channel. A reserved identity alone does not authorize a check. Failures retry without blocking other checks or account commands.
 - [x] Retain a failed verification status during its retry delay. A successful retry or an inactive occurrence clears it. The sync log reports transitions; the app does not yet show this status to the owner.
 - [x] Let the owner share the current or next window with all other enrolled devices after confirming the window. Curfew queues an encrypted offer and begins checking Docket for the authorized occurrence. Android saves a verified offer for review without enabling restrictions. Settings prevents editing or deleting a prepared window until it ends because withdrawal is not implemented.
+- [x] Recheck the full authenticated device enrollments after review. A changed key, epoch, protocol version, or device set cancels sharing and requires another review.
 - [ ] Let the owner select individual devices and automatically prepare future recurring windows. Disabling authorization stops new checks but does not invalidate already queued or delivered results. Reconcile those results after deactivation or rule edits. Recover writer counters after account restoration and paginate record reconciliation. Connect commitment configuration, Docket authorization, and results to local and cross-device enforcement. Define retention for saved occurrences. The Docket time-goal tool is not deployed.
+- [ ] Supply authenticated device names and platforms for the picker. The native enrollment list contains IDs and keys but no names. CloudKit device identifiers do not identify Curfew account enrollments, so they cannot be joined by name or assumed to match.
 
 ## Lockout entrance
 
