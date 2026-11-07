@@ -52,6 +52,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     private var pollingTask: Task<Void, Never>?
     var tokenRefreshTask: Task<Void, Error>?
     var tokenRefreshGeneration = 0
+    var encryptedRecordSender: (deviceID: UUID, sender: EncryptedRecordOutboxSender)?
     var resultPublicationTask: Task<Void, Error>?
     var resultPublicationGeneration = 0
     var publishedResults: [(

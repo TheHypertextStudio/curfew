@@ -13,6 +13,7 @@
 		C0FE00000000000000000112 /* CurfewKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000102 /* CurfewKit */; };
 		C0FE00000000000000000113 /* CurfewKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000103 /* CurfewKit */; };
 		C0FE00000000000000000114 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000105 /* Sparkle */; };
+		C0FE00000000000000000115 /* CurfewProtocolBridge in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000106 /* CurfewProtocolBridge */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -127,6 +128,7 @@
 			files = (
 				C0FE00000000000000000070 /* CurfewProtocols in Frameworks */,
 				C0FE00000000000000000111 /* CurfewKit in Frameworks */,
+				C0FE00000000000000000115 /* CurfewProtocolBridge in Frameworks */,
 				C0FE00000000000000000114 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -229,6 +231,7 @@
 			packageProductDependencies = (
 				C0FE00000000000000000072 /* CurfewProtocols */,
 				C0FE00000000000000000101 /* CurfewKit */,
+				C0FE00000000000000000106 /* CurfewProtocolBridge */,
 				C0FE00000000000000000105 /* Sparkle */,
 			);
 			productName = Curfew;
@@ -397,6 +400,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C0FE00000000000000000104 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		C0FE00000000000000000106 /* CurfewProtocolBridge */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CurfewProtocolBridge;
 		};
 /* End XCSwiftPackageProductDependency section */
 

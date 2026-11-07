@@ -6,7 +6,8 @@
 - [x] Implement local time-goal drafts with a weekly time-zone schedule, minimum or maximum rule, Docket category, and manual-time choice. Check a draft against the separate Docket time-progress connection. Drafts do not enforce or sync.
 - [ ] Review the draft editor in an isolated visual environment. Add task, project, workspace, device, and website selection, plus app selection on other devices, before treating setup as complete.
 - [x] Reserve local occurrence and condition identities with a fixed verifier. Prepare a fresh Docket result only while the saved revision and occurrence still match. This does not activate, sign, or publish a rule.
-- [ ] Build a durable signed-record outbox and revalidate the saved rule when publishing. Synchronize occurrence identities and connect commitment configuration, Docket authorization, and results to local and cross-device enforcement. Define retention for saved occurrences. The Docket time-goal tool is not deployed.
+- [x] Persist an ordered encrypted-record outbox and have account sync verify the coordinator's exact acceptance before acknowledging an entry. A lost response is reconciled against the stored record. The outbox does not yet have a commitment producer.
+- [ ] Sign and enqueue commitment results after revalidating the saved rule. Recover writer counters after account restoration, paginate record reconciliation, and synchronize occurrence identities. Connect commitment configuration, Docket authorization, and results to local and cross-device enforcement. Define retention for saved occurrences. The Docket time-goal tool is not deployed.
 
 ## Lockout entrance
 
