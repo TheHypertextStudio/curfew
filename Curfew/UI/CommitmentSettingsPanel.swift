@@ -23,6 +23,7 @@ struct CommitmentSettingsPanel: View {
     @State private var includeManual = false
     @State private var restrictWhenUnavailable = true
     @State private var applications: [CommitmentTimeGoal.Application] = []
+    @State private var applicationAccess: CommitmentTimeGoal.ApplicationAccess = .blockSelected
     @State private var editorMessage: String?
 
     var body: some View {
@@ -172,7 +173,12 @@ struct CommitmentSettingsPanel: View {
                 "Keep restrictions when progress can’t be checked",
                 isOn: $restrictWhenUnavailable
             )
-            LabeledContent("Apps on this Mac") {
+            Picker("App access on this Mac", selection: $applicationAccess) {
+                Text("Block selected apps").tag(CommitmentTimeGoal.ApplicationAccess.blockSelected)
+                Text("Allow only selected apps")
+                    .tag(CommitmentTimeGoal.ApplicationAccess.allowOnlySelected)
+            }
+            LabeledContent("Selected apps") {
                 Button("Choose apps…") { chooseApplications() }
             }
             if applications.isEmpty {
@@ -215,6 +221,7 @@ private extension CommitmentSettingsPanel {
         includeManual = goal?.filter.includeManual ?? false
         restrictWhenUnavailable = goal?.restrictWhenUnavailable ?? true
         applications = goal?.applications ?? []
+        applicationAccess = goal?.applicationAccess ?? .blockSelected
         editorMessage = nil
         showsEditor = true
     }
@@ -236,7 +243,7 @@ private extension CommitmentSettingsPanel {
                     includeManual: includeManual
                 ),
                 restrictWhenUnavailable: restrictWhenUnavailable,
-                applications: applications
+                applications: applications, applicationAccess: applicationAccess
             )
             if controller.save(goal, expectedRevision: editing?.revision) {
                 showsEditor = false
