@@ -309,12 +309,12 @@ test('CLI beta status is explicit in public and internal guidance', async () => 
   }
 });
 
-test('CLI install and upgrade use the public Homebrew tap and retain beta schedule editing', async () => {
+test('CLI install and upgrade use the public Homebrew tap and retain schedule editing', async () => {
   for (const path of ['README.md', 'web/docs/cli.mdx']) {
     const content = await read(path);
     assert.match(content, /^brew install --cask thehypertextstudio\/tap\/curfew$/m);
     assert.match(content, /^brew upgrade --cask thehypertextstudio\/tap\/curfew$/m);
-    assert.match(content, /^curfew-ctl schedule set monday --lock 22:00 --dry-run$/m);
+    assert.match(content, /^curfew-ctl schedule set all --lock 22:00 --unlock 05:00( --day-off false)? --dry-run$/m);
     assert.doesNotMatch(
       content,
       /brew tap thehypertextstudio\/curfew|\/Applications\/Curfew\.app\/Contents\/Resources\/curfew-ctl/,
