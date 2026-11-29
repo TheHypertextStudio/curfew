@@ -44,8 +44,8 @@ enum CLIHelp {
                 description: "Export saved rules and pending changes."
             ),
             Example(
-                command: "curfew-ctl schedule set monday --lock 22:00 --dry-run",
-                description: "Preview a beta schedule change."
+                command: "curfew-ctl schedule set all --lock 22:00 --unlock 05:00 --dry-run",
+                description: "Preview a change to every weekday."
             )
         ],
         "activity": [

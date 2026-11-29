@@ -129,6 +129,11 @@ struct CLIError: Error {
             "Curfew has no saved authority for this operation. Open Curfew and complete setup.",
             69
         ),
+        "state.changed": (
+            "Another process saved the schedule during the command. " +
+                "Run it again to edit the latest schedule.",
+            75
+        ),
         "approval.integration_disabled": (
             "Local requests are disabled. Enable Allow assistants on this Mac in Integrations.",
             69

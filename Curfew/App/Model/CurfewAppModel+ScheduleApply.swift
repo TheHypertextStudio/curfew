@@ -18,23 +18,12 @@ extension CurfewAppModel {
         requestedBy actor: AuditActor = .user,
         request: MCPPendingRequest? = nil
     ) -> Bool {
-        var next = settings
-        if !settings.hasCompletedInitialSetup || !automaticScheduleEnabled {
-            next.schedule = proposedSchedule
-            next.pendingScheduleChange = nil
-        } else {
-            let classification = policyEngine.classifyChange(
-                from: settings.schedule, to: proposedSchedule
-            )
-            next.pendingScheduleChange = classification == .noChange ? nil : PendingScheduleChange(
-                proposedSchedule: proposedSchedule,
-                requestedAt: currentTime,
-                effectiveAt: policyEngine.earliestEffectiveDate(
-                    for: classification, requestedAt: currentTime
-                ),
-                classification: classification
-            )
-        }
+        adoptExternalScheduleIfNeeded()
+        let next = ScheduleEdit.replacing(
+            settings, with: proposedSchedule,
+            automaticScheduleEnabled: automaticScheduleEnabled,
+            policy: policyEngine, now: currentTime
+        )
 
         let cancelled = settings.pendingScheduleChange
         guard commitScheduleSettings(next, request: request) else { return false }
@@ -73,6 +62,31 @@ extension CurfewAppModel {
             settings = next
         }
         return true
+    }
+
+    /// `curfew-ctl schedule set` writes the durable schedule directly. Adopt
+    /// that write before any local edit so the journal's compare-and-swap
+    /// does not reject the app's next commit and latch a persistence error.
+    func adoptExternalScheduleIfNeeded() {
+        let stamp = settingsStore.scheduleRecordStamp()
+        guard stamp != nil, stamp != lastScheduleRecordStamp else { return }
+        lastScheduleRecordStamp = stamp
+        guard let stored = try? settingsStore.loadChecked(),
+              stored.schedule != settings.schedule ||
+              stored.pendingScheduleChange != settings.pendingScheduleChange else { return }
+        if let pending = stored.pendingScheduleChange,
+           pending != settings.pendingScheduleChange {
+            // Only the CLI writes the schedule record outside this process;
+            // MCP hosts go through the request queue.
+            recordAuditScheduleRequested(
+                proposed: pending.proposedSchedule, classification: pending.classification,
+                effectiveAt: pending.effectiveAt, actor: .cli
+            )
+        }
+        var next = settings
+        next.schedule = stored.schedule
+        next.pendingScheduleChange = stored.pendingScheduleChange
+        settings = next
     }
 
     private func refreshAfterScheduleEdit() {
