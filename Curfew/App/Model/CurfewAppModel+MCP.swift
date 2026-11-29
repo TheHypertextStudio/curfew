@@ -142,7 +142,9 @@ extension CurfewAppModel {
             return false
         }
 
-        let currentRule = settings.schedule.rule(for: weekday)
+        adoptExternalScheduleIfNeeded()
+        let base = ScheduleEdit.base(of: settings)
+        let currentRule = base.rule(for: weekday)
         let unlockMinutes: Int? = if let unlockString = args["unlock_time"] as? String {
             parseHHMMMinutes(unlockString)
         } else {
@@ -156,7 +158,7 @@ extension CurfewAppModel {
             nil
         }
 
-        var proposedRules = settings.schedule.rules
+        var proposedRules = base.rules
         proposedRules[weekday] = currentRule.applyingClockUpdate(
             lockMinutes: lockMinutes,
             unlockMinutes: unlockMinutes,

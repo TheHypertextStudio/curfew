@@ -450,6 +450,14 @@ public final class CurfewSettingsStore {
         try scheduleJournal.commit(settings, replacing: previous, request: request, at: date)
     }
 
+    /// Changes whenever any process rewrites the durable schedule, so the app
+    /// can notice `curfew-ctl` edits without decoding the record every second.
+    public func scheduleRecordStamp() -> Date? {
+        guard let url = scheduleJournal.recordURL else { return nil }
+        return (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?
+            .contentModificationDate
+    }
+
     public func recoverScheduleOutcome(
         for request: MCPPendingRequest,
         now: Date

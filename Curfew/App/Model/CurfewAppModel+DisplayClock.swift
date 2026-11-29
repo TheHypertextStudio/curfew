@@ -121,6 +121,7 @@ extension CurfewAppModel {
             handleDayRollover(to: Self.dayToken(for: currentTime))
         }
 
+        adoptExternalScheduleIfNeeded()
         applyPendingScheduleIfNeeded(now: currentTime)
 
         resetPersistentWeeklyBudgetsIfNeeded()

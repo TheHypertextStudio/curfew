@@ -132,8 +132,8 @@ request_id=$(uuidgen)
 curfew-ctl extension --reason "Finish saving my work" --id "$request_id" --json
 curfew-ctl request status "$request_id" --json
 
-# Preview a schedule change (beta)
-curfew-ctl schedule set monday --lock 22:00 --dry-run
+# Preview a change to every weekday
+curfew-ctl schedule set all --lock 22:00 --unlock 05:00 --dry-run
 
 # Read recent audit events
 curfew-ctl audit --days 7 --json

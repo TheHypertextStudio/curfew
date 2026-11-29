@@ -5,56 +5,87 @@ import Foundation
 import Testing
 
 struct ScheduleCommandTests {
-    @Test("Schedule editing remains available and visibly beta")
-    func scheduleEditingIsBeta() throws {
-        let command = try CurfewCLI.parseAsRoot([
-            "schedule", "set", "monday", "--lock", "22:00", "--dry-run"
-        ])
-        #expect(type(of: command).configuration.commandName == "set")
-        #expect(type(of: command).configuration.abstract.contains("beta"))
+    private static let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private static func command(_ arguments: [String]) throws -> ScheduleSetCommand {
+        try #require(CurfewCLI.parseAsRoot(["schedule", "set"] + arguments) as? ScheduleSetCommand)
     }
 
-    @Test("Schedule editing uses the existing request payload and preserves the retry ID")
-    func scheduleRequest() throws {
-        let id = UUID()
-        let command = try #require(CurfewCLI.parseAsRoot([
-            "schedule", "set", "Monday", "--lock", "22:00", "--unlock", "07:00",
-            "--day-off", "false", "--id", id.uuidString
-        ]) as? ScheduleSetCommand)
-        let request = try command.makeRequest(settings: .default)
-        #expect(request.id == id)
-        #expect(request.tool == .setSchedule)
-        let args = try JSONSerialization.jsonObject(with: Data(request.argumentsJSON.utf8))
-            as? [String: String]
-        #expect(args == [
-            "weekday": "monday",
-            "lock_time": "22:00",
-            "unlock_time": "07:00",
-            "is_day_off": "false"
+    private static var configured: CurfewSettings {
+        var settings = CurfewSettings.default
+        settings.hasCompletedInitialSetup = true
+        return settings
+    }
+
+    @Test("Several weekdays, or all, change in one edit")
+    func multipleWeekdays() throws {
+        let next = try Self.command([
+            "all",
+            "--lock",
+            "22:00",
+            "--unlock",
+            "05:00",
+            "--day-off",
+            "false"
         ])
+        .plan(settings: Self.configured, automaticScheduleEnabled: true, now: Self.now)
+        let proposed = try #require(next.pendingScheduleChange?.proposedSchedule)
+        for day in Weekday.allCases {
+            #expect(proposed.rule(for: day).lockMinutes == 22 * 60)
+            #expect(proposed.rule(for: day).unlockMinutes == 5 * 60)
+            #expect(!proposed.rule(for: day).isDayOff)
+        }
+        let pair = try Self.command(["saturday", "Sunday", "--day-off", "false"])
+        #expect(try pair.selectedWeekdays() == [.saturday, .sunday])
+    }
+
+    @Test("A second command builds on the pending change")
+    func stacksOnPending() throws {
+        let first = try Self.command(["saturday", "--day-off", "false"])
+            .plan(settings: Self.configured, automaticScheduleEnabled: true, now: Self.now)
+        let second = try Self.command(["sunday", "--day-off", "false"])
+            .plan(settings: first, automaticScheduleEnabled: true, now: Self.now)
+        let proposed = try #require(second.pendingScheduleChange?.proposedSchedule)
+        #expect(!proposed.rule(for: .saturday).isDayOff)
+        #expect(!proposed.rule(for: .sunday).isDayOff)
     }
 
     @Test("Schedule editing rejects unsupported input and protects hours rules")
     func scheduleInput() throws {
-        for (day, time) in [
-            ("mon", "22:00"),
-            ("monday", "24:00"),
-            ("monday", "9:30"),
-            ("monday", "21:60")
+        for arguments in [
+            ["mon", "--lock", "22:00"],
+            ["monday", "--lock", "24:00"],
+            ["monday", "--lock", "9:30"],
+            ["monday", "--unlock", "21:60"],
+            ["monday"],
+            ["--lock", "22:00"]
         ] {
             #expect(throws: (any Error).self) {
-                _ = try CurfewCLI.parseAsRoot(["schedule", "set", day, "--lock", time])
+                _ = try CurfewCLI.parseAsRoot(["schedule", "set"] + arguments)
             }
         }
-        let command = try #require(CurfewCLI.parseAsRoot([
-            "schedule", "set", "monday", "--lock", "22:00"
-        ]) as? ScheduleSetCommand)
-        var settings = CurfewSettings.default
+        var settings = Self.configured
         settings.schedule = WeeklySchedule(rules: [.monday: DayRule(
             isDayOff: false, lockMinutes: 1080, unlockMinutes: 480, mode: .hours,
             hoursLimitMinutes: 240
         )])
-        #expect(throws: CLIError.self) { _ = try command.makeRequest(settings: settings) }
+        #expect(throws: CLIError.self) {
+            _ = try Self.command(["monday", "--lock", "22:00"])
+                .plan(settings: settings, automaticScheduleEnabled: true, now: Self.now)
+        }
+    }
+
+    @Test("JSON reports the resulting schedule and whether it was saved")
+    func editJSON() throws {
+        let next = try Self.command(["saturday", "--day-off", "false", "--dry-run"])
+            .plan(settings: Self.configured, automaticScheduleEnabled: true, now: Self.now)
+        let object = try ScheduleSetCommand.jsonObject(
+            result: next, changed: true, saved: false, dryRun: true
+        )
+        #expect(object["saved"] as? Bool == false)
+        #expect(object["dry_run"] as? Bool == true)
+        #expect(object["pending_change"] != nil)
+        #expect(object["status"] == nil)
     }
 
     @Test("Default and explicit schedule inspection use the same command")

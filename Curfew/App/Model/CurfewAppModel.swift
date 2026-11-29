@@ -237,6 +237,7 @@ final class CurfewAppModel: NSObject {
     let backgroundServiceManager = BackgroundServiceManager()
     let isBackgroundAcceptanceSession: Bool
     @ObservationIgnored var timer: Timer?
+    @ObservationIgnored var lastScheduleRecordStamp: Date?
     @ObservationIgnored var cancellables: Set<AnyCancellable> = []
 
     /// `NSWorkspace` wake-observer tokens; registered in `+Reassertion`, removed in `deinit`.
