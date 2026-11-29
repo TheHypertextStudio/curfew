@@ -1,0 +1,37 @@
+<h1>Curfew 0.0.22</h1>
+<p class="lede">
+  <code>curfew-ctl schedule set</code> now edits your schedule directly, so Curfew’s window no
+  longer needs to approve each change.
+</p>
+<h2>Change several days at once</h2>
+<p>
+  Name one or more weekdays, or <code>all</code>, with the rules you want. Curfew shows what will
+  change and asks before saving. Scripts can pass <code>--yes</code>.
+</p>
+<p><code>curfew-ctl schedule set all --lock 22:00 --unlock 05:00 --day-off false</code></p>
+<p>
+  Tightening your schedule takes effect at the next midnight. Loosening any day still waits 24
+  hours, as it does in Curfew Settings.
+</p>
+<h2>Edits no longer replace each other</h2>
+<p>
+  Earlier versions applied each one-day request to your current schedule, so approving several in a
+  row kept only the last one. Every edit now builds on the change that is already waiting, whether
+  it comes from the command line, Settings, or a connected assistant.
+</p>
+<h2>Install or update the command line</h2>
+<p>
+  Homebrew installs Curfew and puts <code>curfew-ctl</code> and <code>curfew-mcp</code> on your
+  PATH.
+</p>
+<p><code>brew install --cask thehypertextstudio/tap/curfew</code></p>
+<p>If you installed Curfew with Homebrew, run this command to upgrade.</p>
+<p><code>brew upgrade --cask thehypertextstudio/tap/curfew</code></p>
+<p>
+  If you downloaded Curfew directly, open <strong>Settings → Integrations</strong> and choose
+  <strong>Install command line tool</strong>.
+</p>
+<p>
+  Curfew requires macOS 26 or later. See the <a href="/docs/cli">CLI guide</a> for commands and
+  examples.
+</p>
