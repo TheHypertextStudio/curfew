@@ -766,8 +766,9 @@ Run this on a spare Mac with signed candidates before publishing any release tha
 2. Upgrade to the candidate with Sparkle. Do not run `sudo` or restart the Mac.
 3. Within five minutes, confirm both process IDs changed, `curfew-ctl status` no longer reports `enforcement_degraded`, and Settings shows background protection connected. When the previous release is 0.0.22 or older, record whether macOS asked for approval again.
 4. Install a second candidate over the first with `brew upgrade --cask curfew`, and again with a manual copy. Confirm each helper restarts itself within one minute and the app does not re-register the daemon.
-5. During a lockout, copy an equal or newer signed build over the app and relaunch Curfew. Confirm the daemon restarts, accepts the new app's heartbeat and issues no shutdown.
-6. During a lockout, copy an older signed build, then an ad-hoc signed build. Confirm the running daemon and supervisor keep their process IDs.
+5. During a lockout, copy a newer signed build over the app. Confirm the daemon and supervisor keep their process IDs until the lockout ends, then restart. Record whether the daemon shut the Mac down.
+6. During a lockout, run `brew upgrade --cask curfew` from a candidate that refuses removal. Confirm the upgrade aborts.
+7. Copy an ad-hoc signed build over the app outside a lockout. Confirm the running daemon and supervisor keep their process IDs.
 
 The gate is open. Merging the source does not close it.
 

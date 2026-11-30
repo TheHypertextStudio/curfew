@@ -31,12 +31,9 @@ public nonisolated struct ReplacementBundleVerifier: Sendable {
         )
     }
 
-    public func verify(applicationURL: URL, executableURL: URL) -> ReplacementBundle? {
-        guard Self.satisfies(applicationURL, requirement: applicationRequirement),
-              Self.satisfies(executableURL, requirement: executableRequirement),
-              let version = BundleVersion.read(application: applicationURL)
-        else { return nil }
-        return ReplacementBundle(version: version)
+    public func verify(applicationURL: URL, executableURL: URL) -> Bool {
+        Self.satisfies(applicationURL, requirement: applicationRequirement) &&
+            Self.satisfies(executableURL, requirement: executableRequirement)
     }
 
     private static func satisfies(_ url: URL, requirement text: String) -> Bool {
@@ -59,14 +56,14 @@ public nonisolated struct BundleHandoffMonitor {
     public let launchedVersion: String
     private let executableURL: URL
     private let applicationURL: URL
-    private let verify: (URL, URL) -> ReplacementBundle?
+    private let verify: (URL, URL) -> Bool
     private var policy: BundleHandoffPolicy
 
     /// Create this first thing at launch, while the path still names the running file.
     public init?(
         executableURL: URL,
         applicationURL: URL,
-        verify: @escaping (URL, URL) -> ReplacementBundle?
+        verify: @escaping (URL, URL) -> Bool
     ) {
         guard let launched = ExecutableFileIdentity.read(executableURL),
               let version = BundleVersion.read(application: applicationURL)
@@ -75,7 +72,7 @@ public nonisolated struct BundleHandoffMonitor {
         self.executableURL = executableURL
         self.applicationURL = applicationURL
         self.verify = verify
-        self.policy = BundleHandoffPolicy(launched: launched, launchedVersion: version)
+        self.policy = BundleHandoffPolicy(launched: launched)
     }
 
     /// `nil` for an unsigned or unbundled process, which then never hands off.

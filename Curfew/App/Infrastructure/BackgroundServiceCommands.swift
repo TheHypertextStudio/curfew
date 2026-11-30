@@ -18,6 +18,12 @@ extension CurfewApp {
             }
         #endif
         if ProcessInfo.processInfo.arguments.contains("--unregister-background-service") {
+            if let refusal = BackgroundServiceManager.removalRefusal(
+                LockoutDeadlineStore().load(), now: Date()
+            ) {
+                fputs("\(refusal)\n", stderr)
+                exit(1)
+            }
             do {
                 try BackgroundServiceManager().unregister()
                 exit(0)

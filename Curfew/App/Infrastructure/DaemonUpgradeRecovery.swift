@@ -10,7 +10,7 @@ final class DaemonUpgradeRecovery {
     private static let owedKey = "curfew.daemon.registrationOwed.v1"
     private let preferences: UserDefaults
     private let retryDelay: Duration
-    private var unreachableSince: Date?
+    private var unreachable = ContinuousFault<Bool>()
     private var restoreAttempted = false
     private var running = false
 
@@ -22,7 +22,8 @@ final class DaemonUpgradeRecovery {
     /// - Returns: Whether this call registered the daemon again.
     @discardableResult
     func evaluate(
-        helper: PrivilegedHelperManager, appVersion: String, lockoutActive: Bool, now: Date
+        helper: PrivilegedHelperManager, appVersion: String,
+        lockoutActive: @escaping @MainActor () -> Bool, now: Date = Date()
     ) async -> Bool {
         guard !running, helper.hasReadDaemonStatus, !helper.maintenancePaused,
               !helper.repairInProgress, !helper.installationInProgress else { return false }
@@ -31,22 +32,22 @@ final class DaemonUpgradeRecovery {
         if preferences.bool(forKey: Self.owedKey) {
             return await restoreLostRegistration(helper)
         }
-        guard helper.daemonStatus == .enabled, helper.connectionState == .unavailable else {
-            unreachableSince = nil
-            return false
-        }
-        let since = unreachableSince.map { min($0, now) } ?? now
-        unreachableSince = since
-        guard UpgradeRegistrationPolicy.shouldReregisterDaemon(
-            unreachableFor: now.timeIntervalSince(since), appVersion: appVersion,
+        let isUnreachable = helper.daemonStatus == .enabled &&
+            helper.connectionState == .unavailable
+        let unreachableFor = unreachable.observe(isUnreachable ? true : nil, at: now)
+        guard isUnreachable, UpgradeRegistrationPolicy.shouldReregister(
+            faultFor: unreachableFor, grace: UpgradeRegistrationPolicy.daemonGrace,
+            appVersion: appVersion,
             attemptedVersion: preferences.string(forKey: Self.attemptedKey),
-            lockoutActive: lockoutActive
+            lockoutActive: lockoutActive()
         ) else { return false }
         preferences.set(appVersion, forKey: Self.attemptedKey)
         // Recorded before the removal, so quitting midway cannot lose the helper.
         preferences.set(true, forKey: Self.owedKey)
         restoreAttempted = true
-        await helper.replaceUnreachableDaemonRegistration(retryDelay: retryDelay)
+        await helper.replaceUnreachableDaemonRegistration(
+            lockoutActive: lockoutActive, retryDelay: retryDelay
+        )
         forgetDebtIfRegistered(helper)
         return helper.connectionState == .ready
     }

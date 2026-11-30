@@ -75,7 +75,9 @@ extension PrivilegedHelperManager {
     /// Replaces the registration of a daemon that stopped answering after an
     /// upgrade. The running daemon holds a replaced binary and cannot be asked
     /// to restart, and removing its registration needs no administrator.
-    func replaceUnreachableDaemonRegistration(retryDelay: Duration) async {
+    func replaceUnreachableDaemonRegistration(
+        lockoutActive: @escaping @MainActor () -> Bool, retryDelay: Duration
+    ) async {
         guard !repairInProgress, !installationInProgress else { return }
         repairInProgress = true
         defer { repairInProgress = false }
@@ -86,6 +88,11 @@ extension PrivilegedHelperManager {
                     do {
                         _ = try await daemonRPC.status()
                     } catch PrivilegedDaemonRPCError.unavailable {
+                        // Asked last, because a lockout can begin while the
+                        // status request is waiting.
+                        guard !lockoutActive() else {
+                            throw PrivilegedEnforcementError.activeLockout
+                        }
                         return
                     }
                     throw HelperMaintenanceError.changedState
