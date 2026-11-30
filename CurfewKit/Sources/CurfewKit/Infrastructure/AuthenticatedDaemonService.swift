@@ -21,6 +21,8 @@ public final class AuthenticatedDaemonService: NSObject, CurfewDaemonXPCProtocol
     private let sunriseOwner: String
     private let sunriseNow: () -> Date
     private let sunriseOnExternalPower: () -> Bool
+    private let shouldHandOff: (_ lockoutActive: Bool) -> Bool
+    private let handOff: () -> Void
 
     public init(
         store: PrivilegedDaemonStateStore = PrivilegedDaemonStateStore(),
@@ -31,7 +33,9 @@ public final class AuthenticatedDaemonService: NSObject, CurfewDaemonXPCProtocol
         sunriseScheduler: SunriseWakeScheduler? = nil,
         sunriseOwner: String = CurfewFlavor.current.daemonLabel + ".sunrise",
         sunriseNow: @escaping () -> Date = Date.init,
-        sunriseOnExternalPower: @escaping () -> Bool = { false }
+        sunriseOnExternalPower: @escaping () -> Bool = { false },
+        shouldHandOff: @escaping (_ lockoutActive: Bool) -> Bool = { _ in false },
+        handOff: @escaping () -> Void = {}
     ) {
         self.store = store
         do {
@@ -53,6 +57,8 @@ public final class AuthenticatedDaemonService: NSObject, CurfewDaemonXPCProtocol
         self.sunriseOwner = sunriseOwner
         self.sunriseNow = sunriseNow
         self.sunriseOnExternalPower = sunriseOnExternalPower
+        self.shouldHandOff = shouldHandOff
+        self.handOff = handOff
         super.init()
     }
 
@@ -69,21 +75,45 @@ public final class AuthenticatedDaemonService: NSObject, CurfewDaemonXPCProtocol
     public func start() {
         let timer = DispatchSource.makeTimerSource(queue: queue)
         timer.schedule(deadline: .now(), repeating: 15)
-        timer.setEventHandler { [weak self] in
-            guard let self else { return }
-            evaluatePolicy(now: clock())
-            guard !discoveryInFlight else { return }
-            discoveryInFlight = true
-            discoveryQueue.async {
-                self.discover()
-                self.queue.async {
-                    self.discoveryInFlight = false
-                    self.evaluatePolicy(now: self.clock())
-                }
-            }
-        }
+        timer.setEventHandler { [weak self] in self?.tick() }
         self.timer = timer
         timer.resume()
+    }
+
+    /// Runs one timer pass on demand.
+    public func tickNow() async {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                self.tick()
+                // Let a discovery this pass started finish before returning.
+                self.discoveryQueue.async { continuation.resume() }
+            }
+        }
+    }
+
+    private func tick() {
+        evaluatePolicy(now: clock())
+        guard !discoveryInFlight, !handOffIfReplaced() else { return }
+        discoveryInFlight = true
+        discoveryQueue.async {
+            self.discover()
+            self.queue.async {
+                self.discoveryInFlight = false
+                self.evaluatePolicy(now: self.clock())
+            }
+        }
+    }
+
+    /// Runs on the state queue between discovery passes, so no write is half
+    /// applied when the process exits. A pending shutdown stays with the process
+    /// that remembers it and can still cancel it.
+    private func handOffIfReplaced() -> Bool {
+        guard !shutdownIssued,
+              shouldHandOff(currentStatus(now: clock()).activeRecord != nil)
+        else { return false }
+        timer?.cancel()
+        handOff()
+        return true
     }
 
     public func listener(

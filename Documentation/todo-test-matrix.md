@@ -1,5 +1,15 @@
 # Todo Test Matrix
 
+## Helper handoff after an app replacement
+
+- `BundleHandoffPolicyTests` covers the unchanged, settling, still-copying, deleted, refused, same-or-newer and older-during-lockout cases.
+- `BundleHandoffMonitorTests` renames a staged bundle over an installed one on the real file system and reads versions from disk.
+- `ReplacementBundleVerifierTests` validates real Apple-signed code, refuses a foreign identity and a tampered copy, and pins the production requirements to the signing team.
+- `DaemonHandoffServiceTests` drives the real `AuthenticatedDaemonService`: handoff before new discovery, the lockout flag, and deferral while a shutdown is pending.
+- `UpgradeRegistrationPolicyTests` covers the supervisor and daemon repair rules and decoding of older health records.
+- `UpgradeRegistrationRecoveryTests` drives the real managers with injected services: one-time repair, lockout deferral, and retry after a failed registration.
+- Not covered: launchd restarting the signed helpers, Background Task Management approval, and a real Sparkle or Homebrew upgrade.
+
 ## Local supervisor and daemon clock recovery
 
 - `BackgroundServiceHealthTests` covers the remaining, expired and repeated-correction startup grace in `BackgroundServiceManager`.

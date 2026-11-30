@@ -67,6 +67,7 @@ extension CurfewAppModel {
         // `lastEnforcedPhase` instead makes the detection immune to that.
         let previousPhase = lastEnforcedPhase
         backgroundServiceManager.refreshSupervisorHealthIfNeeded()
+        recoverHelpersAfterUpgradeIfNeeded()
         #if DEBUG
             defer { recordBackgroundAcceptanceState() }
         #endif

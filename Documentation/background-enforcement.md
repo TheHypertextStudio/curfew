@@ -46,6 +46,60 @@ The daemon keeps raw receipt timestamps intact and tracks elapsed age separately
 
 Clock observations are tracked even while delivery or file reads are throttled. A correction inside those intervals cannot refill warning grace or strand a live app heartbeat, and repeated observations at the same instant keep the throttle.
 
+## App replacement
+
+Sparkle, Homebrew and a manual copy all replace `Curfew.app` while the daemon and the supervisor are running. Each helper keeps executing the old file. After upgrading from 0.0.17 to 0.0.21, the app could not connect to the old daemon, and `curfew-ctl status` reported `enforcement_degraded` until an administrator restarted it. No step below asks for an administrator password.
+
+### Helper handoff
+
+Each helper records the device, inode, size and modification time of its own executable at launch. The daemon checks them on every 15-second pass, and the supervisor checks them every five seconds. A helper exits with status 0 only after all of these hold:
+
+- A different file is at the launch path, and it was the same on the previous check. A copy in progress therefore does not count.
+- The new app bundle passes strict signature validation for this app identifier and signing team, and the new helper executable passes it for its own identifier.
+- During an active lockout, the new `CFBundleVersion` is the same as or newer than the running one. An older build could reopen a bypass in the window it protects, so it waits until the lockout ends.
+
+A missing, partly copied, unsigned, tampered or foreign bundle leaves the running process in place with its enforcement state. A refused bundle is checked again on the fourth following observation.
+
+```mermaid
+sequenceDiagram
+    participant installer as Installer
+    participant helper as Running helper
+    participant launchd
+    participant replacement as New helper
+    installer->>helper: Replaces Curfew.app
+    helper->>helper: Sees the same new file twice
+    helper->>helper: Verifies the new bundle
+    helper->>launchd: Exits with status 0
+    launchd->>replacement: Starts it from the new bundle
+    replacement->>replacement: Loads persisted enforcement state
+```
+
+The daemon also stays when a shutdown it issued is pending, because only that process remembers it must be able to cancel it. It checks between remote command discovery passes on its state queue, so no mutation is half applied at exit. The supervisor does not exit during a lockout unless Curfew is running.
+
+### What restarts the daemon
+
+`StartInterval` restarts the daemon within 15 seconds of a clean exit, and a connection to its Mach service starts it sooner. A user-domain probe with the same two scheduling keys confirmed the 15-second restart on macOS 27.2 on November 29, 2026.
+
+Do not rely on `KeepAlive.PathState`. The daemon plists name a `lockout-active` file that no Curfew code writes, and the user-session app cannot write to that root-owned directory. launchd therefore never keeps the daemon alive on that condition.
+
+The root-owned deadline, the authenticated heartbeat stamp and the deferral marker survive the restart. The new daemon measures heartbeat age from the stored stamp and grants no fresh grace, so repeated replacement cannot postpone the 90-second shutdown. The supervisor is restarted by `KeepAlive`.
+
+Replacing the bundle during a lockout can still end in a shutdown. The app process that was running before the replacement may fail the new daemon's signature check, and its heartbeats then stop. Sparkle cannot cause this because a lockout vetoes the quit that its install needs.
+
+### App-side repair
+
+Helpers shipped through 0.0.22 never exit on their own, and launchd can leave a replaced supervisor failing with `EX_CONFIG` (78). The Release app repairs both from its enforcement tick, at most once per app version:
+
+| Helper | Condition | Action |
+| --- | --- | --- |
+| Supervisor, no fresh health record | 90 seconds after the app first sees it enabled, lockout or not | Unregister and register the agent |
+| Supervisor, checking in from another version | 90 seconds, no lockout | Unregister and register the agent |
+| Daemon, enabled but unreachable | 120 seconds, no lockout | Confirm it is still unreachable, then unregister and register |
+
+A supervisor that still checks in is never removed during a lockout. A running app whose own bundle has changed on disk repairs nothing.
+
+If daemon registration fails after removal, Curfew reports a failed registration instead of an absent helper, and tries once more on its next launch. macOS may ask for approval again in System Settings. Whether it does for an already approved daemon is unverified on a signed build, and approval there needs an administrator.
+
 ## Release evidence
 
 The acceptance run must show no ordinary window before lockout, an overlay after the scheduled transition, recovery after both Quit and Force Quit, and cleanup with no later restart. A signed staging run must verify the embedded helper signature and real SMAppService status. Login recovery requires a real logout/login acceptance run; a mocked process list does not prove it.

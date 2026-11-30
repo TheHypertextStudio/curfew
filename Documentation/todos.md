@@ -1,5 +1,17 @@
 # Curfew Implementation TODOs
 
+## Helper handoff after an app replacement
+
+Design: [background enforcement](background-enforcement.md), "App replacement". The local supervisor health record gains an optional `bundleVersion`. No wire or XPC shapes change.
+
+- [x] Restart the daemon and supervisor from a replaced app bundle once the new bundle is verified, without an administrator password. Keep the running helper for a missing, partial, unsigned or foreign bundle, for an older build during a lockout, and while a shutdown is pending.
+- [x] Repair helpers that cannot restart themselves: re-register an outdated or silent supervisor, and an unreachable daemon outside a lockout, at most once per app version.
+- [ ] Run the [upgrade handoff release gate](RELEASE.md#upgrade-handoff-release-gate) on a signed build, including whether re-registering an approved daemon asks for approval again.
+- [ ] Remove or implement the daemon plists' `KeepAlive.PathState` condition. Nothing writes the `lockout-active` file it watches.
+- [ ] Relaunch an app that keeps running after its bundle was replaced. A manual copy during a lockout can currently end in a shutdown.
+
+Rollback: revert the handoff commits. Earlier builds ignore the added health field and the two repair preference keys.
+
 ## Local supervisor and daemon clock recovery
 
 Design: [background enforcement](background-enforcement.md), "Clock recovery". No wire, persisted or XPC shapes change.

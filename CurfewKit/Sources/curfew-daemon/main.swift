@@ -219,7 +219,13 @@ private final class SystemDaemonEffects: DaemonEnforcementEffects {
     }
 }
 
+/// Read before anything slow, while the path still names the running file.
+private var handoffMonitor = BundleHandoffMonitor.current(executableIdentifier: "curfew-daemon")
+
 daemonLogger.info("curfew-daemon launched")
+if handoffMonitor == nil {
+    daemonLogger.error("upgrade handoff unavailable; a replaced app needs a restart of this Mac")
+}
 
 // The daemon writes its own audit stream at /Library/Logs/Curfew/. Separate
 // file, separate hash chain: this process runs as root while the app runs as
@@ -396,7 +402,14 @@ let service = AuthenticatedDaemonService(
     discover: discoverRemoteCommands,
     sunriseScheduler: sunriseScheduler,
     sunriseOwner: sunriseOwner,
-    sunriseOnExternalPower: sunrisePower.onExternalPower
+    sunriseOnExternalPower: sunrisePower.onExternalPower,
+    shouldHandOff: { handoffMonitor?.shouldHandOff(lockoutActive: $0) ?? false },
+    handOff: {
+        // launchd starts the replacement within its 15-second StartInterval,
+        // or sooner when the app next connects to the Mach service.
+        daemonLogger.notice("app bundle replaced; exiting so launchd starts the new daemon")
+        exit(0)
+    }
 )
 let listener = NSXPCListener(machServiceName: CurfewFlavor.current.daemonLabel)
 listener.delegate = service

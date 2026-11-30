@@ -235,6 +235,7 @@ final class CurfewAppModel: NSObject {
     /// The 1 Hz repeating tick/display timer; managed by `+DisplayClock`.
     @ObservationIgnored var enforcementActivity: NSObjectProtocol?
     let backgroundServiceManager = BackgroundServiceManager()
+    @ObservationIgnored let daemonUpgradeRecovery = DaemonUpgradeRecovery()
     let isBackgroundAcceptanceSession: Bool
     @ObservationIgnored var timer: Timer?
     @ObservationIgnored var lastScheduleRecordStamp: Date?
