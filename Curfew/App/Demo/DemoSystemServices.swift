@@ -16,8 +16,10 @@
 
     /// Capture launches never prompt for, or change, real Accessibility access.
     struct DemoAccessibilityAuthorization: AccessibilityAuthorizing {
+        var trusted = true
+
         func isTrusted() -> Bool {
-            true
+            trusted
         }
 
         func promptForTrust() -> Bool {

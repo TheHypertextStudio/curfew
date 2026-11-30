@@ -914,6 +914,7 @@ tests cannot read or mutate a user's App Group lockout record.
   - `CurfewUITests/testSetupScheduleChoiceIsExplicitAndGatesAccess()`
   - `MarketingCaptureTests/testCaptureAStateConsistencySetupReview()`
   - `MarketingCaptureTests/testCaptureAStateConsistencySetupPermission()`
+  - `SetupReviewDemoTests` requires the demo model to open a reviewed setup on its summary or permission screen from construction, as the setup window reads it before the scenario applies. A first-run demo still opens on the welcome.
   - `MarketingCaptureTests/testCaptureWorkspaceMatrix()` makes the explicit schedule choice before advancing.
 - `Curfew Dev migration requires local schedule consent while retaining remote deadlines.`
   - `AutomaticScheduleConsentPolicyTests/developmentInstallDefaultsToRemoteOnly()` covers the signed development bundle and an explicit opt-in.
