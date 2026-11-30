@@ -47,12 +47,6 @@ private final class Supervisor {
         reconcile()
     }
 
-    private var appIsRunning: Bool {
-        NSRunningApplication.runningApplications(
-            withBundleIdentifier: bundleIdentifier
-        ).contains { !$0.isTerminated }
-    }
-
     private var lockoutActive: Bool {
         LockoutDeadlineStore().load().map { Date() < $0.scheduledUnlockAt } ?? false
     }
@@ -60,9 +54,7 @@ private final class Supervisor {
     /// Called from the timer only: a termination notice arriving between two
     /// ticks must not count as the second look at a file still being copied.
     private func handOffIfReplaced() {
-        let lockoutActive = lockoutActive
-        // During a lockout, leave only while Curfew is covering the screen.
-        guard activeLaunch == nil, !lockoutActive || appIsRunning,
+        guard activeLaunch == nil,
               handoffMonitor?.shouldHandOff(lockoutActive: lockoutActive) == true
         else { return }
         logger.notice("App bundle replaced; exiting so launchd starts the new supervisor")
@@ -70,7 +62,9 @@ private final class Supervisor {
     }
 
     private func reconcile() {
-        let isRunning = appIsRunning
+        let isRunning = NSRunningApplication.runningApplications(
+            withBundleIdentifier: bundleIdentifier
+        ).contains { !$0.isTerminated }
         if isRunning {
             launchFailure = nil
         }

@@ -30,53 +30,122 @@ struct UpgradeRegistrationRecoveryTests {
         return try (#require(UserDefaults(suiteName: suite)), suite)
     }
 
+    /// Observes every five seconds, as an awake Mac does, with a supervisor
+    /// that checks in from `version`.
+    private func watch(
+        _ manager: BackgroundServiceManager, store: SupervisorHealthStore,
+        version: String, lockoutActive: Bool = false
+    ) async throws {
+        manager.refreshSupervisorHealthIfNeeded(at: start)
+        for offset in stride(from: 0.0, through: 120, by: 5) {
+            let now = start.addingTimeInterval(offset)
+            try store.save(SupervisorHealthRecord(lastCheckedAt: now, bundleVersion: version))
+            await manager.recoverAfterUpgrade(
+                appVersion: "0.0.23", lockoutActive: { lockoutActive }, now: now,
+                retryDelay: .zero
+            )
+        }
+    }
+
+    private func manager(
+        _ service: StubAppService, _ preferences: UserDefaults,
+        store: SupervisorHealthStore = SupervisorHealthStore()
+    ) -> BackgroundServiceManager {
+        BackgroundServiceManager(
+            service: service, preferences: preferences, healthStore: store,
+            retireLegacyGuard: {}
+        )
+    }
+
     @Test("An outdated supervisor is unregistered and registered again, once")
     func replacesOutdatedSupervisor() async throws {
         let (defaults, suite) = try preferences()
         defer { defaults.removePersistentDomain(forName: suite) }
         let service = StubAppService(status: .enabled)
         let store = SupervisorHealthStore()
-        let manager = BackgroundServiceManager(
-            service: service, preferences: defaults, healthStore: store,
-            retireLegacyGuard: {}
-        )
-        manager.refreshSupervisorHealthIfNeeded(at: start)
-        let later = start.addingTimeInterval(200)
-        try store.save(SupervisorHealthRecord(lastCheckedAt: later, bundleVersion: "0.0.22"))
+        let manager = manager(service, defaults, store: store)
 
-        await manager.recoverAfterUpgrade(appVersion: "0.0.23", lockoutActive: false, now: later)
-        await manager.recoverAfterUpgrade(appVersion: "0.0.23", lockoutActive: false, now: later)
+        try await watch(manager, store: store, version: "0.0.22")
 
         #expect(service.unregisterCallCount == 1)
         #expect(service.registerCallCount == 1)
         #expect(manager.status == .enabled)
     }
 
-    @Test("A failed supervisor registration is retried on the next launch")
-    func failedSupervisorRegistrationRetries() async throws {
+    @Test("A lockout leaves the supervisor registered")
+    func lockoutKeepsSupervisor() async throws {
+        let (defaults, suite) = try preferences()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let service = StubAppService(status: .enabled)
+        let store = SupervisorHealthStore()
+        try await watch(
+            manager(service, defaults, store: store), store: store, version: "0.0.22",
+            lockoutActive: true
+        )
+        #expect(service.unregisterCallCount == 0)
+    }
+
+    @Test("Waking from sleep does not remove a healthy supervisor")
+    func sleepIsNotSilence() async throws {
+        let (defaults, suite) = try preferences()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let service = StubAppService(status: .enabled)
+        let store = SupervisorHealthStore()
+        let manager = manager(service, defaults, store: store)
+        manager.refreshSupervisorHealthIfNeeded(at: start)
+        try store.save(SupervisorHealthRecord(lastCheckedAt: start, bundleVersion: "0.0.23"))
+        for offset in [0.0, 5, 4000, 4005] {
+            await manager.recoverAfterUpgrade(
+                appVersion: "0.0.23", lockoutActive: { false },
+                now: start.addingTimeInterval(offset)
+            )
+        }
+        #expect(service.unregisterCallCount == 0)
+    }
+
+    @Test("A supervisor registration that fails or is interrupted completes on the next launch")
+    func interruptedSupervisorRegistrationCompletes() async throws {
         let (defaults, suite) = try preferences()
         defer { defaults.removePersistentDomain(forName: suite) }
         let service = StubAppService(
             status: .enabled, registerResult: .failure(StubServiceError.registerFailed)
         )
-        let manager = BackgroundServiceManager(
-            service: service, preferences: defaults, healthStore: SupervisorHealthStore(),
-            retireLegacyGuard: {}
-        )
-        manager.refreshSupervisorHealthIfNeeded(at: start)
-        await manager.recoverAfterUpgrade(
-            appVersion: "0.0.23", lockoutActive: false, now: start.addingTimeInterval(200),
-            retryDelay: .zero
-        )
+        let store = SupervisorHealthStore()
+        let manager = manager(service, defaults, store: store)
+        try await watch(manager, store: store, version: "0.0.22")
         #expect(manager.lastError != nil)
 
+        // A quit between two retries leaves the ordinary "already tried" mark behind.
+        defaults.set(true, forKey: "curfew.backgroundService.registrationAttempted.v1")
         service.registerResult = .success(.enabled)
-        let relaunched = BackgroundServiceManager(
-            service: service, preferences: defaults, healthStore: SupervisorHealthStore(),
-            retireLegacyGuard: {}
-        )
+        let relaunched = self.manager(service, defaults)
         relaunched.ensureRegistered()
         #expect(relaunched.status == .enabled)
+    }
+
+    @Test("The uninstall command is refused while a lockout deadline is running")
+    func removalRefusedDuringLockout() {
+        let record = LockoutDeadlineRecord(
+            lockoutStartedAt: start, scheduledUnlockAt: start.addingTimeInterval(600),
+            kind: .scheduledTime
+        )
+        #expect(BackgroundServiceManager.removalRefusal(record, now: start) != nil)
+        #expect(BackgroundServiceManager.removalRefusal(
+            record, now: start.addingTimeInterval(601)
+        ) == nil)
+        #expect(BackgroundServiceManager.removalRefusal(nil, now: start) == nil)
+    }
+
+    private func observe(
+        _ recovery: DaemonUpgradeRecovery, _ helper: PrivilegedHelperManager,
+        lockoutActive: @escaping @MainActor () -> Bool = { false }
+    ) async {
+        for offset in stride(from: 0.0, through: 130, by: 5) {
+            await recovery.evaluate(
+                helper: helper, appVersion: "0.0.23", lockoutActive: lockoutActive,
+                now: start.addingTimeInterval(offset)
+            )
+        }
     }
 
     @Test("A daemon that stays unreachable after an upgrade is registered again")
@@ -86,16 +155,8 @@ struct UpgradeRegistrationRecoveryTests {
         let service = StubAppService(status: .enabled)
         let (helper, heartbeat) = try makeHelper(service: service)
         defer { try? FileManager.default.removeItem(at: heartbeat) }
-        let recovery = DaemonUpgradeRecovery(preferences: defaults)
 
-        await recovery.evaluate(
-            helper: helper, appVersion: "0.0.23", lockoutActive: false, now: start
-        )
-        #expect(service.unregisterCallCount == 0)
-        await recovery.evaluate(
-            helper: helper, appVersion: "0.0.23", lockoutActive: false,
-            now: start.addingTimeInterval(130)
-        )
+        await observe(DaemonUpgradeRecovery(preferences: defaults), helper)
 
         #expect(service.unregisterCallCount == 1)
         #expect(service.registerCallCount == 1)
@@ -109,14 +170,32 @@ struct UpgradeRegistrationRecoveryTests {
         let service = StubAppService(status: .enabled)
         let (helper, heartbeat) = try makeHelper(service: service)
         defer { try? FileManager.default.removeItem(at: heartbeat) }
-        let recovery = DaemonUpgradeRecovery(preferences: defaults)
-        for offset in [0.0, 600] {
-            await recovery.evaluate(
-                helper: helper, appVersion: "0.0.23", lockoutActive: true,
-                now: start.addingTimeInterval(offset)
-            )
-        }
+        await observe(
+            DaemonUpgradeRecovery(preferences: defaults), helper, lockoutActive: { true }
+        )
         #expect(service.unregisterCallCount == 0)
+    }
+
+    @Test("A lockout that begins during the repair stops the removal")
+    func lockoutDuringRepairKeepsDaemon() async throws {
+        let (defaults, suite) = try preferences()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let service = StubAppService(status: .enabled)
+        let (helper, heartbeat) = try makeHelper(service: service)
+        defer { try? FileManager.default.removeItem(at: heartbeat) }
+        var checks = 0
+        let recovery = DaemonUpgradeRecovery(preferences: defaults)
+        await observe(recovery, helper) {
+            // The first eligible look sees no lockout; the one before removal does.
+            checks += 1
+            return checks > 25
+        }
+        #expect(checks > 25)
+        #expect(service.unregisterCallCount == 0)
+
+        // An attempt that removed nothing is still owed once the lockout ends.
+        await observe(recovery, helper)
+        #expect(service.unregisterCallCount == 1)
     }
 
     @Test("A lost daemon registration stays visible and is retried on the next launch")
@@ -128,18 +207,15 @@ struct UpgradeRegistrationRecoveryTests {
         )
         let (helper, heartbeat) = try makeHelper(service: service)
         defer { try? FileManager.default.removeItem(at: heartbeat) }
-        let recovery = DaemonUpgradeRecovery(preferences: defaults, retryDelay: .zero)
-        for offset in [0.0, 130] {
-            await recovery.evaluate(
-                helper: helper, appVersion: "0.0.23", lockoutActive: false,
-                now: start.addingTimeInterval(offset)
-            )
-        }
+        await observe(DaemonUpgradeRecovery(preferences: defaults, retryDelay: .zero), helper)
+        #expect(helper.enforcementAvailability == .registrationFailed)
+        await helper.heartbeat(lockoutID: UUID())
+        await helper.reconcileDaemonStatus()
         #expect(helper.enforcementAvailability == .registrationFailed)
 
         service.registerResult = .success(.enabled)
         let restored = await DaemonUpgradeRecovery(preferences: defaults).evaluate(
-            helper: helper, appVersion: "0.0.23", lockoutActive: false,
+            helper: helper, appVersion: "0.0.23", lockoutActive: { false },
             now: start.addingTimeInterval(300)
         )
         #expect(restored)
@@ -165,7 +241,10 @@ private final class RecoveringDaemonRPC: PrivilegedDaemonRPCControlling, @unchec
     }
 
     func armLockout(_: LockoutDeadlineRecord) async throws {}
-    func heartbeat(lockoutID _: UUID) async throws {}
+    func heartbeat(lockoutID _: UUID) async throws {
+        _ = try await status()
+    }
+
     func completeLockout(lockoutID _: UUID, reason _: PrivilegedCompletionReason) async throws {}
     func prepareForUninstall() async throws {}
 }

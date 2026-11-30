@@ -28,15 +28,6 @@ public nonisolated struct ExecutableFileIdentity: Equatable, Sendable {
     }
 }
 
-/// An on-disk bundle whose signature has been verified.
-public nonisolated struct ReplacementBundle: Equatable, Sendable {
-    public let version: String
-
-    public init(version: String) {
-        self.version = version
-    }
-}
-
 /// Decides when a running helper may exit so launchd restarts it from a replaced app.
 ///
 /// Exiting is only safe when something trustworthy will start in its place.
@@ -48,27 +39,26 @@ public nonisolated struct BundleHandoffPolicy: Sendable {
     private static let observationsSkippedAfterRefusal = 3
 
     private let launched: ExecutableFileIdentity
-    private let launchedVersion: String
     private var candidate: ExecutableFileIdentity?
     private var observationsToSkip = 0
 
-    public init(launched: ExecutableFileIdentity, launchedVersion: String) {
+    public init(launched: ExecutableFileIdentity) {
         self.launched = launched
-        self.launchedVersion = launchedVersion
     }
 
     /// - Parameters:
     ///   - current: The file now at the launch path, or `nil` while it is absent.
-    ///   - lockoutActive: Refuses an older build, which could reopen a fixed
-    ///     bypass in the middle of the window it protects.
-    ///   - verify: Returns the bundle only when its signature is acceptable.
+    ///   - lockoutActive: Always keeps the running helper. launchd starts the
+    ///     replacement seconds after the exit, and anyone who can write the
+    ///     bundle could delete it in between, leaving nothing to enforce.
+    ///   - verify: Returns whether the bundle on disk is acceptably signed.
     public mutating func shouldHandOff(
         current: ExecutableFileIdentity?,
         lockoutActive: Bool,
-        verify: () -> ReplacementBundle?
+        verify: () -> Bool
     ) -> Bool {
-        guard let current, current != launched, current == candidate else {
-            candidate = current == launched ? nil : current
+        guard !lockoutActive, let current, current != launched, current == candidate else {
+            candidate = lockoutActive || current == launched ? nil : current
             observationsToSkip = 0
             return false
         }
@@ -76,10 +66,7 @@ public nonisolated struct BundleHandoffPolicy: Sendable {
             observationsToSkip -= 1
             return false
         }
-        guard let replacement = verify(),
-              !lockoutActive || replacement.version
-                  .compare(launchedVersion, options: .numeric) != .orderedAscending
-        else {
+        guard verify() else {
             observationsToSkip = Self.observationsSkippedAfterRefusal
             return false
         }

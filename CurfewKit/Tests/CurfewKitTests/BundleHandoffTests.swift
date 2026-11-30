@@ -11,7 +11,7 @@ struct BundleHandoffPolicyTests {
     )
 
     private func policy() -> BundleHandoffPolicy {
-        BundleHandoffPolicy(launched: launched, launchedVersion: "0.0.21")
+        BundleHandoffPolicy(launched: launched)
     }
 
     @Test("An unchanged executable keeps the service running without verification")
@@ -21,7 +21,7 @@ struct BundleHandoffPolicyTests {
         for _ in 0 ..< 3 {
             let decision = policy.shouldHandOff(current: launched, lockoutActive: false) {
                 verifications += 1
-                return ReplacementBundle(version: "0.0.21")
+                return true
             }
             #expect(!decision)
         }
@@ -31,12 +31,8 @@ struct BundleHandoffPolicyTests {
     @Test("A replaced executable hands off once it holds still for two observations")
     func replacementSettlesThenHandsOff() {
         var policy = policy()
-        let first = policy.shouldHandOff(current: replaced, lockoutActive: false) {
-            ReplacementBundle(version: "0.0.22")
-        }
-        let second = policy.shouldHandOff(current: replaced, lockoutActive: false) {
-            ReplacementBundle(version: "0.0.22")
-        }
+        let first = policy.shouldHandOff(current: replaced, lockoutActive: false) { true }
+        let second = policy.shouldHandOff(current: replaced, lockoutActive: false) { true }
         #expect(!first)
         #expect(second)
     }
@@ -48,9 +44,7 @@ struct BundleHandoffPolicyTests {
             let partial = ExecutableFileIdentity(
                 device: 1, inode: 11, size: size, modifiedNanoseconds: size
             )
-            let decision = policy.shouldHandOff(current: partial, lockoutActive: false) {
-                ReplacementBundle(version: "0.0.22")
-            }
+            let decision = policy.shouldHandOff(current: partial, lockoutActive: false) { true }
             #expect(!decision)
         }
     }
@@ -59,9 +53,7 @@ struct BundleHandoffPolicyTests {
     func missingExecutableStays() {
         var policy = policy()
         for _ in 0 ..< 4 {
-            let decision = policy.shouldHandOff(current: nil, lockoutActive: true) {
-                ReplacementBundle(version: "0.0.22")
-            }
+            let decision = policy.shouldHandOff(current: nil, lockoutActive: false) { true }
             #expect(!decision)
         }
     }
@@ -75,7 +67,7 @@ struct BundleHandoffPolicyTests {
         for observation in 0 ..< observations {
             let decision = policy.shouldHandOff(current: replaced, lockoutActive: false) {
                 verifications += 1
-                return observation < 6 ? nil : ReplacementBundle(version: "0.0.22")
+                return observation >= 6
             }
             accepted = accepted || decision
         }
@@ -84,40 +76,19 @@ struct BundleHandoffPolicyTests {
         #expect(verifications < observations - 1)
     }
 
-    @Test("An active lockout accepts the same or a newer build", arguments: [
-        "0.0.21", "0.0.22", "0.0.100", "0.1.0"
-    ])
-    func lockoutAcceptsUpgrades(version: String) {
+    /// Between the exit and launchd's restart, the files can be deleted. A
+    /// running helper keeps enforcing without them.
+    @Test("An active lockout keeps the running helper, and the handoff settles afresh after it")
+    func lockoutDefersHandoff() {
         var policy = policy()
-        _ = policy.shouldHandOff(current: replaced, lockoutActive: true) {
-            ReplacementBundle(version: version)
-        }
-        let decision = policy.shouldHandOff(current: replaced, lockoutActive: true) {
-            ReplacementBundle(version: version)
-        }
-        #expect(decision)
-    }
-
-    @Test("An active lockout refuses an older build until the lockout ends")
-    func lockoutRefusesDowngrade() {
-        var policy = policy()
-        let older = { ReplacementBundle(version: "0.0.9") }
-        for _ in 0 ..< 8 {
-            let decision = policy.shouldHandOff(
-                current: replaced,
-                lockoutActive: true,
-                verify: older
-            )
+        for _ in 0 ..< 6 {
+            let decision = policy.shouldHandOff(current: replaced, lockoutActive: true) { true }
             #expect(!decision)
         }
-        var accepted = false
-        for _ in 0 ..< 8 {
-            let decision = policy.shouldHandOff(
-                current: replaced, lockoutActive: false, verify: older
-            )
-            accepted = accepted || decision
-        }
-        #expect(accepted)
+        let first = policy.shouldHandOff(current: replaced, lockoutActive: false) { true }
+        let second = policy.shouldHandOff(current: replaced, lockoutActive: false) { true }
+        #expect(!first)
+        #expect(second)
     }
 }
 
@@ -135,10 +106,9 @@ struct BundleHandoffMonitorTests {
         var monitor = try #require(BundleHandoffMonitor(
             executableURL: installed.executable,
             applicationURL: installed.application,
-            verify: { application, _ in
-                BundleVersion.read(application: application).map(ReplacementBundle.init)
-            }
+            verify: { application, _ in BundleVersion.read(application: application) != nil }
         ))
+        #expect(monitor.launchedVersion == "0.0.21")
         let unchanged = monitor.shouldHandOff(lockoutActive: false)
         #expect(!unchanged)
 
@@ -150,12 +120,12 @@ struct BundleHandoffMonitorTests {
         try FileManager.default.moveItem(
             at: installed.application, to: root.appendingPathComponent("Trashed.app")
         )
-        let midway = monitor.shouldHandOff(lockoutActive: true)
+        let midway = monitor.shouldHandOff(lockoutActive: false)
         #expect(!midway)
         try FileManager.default.moveItem(at: staged.application, to: installed.application)
 
-        let first = monitor.shouldHandOff(lockoutActive: true)
-        let second = monitor.shouldHandOff(lockoutActive: true)
+        let first = monitor.shouldHandOff(lockoutActive: false)
+        let second = monitor.shouldHandOff(lockoutActive: false)
         #expect(!first)
         #expect(second)
     }
@@ -200,13 +170,12 @@ struct ReplacementBundleVerifierTests {
         )
     }
 
-    @Test("A bundle that satisfies both requirements reports its version")
-    func acceptsSignedBundle() throws {
-        let replacement = verifier.verify(
+    @Test("A bundle that satisfies both requirements is accepted")
+    func acceptsSignedBundle() {
+        #expect(verifier.verify(
             applicationURL: calculator,
             executableURL: calculator.appendingPathComponent("Contents/MacOS/Calculator")
-        )
-        #expect(try #require(replacement).version == BundleVersion.read(application: calculator))
+        ))
     }
 
     @Test("A bundle signed for another identity is refused")
@@ -215,10 +184,10 @@ struct ReplacementBundleVerifierTests {
             applicationRequirement: "anchor apple and identifier \"com.apple.TextEdit\"",
             executableRequirement: "anchor apple and identifier \"com.apple.calculator\""
         )
-        #expect(foreign.verify(
+        #expect(!foreign.verify(
             applicationURL: calculator,
             executableURL: calculator.appendingPathComponent("Contents/MacOS/Calculator")
-        ) == nil)
+        ))
     }
 
     @Test("A tampered bundle is refused")
@@ -232,10 +201,10 @@ struct ReplacementBundleVerifierTests {
         try Data("tampered".utf8).write(
             to: copy.appendingPathComponent("Contents/Info.plist"), options: .atomic
         )
-        #expect(verifier.verify(
+        #expect(!verifier.verify(
             applicationURL: copy,
             executableURL: copy.appendingPathComponent("Contents/MacOS/Calculator")
-        ) == nil)
+        ))
     }
 
     @Test("Production requirements pin the signing team and both role identifiers")

@@ -67,7 +67,6 @@ extension CurfewAppModel {
         // `lastEnforcedPhase` instead makes the detection immune to that.
         let previousPhase = lastEnforcedPhase
         backgroundServiceManager.refreshSupervisorHealthIfNeeded()
-        recoverHelpersAfterUpgradeIfNeeded()
         #if DEBUG
             defer { recordBackgroundAcceptanceState() }
         #endif
@@ -123,6 +122,9 @@ extension CurfewAppModel {
         // has been `.working` all afternoon stays distinguishable from one that
         // stopped running at lunchtime.
         publishDeviceStatusHeartbeatIfDue()
+        // After the durable lockout is reconciled, so a tick that enters a
+        // lockout never repairs a helper.
+        recoverHelpersAfterUpgradeIfNeeded()
     }
 
     /// Settle who owns enforcement this tick, then apply every effect that

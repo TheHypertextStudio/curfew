@@ -283,6 +283,11 @@ final class PrivilegedHelperManager {
     }
 
     private func recordRPCError(_ error: Error) {
+        // A lost registration must not decay into "unavailable", which reads
+        // as a helper that was never installed.
+        if connectionState == .registrationFailed, daemonStatus != .enabled {
+            return
+        }
         let rpcError = error as? PrivilegedDaemonRPCError ?? .unavailable
         switch rpcError {
         case .unauthorized:
