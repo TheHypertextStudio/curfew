@@ -72,6 +72,58 @@ extension PrivilegedHelperManager {
         }
     }
 
+    /// Replaces the registration of a daemon that stopped answering after an
+    /// upgrade. The running daemon holds a replaced binary and cannot be asked
+    /// to restart, and removing its registration needs no administrator.
+    func replaceUnreachableDaemonRegistration(retryDelay: Duration) async {
+        guard !repairInProgress, !installationInProgress else { return }
+        repairInProgress = true
+        defer { repairInProgress = false }
+        do {
+            try await registrationRepair.run(
+                quiesce: {},
+                admit: { [self] in
+                    do {
+                        _ = try await daemonRPC.status()
+                    } catch PrivilegedDaemonRPCError.unavailable {
+                        return
+                    }
+                    throw HelperMaintenanceError.changedState
+                },
+                unregister: { [self] in try await daemonService.unregisterAndWait() },
+                register: { [self] in try await registerDaemon(retryDelay: retryDelay) },
+                verify: { [self] in
+                    try await verifyRepairedConnection(contextIsCurrent: { true })
+                },
+                resume: {}
+            )
+        } catch {
+            refreshStatus()
+            if daemonStatus == .enabled {
+                await reconcileDaemonStatus()
+            } else {
+                // `.unavailable` with no registration reads as "never installed"
+                // and would hide that protection was lost.
+                connectionState = .registrationFailed
+                lastError = error.localizedDescription
+            }
+        }
+    }
+
+    private func registerDaemon(retryDelay: Duration) async throws {
+        for _ in 1 ..< 3 {
+            do {
+                try daemonService.register()
+                refreshStatus()
+                return
+            } catch {
+                try await Task.sleep(for: retryDelay)
+            }
+        }
+        try daemonService.register()
+        refreshStatus()
+    }
+
     private func verifyRepairedConnection(contextIsCurrent: @MainActor () -> Bool) async throws {
         for _ in 0 ..< 10 {
             try Task.checkCancellation()

@@ -4,10 +4,14 @@ import Foundation
 public nonisolated struct SupervisorHealthRecord: Codable, Equatable, Sendable {
     public let lastCheckedAt: Date
     public let launchFailure: String?
+    /// The app version the running supervisor was launched from. Absent in
+    /// records from supervisors that predate upgrade handoff.
+    public let bundleVersion: String?
 
-    public init(lastCheckedAt: Date, launchFailure: String? = nil) {
+    public init(lastCheckedAt: Date, launchFailure: String? = nil, bundleVersion: String? = nil) {
         self.lastCheckedAt = lastCheckedAt
         self.launchFailure = launchFailure
+        self.bundleVersion = bundleVersion
     }
 
     public func isFresh(at now: Date) -> Bool {
@@ -63,7 +67,8 @@ public final nonisolated class SupervisorHealthStore {
 
     private func validate(_ record: SupervisorHealthRecord) throws {
         guard record.lastCheckedAt.timeIntervalSince1970.isFinite,
-              (record.launchFailure?.utf8.count ?? 0) <= 4096
+              (record.launchFailure?.utf8.count ?? 0) <= 4096,
+              (record.bundleVersion?.utf8.count ?? 0) <= 128
         else { throw CocoaError(.coderReadCorrupt) }
     }
 }

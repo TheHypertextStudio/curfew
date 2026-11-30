@@ -23,7 +23,9 @@ final class BackgroundServiceManager: ObservableObject {
     private let retireLegacyGuard: @MainActor () throws -> Void
     private var registrationAttempted = false
     private var legacyRetired = false
+    private var upgradeRecoveryInFlight = false
     private static let attemptedKey = "curfew.backgroundService.registrationAttempted.v1"
+    private static let upgradeKey = "curfew.backgroundService.upgradeRepairVersion.v1"
 
     nonisolated init(
         service: (any AppServiceControlling)? = nil,
@@ -116,6 +118,48 @@ final class BackgroundServiceManager: ObservableObject {
             lastError = error.localizedDescription
             throw error
         }
+    }
+
+    /// Registers the supervisor again when an upgrade left it outdated or
+    /// unable to start. Agents need no administrator approval.
+    func recoverAfterUpgrade(
+        appVersion: String, lockoutActive: Bool, now: Date = Date(),
+        retryDelay: Duration = .seconds(1)
+    ) async {
+        guard isAvailable, canUnregister, !upgradeRecoveryInFlight,
+              status == .enabled, let enabledSince,
+              UpgradeRegistrationPolicy.shouldReregisterSupervisor(
+                  observedFor: now.timeIntervalSince(enabledSince),
+                  record: try? healthStore.load(),
+                  appVersion: appVersion,
+                  attemptedVersion: preferences?.string(forKey: Self.upgradeKey),
+                  lockoutActive: lockoutActive, now: now
+              ) else { return }
+        upgradeRecoveryInFlight = true
+        defer { upgradeRecoveryInFlight = false }
+        preferences?.set(appVersion, forKey: Self.upgradeKey)
+        // Cleared before the removal: if Curfew quits midway, the next launch
+        // must see a Mac that still needs registering.
+        preferences?.removeObject(forKey: Self.attemptedKey)
+        do {
+            try await service.unregisterAndWait()
+        } catch {
+            lastError = error.localizedDescription
+            return
+        }
+        self.enabledSince = nil
+        // macOS can refuse a registration made right after a removal.
+        for attempt in 1 ... 3 {
+            register()
+            if lastError == nil {
+                return
+            }
+            if attempt < 3 {
+                try? await Task.sleep(for: retryDelay)
+            }
+        }
+        // The next launch must treat this Mac as never registered, and retry.
+        preferences?.removeObject(forKey: Self.attemptedKey)
     }
 
     func refreshSupervisorHealthIfNeeded(at now: Date = Date()) {

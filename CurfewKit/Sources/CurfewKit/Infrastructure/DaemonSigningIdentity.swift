@@ -7,6 +7,7 @@ public struct DaemonSigningIdentity: Equatable, Sendable {
     public let machServiceName: String
     public let clientRequirement: String
     public let serverRequirement: String
+    private let anchor: String
 
     public init?(flavor: CurfewFlavor, teamIdentifier: String?) {
         guard let teamIdentifier, teamIdentifier.utf8.count == 10,
@@ -15,8 +16,14 @@ public struct DaemonSigningIdentity: Equatable, Sendable {
         else { return nil }
         self.machServiceName = flavor.daemonLabel
         let anchor = "anchor apple generic and certificate leaf[subject.OU] = \"\(teamIdentifier)\" and identifier "
+        self.anchor = anchor
         self.clientRequirement = anchor + "\"\(flavor.bundleIdentifier)\""
         self.serverRequirement = anchor + "\"curfew-daemon\""
+    }
+
+    /// Pins another bundled executable to the same signing team.
+    public func requirement(identifier: String) -> String {
+        anchor + "\"\(identifier)\""
     }
 
     public static var current: Self? {

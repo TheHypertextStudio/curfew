@@ -434,6 +434,9 @@ not establish this final signed-app behavior.
 3. Install the older build, choose **Check for Updates…**, and complete the upgrade.
 4. Verify the relaunched app is the exact signed candidate and Gatekeeper
    accepts it.
+5. Complete the [upgrade handoff release gate](#upgrade-handoff-release-gate)
+   for the daemon and supervisor. A replaced app alone does not prove that they
+   restarted.
 
 The existing **Signed installer acceptance** workflow has an opt-in
 `staging-upgrade` mode for this gate. It uses the retained signed `0.0.8`
@@ -754,3 +757,17 @@ Build Debug with `CURFEW_SERVICE_SWIFT_FLAG=CURFEW_STAGING` under company team `
 Retain signatures, service status, state reports, PIDs, CI results, and screenshots with the candidate. The October 4 branch recorded native quiet Quit/Force Quit recovery and concurrent-launch reuse under the older development identity. That evidence does not validate the current signed identity or replace the checks above. Local unsigned UI execution on October 23 failed before runner bootstrap; isolated CI provides graphical regression evidence for the integrated source.
 
 Roll back by unregistering the supervisor before installing the prior app. Preserve user settings and runtime JSON. A brief recovery gap remains after process termination. Deliberate service disabling and repeated process killing remain outside this version's guarantee. The optional root helper retains its existing signed deadline and release rules.
+
+## Upgrade handoff release gate
+
+Run this on a spare Mac with signed candidates before publishing any release that changes a helper, the app identity or signing. Unit tests use injected services and Apple-signed stand-ins, so they cannot prove launchd or Background Task Management behavior. See [app replacement](background-enforcement.md#app-replacement).
+
+1. Install the previous public release, enable the helper and background recovery, and record `launchctl print system/studio.hypertext.curfew.daemon` and `launchctl print gui/$(id -u)/studio.hypertext.apps.curfew.supervisor`.
+2. Upgrade to the candidate with Sparkle. Do not run `sudo` or restart the Mac.
+3. Within five minutes, confirm both process IDs changed, `curfew-ctl status` no longer reports `enforcement_degraded`, and Settings shows background protection connected. When the previous release is 0.0.22 or older, record whether macOS asked for approval again.
+4. Install a second candidate over the first with `brew upgrade --cask curfew`, and again with a manual copy. Confirm each helper restarts itself within one minute and the app does not re-register the daemon.
+5. During a lockout, copy an equal or newer signed build over the app and relaunch Curfew. Confirm the daemon restarts, accepts the new app's heartbeat and issues no shutdown.
+6. During a lockout, copy an older signed build, then an ad-hoc signed build. Confirm the running daemon and supervisor keep their process IDs.
+
+The gate is open. Merging the source does not close it.
+

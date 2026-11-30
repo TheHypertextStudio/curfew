@@ -15,10 +15,12 @@ private final class Supervisor {
     private var timer: Timer?
     private let healthStore = SupervisorHealthStore.production()
     private var launchFailure: String?
+    private var handoffMonitor: BundleHandoffMonitor?
 
-    init(appURL: URL, bundleIdentifier: String) {
+    init(appURL: URL, bundleIdentifier: String, handoffMonitor: BundleHandoffMonitor?) {
         self.appURL = appURL
         self.bundleIdentifier = bundleIdentifier
+        self.handoffMonitor = handoffMonitor
     }
 
     func start() {
@@ -35,24 +37,45 @@ private final class Supervisor {
             }
         }
         let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reconcile() }
+            MainActor.assumeIsolated {
+                self?.reconcile()
+                self?.handOffIfReplaced()
+            }
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         reconcile()
     }
 
-    private func reconcile() {
-        let isRunning = NSRunningApplication.runningApplications(
+    private var appIsRunning: Bool {
+        NSRunningApplication.runningApplications(
             withBundleIdentifier: bundleIdentifier
         ).contains { !$0.isTerminated }
+    }
+
+    private var lockoutActive: Bool {
+        LockoutDeadlineStore().load().map { Date() < $0.scheduledUnlockAt } ?? false
+    }
+
+    /// Called from the timer only: a termination notice arriving between two
+    /// ticks must not count as the second look at a file still being copied.
+    private func handOffIfReplaced() {
+        let lockoutActive = lockoutActive
+        // During a lockout, leave only while Curfew is covering the screen.
+        guard activeLaunch == nil, !lockoutActive || appIsRunning,
+              handoffMonitor?.shouldHandOff(lockoutActive: lockoutActive) == true
+        else { return }
+        logger.notice("App bundle replaced; exiting so launchd starts the new supervisor")
+        exit(0)
+    }
+
+    private func reconcile() {
+        let isRunning = appIsRunning
         if isRunning {
             launchFailure = nil
         }
         recordHealth()
         let now = Date()
-        let lockoutActive = LockoutDeadlineStore().load().map { now < $0.scheduledUnlockAt }
-            ?? false
         guard policy.shouldLaunch(at: now, appIsRunning: isRunning, lockoutActive: lockoutActive)
         else { return }
         let launch = UUID()
@@ -88,7 +111,9 @@ private final class Supervisor {
     private func recordHealth() {
         do {
             try healthStore.save(SupervisorHealthRecord(
-                lastCheckedAt: Date(), launchFailure: launchFailure
+                lastCheckedAt: Date(), launchFailure: launchFailure,
+                bundleVersion: handoffMonitor?.launchedVersion
+                    ?? BundleVersion.read(application: appURL)
             ))
         } catch {
             logger
@@ -110,6 +135,8 @@ private final class Supervisor {
     }
 }
 
+// Read before anything slow, while the path still names the running file.
+let handoffMonitor = BundleHandoffMonitor.current(executableIdentifier: "curfew-supervisor")
 let expectedIdentifier = CurfewFlavor.current.bundleIdentifier
 guard let executableURL = SupervisorBundleLocation.executableURL(),
       let appURL = SupervisorBundleLocation.enclosingApplication(executableURL: executableURL),
@@ -119,7 +146,9 @@ guard let executableURL = SupervisorBundleLocation.executableURL(),
 }
 
 private let supervisor = MainActor.assumeIsolated {
-    let supervisor = Supervisor(appURL: appURL, bundleIdentifier: expectedIdentifier)
+    let supervisor = Supervisor(
+        appURL: appURL, bundleIdentifier: expectedIdentifier, handoffMonitor: handoffMonitor
+    )
     supervisor.start()
     return supervisor
 }
