@@ -45,9 +45,15 @@ final class DaemonUpgradeRecovery {
         // Recorded before the removal, so quitting midway cannot lose the helper.
         preferences.set(true, forKey: Self.owedKey)
         restoreAttempted = true
-        await helper.replaceUnreachableDaemonRegistration(
+        let removalStarted = await helper.replaceUnreachableDaemonRegistration(
             lockoutActive: lockoutActive, retryDelay: retryDelay
         )
+        if !removalStarted {
+            // Nothing was touched, so this version has not used its attempt.
+            preferences.removeObject(forKey: Self.attemptedKey)
+            preferences.removeObject(forKey: Self.owedKey)
+            restoreAttempted = false
+        }
         forgetDebtIfRegistered(helper)
         return helper.connectionState == .ready
     }
