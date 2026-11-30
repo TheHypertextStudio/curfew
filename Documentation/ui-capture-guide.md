@@ -248,6 +248,10 @@ preflight before the full capture sweep, preserving failure diagnostics early.
 No permission, persistence, enforcement, or onboarding completion rules changed.
 Rollback is limited to presentation and CI ordering.
 
+The setup window chooses its first screen as it appears, before the demo
+scenario is applied. A capture state that changes that choice must be set when
+the demo model is built, as the setup-review states are.
+
 The preflight uses ten independent XCTest methods, one per state family. A failure
 in one state does not prevent the other families from being exercised; each still
 asserts its own screen and state before attaching an image.

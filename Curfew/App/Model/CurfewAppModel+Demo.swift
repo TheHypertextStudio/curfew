@@ -18,9 +18,14 @@ import CurfewKit
         /// and a temporary on-disk activity log so the user's real settings and
         /// history are never touched. The scenario is applied separately via
         /// ``applyDemoScenario(_:)`` once the scene is on screen.
-        static func demoModel(backgroundEnforcement: Bool = false) -> CurfewAppModel {
+        static func demoModel(
+            backgroundEnforcement: Bool = false,
+            review: DemoReviewState = .current,
+            showsFirstRun: Bool = ProcessInfo.processInfo
+                .environment["CURFEW_DEMO_SCENARIO"] == "getting-started"
+        ) -> CurfewAppModel {
             let now = Date()
-            let settingsStore = makeDemoSettingsStore()
+            let settingsStore = makeDemoSettingsStore(firstRun: showsFirstRun, review: review)
             configureBackgroundDemo(settingsStore, enabled: backgroundEnforcement)
             let workingTime = DemoFixture.referenceTime(for: .overview, now: now)
             let lockedTime = DemoFixture.referenceTime(for: .lockout, now: now)
@@ -57,9 +62,7 @@ import CurfewKit
                 lockoutDeadlineStore: LockoutDeadlineStore(recordURL: FileManager.default
                     .temporaryDirectory
                     .appendingPathComponent("CurfewDemo-\(UUID().uuidString).json")),
-                accessibilityAuthorization: backgroundEnforcement &&
-                    RuntimeEnvironment.shouldInstallKeyboardInterceptor
-                    ? SystemAccessibilityAuthorization() : DemoAccessibilityAuthorization(),
+                accessibilityAuthorization: demoAccessibility(backgroundEnforcement, review),
                 browserNativeRuntime: makeDemoBrowserRuntime(
                     defaults: settingsStore.storageDefaults,
                     now: now
@@ -140,7 +143,21 @@ import CurfewKit
             store.saveAutomaticScheduleConsent(true)
         }
 
-        private static func makeDemoSettingsStore() -> CurfewSettingsStore {
+        private static func demoAccessibility(
+            _ backgroundEnforcement: Bool, _ review: DemoReviewState
+        ) -> any AccessibilityAuthorizing {
+            if backgroundEnforcement, RuntimeEnvironment.shouldInstallKeyboardInterceptor {
+                return SystemAccessibilityAuthorization()
+            }
+            return DemoAccessibilityAuthorization(trusted: review != .setupReviewDenied)
+        }
+
+        /// The setup window reads its first screen as it appears, which is
+        /// before the scenario is applied, so a reviewed setup is complete
+        /// from the start.
+        private static func makeDemoSettingsStore(
+            firstRun: Bool, review: DemoReviewState
+        ) -> CurfewSettingsStore {
             // Deliberately not a dotted sub-domain of the bundle identifier —
             // `UserDefaults(suiteName:)` rejects names that look like the app's
             // own domain ("nonsensical suite") and silently no-ops.
@@ -150,7 +167,7 @@ import CurfewKit
             let defaults = UserDefaults(suiteName: suiteName) ?? .standard
             let store = CurfewSettingsStore(defaults: defaults)
             var settings = DemoFixture.demoSettings()
-            if ProcessInfo.processInfo.environment["CURFEW_DEMO_SCENARIO"] == "getting-started" {
+            if firstRun, ![.setupReview, .setupReviewDenied].contains(review) {
                 settings.hasCompletedInitialSetup = false
             }
             store.save(settings)
