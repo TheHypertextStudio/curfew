@@ -7,17 +7,6 @@ private let blockedLogger = Logger(
     category: "enforcement-ownership"
 )
 
-/// The other flavor enforcing this curfew while this process stands by, or `nil`
-/// when this build owns enforcement (or isn't locked). Refreshed once per tick
-/// by ``CurfewAppModel/reconcileEnforcementOwnership()``.
-///
-/// Kept here as a file-scoped value rather than a stored property on
-/// ``CurfewAppModel`` because that type sits at its line-count cap, and there is
-/// exactly one model per process — so process-global is equivalent to a single
-/// instance's state.
-private var standingByOwner: EnforcementOwner?
-private var ownershipNeedsUnlockedReleaseCheck = true
-
 extension CurfewAppModel {
     /// Whether this build should actually engage blocking enforcement: it is in
     /// the locked phase *and* it holds the cross-flavor enforcement lock. Every
@@ -25,14 +14,14 @@ extension CurfewAppModel {
     /// keys off this rather than `state.phase == .locked` directly, so that only
     /// one Curfew ever locks the user out at a time.
     var isEnforcingLockout: Bool {
-        state.phase == .locked && standingByOwner == nil
+        state.phase == .locked && runtimeState.standingByOwner == nil
     }
 
     /// The other flavor currently enforcing this curfew, while this build is
     /// locked but standing by. `nil` whenever this build is the enforcer (or
     /// isn't locked). Drives "another Curfew is enforcing" UI copy.
     var enforcementStandingBy: EnforcementOwner? {
-        standingByOwner
+        runtimeState.standingByOwner
     }
 
     /// Reconciles this build's claim on the single-enforcer lock. Called once
@@ -50,29 +39,30 @@ extension CurfewAppModel {
         guard !RuntimeEnvironment.isUnitTestHost else { return }
 
         guard state.phase == .locked else {
-            if ownershipNeedsUnlockedReleaseCheck || standingByOwner != nil {
+            if runtimeState.ownershipNeedsUnlockedReleaseCheck
+                || runtimeState.standingByOwner != nil {
                 EnforcementOwnership.release()
-                ownershipNeedsUnlockedReleaseCheck = false
+                runtimeState.ownershipNeedsUnlockedReleaseCheck = false
             }
-            standingByOwner = nil
+            runtimeState.standingByOwner = nil
             return
         }
 
-        ownershipNeedsUnlockedReleaseCheck = true
+        runtimeState.ownershipNeedsUnlockedReleaseCheck = true
         switch EnforcementOwnership.acquire() {
         case .acquired:
-            if let previous = standingByOwner {
+            if let previous = runtimeState.standingByOwner {
                 blockedLogger.info(
                     "took over enforcement; \(previous.displayName, privacy: .public) no longer owns it"
                 )
-                standingByOwner = nil
+                runtimeState.standingByOwner = nil
             }
         case .deniedHeldBy(let owner):
-            if standingByOwner != owner {
+            if runtimeState.standingByOwner != owner {
                 blockedLogger.info(
                     "standing by — \(owner.displayName, privacy: .public) already enforces this curfew"
                 )
-                standingByOwner = owner
+                runtimeState.standingByOwner = owner
             }
         }
     }

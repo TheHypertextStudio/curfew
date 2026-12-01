@@ -280,7 +280,8 @@ extension CurfewAppModel {
             weekStart: weekStart,
             mutationCount: activityRecorder.mutationCount
         )
-        if let cached = cachedThisWeekRollup, cachedThisWeekKey == key {
+        if let cached = runtimeState.cachedThisWeekRollup,
+           runtimeState.cachedThisWeekKey == key {
             return cached
         }
 
@@ -290,8 +291,8 @@ extension CurfewAppModel {
             weekStart: weekStart,
             calendar: calendar
         )
-        cachedThisWeekKey = key
-        cachedThisWeekRollup = rollup
+        runtimeState.cachedThisWeekKey = key
+        runtimeState.cachedThisWeekRollup = rollup
         return rollup
     }
 

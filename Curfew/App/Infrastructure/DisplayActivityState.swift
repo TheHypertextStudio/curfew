@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import SwiftUI
 
 /// Tracks whether macOS has put displays to sleep so ambient SwiftUI animations
 /// (such as ``SundownSky``) pause while no display is lit or the system sleeps.
@@ -74,5 +75,18 @@ final class DisplayActivityState {
         if areDisplaysAsleep {
             areDisplaysAsleep = false
         }
+    }
+}
+
+private struct DisplayActivityStateKey: EnvironmentKey {
+    static let defaultValue: DisplayActivityState? = nil
+}
+
+extension EnvironmentValues {
+    /// Injects hardware display sleep/wake state through SwiftUI's environment
+    /// so views can override or test sleep behavior without reading `.shared`.
+    var displayActivityState: DisplayActivityState {
+        get { self[DisplayActivityStateKey.self] ?? DisplayActivityState.shared }
+        set { self[DisplayActivityStateKey.self] = newValue }
     }
 }

@@ -2,7 +2,7 @@ import CurfewKit
 import SwiftUI
 
 struct AccountConnectionStatusView: View {
-    @ObservedObject var engine: AccountSyncEngine
+    let engine: AccountSyncEngine
     let remoteEnforcementReady: Bool
     let remoteEnforcementSupported: Bool
 

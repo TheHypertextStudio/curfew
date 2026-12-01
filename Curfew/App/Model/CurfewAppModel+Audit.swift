@@ -1,17 +1,6 @@
 import CurfewKit
 import Foundation
 
-/// Per-model audit-log override, keyed by model identity.
-///
-/// File-scoped rather than a stored property on `CurfewAppModel` — the same
-/// pattern `CurfewAppModel+EnforcementHealth.swift` uses for its prompt flag —
-/// because the model class is already at its lint-enforced line budget and
-/// because production never touches this: the entry only exists when a test
-/// injects a recording log. Every access is `@MainActor`, so the dictionary
-/// needs no lock. Entries are not reaped on model deinit; in production the
-/// map stays empty, and in tests it holds one entry per case.
-private var auditLogOverrides: [ObjectIdentifier: AuditLog] = [:]
-
 /// Audit-log emitters for `CurfewAppModel`.
 ///
 /// Everything Curfew writes to `~/Library/Logs/Curfew/curfew-app.jsonl` from
@@ -36,15 +25,15 @@ extension CurfewAppModel {
     /// The log these emitters write to: the process-wide stream in
     /// production, or whatever a test injected via ``auditLogOverride``.
     var auditLog: AuditLog {
-        auditLogOverrides[ObjectIdentifier(self)] ?? AuditLog.shared
+        runtimeState.auditLogOverride ?? AuditLog.shared
     }
 
     /// Test seam. Assigning a log here routes this model's records to it
     /// rather than the process-wide stream, so a suite can observe what was
     /// written without installing global state parallel suites would see.
     var auditLogOverride: AuditLog? {
-        get { auditLogOverrides[ObjectIdentifier(self)] }
-        set { auditLogOverrides[ObjectIdentifier(self)] = newValue }
+        get { runtimeState.auditLogOverride }
+        set { runtimeState.auditLogOverride = newValue }
     }
 
     // MARK: - Tick loop

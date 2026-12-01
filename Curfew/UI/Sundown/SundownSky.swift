@@ -25,7 +25,7 @@ struct SundownSky: View {
     var moment: SkyMoment
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var displayActivity = DisplayActivityState.shared
+    @Environment(\.displayActivityState) private var displayActivity
 
     var body: some View {
         ZStack {

@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import CoreGraphics
 import CurfewKit
 import Foundation
@@ -57,7 +56,7 @@ final class CurfewAppModel: NSObject {
     var currentTime: Date = .init()
 
     /// Remaining weekly extensions. Mirror of `extensionTracker.remaining`
-    /// lifted to `@Published` so SwiftUI can observe it directly.
+    /// lifted to `@Observable` so SwiftUI can observe it directly.
     var extensionsRemaining: Int
 
     /// Remaining weekly overrides. Mirror of `overrideTracker.remaining`.
@@ -179,8 +178,8 @@ final class CurfewAppModel: NSObject {
     var statusCredentialRevision: UInt = 0
 
     let accountWakeLedgerStore: AccountWakeLedgerStore
-    internal(set) var accountWakeLedger: AccountWakeLedger
-    internal(set) var accountRemoteOverride: AccountRemoteOverride?
+    var accountWakeLedger: AccountWakeLedger
+    var accountRemoteOverride: AccountRemoteOverride?
 
     /// Reads today's calendar events for contextual display on the lockout
     /// screen and This Week view. Requires `featureFlags.calendarEnabled`
@@ -221,10 +220,15 @@ final class CurfewAppModel: NSObject {
 
     /// The 1 Hz repeating tick/display timer; managed by `+DisplayClock`.
     @ObservationIgnored var timer: Timer?
-    @ObservationIgnored var cancellables: Set<AnyCancellable> = []
 
     /// `NSWorkspace` wake-observer tokens; registered in `+Reassertion`, removed in `deinit`.
     @ObservationIgnored var reassertionObservers: [NSObjectProtocol] = []
+
+    /// App-activation observer for re-polling Accessibility trust; removed in `deinit`.
+    @ObservationIgnored nonisolated(unsafe) var didBecomeActiveObserver: NSObjectProtocol?
+
+    /// Per-instance runtime slots migrated off file-scoped globals.
+    @ObservationIgnored let runtimeState = CurfewAppModelRuntimeState()
 
     /// Daily grant counters; reset in `handleDayRollover`.
     @ObservationIgnored var extensionMinutesGrantedToday = 0
@@ -257,7 +261,7 @@ final class CurfewAppModel: NSObject {
 
     /// Whether the user has been idle past `idleWatcher.idleThresholdSeconds`.
     /// Mirrored from the watcher so observers need not reach into a
-    /// non-`@Published` collaborator.
+    /// non-`@Observable` collaborator.
     private(set) var isUserIdle = false
 
     /// Whether the app currently holds Accessibility trust. Seeded at init and
@@ -280,18 +284,6 @@ final class CurfewAppModel: NSObject {
     /// display clock, without requiring the user to open Settings.
     @ObservationIgnored var lastHelperStatusProbeAt: Date?
     @ObservationIgnored var helperStatusProbeInFlight = false
-
-    /// Memoisation cache for ``thisWeekRollup()``. Invalidated on week
-    /// boundary advance or activity-recorder mutation.
-    @ObservationIgnored var cachedThisWeekKey: ThisWeekCacheKey?
-    /// Cached rollup aligned with `cachedThisWeekKey`; nil when invalid.
-    @ObservationIgnored var cachedThisWeekRollup: WeeklyActivityRollup?
-
-    /// Memoisation cache for ``reflections(inWeekOf:)``. Invalidated on week
-    /// boundary advance, recorder swap, or reflection-recorder mutation.
-    @ObservationIgnored var cachedWeeklyReflectionsKey: WeeklyReflectionsCacheKey?
-    /// Cached reflections aligned with `cachedWeeklyReflectionsKey`; nil when invalid.
-    @ObservationIgnored var cachedWeeklyReflections: [Reflection]?
 
     /// When non-nil, "Convince Me" override is active until this date —
     /// the engine continues returning `.working` until `now >= overrideUntil`.
@@ -350,7 +342,8 @@ final class CurfewAppModel: NSObject {
         accessibilityAuthorization: AccessibilityAuthorizing? = nil,
         browserNativeRuntime: BrowserNativeRuntime? = nil,
         keyboardShield: (any KeyboardShieldControlling)? = nil,
-        observedStatusPublisher: CurfewObservedStatusPublisher? = nil
+        observedStatusPublisher: CurfewObservedStatusPublisher? = nil,
+        shutdownController: (any ShutdownControlling)? = nil
     ) {
         self.isDemoSession = Self.permitsDemoIsolation(isDemoSession)
         self.settingsStore = settingsStore
@@ -369,7 +362,7 @@ final class CurfewAppModel: NSObject {
             ??
             LockoutKeyInterceptor(authorization: accessibilityAuthorization ??
                 SystemAccessibilityAuthorization())
-        self.shutdownController = SystemShutdownController()
+        self.shutdownController = shutdownController ?? SystemShutdownController()
         self.appRouter = appRouter
         self.featureFlags = featureFlags ?? .default
         self.activityRecorder = activityRecorder
@@ -495,6 +488,9 @@ final class CurfewAppModel: NSObject {
         let workspaceCenter = NSWorkspace.shared.notificationCenter
         for observer in reassertionObservers {
             workspaceCenter.removeObserver(observer)
+        }
+        if let observer = didBecomeActiveObserver {
+            NotificationCenter.default.removeObserver(observer)
         }
     }
 }

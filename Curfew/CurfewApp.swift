@@ -107,6 +107,10 @@ enum CurfewLaunchBehavior {
 struct CurfewApp: App {
     /// The central app-state object; injected into every scene.
     @State private var model: CurfewAppModel
+    /// App-scoped account onboarding state surviving Settings window lifecycle.
+    @State private var accountEnrollment = AccountEnrollmentController.settingsController()
+    /// Display sleep/wake monitor injected through SwiftUI environment.
+    @State private var displayActivityState = DisplayActivityState.shared
     /// Sparkle wrapper driving the Check-for-Updates menu item.
     @State private var updater = CurfewUpdater()
     /// AppKit delegate seam. A no-op today; a later workflow hangs
@@ -208,6 +212,7 @@ struct CurfewApp: App {
         Window("Curfew", id: MainWorkspaceSection.windowID) {
             MainWindowView()
                 .environment(model)
+                .environment(\.displayActivityState, displayActivityState)
                 .appWindowRouting(using: model.appRouter)
                 .disabled(model.privilegedHelperManager.repairInProgress)
                 .frame(minWidth: 980, minHeight: 660)
@@ -233,6 +238,7 @@ struct CurfewApp: App {
             ContentView()
                 .preferredColorScheme(Self.demoColorScheme)
                 .environment(model)
+                .environment(\.displayActivityState, displayActivityState)
                 .onOpenURL { _ = model.handleIncomingURL($0) }
         } label: {
             // Morph between phase glyphs on change, and pulse when enforcement
@@ -250,9 +256,10 @@ struct CurfewApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView()
+            SettingsView(accountEnrollment: accountEnrollment)
                 .preferredColorScheme(Self.demoColorScheme)
                 .environment(model)
+                .environment(\.displayActivityState, displayActivityState)
                 .appWindowRouting(using: model.appRouter)
                 .frame(minWidth: 760, minHeight: 520)
                 .onOpenURL { _ = model.handleIncomingURL($0) }
@@ -264,6 +271,7 @@ struct CurfewApp: App {
         Window("Set Up Curfew", id: CurfewAppModel.gettingStartedWindowID) {
             GettingStartedView()
                 .environment(model)
+                .environment(\.displayActivityState, displayActivityState)
                 .appWindowRouting(using: model.appRouter)
                 .preferredColorScheme(Self.demoColorScheme)
         }

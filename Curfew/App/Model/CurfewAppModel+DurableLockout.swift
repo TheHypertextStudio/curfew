@@ -7,8 +7,6 @@ private let durableLockoutLogger = Logger(
     category: "durable-lockout"
 )
 
-private var lastLegacyHeartbeatAt: Date?
-
 /// Hooks that keep the on-disk ``LockoutDeadlineRecord`` aligned with the
 /// model's live phase and that enforce the durable deadline during
 /// schedule re-evaluation. Closes M5 ("reboot-to-bypass") and A1 ("four
@@ -74,12 +72,12 @@ extension CurfewAppModel {
     private func touchLegacyAppHeartbeat() {
         guard !RuntimeEnvironment.isUnitTestHost, !isDemoSession,
               featureFlags.privilegedHelperEnabled else { return }
-        if let lastLegacyHeartbeatAt,
-           currentTime.timeIntervalSince(lastLegacyHeartbeatAt)
+        if let lastHeartbeat = runtimeState.lastLegacyHeartbeatAt,
+           currentTime.timeIntervalSince(lastHeartbeat)
            < Self.privilegedHeartbeatInterval {
             return
         }
-        lastLegacyHeartbeatAt = currentTime
+        runtimeState.lastLegacyHeartbeatAt = currentTime
         let url = SharedPaths.appHeartbeat
         do {
             try FileManager.default.createDirectory(
