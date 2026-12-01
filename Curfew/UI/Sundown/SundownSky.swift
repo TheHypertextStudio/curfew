@@ -25,28 +25,31 @@ struct SundownSky: View {
     var moment: SkyMoment
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var displayActivity = DisplayActivityState.shared
 
     var body: some View {
-        TimelineView(.animation(
-            minimumInterval: 1.0 / 24.0,
-            paused: reduceMotion
-        )) { timeline in
-            let seconds = timeline.date.timeIntervalSinceReferenceDate
-            // Hold the mesh drift still under Reduce Motion for a static lattice.
-            let drift = reduceMotion ? 0 : seconds
-            ZStack {
-                skyMesh(drift: drift)
+        ZStack {
+            TimelineView(.animation(
+                minimumInterval: 1.0 / 24.0,
+                paused: reduceMotion || displayActivity.areDisplaysAsleep
+            )) { timeline in
+                let seconds = timeline.date.timeIntervalSinceReferenceDate
+                // Hold the mesh drift still under Reduce Motion for a static lattice.
+                let drift = reduceMotion ? 0 : seconds
+                ZStack {
+                    skyMesh(drift: drift)
 
-                GeometryReader { proxy in
-                    ZStack {
-                        sunGlow(seconds: seconds)
-                        sunDisc(in: proxy.size, seconds: seconds)
-                        starField(seconds: seconds)
+                    GeometryReader { proxy in
+                        ZStack {
+                            sunGlow(seconds: seconds)
+                            sunDisc(in: proxy.size, seconds: seconds)
+                            starField(seconds: seconds)
+                        }
                     }
                 }
-
-                vignette
             }
+
+            vignette
         }
     }
 
@@ -98,51 +101,56 @@ struct SundownSky: View {
     /// reddening with `proximity`, and setting (fading out) into night. The
     /// literal embodiment of "a sundown for your Mac." It bobs almost
     /// imperceptibly so it feels suspended, not pasted on.
+    @ViewBuilder
     private func sunDisc(in size: CGSize, seconds: Double) -> some View {
         let visible = max(0, min(1, (moment.light - 0.32) / 0.4))
-        let bob = sin(seconds * 0.3) * 3
-        let verticalFraction = 1.02 - moment.light * 0.92
-        let center = CGPoint(
-            x: size.width * 0.72,
-            y: size.height * verticalFraction + bob
-        )
-        let radius = min(size.width, size.height) * 0.085
-        let sunColor = SundownPalette.glowColor(proximity: moment.proximity)
-        return ZStack {
-            Circle()
-                .fill(sunColor)
-                .frame(width: radius * 2.2, height: radius * 2.2)
-                .blur(radius: radius * 0.6)
-            Circle()
-                .fill(sunColor.opacity(0.95))
-                .frame(width: radius * 1.25, height: radius * 1.25)
-                .blur(radius: 2)
+        if visible > 0.001 {
+            let bob = sin(seconds * 0.3) * 3
+            let verticalFraction = 1.02 - moment.light * 0.92
+            let center = CGPoint(
+                x: size.width * 0.72,
+                y: size.height * verticalFraction + bob
+            )
+            let radius = min(size.width, size.height) * 0.085
+            let sunColor = SundownPalette.glowColor(proximity: moment.proximity)
+            ZStack {
+                Circle()
+                    .fill(sunColor)
+                    .frame(width: radius * 2.2, height: radius * 2.2)
+                    .blur(radius: radius * 0.6)
+                Circle()
+                    .fill(sunColor.opacity(0.95))
+                    .frame(width: radius * 1.25, height: radius * 1.25)
+                    .blur(radius: 2)
+            }
+            .position(center)
+            .opacity(visible * 0.9)
+            .blendMode(.screen)
         }
-        .position(center)
-        .opacity(visible * 0.9)
-        .blendMode(.screen)
     }
 
     /// Stars, drawn only once the sky has darkened past dusk. Positions are
     /// deterministic (seeded by index); each twinkles on its own phase.
+    @ViewBuilder
     private func starField(seconds: Double) -> some View {
-        Canvas { context, size in
-            guard moment.starOpacity > 0.01 else { return }
-            for index in 0 ..< Self.starCount {
-                let point = Self.starPoint(index, in: size)
-                let radius = Self.starRadius(index)
-                let twinkle = 0.65 + 0.35 * sin(seconds * 0.8 + Self.starPhase(index))
-                let alpha = Self.starBaseOpacity(index) * twinkle * moment.starOpacity
-                let rect = CGRect(
-                    x: point.x - radius,
-                    y: point.y - radius,
-                    width: radius * 2,
-                    height: radius * 2
-                )
-                context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(alpha)))
+        if moment.starOpacity > 0.01 {
+            Canvas { context, size in
+                for index in 0 ..< Self.starCount {
+                    let point = Self.starPoint(index, in: size)
+                    let radius = Self.starRadius(index)
+                    let twinkle = 0.65 + 0.35 * sin(seconds * 0.8 + Self.starPhase(index))
+                    let alpha = Self.starBaseOpacity(index) * twinkle * moment.starOpacity
+                    let rect = CGRect(
+                        x: point.x - radius,
+                        y: point.y - radius,
+                        width: radius * 2,
+                        height: radius * 2
+                    )
+                    context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(alpha)))
+                }
             }
+            .allowsHitTesting(false)
         }
-        .allowsHitTesting(false)
     }
 
     /// A soft radial darkening at the edges for depth.

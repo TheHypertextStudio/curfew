@@ -31,11 +31,11 @@ struct OverlayWindowConfiguration: Equatable {
 /// Manages the set of overlay `NSWindow` instances that visualise
 /// ``CurfewEvaluation`` across every connected display.
 ///
-/// One window per screen per overlay kind (warning / lockout / timer) keeps
-/// multi-monitor setups consistent. The coordinator creates windows lazily on
-/// first need, updates them in-place on subsequent ticks, and tears them down
-/// when the phase clears. `CurfewAppModel` calls
-/// ``updateOverlays(for:model:lockoutMessage:)`` once per tick.
+/// One window per display (`CGDirectDisplayID`) per overlay kind keeps
+/// multi-monitor setups consistent. The coordinator creates windows and their
+/// `NSHostingView`s once on first need, reconciles them in-place on subsequent
+/// ticks without replacing `contentView`, and closes/detaches them when the
+/// phase clears or displays disconnect.
 @MainActor
 final class OverlayCoordinator {
     /// Window configuration for the translucent dim overlay shown during the
@@ -104,38 +104,26 @@ final class OverlayCoordinator {
         #endif
     }
 
-    private var warningWindows: [ObjectIdentifier: NSWindow] = [:]
-    private var lockoutWindows: [ObjectIdentifier: NSWindow] = [:]
-    private var timerWindows: [ObjectIdentifier: NSWindow] = [:]
-    private var daybreakWindows: [ObjectIdentifier: NSWindow] = [:]
+    private var warningWindows: [UInt32: NSWindow] = [:]
+    private var lockoutWindows: [UInt32: NSWindow] = [:]
+    private var timerWindows: [UInt32: NSWindow] = [:]
+    private var daybreakWindows: [UInt32: NSWindow] = [:]
 
     /// Reconciles the visible overlay windows with `state`. Called once per
     /// tick; creates, updates, or removes windows as needed. Hides irrelevant
     /// window kinds first to avoid z-order flicker.
-    ///
-    /// Guarded by ``suppressesWindows`` for the same reason as
-    /// ``LockoutKeyInterceptor`` — its paired half — and every other side
-    /// effect in the tick loop. Without it, any test that ticks a model into
-    /// `.locked` throws a real `.screenSaver`-level window over whoever is
-    /// running the suite, and the interceptor's own guard means the keyboard
-    /// still works while the screen is covered. Tests that need to assert on
-    /// overlay behaviour read the static `*WindowConfiguration` values, which
-    /// this guard leaves untouched.
     func updateOverlays(
         for state: CurfewEvaluation,
         model: CurfewAppModel,
-        lockoutMessage: String
+        lockoutMessage _: String
     ) {
         guard !Self.suppressesWindows else { return }
         switch state.phase {
         case .locked where model.isEnforcingLockout:
             hideWarningWindows()
             hideTimerWindows()
-            showLockoutWindows(model: model, message: lockoutMessage)
+            showLockoutWindows(model: model)
         case .locked:
-            // Locked, but another Curfew flavor already owns enforcement on this
-            // Mac. Only one Curfew may lock the user out at a time, so this build
-            // stands by and shows nothing blocking.
             hideWarningWindows()
             hideTimerWindows()
             hideLockoutWindows()
@@ -152,28 +140,26 @@ final class OverlayCoordinator {
             hideLockoutWindows()
             hideTimerWindows()
         }
-        // The morning (sunrise) overlay is not phase-driven — reconcile it
-        // from the model's flag every tick so it tears down promptly after the
-        // user taps Start or Skip.
         syncDaybreakOverlay(presented: model.reflectionState.isDaybreakPresented, model: model)
     }
 
     /// Reconciles the morning (sunrise) reflection overlay with `presented`.
     /// Independent of the phase-driven overlays above because the morning gate
     /// is not a curfew phase — it is raised by `CurfewAppModel` on the day's
-    /// first session and dismissed when the user finishes or skips. Called
-    /// once per tick; creates windows on first need and tears them down when
-    /// `presented` goes false.
+    /// first session and dismissed when the user finishes or skips.
     func syncDaybreakOverlay(presented: Bool, model: CurfewAppModel) {
-        // Independently reachable, and it raises a `.screenSaver` window of its
-        // own, so it carries the guard rather than inheriting the caller's.
         guard !Self.suppressesWindows else { return }
         guard presented else {
             hideDaybreakWindows()
             return
         }
-        for screen in NSScreen.screens {
-            let key = ObjectIdentifier(screen)
+        let screens = NSScreen.screens
+        Self.pruneStaleWindows(
+            in: &daybreakWindows,
+            activeDisplayIDs: Set(screens.map(Self.displayIdentifier(for:)))
+        )
+        for screen in screens {
+            let key = Self.displayIdentifier(for: screen)
             if let window = daybreakWindows[key] {
                 Self.reconcileExistingDaybreakWindow(window, frame: screen.frame)
                 continue
@@ -191,7 +177,7 @@ final class OverlayCoordinator {
 
     private func hideDaybreakWindows() {
         for window in daybreakWindows.values {
-            window.orderOut(nil)
+            Self.tearDownWindow(window)
         }
         daybreakWindows.removeAll()
     }
@@ -201,9 +187,6 @@ final class OverlayCoordinator {
     /// activation / system wake): another app or the wake transition can leave
     /// a lockout overlay behind a newly-focused window even though our window
     /// level is `.screenSaver`. Re-ordering front restores the cover.
-    ///
-    /// No-ops when no lockout windows exist (i.e. not in a locked phase), so it
-    /// is safe to call on every activation regardless of the current phase.
     func reassertLockoutFrontmost() {
         for window in lockoutWindows.values {
             window.orderFrontRegardless()
@@ -216,12 +199,15 @@ final class OverlayCoordinator {
             return
         }
 
-        for screen in NSScreen.screens {
-            let key = ObjectIdentifier(screen)
+        let screens = NSScreen.screens
+        Self.pruneStaleWindows(
+            in: &warningWindows,
+            activeDisplayIDs: Set(screens.map(Self.displayIdentifier(for:)))
+        )
+        for screen in screens {
+            let key = Self.displayIdentifier(for: screen)
             if let window = warningWindows[key] {
-                window.setFrame(screen.frame, display: true)
-                window.contentView = NSHostingView(rootView: WarningOverlayView(opacity: opacity))
-                window.orderFrontRegardless()
+                Self.reconcileWarningWindow(window, frame: screen.frame, opacity: opacity)
                 continue
             }
 
@@ -239,14 +225,16 @@ final class OverlayCoordinator {
         }
     }
 
-    private func showLockoutWindows(model: CurfewAppModel, message: String) {
-        for screen in NSScreen.screens {
-            let key = ObjectIdentifier(screen)
+    private func showLockoutWindows(model: CurfewAppModel) {
+        let screens = NSScreen.screens
+        Self.pruneStaleWindows(
+            in: &lockoutWindows,
+            activeDisplayIDs: Set(screens.map(Self.displayIdentifier(for:)))
+        )
+        for screen in screens {
+            let key = Self.displayIdentifier(for: screen)
             if let window = lockoutWindows[key] {
-                window.setFrame(screen.frame, display: true)
-                let root = LockoutScreenView(message: message).environment(model)
-                window.contentView = NSHostingView(rootView: root)
-                window.orderFrontRegardless()
+                Self.reconcileLockoutWindow(window, frame: screen.frame)
                 continue
             }
 
@@ -258,8 +246,7 @@ final class OverlayCoordinator {
                 screen: screen
             )
             apply(configuration: Self.lockoutWindowConfiguration, to: window)
-            let root = LockoutScreenView(message: message).environment(model)
-            window.contentView = NSHostingView(rootView: root)
+            window.contentView = NSHostingView(rootView: LockoutOverlayContent(model: model))
             window.makeKeyAndOrderFront(nil)
             lockoutWindows[key] = window
         }
@@ -267,28 +254,30 @@ final class OverlayCoordinator {
 
     private func hideWarningWindows() {
         for window in warningWindows.values {
-            window.orderOut(nil)
+            Self.tearDownWindow(window)
         }
         warningWindows.removeAll()
     }
 
     private func hideLockoutWindows() {
         for window in lockoutWindows.values {
-            window.orderOut(nil)
+            Self.tearDownWindow(window)
         }
         lockoutWindows.removeAll()
     }
 
     private func showTimerWindows(minutesRemaining: Int) {
-        for screen in NSScreen.screens {
-            let key = ObjectIdentifier(screen)
+        let screens = NSScreen.screens
+        Self.pruneStaleWindows(
+            in: &timerWindows,
+            activeDisplayIDs: Set(screens.map(Self.displayIdentifier(for:)))
+        )
+        for screen in screens {
+            let key = Self.displayIdentifier(for: screen)
             let frame = timerFrame(for: screen)
-            let rootView = FloatingCountdownTimerView(minutesRemaining: minutesRemaining)
 
             if let window = timerWindows[key] {
-                window.setFrame(frame, display: true)
-                window.contentView = NSHostingView(rootView: rootView)
-                window.orderFrontRegardless()
+                Self.reconcileTimerWindow(window, frame: frame, minutesRemaining: minutesRemaining)
                 continue
             }
 
@@ -300,7 +289,9 @@ final class OverlayCoordinator {
                 screen: screen
             )
             apply(configuration: Self.timerWindowConfiguration, to: window)
-            window.contentView = NSHostingView(rootView: rootView)
+            window.contentView = NSHostingView(
+                rootView: FloatingCountdownTimerView(minutesRemaining: minutesRemaining)
+            )
             window.orderFrontRegardless()
             timerWindows[key] = window
         }
@@ -308,7 +299,7 @@ final class OverlayCoordinator {
 
     private func hideTimerWindows() {
         for window in timerWindows.values {
-            window.orderOut(nil)
+            Self.tearDownWindow(window)
         }
         timerWindows.removeAll()
     }
@@ -323,9 +314,7 @@ final class OverlayCoordinator {
     }
 
     private func apply(configuration: OverlayWindowConfiguration, to window: NSWindow) {
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = false
+        Self.configureBaseWindowProperties(on: window)
         window.level = configuration.level
         window.ignoresMouseEvents = configuration.ignoresMouseEvents
         window.collectionBehavior = configuration.collectionBehavior
@@ -337,7 +326,7 @@ final class OverlayCoordinator {
 /// Translucent fill shown during the warning phase. Opacity ramps with
 /// the warning stage (see `WarningStage.overlayOpacity`) so the dim
 /// deepens as the lock approaches.
-private struct WarningOverlayView: View {
+struct WarningOverlayView: View {
     /// 0.0–1.0 opacity for the tint. `0` hides the overlay entirely.
     let opacity: Double
     /// Respects the system "Reduce transparency" accessibility setting by
@@ -360,7 +349,7 @@ private struct WarningOverlayView: View {
 /// Small pill-shaped countdown shown in the top-right corner of each
 /// screen during the last few minutes before lockout. Non-interactive
 /// (window passes clicks through) — purely informative.
-private struct FloatingCountdownTimerView: View {
+struct FloatingCountdownTimerView: View {
     /// Whole minutes until lockout. Clamped to `>= 0` so the view
     /// never displays a negative number if the tick loop hands it
     /// a stale or just-over value.
