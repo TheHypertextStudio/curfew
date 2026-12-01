@@ -207,6 +207,12 @@ public final class CurfewObservedStatusPublisher {
             mode: mode,
             writerPID: writerPID
         )
+        if let lastPublished,
+           status.hasSameState(as: lastPublished),
+           observedAt >= lastPublished.observedAt,
+           observedAt.timeIntervalSince(lastPublished.observedAt) < refreshInterval {
+            return
+        }
         try store.withPublicationLock {
             let incumbent = store.loadFresh(at: observedAt, isWriterAlive: isWriterAlive)
             if let lastPublished,

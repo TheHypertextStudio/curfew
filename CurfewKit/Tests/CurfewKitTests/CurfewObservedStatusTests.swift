@@ -177,4 +177,36 @@ struct CurfewObservedStatusTests {
         #expect(store.loadFresh(at: started.addingTimeInterval(2))?.observedAt
             == started.addingTimeInterval(2))
     }
+
+    @Test("Unchanged ticks inside refreshInterval skip lock and disk reads")
+    func unchangedTicksWithinRefreshIntervalSkipDisk() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("curfew-status-fastpath-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("status.json")
+        let lockURL = fileURL.appendingPathExtension("lock")
+        let store = CurfewObservedStatusStore(fileURL: fileURL)
+        let publisher = CurfewObservedStatusPublisher(store: store, refreshInterval: 15)
+        let started = Date(timeIntervalSince1970: 1_780_000_000)
+        let lock = CurfewEvaluation.locked(
+            lockDate: started,
+            unlockDate: started.addingTimeInterval(300)
+        )
+
+        try publisher.publish(
+            evaluation: lock,
+            observedAt: started,
+            enforcementRunning: true,
+            ownsLockout: true
+        )
+        try FileManager.default.removeItem(at: lockURL)
+
+        try publisher.publish(
+            evaluation: lock,
+            observedAt: started.addingTimeInterval(5),
+            enforcementRunning: true,
+            ownsLockout: true
+        )
+        #expect(!FileManager.default.fileExists(atPath: lockURL.path))
+    }
 }

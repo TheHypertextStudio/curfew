@@ -29,6 +29,37 @@ struct DaemonCommandBackendTests {
         #expect(try backend.activeDeadline(at: now) == record)
     }
 
+    @Test("Local backend skips rewriting shadow file when deadline is unchanged")
+    func localBackendSkipsRedundantShadowWrite() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let userURL = root.appendingPathComponent("user.json")
+        let shadowURL = root.appendingPathComponent("shadow.json")
+        let user = LockoutDeadlineStore(recordURL: userURL)
+        let shadow = LockoutDeadlineStore(recordURL: shadowURL)
+        let record = LockoutDeadlineRecord(
+            lockoutStartedAt: now.addingTimeInterval(-60),
+            scheduledUnlockAt: now.addingTimeInterval(600),
+            kind: .scheduledTime
+        )
+        user.save(record)
+        let backend = DaemonLocalCommandBackend(userStore: user, shadowStore: shadow)
+
+        _ = try backend.synchronize(at: now)
+        let firstInode = try FileManager.default.attributesOfItem(atPath: shadowURL.path)[
+            .systemFileNumber
+        ] as? NSNumber
+
+        _ = try backend.synchronize(at: now.addingTimeInterval(15))
+        let secondInode = try FileManager.default.attributesOfItem(atPath: shadowURL.path)[
+            .systemFileNumber
+        ] as? NSNumber
+
+        #expect(firstInode != nil)
+        #expect(firstInode == secondInode)
+    }
+
     @Test("Backend failures are isolated while the strongest deadline still wins")
     func backendSetIsolatesFailures() {
         let local = LockoutDeadlineRecord(

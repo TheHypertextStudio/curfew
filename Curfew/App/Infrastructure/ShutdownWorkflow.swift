@@ -8,8 +8,10 @@ enum ShutdownSupport {
     static let automationEntitlement = "com.apple.security.automation.apple-events"
     static let automationDeniedErrorCode = -1743
 
+    private static let mainBundleAvailable: Bool = isAvailable(in: .main)
+
     static var isAvailable: Bool {
-        isAvailable(in: .main)
+        mainBundleAvailable
     }
 
     static func isAvailable(in bundle: Bundle) -> Bool {
@@ -192,6 +194,19 @@ struct ShutdownWorkflow: Equatable {
     /// rather than in the caller so the deferral bound is measured from the
     /// moment the shutdown first came due, not from the most recent tick.
     private var gate = DestructiveActionGate()
+
+    /// Returns `true` when advancing the workflow on this tick actually
+    /// consults `context` (protected-work claims/processes and break-glass).
+    func needsProtectedWorkContext(at now: Date) -> Bool {
+        switch phase {
+        case .scheduled(let date), .retryScheduled(let date):
+            now >= date
+        case .deferred, .releasedByBreakGlass:
+            true
+        case .idle, .failed, .permissionDenied, .completed:
+            false
+        }
+    }
 
     /// Advances the workflow given the current moment and enforcement state.
     ///

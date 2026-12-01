@@ -29,6 +29,7 @@ final class TaskBrowserEnforcementController: ObservableObject {
         self.viewModel = Self.makeViewModel(
             runtime: runtime,
             settings: settings,
+            nativeHealth: runtime.health(at: date),
             at: date
         )
         runtime.coordinator.onAuthenticatedPoll = { [weak self] date in
@@ -52,13 +53,22 @@ final class TaskBrowserEnforcementController: ObservableObject {
 
     func refresh(at date: Date? = nil) {
         let date = date ?? now()
-        if let health = runtime.health(at: date),
+        let nativeHealth = runtime.health(at: date)
+        if let health = nativeHealth,
            Self.isFresh(health.extensionSeenAt, at: date),
            !settings.chromeConnectedOnce {
             settings.recordChromeConnection()
             settingsStore.save(settings)
         }
-        viewModel = Self.makeViewModel(runtime: runtime, settings: settings, at: date)
+        let nextViewModel = Self.makeViewModel(
+            runtime: runtime,
+            settings: settings,
+            nativeHealth: nativeHealth,
+            at: date
+        )
+        if viewModel != nextViewModel {
+            viewModel = nextViewModel
+        }
     }
 
     @discardableResult
@@ -163,6 +173,7 @@ final class TaskBrowserEnforcementController: ObservableObject {
     private static func makeViewModel(
         runtime: BrowserNativeRuntime,
         settings: BrowserIntegrationSettings,
+        nativeHealth: BrowserNativeHealth?,
         at date: Date
     ) -> TaskBrowserEnforcementViewModel {
         TaskBrowserEnforcementViewModel(
@@ -170,7 +181,7 @@ final class TaskBrowserEnforcementController: ObservableObject {
             isAuthorized: runtime.coordinator.isAuthorized,
             lastSuccessfulPoll: runtime.coordinator.lastSuccessfulPoll,
             docketIsHealthy: runtime.coordinator.lastPollIsHealthy,
-            nativeHealth: runtime.health(at: date),
+            nativeHealth: nativeHealth,
             hostIsInstalled: runtime.isInstalled(),
             installationError: runtime.installationError,
             policy: runtime.coordinator.policy(at: date),

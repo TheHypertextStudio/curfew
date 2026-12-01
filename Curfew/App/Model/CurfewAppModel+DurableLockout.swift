@@ -7,6 +7,8 @@ private let durableLockoutLogger = Logger(
     category: "durable-lockout"
 )
 
+private var lastLegacyHeartbeatAt: Date?
+
 /// Hooks that keep the on-disk ``LockoutDeadlineRecord`` aligned with the
 /// model's live phase and that enforce the durable deadline during
 /// schedule re-evaluation. Closes M5 ("reboot-to-bypass") and A1 ("four
@@ -38,20 +40,31 @@ extension CurfewAppModel {
 
     /// Single entry point the tick loop calls to keep the durable record
     /// aligned. Combines the two checks (enforce / clear-on-natural-unlock)
-    /// so the tick body stays inside its lint-enforced length budget.
-    func reconcileDurableLockoutDeadline() {
-        if reconcileAccountWakeDeadline() {
-            return
+    /// from a single disk load so the tick does not re-parse the JSON thrice.
+    @discardableResult
+    func reconcileDurableLockoutDeadline() -> LockoutDeadlineRecord? {
+        let record = lockoutDeadlineStore.load()
+        if reconcileAccountWakeDeadline(record: record) {
+            return record
         }
-        enforceDurableDeadlineIfActive()
-        clearDurableDeadlineIfNaturalUnlock()
+        enforceDurableDeadlineIfActive(record: record)
+        clearDurableDeadlineIfNaturalUnlock(record: record)
+        return record
     }
 
     /// Sends the active lockout identifier over the authenticated XPC channel.
-    func touchAppHeartbeat() {
+    func touchAppHeartbeat(
+        preloadedRecord: LockoutDeadlineRecord? = nil,
+        hasPreloadedRecord: Bool = false
+    ) {
         touchLegacyAppHeartbeat()
-        guard featureFlags.privilegedHelperEnabled,
-              let record = lockoutDeadlineStore.load(),
+        guard featureFlags.privilegedHelperEnabled else {
+            lastPrivilegedHeartbeatAt = nil
+            lastPrivilegedHeartbeatObservationAt = nil
+            return
+        }
+        let loaded = hasPreloadedRecord ? preloadedRecord : lockoutDeadlineStore.load()
+        guard let record = loaded,
               currentTime < record.scheduledUnlockAt
         else {
             lastPrivilegedHeartbeatAt = nil
@@ -69,10 +82,17 @@ extension CurfewAppModel {
         Task { await privilegedHelperManager.heartbeat(lockoutID: record.lockoutID) }
     }
 
-    /// Keeps compatibility with an already-installed helper during upgrade.
+    /// Keeps compatibility with an already-installed helper during upgrade,
+    /// throttled to ``privilegedHeartbeatInterval`` (30 s vs. 90 s timeout).
     private func touchLegacyAppHeartbeat() {
         guard !RuntimeEnvironment.isUnitTestHost, !isDemoSession,
               featureFlags.privilegedHelperEnabled else { return }
+        if let lastLegacyHeartbeatAt,
+           currentTime.timeIntervalSince(lastLegacyHeartbeatAt)
+           < Self.privilegedHeartbeatInterval {
+            return
+        }
+        lastLegacyHeartbeatAt = currentTime
         let url = SharedPaths.appHeartbeat
         do {
             try FileManager.default.createDirectory(
@@ -204,8 +224,9 @@ extension CurfewAppModel {
     }
 
     /// Returns true when an account-wake record owned reconciliation.
-    private func reconcileAccountWakeDeadline() -> Bool {
-        guard let record = lockoutDeadlineStore.load(),
+    private func reconcileAccountWakeDeadline(record preloaded: LockoutDeadlineRecord? = nil)
+        -> Bool {
+        guard let record = preloaded ?? lockoutDeadlineStore.load(),
               record.kind == .accountWakeCampaign,
               let localDeviceID = settings.accountSync.enrollment?.deviceID
         else { return false }
@@ -213,7 +234,7 @@ extension CurfewAppModel {
         // lifetime. Keep the wake record so expiry or revocation restores the
         // same campaign instead of silently turning the grant permanent.
         if activeAccountRemoteOverrideUntil() != nil {
-            enforceDurableDeadlineIfActive()
+            enforceDurableDeadlineIfActive(record: record)
             return true
         }
         let decision = WakeReleaseEngine().decision(
@@ -225,7 +246,7 @@ extension CurfewAppModel {
         )
         switch decision {
         case .hold:
-            enforceDurableDeadlineIfActive()
+            enforceDurableDeadlineIfActive(record: record)
         case .release:
             releaseAccountWakeDeadline(record)
         case .legacyFixedUnlock:
@@ -306,7 +327,11 @@ extension CurfewAppModel {
     /// from the tick loop so the schedule resumes driving phase the
     /// moment `Date() >= scheduledUnlockAt`.
     func clearDurableDeadlineIfNaturalUnlock() {
-        guard let record = lockoutDeadlineStore.load(),
+        clearDurableDeadlineIfNaturalUnlock(record: lockoutDeadlineStore.load())
+    }
+
+    private func clearDurableDeadlineIfNaturalUnlock(record: LockoutDeadlineRecord?) {
+        guard let record,
               record.kind != .accountWakeCampaign,
               currentTime >= record.scheduledUnlockAt else { return }
         lockoutDeadlineStore.clear()
@@ -356,7 +381,11 @@ extension CurfewAppModel {
     /// suspends enforcement until it expires; once the override ends and
     /// the deadline hasn't passed, lockout resumes.
     func enforceDurableDeadlineIfActive() {
-        guard let record = lockoutDeadlineStore.load(),
+        enforceDurableDeadlineIfActive(record: lockoutDeadlineStore.load())
+    }
+
+    private func enforceDurableDeadlineIfActive(record: LockoutDeadlineRecord?) {
+        guard let record,
               currentTime < record.scheduledUnlockAt else { return }
         if activeAccountRemoteOverrideUntil() != nil {
             return

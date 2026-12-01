@@ -33,6 +33,7 @@ extension CurfewAppModel {
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] timer in
             MainActor.assumeIsolated { self?.handleTimerFire(timer) }
         }
+        timer.tolerance = 0.2
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
@@ -139,13 +140,16 @@ extension CurfewAppModel {
         // (and thus the time-of-day sky) still advances above.
         guard settings.hasCompletedInitialSetup else { return }
 
+        let schedule = effectiveSchedule
+        let todayRule = schedule.rule(for: Weekday(from: currentTime))
+        let workedToday = todayRule.mode == .time ? 0 : workedMinutesToday(at: currentTime)
         let newState = enforcementEngine.evaluate(
             at: currentTime,
-            schedule: effectiveSchedule,
+            schedule: schedule,
             extensionMinutesGrantedToday: extensionMinutesGrantedToday + snoozeMinutesGrantedToday,
             overrideUntil: accountReleaseOverrideUntil() ?? overrideUntil,
             warningIntervals: settings.warningIntervals,
-            workedMinutesToday: workedMinutesToday(at: currentTime),
+            workedMinutesToday: workedToday,
             lockoutStartedAt: activeLockoutStartedAt
         )
         retainScheduledRestInterval(from: newState)

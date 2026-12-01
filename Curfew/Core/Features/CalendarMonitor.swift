@@ -37,9 +37,9 @@ final class CalendarMonitor {
 
     private let source: CalendarEventSource
     private let authorization: (@Sendable () -> EKAuthorizationStatus)?
-    private var refreshTimer: Timer?
+    private nonisolated(unsafe) var refreshTimer: Timer?
     private var activationObserver: AnyCancellable?
-    private var permissionRequest: Task<Void, Never>?
+    private nonisolated(unsafe) var permissionRequest: Task<Void, Never>?
     private var sessionID = UUID()
     private var isMonitoring = false
 
@@ -53,6 +53,11 @@ final class CalendarMonitor {
     ) {
         self.source = source
         self.authorization = authorization
+    }
+
+    deinit {
+        refreshTimer?.invalidate()
+        permissionRequest?.cancel()
     }
 
     // MARK: - Lifecycle
@@ -111,8 +116,11 @@ final class CalendarMonitor {
     /// events are filtered out because they don't carry scheduling intent
     /// relevant to curfew.
     func sync() {
-        authorizationStatus = authorization?() ?? source.authorizationStatus
-        guard isMonitoring, authorizationStatus == .fullAccess else {
+        let currentStatus = authorization?() ?? source.authorizationStatus
+        if authorizationStatus != currentStatus {
+            authorizationStatus = currentStatus
+        }
+        guard isMonitoring, currentStatus == .fullAccess else {
             clearEvents()
             return
         }
@@ -128,21 +136,32 @@ final class CalendarMonitor {
 
         // A provider can observe revocation while fetching. Discard the result
         // rather than publish meetings from an obsolete permission or session.
-        authorizationStatus = authorization?() ?? source.authorizationStatus
-        guard isMonitoring, sessionID == readSession, authorizationStatus == .fullAccess else {
+        let latestStatus = authorization?() ?? source.authorizationStatus
+        if authorizationStatus != latestStatus {
+            authorizationStatus = latestStatus
+        }
+        guard isMonitoring, sessionID == readSession, latestStatus == .fullAccess else {
             clearEvents()
             return
         }
-        todayEvents = events
+        if Self.eventSignatures(todayEvents) != Self.eventSignatures(events) {
+            todayEvents = events
+        }
 
-        hasCurrentEvent = events.contains { event in
+        let updatedHasCurrent = events.contains { event in
             guard let start = event.startDate, let end = event.endDate else { return false }
             return start <= now && end > now
         }
+        if hasCurrentEvent != updatedHasCurrent {
+            hasCurrentEvent = updatedHasCurrent
+        }
 
-        nextEvent = events.first { event in
+        let updatedNext = events.first { event in
             guard let start = event.startDate else { return false }
             return start > now
+        }
+        if Self.eventSignature(nextEvent) != Self.eventSignature(updatedNext) {
+            nextEvent = updatedNext
         }
     }
 
@@ -183,17 +202,46 @@ final class CalendarMonitor {
     // MARK: - Private
 
     private func clearEvents() {
-        todayEvents = []
-        hasCurrentEvent = false
-        nextEvent = nil
+        if !todayEvents.isEmpty {
+            todayEvents = []
+        }
+        if hasCurrentEvent {
+            hasCurrentEvent = false
+        }
+        if nextEvent != nil {
+            nextEvent = nil
+        }
     }
 
     private func scheduleRefresh() {
         refreshTimer?.invalidate()
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
+        let timer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.sync()
             }
         }
+        timer.tolerance = 60
+        refreshTimer = timer
+    }
+
+    private struct EventSignature: Equatable {
+        let id: String?
+        let title: String?
+        let start: Date?
+        let end: Date?
+    }
+
+    private static func eventSignature(_ event: EKEvent?) -> EventSignature? {
+        guard let event else { return nil }
+        return EventSignature(
+            id: event.eventIdentifier,
+            title: event.title,
+            start: event.startDate,
+            end: event.endDate
+        )
+    }
+
+    private static func eventSignatures(_ events: [EKEvent]) -> [EventSignature] {
+        events.compactMap(eventSignature)
     }
 }
