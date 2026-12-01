@@ -2,20 +2,13 @@ import AppKit
 import CurfewKit
 import SwiftUI
 
-/// Claude Desktop integration panel extensions on `SettingsView`.
-/// Adds a one-click "Add to Claude Desktop" button and a state pill
-/// reflecting whether the merge has already been applied.
-extension SettingsView {
-    /// One-click button that merges Curfew's server block into Claude
-    /// Desktop's config. Falls back to the "copy" path when Claude Desktop
-    /// isn't installed — the UI surfaces both so power users on other
-    /// MCP hosts (Cursor, etc.) still have the copy-paste flow.
-    ///
-    /// Lives in its own file so `SettingsView+InfoPanels.swift` stays
-    /// under the 400-line file-length lint rule; the registration logic
-    /// itself is in `ClaudeDesktopRegistration.swift`.
-    @ViewBuilder
-    var claudeDesktopRegisterButton: some View {
+/// One-click registration button for Claude Desktop's MCP config, paired with a
+/// status badge once registration has already been applied.
+struct SettingsClaudeDesktopButton: View {
+    @Environment(CurfewAppModel.self) private var model
+    @Binding var registrationStatus: ClaudeDesktopRegistration.Status
+
+    var body: some View {
         switch registrationStatus {
         case .claudeNotInstalled:
             EmptyView()
@@ -35,9 +28,6 @@ extension SettingsView {
         }
     }
 
-    /// Fires the registration path and surfaces the outcome via NSAlert.
-    /// Broken out of the button closure because `NSAlert` chaining reads
-    /// better at statement level than inside a trailing closure.
     private func runClaudeDesktopRegister() {
         guard !model.isDemoSession else {
             registrationStatus = .alreadyRegistered
@@ -49,9 +39,7 @@ extension SettingsView {
             case .registered, .alreadyRegistered:
                 registrationStatus = .alreadyRegistered
                 // Claude only reads MCP servers at launch, so a config change
-                // does nothing until a full quit + relaunch — the #1 reason a
-                // freshly-added server "doesn't show up". Make that explicit and
-                // offer to do it, since closing the window is not enough.
+                // does nothing until a full quit + relaunch.
                 presentRestartAlert(alreadyRegistered: result == .alreadyRegistered)
             case .claudeNotInstalled:
                 let alert = NSAlert()
@@ -73,8 +61,6 @@ extension SettingsView {
         }
     }
 
-    /// Tells the user Curfew is in the config and that Claude must be fully
-    /// relaunched, offering to quit + reopen it for them.
     private func presentRestartAlert(alreadyRegistered: Bool) {
         let alert = NSAlert()
         alert.messageText = alreadyRegistered
@@ -89,9 +75,6 @@ extension SettingsView {
         }
     }
 
-    /// Gracefully quits any running Claude Desktop instance and reopens it so
-    /// the new MCP server is picked up. Falls back to `/Applications/Claude.app`
-    /// when no instance is running.
     private func relaunchClaudeDesktop() {
         let workspace = NSWorkspace.shared
         let running = workspace.runningApplications.filter {

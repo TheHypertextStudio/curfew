@@ -1,20 +1,11 @@
 import CurfewKit
 import SwiftUI
 
-/// Enforcement-related panels for the Settings window: live enforcement
-/// health, extension / override budgets, warning interval tuning, and
-/// auto-shutdown toggles.
-extension SettingsView {
-    /// Surfaces the live ``EnforcementHealth`` verdict so a silently degraded
-    /// lockout (revoked Accessibility, a downed keyboard-shield tap) is visible
-    /// here, not just in the menu bar. When active it states so plainly in a
-    /// section panel; when degraded it reuses the shared
-    /// ``EnforcementHealthBanner`` (which brings its own panel chrome) so the
-    /// remediation copy and fix-it button match the main window exactly. The
-    /// fix-it action prompts for Accessibility and opens System Settings — both
-    /// guarded against the test host inside the model.
-    @ViewBuilder
-    var enforcementHealthPanel: some View {
+/// Accessibility and enforcement health section in Settings → Protection.
+struct SettingsEnforcementHealthPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         if model.enforcementHealth.isFullyActive {
             Section {
                 CurfewSectionTitle(
@@ -39,14 +30,15 @@ extension SettingsView {
             }
         }
     }
+}
 
-    /// Controls weekly extension and override counts + their durations.
-    /// The ranges bound each stepper to values that don't break downstream
-    /// invariants (e.g. overrides have a 15-minute floor so the "convince
-    /// me" grant is meaningful).
-    var extensionsPanel: some View {
+/// Extension and override weekly budgets plus reset-day selector.
+struct SettingsExtensionsPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         @Bindable var model = model
-        return Section {
+        Section {
             CurfewSectionTitle(title: "Extensions and Overrides")
 
             allowanceControls(
@@ -104,15 +96,19 @@ extension SettingsView {
         }
         .padding(.vertical, 4)
     }
+}
 
-    /// Five steppers for the T-30 / T-15 / T-5 / T-2 / T-1 warning stages.
-    ///
-    /// Each stepper's range is constrained so the relative ordering
-    /// (earlier → later) is preserved without the user having to think
-    /// about it. `warningBinding(get:set:)` wraps the model mutation so
-    /// every edit goes through `WarningIntervals.normalized` before
-    /// persisting.
-    var warningPanel: some View {
+/// Warning intervals panel enforcing monotonic ordering through
+/// `WarningIntervals.normalized`.
+struct SettingsWarningPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+    @State private var showsWarningTimes: Bool
+
+    init(expandedDetails: Bool = false) {
+        _showsWarningTimes = State(initialValue: expandedDetails)
+    }
+
+    var body: some View {
         Section {
             CurfewSectionTitle(title: "Warning Intervals")
 
@@ -169,11 +165,30 @@ extension SettingsView {
         }
     }
 
-    /// Toggle + delay stepper controlling whether Curfew tries to shut the
-    /// Mac down after lockout begins.
-    var shutdownPanel: some View {
+    private func warningBinding(
+        get: @escaping (WarningIntervals) -> Int,
+        set: @escaping (inout WarningIntervals, Int) -> Void
+    ) -> Binding<Int> {
+        Binding(
+            get: {
+                get(model.settings.warningIntervals)
+            },
+            set: { newValue in
+                var intervals = model.settings.warningIntervals
+                set(&intervals, newValue)
+                model.settings.warningIntervals = intervals.normalized
+            }
+        )
+    }
+}
+
+/// Auto-shutdown toggle and delay controls.
+struct SettingsShutdownPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         @Bindable var model = model
-        return Section {
+        Section {
             CurfewSectionTitle(title: "Automatic Shutdown")
             switch ShutdownPanelState.resolve(isAvailable: SystemShutdownController.isAvailable) {
             case .available:
@@ -199,28 +214,5 @@ extension SettingsView {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    /// Builds a `Binding<Int>` that round-trips changes through
-    /// `WarningIntervals.normalized`, so user edits can never produce an
-    /// invalid (non-monotonic) interval set.
-    ///
-    /// - Parameters:
-    ///   - get: extract the current value for a specific interval.
-    ///   - set: mutate the given `WarningIntervals` to apply a new value.
-    func warningBinding(
-        get: @escaping (WarningIntervals) -> Int,
-        set: @escaping (inout WarningIntervals, Int) -> Void
-    ) -> Binding<Int> {
-        Binding(
-            get: {
-                get(model.settings.warningIntervals)
-            },
-            set: { newValue in
-                var intervals = model.settings.warningIntervals
-                set(&intervals, newValue)
-                model.settings.warningIntervals = intervals.normalized
-            }
-        )
     }
 }

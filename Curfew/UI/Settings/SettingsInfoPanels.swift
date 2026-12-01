@@ -2,37 +2,55 @@ import CurfewKit
 import EventKit
 import SwiftUI
 
-extension SettingsView {
-    var integrationsPanel: some View {
-        Group {
-            if CurfewFlavor.current != .development || model.isDemoSession {
-                DisclosureGroup(isExpanded: $showsBrowserIntegration) {
-                    taskBrowserEnforcementPanel
-                } label: {
-                    CurfewSectionTitle(
-                        title: "Chrome and Docket",
-                        subtitle: "Configure Chrome blocking for active work in Docket."
-                    )
+/// Integrations surface combining Chrome/Docket blocking, local MCP assistants,
+/// widgets, and Calendar access.
+struct SettingsIntegrationsPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+    @Binding var registrationStatus: ClaudeDesktopRegistration.Status
+    @State private var didCopyConfig = false
+    @State private var manualSetupExpanded = false
+    @State private var showsBrowserIntegration: Bool
+    @State private var showsAIPermissions: Bool
+
+    init(
+        registrationStatus: Binding<ClaudeDesktopRegistration.Status>,
+        expandedDetails: Bool = false,
+        showsBrowserIntegration: Bool = false
+    ) {
+        _registrationStatus = registrationStatus
+        _showsAIPermissions = State(initialValue: expandedDetails)
+        _showsBrowserIntegration = State(initialValue: showsBrowserIntegration)
+    }
+
+    var body: some View {
+        if CurfewFlavor.current != .development || model.isDemoSession {
+            DisclosureGroup(isExpanded: $showsBrowserIntegration) {
+                TaskBrowserEnforcementPanel(controller: model.taskBrowserEnforcement)
+            } label: {
+                CurfewSectionTitle(
+                    title: "Chrome and Docket",
+                    subtitle: "Configure Chrome blocking for active work in Docket."
+                )
+            }
+        }
+        if model.featureFlags.mcpServerEnabled {
+            mcpConfigPanel
+        }
+        if model.featureFlags.widgetKitEnabled {
+            PlusGate(feature: "Widgets", description: "See your curfew at a glance.") {
+                Section("Widgets") {
+                    Text("Add a Curfew widget from your Mac's widget gallery.")
+                        .foregroundStyle(CurfewTheme.mutedInk)
                 }
             }
-            if model.featureFlags.mcpServerEnabled {
-                mcpConfigPanel
-            }
-            if model.featureFlags.widgetKitEnabled {
-                PlusGate(feature: "Widgets", description: "See your curfew at a glance.") {
-                    Section("Widgets") {
-                        Text("Add a Curfew widget from your Mac's widget gallery.")
-                            .foregroundStyle(CurfewTheme.mutedInk)
-                    }
-                }
-            }
-            if model.featureFlags.calendarEnabled {
-                PlusGate(
-                    feature: "Calendar",
-                    description: "See today's events alongside your curfew."
-                ) {
-                    Section("Calendar") { calendarAuthRow }
-                }
+        }
+        if model.featureFlags.calendarEnabled {
+            PlusGate(
+                feature: "Calendar",
+                description: "See today's events alongside your curfew."
+            ) {
+                Section("Calendar") { calendarAuthRow }
             }
         }
     }
@@ -40,7 +58,7 @@ extension SettingsView {
     private var mcpConfigPanel: some View {
         @Bindable var model = model
         return Section {
-            Text(Self.localAIExplanation)
+            Text(SettingsIntegrationCopy.localAIExplanation)
                 .foregroundStyle(CurfewTheme.mutedInk)
             SettingsToggleRow(
                 title: "Allow assistants on this Mac",
@@ -48,7 +66,7 @@ extension SettingsView {
             )
             .accessibilityIdentifier("assistant-enabled")
             DisclosureGroup("Data access and shutdown requests", isExpanded: $showsAIPermissions) {
-                Text(Self.localAIAuthorityDetails)
+                Text(SettingsIntegrationCopy.localAIAuthorityDetails)
                     .foregroundStyle(CurfewTheme.mutedInk)
             }
             if model.settings.mcpEnabled {
@@ -60,7 +78,7 @@ extension SettingsView {
                 .pickerStyle(.menu)
                 .accessibilityIdentifier("assistant-policy")
                 Text(model.aiConsentPolicy.rationale).foregroundStyle(CurfewTheme.mutedInk)
-                claudeDesktopRegisterButton
+                SettingsClaudeDesktopButton(registrationStatus: $registrationStatus)
                 VStack(alignment: .leading, spacing: 10) {
                     Button {
                         manualSetupExpanded.toggle()
@@ -146,13 +164,16 @@ extension SettingsView {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(config, forType: .string)
     }
+}
 
-    var devicesPanel: some View {
-        Group {
-            devicesListPanel
-            PlusGate(feature: "iCloud sync", description: "Sync your schedule across your Macs.") {
-                Section("iCloud sync") { syncStatusRow }
-            }
+/// Legacy CloudKit devices and sync status section shown until account enrollment.
+struct SettingsCloudSyncDevicesPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
+        SettingsDevicesPanel()
+        PlusGate(feature: "iCloud sync", description: "Sync your schedule across your Macs.") {
+            Section("iCloud sync") { syncStatusRow }
         }
     }
 
@@ -173,8 +194,13 @@ extension SettingsView {
                 .foregroundStyle(CurfewTheme.mutedInk)
         }
     }
+}
 
-    var licensePanel: some View {
+/// Embeds `LicenseView` with the shared app model environment.
+struct SettingsLicensePanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         LicenseView().environment(model)
     }
 }

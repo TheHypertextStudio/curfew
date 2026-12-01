@@ -162,7 +162,7 @@ struct AccountEnrollmentCopyTests {
 
     @Test("Account panel explains phone locking and the safe per-device default")
     func remoteControlIsPlainAndOptIn() {
-        let copy = SettingsView.accountExplanation
+        let copy = SettingsSyncPanel.accountExplanation
         #expect(copy.contains("phone"))
         #expect(copy.contains("lock this Mac"))
         #expect(copy.contains("off until you turn it on"))
@@ -170,7 +170,7 @@ struct AccountEnrollmentCopyTests {
 
     @Test("Account panel separates sign-in recovery from encrypted-data recovery")
     func recoveryFactorsAreExplainedSeparately() {
-        let copy = SettingsView.accountSecurityNote
+        let copy = SettingsSyncPanel.accountSecurityNote
         #expect(copy.contains("2FA backup codes"))
         #expect(copy.contains("Curfew Recovery Key"))
         #expect(!copy.contains("Coordinator signing secret"))

@@ -2,8 +2,12 @@ import CurfewKit
 import ServiceManagement
 import SwiftUI
 
-extension SettingsView {
-    var privilegedHelperPanel: some View {
+/// Controls login-item registration and privileged LaunchDaemon installation,
+/// verification, and removal in Settings → Protection.
+struct SettingsPrivilegedHelperPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         let helper = model.privilegedHelperManager
         return Section {
             Toggle("Open at login", isOn: Binding(

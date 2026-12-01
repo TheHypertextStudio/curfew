@@ -2,19 +2,11 @@ import AppKit
 import CurfewKit
 import SwiftUI
 
-/// Uninstall panel extensions on `SettingsView`. Isolated from the
-/// rest of Advanced so the destructive affordance has a visible seam.
-extension SettingsView {
-    /// Advanced → Uninstall panel. Exists as a separate seam so
-    /// `advancedPanel` can stay focused on everyday power-user toggles and
-    /// the destructive action gets a visible boundary.
-    ///
-    /// The uninstall itself is a one-way operation (no restore) but we only
-    /// touch filesystem + UserDefaults state that the app itself wrote —
-    /// the app bundle in `/Applications` is left alone and surfaced to the
-    /// user via a drag-to-Trash prompt, which matches Finder conventions
-    /// and avoids having to re-obtain elevated permissions.
-    var uninstallPanel: some View {
+/// Destructive local-data removal section isolated in Settings → Advanced.
+struct SettingsUninstallPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         Section("Remove Curfew") {
             Text("Permanently delete settings, history, and the license key from this Mac. "
                 + "Your synced schedule is kept. This cannot be undone.")
@@ -28,12 +20,7 @@ extension SettingsView {
         }
     }
 
-    /// Presents the confirmation dialog, runs the coordinator, then surfaces
-    /// the outcome. Broken out of the button closure because `NSAlert`
-    /// chaining reads better at statement level than inside a trailing
-    /// closure.
     private func confirmUninstall() {
-        let appName = UninstallCoordinator.appBundleURL(for: .current).lastPathComponent
         let alert = NSAlert()
         alert.messageText = "Uninstall Curfew on this Mac?"
         alert.informativeText =
@@ -89,7 +76,8 @@ extension SettingsView {
             ? "Curfew's local state is cleared."
             : "Uninstall completed with some errors."
         summary.informativeText = outcome.summary + "\n\n" +
-            "Drag \(appURL.lastPathComponent) from /Applications to the Trash to finish removing the app."
+            "Drag \(appURL.lastPathComponent) from /Applications to the Trash " +
+            "to finish removing the app."
         summary.addButton(withTitle: "Reveal in Finder")
         summary.addButton(withTitle: "Done")
 

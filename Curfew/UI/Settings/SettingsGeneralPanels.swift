@@ -1,10 +1,13 @@
 import CurfewKit
 import SwiftUI
 
-extension SettingsView {
-    var advancedPanel: some View {
+/// Local HTTP server port and assistant diagnostic toggles under Settings → Advanced.
+struct SettingsAdvancedPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         @Bindable var model = model
-        return Section {
+        Section {
             Toggle("Local HTTP server", isOn: $model.settings.mcpHTTPEnabled)
             if model.settings.mcpHTTPEnabled {
                 LabeledContent("Port") {
@@ -24,9 +27,13 @@ extension SettingsView {
             Text("Most assistants do not need this.")
         }
     }
+}
 
-    @ViewBuilder
-    var setupPanel: some View {
+/// Reminder shown in Settings → Protection while initial onboarding is unfinished.
+struct SettingsSetupPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         if !model.settings.hasCompletedInitialSetup {
             Section("Setup") {
                 Text("Finish setup before Curfew can enforce your schedule.")

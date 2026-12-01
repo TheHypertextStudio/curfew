@@ -143,16 +143,16 @@ struct GettingStartedCopyTests {
 
     @Test("Local AI setup describes its real authority without implying remote unlock")
     func localAISetupCopyIsTruthfulAndPlain() {
-        #expect(SettingsView.integrationSectionOrder == [
+        #expect(SettingsIntegrationCopy.integrationSectionOrder == [
             .localAI,
             .requestHandling,
             .taskBrowser,
             .helper
         ])
 
-        let title = SettingsView.localAISectionTitle.lowercased()
-        let explanation = SettingsView.localAIAuthorityDetails.lowercased()
-        let setup = SettingsView.localAISetupExplanation.lowercased()
+        let title = SettingsIntegrationCopy.localAISectionTitle.lowercased()
+        let explanation = SettingsIntegrationCopy.localAIAuthorityDetails.lowercased()
+        let setup = SettingsIntegrationCopy.localAISetupExplanation.lowercased()
 
         #expect(title.contains("on this mac"))
         #expect(explanation.contains("cannot grant an override"))

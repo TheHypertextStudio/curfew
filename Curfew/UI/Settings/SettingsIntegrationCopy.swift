@@ -1,7 +1,8 @@
 import CurfewKit
 import Foundation
 
-extension SettingsView {
+/// Static copy and section ordering shared by Settings → Integrations and its tests.
+enum SettingsIntegrationCopy {
     enum IntegrationSection: Hashable {
         case localAI
         case requestHandling

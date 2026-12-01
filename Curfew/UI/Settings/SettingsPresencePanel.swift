@@ -1,51 +1,47 @@
 import CurfewKit
 import SwiftUI
 
-/// Camera consent facts remain above the switch so users can read them before enabling capture.
-extension SettingsView {
-    /// The presence panel: live camera indicator, the consent switch, the
-    /// nudge controls, and the plain-language data statement.
-    var presencePanel: some View {
-        Group {
-            Section {
-                Text(Self.presenceExplanation)
-                    .font(CurfewTypography.body(13))
-                    .foregroundStyle(CurfewTheme.mutedInk)
-                    .fixedSize(horizontal: false, vertical: true)
+/// Camera presence consent, live status, distraction reminder settings, and
+/// privacy disclosure rendered under Settings → Presence.
+struct SettingsPresencePanel: View {
+    @Environment(CurfewAppModel.self) private var model
+    @State private var showsPresencePrivacy: Bool
 
-                CameraLiveIndicator(isLive: model.isPresenceCameraLive) {
-                    model.disablePresenceDetection()
-                }
-                Text(Self.presencePrivacySummary)
-                    .font(CurfewTypography.body(13))
-                    .foregroundStyle(CurfewTheme.mutedInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                presenceConsentControl
-                if model.settings.presence.cameraEnabled {
-                    presenceStatusLine
-                }
-                DisclosureGroup("Camera data and privacy", isExpanded: $showsPresencePrivacy) {
-                    presenceDataStatement
-                        .padding(.top, 8)
-                }
+    init(expandedDetails: Bool = false) {
+        _showsPresencePrivacy = State(initialValue: expandedDetails)
+    }
+
+    var body: some View {
+        Section {
+            Text(Self.presenceExplanation)
+                .font(CurfewTypography.body(13))
+                .foregroundStyle(CurfewTheme.mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
+
+            CameraLiveIndicator(isLive: model.isPresenceCameraLive) {
+                model.disablePresenceDetection()
             }
+            Text(Self.presencePrivacySummary)
+                .font(CurfewTypography.body(13))
+                .foregroundStyle(CurfewTheme.mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
+            presenceConsentControl
             if model.settings.presence.cameraEnabled {
-                Section {
-                    CurfewSectionTitle(title: "Reminders")
-                    presenceNudgeControls
-                }
+                presenceStatusLine
+            }
+            DisclosureGroup("Camera data and privacy", isExpanded: $showsPresencePrivacy) {
+                presenceDataStatement
+                    .padding(.top, 8)
+            }
+        }
+        if model.settings.presence.cameraEnabled {
+            Section {
+                CurfewSectionTitle(title: "Reminders")
+                presenceNudgeControls
             }
         }
     }
 
-    /// The consent switch, or a route to System Settings when macOS is the one
-    /// saying no.
-    ///
-    /// A plain `Toggle` bound straight to the setting would let the user switch
-    /// presence detection on while camera access is denied — a stored intent to
-    /// run a camera that cannot run. Instead the "on" path goes through
-    /// `enablePresenceDetection()`, which prompts first and only persists the
-    /// setting if access was actually granted.
     @ViewBuilder
     private var presenceConsentControl: some View {
         switch model.presenceCameraAuthorization {
@@ -82,9 +78,6 @@ extension SettingsView {
         }
     }
 
-    /// What Curfew currently believes, stated plainly. Doubles as the failure
-    /// surface: a camera that will not open says so here instead of leaving
-    /// the panel looking like everything works.
     @ViewBuilder
     private var presenceStatusLine: some View {
         if model.isPresenceCameraStalled {
@@ -100,9 +93,6 @@ extension SettingsView {
         }
     }
 
-    /// The nudge switch and its two windows. Shown only once the camera is on,
-    /// because without it the nudge can never fire and a live-looking control
-    /// that does nothing is worse than no control.
     @ViewBuilder
     private var presenceNudgeControls: some View {
         @Bindable var model = model
@@ -134,7 +124,6 @@ extension SettingsView {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Detailed consent facts accompany the always-visible frame-use summary.
     private var presenceDataStatement: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("What the camera does and doesn't do")
@@ -148,7 +137,6 @@ extension SettingsView {
         }
     }
 
-    /// Bridges a seconds-valued setting to a minutes-valued stepper.
     private func presenceMinutesBinding(
         _ keyPath: WritableKeyPath<PresenceDetectionPolicy, Int>
     ) -> Binding<Int> {
@@ -158,11 +146,6 @@ extension SettingsView {
         )
     }
 
-    // MARK: - Copy
-
-    /// Lead paragraph. Names the limitation of the existing signal first, so
-    /// the camera reads as an answer to a stated problem rather than a
-    /// capability looking for a justification.
     static let presenceExplanation = """
     Curfew uses the camera to estimate whether someone is at your Mac. \
     It cannot tell whether you're working.
@@ -172,25 +155,21 @@ extension SettingsView {
     Camera frames stay on this Mac. Curfew does not save images or identify people.
     """
 
-    /// Shown when Screen Time or an MDM profile bars camera access.
     static let presenceRestrictedNote = """
     Camera access is blocked by a profile on this Mac, so presence detection \
     can't run. Contact the person who manages this Mac to change the restriction.
     """
 
-    /// Shown when the user has refused or revoked camera access.
     static let presenceDeniedNote = """
     Curfew doesn't have camera access. Presence detection stays off until you \
     grant it in System Settings → Privacy & Security → Camera.
     """
 
-    /// Shown when the setting is on and access is granted, but no session.
     static let presenceStalledNote = """
     Presence detection is on, but the camera isn't available — another app may \
     be using it. Curfew is falling back to keyboard activity alone.
     """
 
-    /// Explains what the nudge will and won't interrupt.
     static let presenceNudgeNote = """
     Curfew detects inactivity after \(Int(IdleWatcher.defaultIdleThresholdSeconds) / 60) \
     minutes without keyboard or pointer input. The additional delay starts when \
@@ -199,10 +178,6 @@ extension SettingsView {
     detects no person.
     """
 
-    /// The captured / derived / retained facts, as bullets.
-    ///
-    /// Ordered from what is most alarming to read to what is most reassuring,
-    /// because a list that opens with the reassurance reads as a sales pitch.
     static let presenceDataFacts = [
         "Captured: video frames from the camera, about one every two seconds, "
             + "kept in memory only while Curfew analyses them.",
@@ -217,7 +192,6 @@ extension SettingsView {
             + "releases the camera. Curfew ships with it off."
     ]
 
-    /// One-line rendering of a ``PresenceState`` for the status line.
     static func presenceDescription(_ state: PresenceState) -> String {
         switch state {
         case .working:

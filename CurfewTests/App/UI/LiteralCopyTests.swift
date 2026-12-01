@@ -39,10 +39,10 @@ struct LiteralCopyTests {
     @Test("Presence reminder instructions distinguish idle detection from the extra delay")
     func presenceReminderExplainsBothIntervals() {
         let idleMinutes = Int(IdleWatcher.defaultIdleThresholdSeconds) / 60
-        #expect(SettingsView.presenceNudgeNote.contains(
+        #expect(SettingsPresencePanel.presenceNudgeNote.contains(
             "Curfew detects inactivity after \(idleMinutes) minutes without keyboard or pointer input."
         ))
-        #expect(SettingsView.presenceNudgeNote.contains(
+        #expect(SettingsPresencePanel.presenceNudgeNote.contains(
             "The additional delay starts when the camera detects a person "
                 + "and Curfew detects inactivity."
         ))
@@ -50,23 +50,23 @@ struct LiteralCopyTests {
 
     @Test("Local assistant consent states readable data and lockout limits before the switch")
     func localAssistantSummaryNamesDataAndLimits() {
-        #expect(SettingsView.localAIExplanation ==
+        #expect(SettingsIntegrationCopy.localAIExplanation ==
             "While enabled, local assistants can read your Curfew status, schedule, activity, "
             + "and reflection text. They cannot end lockout or turn off Curfew.")
     }
 
     @Test("Presence introduction explains the camera and its limit in two sentences")
     func presenceIntroductionNamesTheCameraLimit() {
-        #expect(SettingsView.presenceExplanation ==
+        #expect(SettingsPresencePanel.presenceExplanation ==
             "Curfew uses the camera to estimate whether someone is at your Mac. "
             + "It cannot tell whether you're working.")
     }
 
     @Test("Presence copy distinguishes input inactivity from work")
     func presenceDescribesObservations() {
-        #expect(SettingsView
+        #expect(SettingsPresencePanel
             .presenceDescription(.presentButIdle) == "person detected, but no recent input")
-        #expect(SettingsView
+        #expect(SettingsPresencePanel
             .presenceDescription(.unknown) == "Curfew can't determine whether you're at your Mac.")
     }
 
