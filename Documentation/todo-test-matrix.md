@@ -2890,3 +2890,17 @@ The website acceptance suite follows the homepage, release archive, and download
   - `CloseOutClickTests` (a click on the answer lands on its text view)
   - `LockTransitionTests/"The clock takes VoiceOver focus only when nothing on the lock waits for words"`
   - `CloseOutClickTests/"The close-out's first written question takes focus when it appears"`
+
+## WindowServer sleep crash and performance audit
+
+| Behavior | Verification |
+| --- | --- |
+| Warning, lockout, floating timer, and daybreak overlays preserve existing `NSHostingView` instances across repeated ticks, skip redundant window-frame writes, and prune disconnected display windows cleanly | `OverlayWindowLifecycleTests` (`warningReconciliationPreservesHostingViewAndUpdatesInPlace`, `lockoutReconciliationPreservesHostingView`, `timerReconciliationPreservesHostingView`, `staleDisplayWindowsArePruned`), `DaybreakOverlayReconciliationTests` |
+| Display sleep/wake notifications drive `DisplayActivityState.areDisplaysAsleep` and gate `SundownSky` animation updates | `OverlayWindowLifecycleTests.displayActivityStateTracksSleepAndWakeNotifications` |
+| Unchanged 1 Hz ticks skip `CurfewObservedStatusPublisher` disk locks/reads, `workedMinutesToday` SQLite queries in `.time` mode (and repeated `.hours` ticks), pre-deadline `protectedWorkContext()` scans, and redundant `snapshot` construction in `menuBarHeaderLine` | `CurfewObservedStatusTests.unchangedTicksWithinRefreshIntervalSkipDisk`, `TickPerformanceTests` (`shutdownWorkflowSkipsProtectedWorkContextBeforeDeadline`, `workedMinutesTodaySkipsTimeModeAndCachesHoursMode`, `weeklyReflectionsMemoizeByWeekAndMutationCount`, `menuBarHeaderLineMatchesStatusLineWhenLocked`) |
+| `LiveProtectedWork` does not invoke process or login-session enumerators when policy disables those sources | `LiveProtectedWorkTests.monitorSkipsDisabledSources` |
+| `AuditLog.emitIfChanged` skips detail closure evaluation when state is unchanged; `AuditLogWriter` tail-seek recovers the trailing hash across logs >32 KB | `AuditLogWriterTests.emitIfChangedSkipsDetailWhenUnchanged`, `AuditLogWriterTests.chainSurvivesLargeSegmentTailRead` |
+| `TaskBrowserEnforcementController.refresh(at:)` suppresses redundant `objectWillChange` notifications when the view model is equal | `TaskBrowserEnforcementControllerTests.unchangedRefreshSkipsObjectWillChange` |
+| `DaemonLocalCommandBackend` skips rewriting an unchanged shadow file and `MCPRequestQueue.pruneResolved` skips rewriting when nothing is pruned | `DaemonCommandBackendTests.localBackendSkipsRedundantShadowWrite`, `MCPRequestQueueTests.pruneSkipsRewriteWhenUnchanged` |
+
+All 96 XCTest cases and 1,012 Swift Testing cases in `CurfewTests`, all 140 tests in `CurfewKit`, SwiftFormat `--lint` (0 of 499 files), strict SwiftLint (0 violations across 358 files), and the Debug macOS build pass after the final Swift edit. `CurfewUITests` and an overnight hardware sleep/wake stress test were not run in this change and remain separate verification steps.
