@@ -193,7 +193,9 @@ final class OverlayCoordinator {
         let screens = NSScreen.screens
         let connected = Set(screens.map(ObjectIdentifier.init))
         for key in warningWindows.keys where !connected.contains(key) {
-            warningWindows.removeValue(forKey: key)?.orderOut(nil)
+            if let stale = warningWindows.removeValue(forKey: key) {
+                Self.tearDownWindow(stale)
+            }
         }
         for screen in screens {
             let key = ObjectIdentifier(screen)
@@ -254,7 +256,7 @@ final class OverlayCoordinator {
 
     private func hideWarningWindows() {
         for window in warningWindows.values {
-            window.orderOut(nil)
+            Self.tearDownWindow(window)
         }
         warningWindows.removeAll()
     }
@@ -298,6 +300,7 @@ final class OverlayCoordinator {
 
     func apply(configuration: OverlayWindowConfiguration, to window: NSWindow) {
         let coversScreen = !configuration.ignoresMouseEvents
+        window.isReleasedWhenClosed = false
         window.setAccessibilityModal(coversScreen)
         window.isOpaque = coversScreen
         window.backgroundColor = coversScreen ? .black : .clear

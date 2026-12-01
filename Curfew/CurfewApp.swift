@@ -272,6 +272,7 @@ struct CurfewApp: App {
         Window("Curfew", id: MainWorkspaceSection.windowID) {
             MainWindowView()
                 .environment(model)
+                .environment(\.areDisplaysAsleep, DisplayActivityState.shared.areDisplaysAsleep)
                 .curfewTheme(model)
                 .appWindowRouting(using: model.appRouter)
                 .disabled(model.privilegedHelperManager.repairInProgress)
@@ -329,6 +330,7 @@ struct CurfewApp: App {
         Window(GettingStartedCopy.windowTitle, id: CurfewAppModel.gettingStartedWindowID) {
             GettingStartedView()
                 .environment(model)
+                .environment(\.areDisplaysAsleep, DisplayActivityState.shared.areDisplaysAsleep)
                 .curfewTheme(model)
                 .appWindowRouting(using: model.appRouter)
                 .preferredColorScheme(Self.demoColorScheme)

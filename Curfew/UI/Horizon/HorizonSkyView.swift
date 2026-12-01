@@ -12,6 +12,8 @@ enum HorizonSkyRendering: Sendable {
 extension EnvironmentValues {
     /// Which renderer ``HorizonSkyView`` uses. Defaults to the shader.
     @Entry var horizonSkyRendering: HorizonSkyRendering = .shader
+    /// `true` while macOS has put displays to sleep so ambient sky animation pauses.
+    @Entry var areDisplaysAsleep = false
 }
 
 /// The Horizon scene: hard-edged steps of light around the sun or moon over a
@@ -32,6 +34,7 @@ struct HorizonSkyView: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.horizonSkyRendering) private var rendering
     @Environment(\.horizonPalette) private var palette
+    @Environment(\.areDisplaysAsleep) private var areDisplaysAsleep
     @State private var bands = HorizonBandPhase(anchor: Date(), isRunning: false)
 
     init(
@@ -44,7 +47,10 @@ struct HorizonSkyView: View {
     }
 
     private var isRunning: Bool {
-        HorizonBandPhase.isRunning(dayIsRunning: isDayRunning, reduceMotion: reduceMotion)
+        HorizonBandPhase.isRunning(
+            dayIsRunning: isDayRunning && !areDisplaysAsleep,
+            reduceMotion: reduceMotion
+        )
     }
 
     var body: some View {
