@@ -16,8 +16,9 @@ final class DisplayActivityState {
     @ObservationIgnored private nonisolated(unsafe) var observers: [NSObjectProtocol] = []
 
     /// Registers `NSWorkspace` sleep/wake observers outside unit-test hosts.
-    init(observeWorkspaceNotifications: Bool = !RuntimeEnvironment.isUnitTestHost) {
-        guard observeWorkspaceNotifications else { return }
+    init(observeWorkspaceNotifications: Bool? = nil) {
+        let shouldObserve = observeWorkspaceNotifications ?? !RuntimeEnvironment.isUnitTestHost
+        guard shouldObserve else { return }
         let center = NSWorkspace.shared.notificationCenter
         let sleepNames: [Notification.Name] = [
             NSWorkspace.screensDidSleepNotification,

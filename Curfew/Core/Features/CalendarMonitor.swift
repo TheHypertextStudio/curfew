@@ -37,9 +37,9 @@ final class CalendarMonitor {
 
     private let source: CalendarEventSource
     private let authorization: (@Sendable () -> EKAuthorizationStatus)?
-    private nonisolated(unsafe) var refreshTimer: Timer?
+    @ObservationIgnored private var refreshTimer: Timer?
     private var activationObserver: AnyCancellable?
-    private nonisolated(unsafe) var permissionRequest: Task<Void, Never>?
+    @ObservationIgnored private var permissionRequest: Task<Void, Never>?
     private var sessionID = UUID()
     private var isMonitoring = false
 

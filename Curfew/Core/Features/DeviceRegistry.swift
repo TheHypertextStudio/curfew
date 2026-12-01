@@ -68,7 +68,7 @@ final class DeviceRegistry {
     /// burn CloudKit quota for no user-visible gain.
     static let heartbeatIntervalSeconds: TimeInterval = 60
 
-    private nonisolated(unsafe) var heartbeatTimer: Timer?
+    @ObservationIgnored private var heartbeatTimer: Timer?
     private let idleWatcher: IdleWatcher
     private let deviceID: String
     private let deviceName: String
@@ -76,7 +76,7 @@ final class DeviceRegistry {
     /// The in-flight `Device` upsert kicked off by `start()`. Retained so a
     /// test can await it deterministically (the upsert is fire-and-forget in
     /// production so `start()` never blocks the main actor on CloudKit).
-    private nonisolated(unsafe) var pendingRegistration: Task<Void, Never>?
+    @ObservationIgnored private var pendingRegistration: Task<Void, Never>?
 
     /// CloudKit adapter, or `nil` when sync is off (and in the unit-test
     /// host) — in which case the registry surfaces only the local device.
