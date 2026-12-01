@@ -2,7 +2,7 @@
 
 ## Executive summary
 
-Curfew separates its pure domain rules inside `CurfewKit` cleanly, while its application composition root has collapsed into a 5,679-line God Object inside `CurfewAppModel` across 32 files (33 with `DemoLaunch.swift`). `CurfewAppModel` holds 87 stored properties, accepts 22 initializer parameters, orchestrates 16 distinct subsystems, and spills 10 mutable variables into file-scoped globals to stay under SwiftLint's file-length cap. Alongside constructor injection, the app mixes inline concrete construction, 22 runtime `RuntimeEnvironment.isUnitTestHost` branches across 17 production files, 26 `#if DEBUG` blocks, 13 static I/O enum namespaces, and both `@Observable` (`Observation`) and `ObservableObject` (`Combine`) state graphs. Replacing this graph with a flat `AppContainer` (`Live`, `Test`, `Demo`), independent single-responsibility `@MainActor @Observable` modules, and explicit system protocols removes test-only branches from production code and keeps each feature independently testable without inventing mid-tier wrapper coordinators.
+Curfew separates its pure domain rules inside `CurfewKit` cleanly, while its application composition root has collapsed into a 5,679-line God Object inside `CurfewAppModel` across 32 files (33 with `DemoLaunch.swift`). `CurfewAppModel` holds 87 stored properties, accepts 22 initializer parameters, orchestrates 16 distinct subsystems, and spills 10 mutable variables into file-scoped globals to stay under SwiftLint's file-length cap. Alongside constructor injection, the app mixes inline concrete construction, 22 runtime `RuntimeEnvironment.isUnitTestHost` branches across 17 production files, 26 `#if DEBUG` blocks, 13 static I/O enum namespaces, and both `@Observable` (`Observation`) and `ObservableObject` (`Combine`) state graphs. Replacing this graph with a flat `AppContainer` (`Live`, `Test`, `Demo`), independent single-responsibility `@MainActor @Observable` modules, explicit `EnforcementEffects`, and SwiftUI state scoping aligned to object lifetimes removes test-only branches from production code and keeps each feature independently testable without inventing mid-tier wrapper coordinators.
 
 ## Current system and cross-process topology
 
@@ -104,8 +104,9 @@ Do not split one God Object into two or three smaller composite managers. Any co
 - An integrations wrapper (`LicenseGate`, `CurfewUpdater`, `MCPRequestMonitor`, `TaskBrowserEnforcementController`, `CalendarMonitor`, `PresenceMonitor`) bundles modules that share neither state nor lifecycles.
 - A sync wrapper (`AccountEnrollmentController`, `AccountSyncEngine`, `DeviceStatusReporter`, `CloudKitSyncEngine`, `DeviceRegistry`) mixes interactive OAuth enrollment UI, long-lived WebSocket sync, one-way telemetry, and legacy iCloud records.
 - A combined schedule/history store forces schedule edits and reflection prompts through one state object.
+- An enforcement store owning every OS actuator directly mixes pure 1 Hz state evaluation with AppKit overlays, `CGEventTap`, shutdown scheduling, and launchd control.
 
-Instead, `AppContainer` (`Live`, `Test`, `Demo` composition factories) constructs single-responsibility `@MainActor @Observable` sibling modules once at startup, injects explicit system services, and connects modules with narrow callbacks rather than wrapper coordinators.
+Instead, `AppContainer` (`Live`, `Test`, `Demo` composition factories) constructs single-responsibility `@MainActor @Observable` sibling modules once at startup, injects explicit system services and an `EnforcementEffects` actuator boundary, and passes single-screen controllers through SwiftUI view initializers rather than stuffing every dependency into `@Environment`.
 
 ```mermaid
 flowchart TD
@@ -113,11 +114,12 @@ flowchart TD
     Container["AppContainer (Live, Test, Demo Graphs)"]
 
     subgraph Core["Core App Stores"]
-        EnfStore["EnforcementStore (Tick, Eval, Lockout, Overlays, KeyShield)"]
+        EnfStore["EnforcementStore (1 Hz Tick, Eval, Durable Deadline, Ownership)"]
+        EnfEffects["EnforcementEffects (Overlays, KeyShield, Shutdown, Respawn, Notices, Daemon)"]
         SchedStore["ScheduleStore (WeeklySchedule, Budgets, Consent)"]
         ActStore["ActivityHistoryStore (Rollups, Today Cache)"]
         RefStore["ReflectionJournalStore (Morning/Evening Gates, Prompts)"]
-        NavStore["AppNavigationStore (Routing, Sheets, DisplayActivityState)"]
+        WidgetWriter["WidgetSnapshotWriter (App Group JSON + Timeline Reload)"]
         HelperMgr["PrivilegedHelperManager (SMAppService, Daemon Health)"]
     end
 
@@ -140,49 +142,64 @@ flowchart TD
 
     subgraph Sys["Injected System Services"]
         SysClock["Clock & Calendar"]
+        SysDisplay["DisplayActivityState (NSWorkspace Sleep and Wake)"]
         SysIO["StoragePaths & Repositories (Activity, Reflection, Settings, Audit, MCPQueue)"]
-        SysOS["OS Adapters (Workspace, Clipboard, Notifications, Shutdown, XPC)"]
+        SysOS["OS Adapters (Workspace, Clipboard, Shutdown, KeyTap, XPC)"]
     end
 
-    UI["SwiftUI Views (@Environment Focused Modules Only)"]
+    EnvUI["SwiftUI @Environment Roots (EnforcementStore, ScheduleStore, DisplayActivityState)"]
+    InitUI["View-Initializer Controllers (Enrollment, Browser, MCP, Helper, Updater)"]
 
     Entry --> Container
     Container --> Core
     Container --> Sync
     Container --> Features
 
+    SchedStore -->|active schedule and grants| EnfStore
+    SyncEng -->|remote overrides and wake release| EnfStore
+    EnfStore -->|ordered side effects| EnfEffects
+    EnfStore -->|phase transitions| ActStore
+    EnfStore -->|phase transitions| RefStore
+    EnfStore -->|phase transitions| Telemetry
+    EnfStore -->|phase and warning snapshots| WidgetWriter
+    SchedStore -->|schedule snapshots| WidgetWriter
+    EnfEffects -->|arm and heartbeat| HelperMgr
+    MCPStore -->|narrow EnforcementActionPerforming| EnfStore
     License -->|gates Plus features| Sync
     License -->|gates Plus features| CalMon
     License -->|gates Plus features| PresMon
     Enroll -->|readiness starts and retires CloudKit| SyncEng
     Enroll -->|retires legacy sync| CKSync
-    EnfStore -->|phase transitions| ActStore
-    EnfStore -->|phase transitions| RefStore
-    EnfStore -->|phase transitions| Telemetry
-    EnfStore -->|daemon arm and heartbeat| HelperMgr
-    MCPStore -->|narrow EnforcementActionPerforming| EnfStore
 
     Core --> Sys
     Sync --> Sys
     Features --> Sys
 
-    UI -->|reads @Environment| Core
-    UI -->|reads @Environment| Sync
-    UI -->|reads @Environment| Features
+    EnvUI --> EnfStore
+    EnvUI --> SchedStore
+    EnvUI --> SysDisplay
+    InitUI --> Enroll
+    InitUI --> BrowserCtrl
+    InitUI --> MCPStore
+    InitUI --> HelperMgr
+    InitUI --> Updater
 ```
+
+### SwiftUI state lifetimes and injection rules
+
+Do not organize SwiftUI state as a mandatory view model per screen or per window. Scope each piece of state to its lifetime:
+
+1. **App-scoped `@Observable` models:** Enforcement, schedule, history, license, sync, and long-lived enrollment (`AccountEnrollmentController`, which must survive switching Settings tabs or closing the window during OAuth) live in `AppContainer` with process lifetime.
+2. **Window-scoped navigation (`@State` on scene roots):** Selected sidebar destination, active Settings category, and open modal sheets live locally inside each `Window` or `Settings` scene so multi-window state stays independent without a global navigation God Object.
+3. **Screen-scoped drafts and workflows (`@State` or dedicated screen controllers):** Keep pure value drafts (`FirstRunFlow`, override justification draft) in `@State`. Build a dedicated `@Observable` controller only when a screen runs independent async work and policy state worth testing directly (`TaskBrowserEnforcementController`, `MCPConsentStore`).
+4. **Compile-time view initializers over unconstrained `@Environment`:** Reserve `@Environment` for cross-cutting app state read across many nested surfaces (`EnforcementStore`, `ScheduleStore`, `DisplayActivityState`). Inject single-screen controllers (`AccountEnrollmentController`, `TaskBrowserEnforcementController`, `MCPConsentStore`, `PrivilegedHelperManager`, `CurfewUpdater`) directly through view initializers so a forgotten `.environment(...)` modifier fails at compile time instead of crashing in production.
 
 ### Boundaries of the flat module graph
 
-1. **`AppContainer` (`Live`, `Test`, `Demo`):** Moves all `RuntimeEnvironment.isUnitTestHost` and `#if DEBUG` wiring decisions to app launch (`CurfewApp`) and test helpers. `AppContainer` wires explicit cross-module edges (license gating, account cutover from `CloudKitSyncEngine` to `AccountSyncEngine`, and `EnforcementStore` phase outputs to `ActivityHistoryStore`, `ReflectionJournalStore`, `DeviceStatusReporter`, and `PrivilegedDaemonRPCControlling`) without inserting middle-tier aggregator classes.
-2. **Core app stores:**
-   - `EnforcementStore`: Runs the 1 Hz tick, `CurfewEnforcementEngine`, `OverlayCoordinator`, `KeyboardShieldControlling`, `RespawnGuardControlling`, `ShutdownControlling`, `EnforcementOwnership`, and durable lockout state.
-   - `ScheduleStore`: Owns `CurfewSettingsStore`, `WeeklySchedule`, schedule edit cooldowns, and extension/override budgets.
-   - `ActivityHistoryStore`: Owns `ActivityStore` queries, `.hours`-mode day caching, and weekly rollup memoization keyed on `currentDayToken`.
-   - `ReflectionJournalStore`: Owns morning/evening reflection gate triggers, configured prompts, and memoized `ReflectionStore` queries.
-   - `AppNavigationStore`: Owns window routing (`AppRouting`), settings destinations, modal sheets, `DisplayActivityState`, and lightweight menu-bar/status projections.
-   - `PrivilegedHelperManager`: Owns `SMAppService` registration, daemon health probes, and helper repair, exposing `PrivilegedDaemonRPCControlling` to `EnforcementStore`.
-3. **Sync and account siblings:** `AccountEnrollmentController` (lifted out of `SettingsView`), `AccountSyncEngine`, `DeviceStatusReporter`, `CloudKitSyncEngine`, and `DeviceRegistry` stay separate so OAuth onboarding, outbound telemetry, and legacy CloudKit cutover each fail and test independently.
-4. **Standalone feature modules:** `LicenseGate`, `CurfewUpdater`, `MCPConsentStore` (acting on `EnforcementStore` via a narrow `EnforcementActionPerforming` protocol), `TaskBrowserEnforcementController`, `CalendarMonitor`, and `PresenceMonitor` connect to SwiftUI directly via `@Environment` and receive only the narrow system/storage protocols they need.
+1. **`AppContainer` (`Live`, `Test`, `Demo`):** Moves all `RuntimeEnvironment.isUnitTestHost` and `#if DEBUG` wiring decisions to app launch (`CurfewApp`) and test helpers. `AppContainer` wires explicit cross-module edges (license gating, account cutover from `CloudKitSyncEngine` to `AccountSyncEngine`, `ScheduleStore` and `AccountSyncEngine` inputs to `EnforcementStore`, and `EnforcementStore` transitions to `EnforcementEffects`, `ActivityHistoryStore`, `ReflectionJournalStore`, `DeviceStatusReporter`, and `WidgetSnapshotWriter`) without inserting middle-tier aggregator classes.
+2. **Separated `EnforcementEffects` actuator:** Keeps `EnforcementStore` focused on 1 Hz phase evaluation, durable deadline reconciliation, and single-enforcer ownership while delegating imperative side effects (`OverlayCoordinator`, `LockoutKeyInterceptor`, `ShutdownWorkflow` + `ShutdownControlling`, `PersistentLockdown`, `WarningNotificationManager`, and daemon XPC) in strict security order through one testable protocol.
+3. **Core stores & helper:** `ScheduleStore`, `ActivityHistoryStore`, `ReflectionJournalStore`, `WidgetSnapshotWriter`, and `PrivilegedHelperManager` (exposing `PrivilegedDaemonRPCControlling` to `EnforcementEffects`) stay focused on their single domains.
+4. **Sync and account siblings:** `AccountEnrollmentController`, `AccountSyncEngine`, `DeviceStatusReporter`, `CloudKitSyncEngine`, and `DeviceRegistry` remain independent siblings so OAuth onboarding, outbound telemetry, and legacy CloudKit cutover fail and test cleanly on their own.
 5. **Parameterized `CurfewKit` repositories and CLI `ToolContext`:** Converts static I/O enums (`MCPRequestQueue`, `MCPRequestSigner`, `EnforcementOwnership`, `ClaudeDesktopRegistration`, `UninstallCoordinator`, `AuditLog.shared`) into instance types injected with `StoragePaths`, `Clock`, and `AuditLogging`. Each executable (`curfew-daemon`, `curfew-mcp`, `curfew-ctl`, `studio.hypertext.curfew.browser`) builds one `ToolContext` in `main` instead of calling `SharedPaths`, `AuditLog.shared`, and `Date()` inside leaf handlers.
 
 ## Phased refactoring roadmap
@@ -193,15 +210,15 @@ Breaking the migration into five small PRs keeps existing behavior and test cove
 flowchart LR
     P1["Phase 1: Remove 10 globals and 22 isUnitTestHost checks"]
     P2["Phase 2: Unify @Observable and lift Settings controllers"]
-    P3["Phase 3: Inject Clock, StoragePaths, and I/O protocols"]
-    P4["Phase 4: Split CurfewAppModel into flat sibling modules behind AppContainer"]
-    P5["Phase 5: Decouple SwiftUI views and unify CLI ToolContext"]
+    P3["Phase 3: Inject Clock, StoragePaths, DisplayActivityState, and I/O protocols"]
+    P4["Phase 4: Split CurfewAppModel into flat stores + EnforcementEffects behind AppContainer"]
+    P5["Phase 5: Switch views to initializer injection and unify CLI ToolContext"]
 
     P1 --> P2 --> P3 --> P4 --> P5
 ```
 
-1. **Phase 1 — Remove file-scoped globals and runtime test-host checks:** Move the 10 file-scoped dictionaries/flags onto instance storage inside a small internal state holder (`CurfewAppModelRuntimeState`), eliminating memory-reuse collisions across tests. Replace the 22 `RuntimeEnvironment.isUnitTestHost` branches by passing explicit live vs. no-op collaborators (`NoOpDisplayActivityState`, `NoOpOverlayCoordinator`, `NoOpBrowserRuntime`, `NoOpAuditLog`) from `CurfewAppModel`'s test and production composition roots.
+1. **Phase 1 — Remove file-scoped globals and runtime test-host checks:** Move the 10 file-scoped dictionaries/flags onto instance storage inside a dedicated `CurfewAppModelRuntimeState`, eliminating memory-reuse collisions across tests. Replace the 22 `RuntimeEnvironment.isUnitTestHost` branches by passing explicit live vs. no-op collaborators (`NoOpOverlayCoordinator`, `NoOpBrowserRuntime`, `NoOpAuditLog`) from `CurfewAppModel`'s test and production composition roots.
 2. **Phase 2 — Unify on `@Observable` and lift view-owned controllers:** Migrate `AccountEnrollmentController`, `AccountSyncEngine`, and `TaskBrowserEnforcementController` from `ObservableObject` / `@Published` to `@Observable`, deleting `@ObservationIgnored var cancellables` bridging residue. Hoist `AccountEnrollmentController` ownership out of `SettingsView` (`@StateObject`) into the app composition root and pass window presentation through a `WindowPresenting` protocol instead of `SettingsWindowReader`.
-3. **Phase 3 — Wrap static I/O enums and inject `Clock` + `StoragePaths`:** Introduce `typealias Clock = @Sendable () -> Date` (defaulting to `Date.init` in `Live` containers), `StoragePaths`, `AuditLogging` (replacing `AuditLog.shared` with an explicit instance), `WorkspaceControlling`, and `ClipboardControlling`. Convert `MCPRequestQueue`, `ClaudeDesktopRegistration`, `UninstallCoordinator`, and `EnforcementOwnership` into instance types backed by `StoragePaths` and `FileManager`.
-4. **Phase 4 — Split `CurfewAppModel` into flat sibling modules behind `AppContainer`:** Extract `ScheduleStore`, `ActivityHistoryStore`, `ReflectionJournalStore`, `MCPConsentStore`, `AppNavigationStore`, and `EnforcementStore` one boundary at a time while keeping `AccountEnrollmentController`, `AccountSyncEngine`, `DeviceStatusReporter`, `CloudKitSyncEngine`, `DeviceRegistry`, `LicenseGate`, `CurfewUpdater`, `TaskBrowserEnforcementController`, `CalendarMonitor`, and `PresenceMonitor` as direct siblings inside `AppContainer`.
-5. **Phase 5 — Decouple `Curfew/UI` and unify CLI/Daemon containers:** Remove all direct `NSWorkspace.shared`, `NSPasteboard.general`, `CurfewFlavor.current`, `CurfewServiceEndpoints.current`, `ProcessInfo`, and `Calendar.current` calls from `Curfew/UI/`, and wire `curfew-daemon`, `curfew-mcp`, `curfew-ctl`, and `curfew-browser` through explicit per-process `ToolContext` structs.
+3. **Phase 3 — Wrap static I/O enums and inject `Clock`, `StoragePaths`, and `DisplayActivityState`:** Introduce `typealias Clock = @Sendable () -> Date`, `StoragePaths`, `AuditLogging`, `WorkspaceControlling`, `ClipboardControlling`, and SwiftUI `EnvironmentValues.displayActivityState`. Convert `MCPRequestQueue`, `ClaudeDesktopRegistration`, `UninstallCoordinator`, and `EnforcementOwnership` into instance types backed by `StoragePaths` and `FileManager`.
+4. **Phase 4 — Split `CurfewAppModel` into flat stores and `EnforcementEffects` behind `AppContainer`:** Extract `ScheduleStore`, `ActivityHistoryStore`, `ReflectionJournalStore`, `WidgetSnapshotWriter`, `MCPConsentStore`, `EnforcementEffects`, and `EnforcementStore` one boundary at a time alongside the existing sync and feature siblings inside `AppContainer`.
+5. **Phase 5 — Switch views to initializer injection and unify CLI/Daemon containers:** Pass single-screen controllers via view initializers, remove all direct `NSWorkspace.shared`, `NSPasteboard.general`, `CurfewFlavor.current`, `CurfewServiceEndpoints.current`, `ProcessInfo`, and `Calendar.current` calls from `Curfew/UI/`, and wire `curfew-daemon`, `curfew-mcp`, `curfew-ctl`, and `curfew-browser` through explicit per-process `ToolContext` structs.
