@@ -1785,7 +1785,7 @@ asserts its own screen and state before attaching an image.
 
 - [x] Reconcile warning, lockout, floating timer, and daybreak overlay windows
   in place via mutable observable content models and `displayID`-keyed window
-  dictionaries (`OverlayCoordinator+Reconciliation.swift`), pruning
+  dictionaries (`OverlayWindowReconciler.swift`), pruning
   disconnected displays safely with `isReleasedWhenClosed = false`. Stops 1 Hz
   `NSHostingView` replacement that leaked `NSCampoLightweightUIHostWindow`
   instances and triggered >40 s synchronous WindowServer teardown hangs on sleep/wake.
@@ -1835,6 +1835,12 @@ asserts its own screen and state before attaching an image.
   `SettingsView` to `CurfewApp`, inject `ShutdownControlling` through
   `CurfewAppModel.init(shutdownController:)`, and expose
   `EnvironmentValues.displayActivityState` for ambient sky views.
+- [x] Replace all 19 non-`CurfewAppModel` `+` extension files in `Curfew/`
+  with standalone types (`OverlayWindowReconciler`, `NativeAccountSyncWireMapper`,
+  `AccountDeviceIdentityStore`, `AccountReadyReauthorization`,
+  `PrivilegedHelperRepairRunner`) and standalone SwiftUI settings panel views
+  under `Curfew/UI/Settings/`, leaving zero `Type+Part.swift` splits outside
+  the pending `CurfewAppModel` decomposition.
 - [ ] Replace the remaining `RuntimeEnvironment.isUnitTestHost` branches with
   explicit live vs. no-op collaborators passed from `AppContainer`, pass
   window presentation through a `WindowPresenting` protocol instead of
