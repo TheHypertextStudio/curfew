@@ -1,8 +1,10 @@
 import CurfewKit
 import Foundation
 
-@MainActor
-extension AccountEnrollmentController {
+/// Loads or initializes this Mac's stable account device identifier in `secretStore`.
+struct AccountDeviceIdentityStore {
+    let secretStore: any AccountSecretStoring
+
     func loadOrCreateDeviceID() throws -> UUID {
         if let data = try secretStore.data(for: "account-device-id"),
            let text = String(data: data, encoding: .utf8),

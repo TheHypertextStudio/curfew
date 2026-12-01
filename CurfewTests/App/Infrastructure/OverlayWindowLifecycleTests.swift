@@ -14,13 +14,13 @@ struct OverlayWindowLifecycleTests {
             backing: .buffered,
             defer: false
         )
-        OverlayCoordinator.configureBaseWindowProperties(on: window)
+        OverlayWindowReconciler.configureBaseWindowProperties(on: window)
         let model = makeTestAppModel()
         let hostingView = NSHostingView(rootView: LockoutOverlayContent(model: model))
         window.contentView = hostingView
-        defer { OverlayCoordinator.tearDownWindow(window) }
+        defer { OverlayWindowReconciler.tearDownWindow(window) }
 
-        OverlayCoordinator.reconcileLockoutWindow(window, frame: frame)
+        OverlayWindowReconciler.reconcileLockoutWindow(window, frame: frame)
 
         #expect(window.contentView === hostingView)
         #expect(window.frame == frame)
@@ -36,15 +36,15 @@ struct OverlayWindowLifecycleTests {
             backing: .buffered,
             defer: false
         )
-        OverlayCoordinator.configureBaseWindowProperties(on: window)
+        OverlayWindowReconciler.configureBaseWindowProperties(on: window)
         let hostingView = NSHostingView(rootView: WarningOverlayView(opacity: 0.25))
         window.contentView = hostingView
-        defer { OverlayCoordinator.tearDownWindow(window) }
+        defer { OverlayWindowReconciler.tearDownWindow(window) }
 
-        OverlayCoordinator.reconcileWarningWindow(window, frame: frame, opacity: 0.25)
+        OverlayWindowReconciler.reconcileWarningWindow(window, frame: frame, opacity: 0.25)
         #expect(window.contentView === hostingView)
 
-        OverlayCoordinator.reconcileWarningWindow(window, frame: frame, opacity: 0.5)
+        OverlayWindowReconciler.reconcileWarningWindow(window, frame: frame, opacity: 0.5)
         #expect(window.contentView === hostingView)
         let updated = try #require(window.contentView as? NSHostingView<WarningOverlayView>)
         #expect(updated.rootView.opacity == 0.5)
@@ -59,17 +59,17 @@ struct OverlayWindowLifecycleTests {
             backing: .buffered,
             defer: false
         )
-        OverlayCoordinator.configureBaseWindowProperties(on: window)
+        OverlayWindowReconciler.configureBaseWindowProperties(on: window)
         let hostingView = NSHostingView(
             rootView: FloatingCountdownTimerView(minutesRemaining: 5)
         )
         window.contentView = hostingView
-        defer { OverlayCoordinator.tearDownWindow(window) }
+        defer { OverlayWindowReconciler.tearDownWindow(window) }
 
-        OverlayCoordinator.reconcileTimerWindow(window, frame: frame, minutesRemaining: 5)
+        OverlayWindowReconciler.reconcileTimerWindow(window, frame: frame, minutesRemaining: 5)
         #expect(window.contentView === hostingView)
 
-        OverlayCoordinator.reconcileTimerWindow(window, frame: frame, minutesRemaining: 3)
+        OverlayWindowReconciler.reconcileTimerWindow(window, frame: frame, minutesRemaining: 3)
         #expect(window.contentView === hostingView)
         let updated = try #require(
             window.contentView as? NSHostingView<FloatingCountdownTimerView>
@@ -92,13 +92,13 @@ struct OverlayWindowLifecycleTests {
             backing: .buffered,
             defer: false
         )
-        OverlayCoordinator.configureBaseWindowProperties(on: active)
-        OverlayCoordinator.configureBaseWindowProperties(on: stale)
+        OverlayWindowReconciler.configureBaseWindowProperties(on: active)
+        OverlayWindowReconciler.configureBaseWindowProperties(on: stale)
         stale.contentView = NSView(frame: frame)
-        defer { OverlayCoordinator.tearDownWindow(active) }
+        defer { OverlayWindowReconciler.tearDownWindow(active) }
 
         var windows: [UInt32: NSWindow] = [1: active, 2: stale]
-        OverlayCoordinator.pruneStaleWindows(in: &windows, activeDisplayIDs: [1])
+        OverlayWindowReconciler.pruneStaleWindows(in: &windows, activeDisplayIDs: [1])
 
         #expect(Array(windows.keys) == [1])
         #expect(windows[1] === active)

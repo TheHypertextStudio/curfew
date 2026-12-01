@@ -154,18 +154,21 @@ final class OverlayCoordinator {
             return
         }
         let screens = NSScreen.screens
-        Self.pruneStaleWindows(
+        OverlayWindowReconciler.pruneStaleWindows(
             in: &daybreakWindows,
-            activeDisplayIDs: Set(screens.map(Self.displayIdentifier(for:)))
+            activeDisplayIDs: Set(screens.map(OverlayWindowReconciler.displayIdentifier(for:)))
         )
         for screen in screens {
-            let key = Self.displayIdentifier(for: screen)
+            let key = OverlayWindowReconciler.displayIdentifier(for: screen)
             if let window = daybreakWindows[key] {
-                Self.reconcileExistingDaybreakWindow(window, frame: screen.frame)
+                OverlayWindowReconciler.reconcileExistingDaybreakWindow(window, frame: screen.frame)
                 continue
             }
 
-            let window = Self.makeDaybreakWindow(frame: screen.frame, screen: screen)
+            let window = OverlayWindowReconciler.makeDaybreakWindow(
+                frame: screen.frame,
+                screen: screen
+            )
             apply(configuration: Self.daybreakWindowConfiguration, to: window)
             window.contentView = NSHostingView(
                 rootView: DaybreakReflectionView().environment(model)
@@ -177,7 +180,7 @@ final class OverlayCoordinator {
 
     private func hideDaybreakWindows() {
         for window in daybreakWindows.values {
-            Self.tearDownWindow(window)
+            OverlayWindowReconciler.tearDownWindow(window)
         }
         daybreakWindows.removeAll()
     }
@@ -200,14 +203,18 @@ final class OverlayCoordinator {
         }
 
         let screens = NSScreen.screens
-        Self.pruneStaleWindows(
+        OverlayWindowReconciler.pruneStaleWindows(
             in: &warningWindows,
-            activeDisplayIDs: Set(screens.map(Self.displayIdentifier(for:)))
+            activeDisplayIDs: Set(screens.map(OverlayWindowReconciler.displayIdentifier(for:)))
         )
         for screen in screens {
-            let key = Self.displayIdentifier(for: screen)
+            let key = OverlayWindowReconciler.displayIdentifier(for: screen)
             if let window = warningWindows[key] {
-                Self.reconcileWarningWindow(window, frame: screen.frame, opacity: opacity)
+                OverlayWindowReconciler.reconcileWarningWindow(
+                    window,
+                    frame: screen.frame,
+                    opacity: opacity
+                )
                 continue
             }
 
@@ -227,14 +234,14 @@ final class OverlayCoordinator {
 
     private func showLockoutWindows(model: CurfewAppModel) {
         let screens = NSScreen.screens
-        Self.pruneStaleWindows(
+        OverlayWindowReconciler.pruneStaleWindows(
             in: &lockoutWindows,
-            activeDisplayIDs: Set(screens.map(Self.displayIdentifier(for:)))
+            activeDisplayIDs: Set(screens.map(OverlayWindowReconciler.displayIdentifier(for:)))
         )
         for screen in screens {
-            let key = Self.displayIdentifier(for: screen)
+            let key = OverlayWindowReconciler.displayIdentifier(for: screen)
             if let window = lockoutWindows[key] {
-                Self.reconcileLockoutWindow(window, frame: screen.frame)
+                OverlayWindowReconciler.reconcileLockoutWindow(window, frame: screen.frame)
                 continue
             }
 
@@ -254,30 +261,34 @@ final class OverlayCoordinator {
 
     private func hideWarningWindows() {
         for window in warningWindows.values {
-            Self.tearDownWindow(window)
+            OverlayWindowReconciler.tearDownWindow(window)
         }
         warningWindows.removeAll()
     }
 
     private func hideLockoutWindows() {
         for window in lockoutWindows.values {
-            Self.tearDownWindow(window)
+            OverlayWindowReconciler.tearDownWindow(window)
         }
         lockoutWindows.removeAll()
     }
 
     private func showTimerWindows(minutesRemaining: Int) {
         let screens = NSScreen.screens
-        Self.pruneStaleWindows(
+        OverlayWindowReconciler.pruneStaleWindows(
             in: &timerWindows,
-            activeDisplayIDs: Set(screens.map(Self.displayIdentifier(for:)))
+            activeDisplayIDs: Set(screens.map(OverlayWindowReconciler.displayIdentifier(for:)))
         )
         for screen in screens {
-            let key = Self.displayIdentifier(for: screen)
+            let key = OverlayWindowReconciler.displayIdentifier(for: screen)
             let frame = timerFrame(for: screen)
 
             if let window = timerWindows[key] {
-                Self.reconcileTimerWindow(window, frame: frame, minutesRemaining: minutesRemaining)
+                OverlayWindowReconciler.reconcileTimerWindow(
+                    window,
+                    frame: frame,
+                    minutesRemaining: minutesRemaining
+                )
                 continue
             }
 
@@ -299,7 +310,7 @@ final class OverlayCoordinator {
 
     private func hideTimerWindows() {
         for window in timerWindows.values {
-            Self.tearDownWindow(window)
+            OverlayWindowReconciler.tearDownWindow(window)
         }
         timerWindows.removeAll()
     }
@@ -314,7 +325,7 @@ final class OverlayCoordinator {
     }
 
     private func apply(configuration: OverlayWindowConfiguration, to window: NSWindow) {
-        Self.configureBaseWindowProperties(on: window)
+        OverlayWindowReconciler.configureBaseWindowProperties(on: window)
         window.level = configuration.level
         window.ignoresMouseEvents = configuration.ignoresMouseEvents
         window.collectionBehavior = configuration.collectionBehavior

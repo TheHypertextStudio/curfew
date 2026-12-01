@@ -96,7 +96,7 @@ final class PrivilegedHelperManager {
     }
 
     let daemonService: any AppServiceControlling
-    private let loginItemService: any AppServiceControlling
+    let loginItemService: any AppServiceControlling
     private let daemonHeartbeatURL: URL
     private let now: () -> Date
     private let flavor: CurfewFlavor
@@ -171,6 +171,25 @@ final class PrivilegedHelperManager {
         }
     }
 
+    func installAndConnectDaemon() async {
+        await PrivilegedHelperRepairRunner.installAndConnectDaemon(manager: self)
+    }
+
+    func reconnectBackgroundProtection(
+        quiesce: @escaping DaemonRegistrationRepair.Step,
+        legacyAdmission: @escaping DaemonRegistrationRepair.Step,
+        contextIsCurrent: @escaping @MainActor () -> Bool,
+        resume: @escaping @MainActor () -> Void
+    ) async {
+        await PrivilegedHelperRepairRunner.reconnectBackgroundProtection(
+            manager: self,
+            quiesce: quiesce,
+            legacyAdmission: legacyAdmission,
+            contextIsCurrent: contextIsCurrent,
+            resume: resume
+        )
+    }
+
     /// Unregisters the LaunchDaemon. The daemon binary and plist remain on
     /// disk — only the system registration is removed.
     func uninstallDaemon() async {
@@ -191,27 +210,11 @@ final class PrivilegedHelperManager {
 
     /// Removes privileged and login-item registrations before user data is deleted.
     func prepareForFullUninstall() async -> Bool {
-        guard !repairInProgress else { return false }
-        lastError = nil
-        refreshStatus()
-        if daemonStatus == .enabled {
-            await uninstallDaemon()
-            guard daemonStatus == .notRegistered, lastError == nil else { return false }
-        } else if daemonStatus == .requiresApproval {
-            do {
-                try daemonService.unregister()
-                daemonStatus = .notRegistered
-            } catch {
-                lastError = error.localizedDescription
-                connectionState = .registrationFailed
-                return false
-            }
-        }
+        await PrivilegedHelperRepairRunner.prepareForFullUninstall(manager: self)
+    }
 
-        if loginItemStatus == .enabled || loginItemStatus == .requiresApproval {
-            unregisterLoginItem()
-        }
-        return lastError == nil
+    func setDaemonStatusForMaintenance(_ status: SMAppService.Status) {
+        daemonStatus = status
     }
 
     @discardableResult
@@ -315,24 +318,7 @@ final class PrivilegedHelperManager {
     /// state or asking the user to trash its bundle. Attempt both removals so
     /// one failure does not leave the other registration behind.
     func unregisterForUninstall() -> [String] {
-        var failures: [String] = []
-        if daemonService.status != .notRegistered, daemonService.status != .notFound {
-            do {
-                try daemonService.unregister()
-            } catch {
-                failures.append("Privileged daemon: \(error.localizedDescription)")
-            }
-        }
-        if loginItemService.status != .notRegistered, loginItemService.status != .notFound {
-            do {
-                try loginItemService.unregister()
-            } catch {
-                failures.append("Login item: \(error.localizedDescription)")
-            }
-        }
-        refreshStatus()
-        lastError = failures.first
-        return failures
+        PrivilegedHelperRepairRunner.unregisterForUninstall(manager: self)
     }
 }
 

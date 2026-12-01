@@ -13,8 +13,22 @@ struct LockoutOverlayContent: View {
     }
 }
 
+/// Borderless `NSWindow` instances are not key-eligible by default. The
+/// morning form needs a key window for its text editor and keyboard controls.
+private final class DaybreakOverlayWindow: NSWindow {
+    override var canBecomeKey: Bool {
+        true
+    }
+
+    override var canBecomeMain: Bool {
+        true
+    }
+}
+
+/// Reconciles overlay windows in place across displays and ticks so SwiftUI
+/// hosting views survive 1 Hz updates without tearing down `WindowServer` state.
 @MainActor
-extension OverlayCoordinator {
+enum OverlayWindowReconciler {
     /// Stable `CGDirectDisplayID` key for `screen` across `NSScreen.screens`
     /// array rebuilds and sleep/wake cycles.
     static func displayIdentifier(for screen: NSScreen) -> UInt32 {
@@ -52,6 +66,30 @@ extension OverlayCoordinator {
             if let staleWindow = windows.removeValue(forKey: key) {
                 tearDownWindow(staleWindow)
             }
+        }
+    }
+
+    /// Creates a key-eligible borderless window for the morning reflection gate.
+    static func makeDaybreakWindow(frame: NSRect, screen: NSScreen?) -> NSWindow {
+        let window = DaybreakOverlayWindow(
+            contentRect: frame,
+            styleMask: OverlayCoordinator.daybreakWindowConfiguration.styleMask,
+            backing: .buffered,
+            defer: false,
+            screen: screen
+        )
+        configureBaseWindowProperties(on: window)
+        return window
+    }
+
+    /// A tick must not replace the hosting view: its reflection form owns
+    /// unsaved answers and text focus in SwiftUI `@State`.
+    static func reconcileExistingDaybreakWindow(_ window: NSWindow, frame: NSRect) {
+        if window.frame != frame {
+            window.setFrame(frame, display: true)
+        }
+        if !window.isVisible {
+            window.orderFrontRegardless()
         }
     }
 
