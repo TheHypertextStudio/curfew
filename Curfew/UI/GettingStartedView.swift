@@ -27,17 +27,6 @@ struct GettingStartedView: View {
     @State private var flow = FirstRunFlow()
     @State private var showingImmediateLockConfirmation = false
 
-    /// Light poll that keeps the accessibility gate live while the window is
-    /// open. Accessibility trust is granted out-of-process in System Settings,
-    /// so there is no notification to observe — we re-read the model's polled
-    /// trust state on a slow cadence (plus on appear / activation below) so the
-    /// gate reflects a fresh grant within a second or two of the user making it.
-    private let accessibilityRefreshTimer = Timer.publish(
-        every: 1,
-        on: .main,
-        in: .common
-    ).autoconnect()
-
     /// Header + current step panel + navigation action row.
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -62,8 +51,15 @@ struct GettingStartedView: View {
             }
             syncAccessibilityGrant()
         }
-        .onReceive(accessibilityRefreshTimer) { _ in
-            syncAccessibilityGrant()
+        // Poll once per second only while Accessibility trust is still ungranted;
+        // once granted the `.task(id:)` cancels automatically with zero wakeup churn.
+        .task(id: model.isAccessibilityTrusted) {
+            guard !model.isAccessibilityTrusted else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { break }
+                syncAccessibilityGrant()
+            }
         }
         .onReceive(
             NotificationCenter.default.publisher(

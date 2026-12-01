@@ -28,7 +28,8 @@ struct ThisWeekView: View {
     /// Weekly rollup panel — lockout count, extensions/overrides used,
     /// per-day bar chart, and streak pill.
     var body: some View {
-        let rollup = model.thisWeekRollup()
+        let dayDate = model.currentDayDate
+        let rollup = model.thisWeekRollup(for: dayDate)
 
         CurfewPanel {
             HStack {
@@ -47,7 +48,7 @@ struct ThisWeekView: View {
             Divider()
             weeklyActivity(rollup: rollup)
 
-            let devices = model.overridesByDeviceThisWeek()
+            let devices = model.overridesByDeviceThisWeek(for: dayDate)
             if devices.count >= 2 || (devices.count == 1 && devices.values.first ?? 0 >= 2) {
                 Divider()
                 deviceBreakdown(devices: devices)
@@ -369,7 +370,10 @@ private extension ThisWeekView {
 /// stacked ``BarMark`` series. `Identifiable` keeps `Chart(_:)` happy without a
 /// manual `id:` key path.
 private struct DayIntervention: Identifiable {
-    let id = UUID()
+    var id: String {
+        "\(day.timeIntervalSinceReferenceDate)-\(category)"
+    }
+
     let day: Date
     let category: String
     let count: Int

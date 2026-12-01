@@ -66,6 +66,9 @@ extension CurfewAppModel {
     /// All reflections recorded in the calendar week containing `date`
     /// (first-weekday-aligned, matching ``thisWeekRollup()``). Ordered
     /// ascending by timestamp. Feeds the Journal's reflections section.
+    ///
+    /// Memoised by `(recorderIdentity, weekStart, mutationCount)` so SwiftUI
+    /// body passes within the same week and write epoch avoid re-querying SQLite.
     func reflections(inWeekOf date: Date) -> [Reflection] {
         let calendar = Calendar.current
         let startOfDay = calendar.startOfDay(for: date)
@@ -73,8 +76,19 @@ extension CurfewAppModel {
         let daysBack = (weekday - calendar.firstWeekday + 7) % 7
         let weekStart = calendar.date(byAdding: .day, value: -daysBack, to: startOfDay)
             ?? startOfDay
+        let key = WeeklyReflectionsCacheKey(
+            recorderID: ObjectIdentifier(reflectionState.recorder as AnyObject),
+            weekStart: weekStart,
+            mutationCount: reflectionState.recorder.mutationCount
+        )
+        if let cached = cachedWeeklyReflections, cachedWeeklyReflectionsKey == key {
+            return cached
+        }
         let weekEnd = calendar.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart
-        return reflectionState.recorder.reflections(in: weekStart ... weekEnd)
+        let entries = reflectionState.recorder.reflections(in: weekStart ... weekEnd)
+        cachedWeeklyReflectionsKey = key
+        cachedWeeklyReflections = entries
+        return entries
     }
 
     /// Decides whether either gate should appear, given the phase we just
@@ -162,4 +176,12 @@ extension CurfewAppModel {
             now: currentTime
         )
     }
+}
+
+/// Cache key triple for ``CurfewAppModel/reflections(inWeekOf:)`` — declared at
+/// file scope so it is `Equatable` without actor inference.
+struct WeeklyReflectionsCacheKey: Equatable {
+    let recorderID: ObjectIdentifier
+    let weekStart: Date
+    let mutationCount: Int
 }

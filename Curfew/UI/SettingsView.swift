@@ -113,10 +113,12 @@ struct SettingsView: View {
             model.settingsDestination = section
         }
         .onChange(of: model.settingsDestination) { _, destination in selection = destination }
-        .onReceive(Timer.publish(
-            every: CurfewAppModel.privilegedHeartbeatInterval, on: .main, in: .common
-        ).autoconnect()) { _ in
-            refreshSystemState()
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(CurfewAppModel.privilegedHeartbeatInterval))
+                guard !Task.isCancelled else { break }
+                refreshSystemState()
+            }
         }
         .onReceive(NotificationCenter.default
             .publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

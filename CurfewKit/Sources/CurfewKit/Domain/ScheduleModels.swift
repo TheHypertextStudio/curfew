@@ -286,15 +286,16 @@ public struct WeeklySchedule: Equatable, Codable {
             return "Tomorrow is a day off. Curfew will not enforce."
         }
 
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = locale
-        formatter.dateStyle = .none
-        formatter.timeStyle = .short
+        var style = Date.FormatStyle(
+            date: .omitted,
+            time: .shortened,
+            locale: locale,
+            calendar: calendar
+        )
+        style.timeZone = calendar.timeZone
 
-        let lockText = formatter.string(from: window.lockDate)
-        let unlockText = formatter.string(from: window.unlockDate)
+        let lockText = style.format(window.lockDate)
+        let unlockText = style.format(window.unlockDate)
         return "Tomorrow, work ends at \(lockText) and resumes at \(unlockText)."
     }
 

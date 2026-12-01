@@ -134,6 +134,7 @@ public final class ActivityStore {
         // count and let lockout fire early or late.
         try exec("PRAGMA journal_mode = WAL;", on: handle)
         try exec("PRAGMA synchronous = NORMAL;", on: handle)
+        try exec("PRAGMA busy_timeout = 2000;", on: handle)
         try exec(
             """
             CREATE TABLE IF NOT EXISTS events (

@@ -128,6 +128,36 @@ struct StubLoginSessionEnumerator: LoginSessionEnumerating {
     }
 }
 
+/// Counts process enumeration calls for verifying short-circuits.
+final class CountingProcessEnumerator: RunningProcessEnumerating {
+    var processes: [RunningProcess]
+    private(set) var callCount = 0
+
+    init(processes: [RunningProcess]) {
+        self.processes = processes
+    }
+
+    func runningProcesses() -> [RunningProcess] {
+        callCount += 1
+        return processes
+    }
+}
+
+/// Counts login-session enumeration calls for verifying short-circuits.
+final class CountingLoginSessionEnumerator: LoginSessionEnumerating {
+    var sessions: [LoginSession]
+    private(set) var callCount = 0
+
+    init(sessions: [LoginSession]) {
+        self.sessions = sessions
+    }
+
+    func loginSessions() -> [LoginSession] {
+        callCount += 1
+        return sessions
+    }
+}
+
 extension LoginSession {
     /// A session shaped like the `utmpx` record macOS writes when someone
     /// SSHes in: a real user, a pty, and a non-empty originating host.

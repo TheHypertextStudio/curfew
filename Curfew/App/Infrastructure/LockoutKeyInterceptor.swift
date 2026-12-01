@@ -251,6 +251,7 @@ final class LockoutKeyInterceptor: KeyboardShieldControlling {
     private func uninstallTap() {
         if let tap = eventTap {
             CGEvent.tapEnable(tap: tap, enable: false)
+            CFMachPortInvalidate(tap)
         }
         if let source {
             CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)

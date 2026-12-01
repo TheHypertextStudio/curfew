@@ -21,7 +21,7 @@ extension CurfewAppModel {
         if let lock = state.lockDate, state.phase == .working {
             return "Locks at \(lock.formatted(date: .omitted, time: .shortened))"
         }
-        return snapshot.statusLine
+        return statusLine
     }
 
     /// SF Symbol name representing the current phase. Surfaces in the menu
@@ -228,9 +228,41 @@ extension CurfewAppModel {
     /// 1 Hz tick loop does not rerun the SQLite query every second while
     /// `ThisWeekView` is visible. Cache invalidates on week boundary
     /// crossings and on every activity write.
-    func thisWeekRollup() -> WeeklyActivityRollup {
+    /// Start-of-day `Date` derived from `currentDayToken` so day-granular
+    /// views (`JournalView`, `ThisWeekView`) re-evaluate on calendar-day
+    /// rollovers rather than on the 1 Hz `currentTime` clock.
+    var currentDayDate: Date {
+        let parts = currentDayToken.split(separator: "-")
+        if parts.count == 3,
+           let year = Int(parts[0]),
+           let month = Int(parts[1]),
+           let day = Int(parts[2]),
+           let date = Calendar.current.date(from: DateComponents(
+               year: year,
+               month: month,
+               day: day
+           )) {
+            return date
+        }
+        return Calendar.current.startOfDay(for: Date())
+    }
+
+    /// Calendar-week summary for the current week (starting on the locale's
+    /// first weekday — Monday in ISO locales, Sunday in en-US), feeding
+    /// `ThisWeekView` and `JournalView`.
+    ///
+    /// - Parameter referenceDate: Optional anchor date; defaults to
+    ///   ``currentTime``. Passing ``currentDayDate`` avoids subscribing a
+    ///   SwiftUI view to the 1 Hz clock.
+    ///
+    /// Memoised on `(weekStart, activityRecorder.mutationCount)` so the
+    /// 1 Hz tick loop does not rerun the SQLite query every second while
+    /// `ThisWeekView` is visible. Cache invalidates on week boundary
+    /// crossings and on every activity write.
+    func thisWeekRollup(for referenceDate: Date? = nil) -> WeeklyActivityRollup {
         let calendar = Calendar.current
-        let startOfDay = calendar.startOfDay(for: currentTime)
+        let anchor = referenceDate ?? currentTime
+        let startOfDay = calendar.startOfDay(for: anchor)
         let weekday = calendar.component(.weekday, from: startOfDay)
         let daysBack = (weekday - calendar.firstWeekday + 7) % 7
         let weekStart = calendar.date(
@@ -272,9 +304,9 @@ extension CurfewAppModel {
     /// cross-device CloudKit delivery of override events lands, the same
     /// aggregation surfaces every Mac the user has overridden from in
     /// the past week.
-    func overridesByDeviceThisWeek() -> [String: Int] {
+    func overridesByDeviceThisWeek(for referenceDate: Date? = nil) -> [String: Int] {
         let calendar = Calendar.current
-        let startOfDay = calendar.startOfDay(for: currentTime)
+        let startOfDay = calendar.startOfDay(for: referenceDate ?? currentTime)
         let weekday = calendar.component(.weekday, from: startOfDay)
         let daysBack = (weekday - calendar.firstWeekday + 7) % 7
         let weekStart = calendar.date(

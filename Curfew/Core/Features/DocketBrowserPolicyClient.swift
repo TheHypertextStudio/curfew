@@ -113,6 +113,7 @@ final class DocketOAuthClient: NSObject, DocketOAuthAuthorizing,
     ASWebAuthenticationPresentationContextProviding {
     private let store: DocketCredentialStore
     private let session: URLSession
+    private let ownsSession: Bool
     private let endpoints: DocketServiceEndpoints
     private let flavor: CurfewFlavor
     private var browserSession: ASWebAuthenticationSession?
@@ -124,10 +125,17 @@ final class DocketOAuthClient: NSObject, DocketOAuthAuthorizing,
         flavor: CurfewFlavor = .current
     ) {
         self.store = store ?? DocketCredentialStore(endpoints: endpoints)
+        self.ownsSession = session == nil
         self.session = session ?? URLSession(configuration: .ephemeral)
         self.endpoints = endpoints
         self.flavor = flavor
         super.init()
+    }
+
+    deinit {
+        if ownsSession {
+            session.invalidateAndCancel()
+        }
     }
 
     func connect(at date: Date) async throws -> DocketOAuthTokens {
@@ -486,6 +494,7 @@ extension DocketMCPTransporting {
 actor DocketMCPHTTPTransport: DocketMCPTransporting {
     private let endpoint: URL
     private let session: URLSession
+    private let ownsSession: Bool
     private var sessionID: String?
     private var requestID = 0
     private var initializationIsInProgress = false
@@ -493,10 +502,17 @@ actor DocketMCPHTTPTransport: DocketMCPTransporting {
 
     init(
         endpoint: URL = DocketServiceEndpoints.current.mcpResource,
-        session: URLSession = URLSession(configuration: .ephemeral)
+        session: URLSession? = nil
     ) {
         self.endpoint = endpoint
-        self.session = session
+        self.ownsSession = session == nil
+        self.session = session ?? URLSession(configuration: .ephemeral)
+    }
+
+    deinit {
+        if ownsSession {
+            session.invalidateAndCancel()
+        }
     }
 
     func resetSession() {
@@ -774,7 +790,7 @@ final class DocketBrowserPolicyCoordinator {
     private let oauth: any DocketOAuthAuthorizing
     private let auditLog: AuditLog?
     private var reducer: BrowserWorkSessionReducer
-    private var pollingTask: Task<Void, Never>?
+    private nonisolated(unsafe) var pollingTask: Task<Void, Never>?
 
     init(
         transport: (any DocketMCPTransporting)? = nil,
@@ -790,6 +806,10 @@ final class DocketBrowserPolicyCoordinator {
         self.oauth = oauth ?? DocketOAuthClient(store: credentials)
         self.auditLog = auditLog
         self.reducer = .init(docketWebOrigin: docketWebOrigin, mappings: mappings)
+    }
+
+    deinit {
+        pollingTask?.cancel()
     }
 
     var isAuthorized: Bool {

@@ -307,17 +307,56 @@ public final class AuditLogWriter: AuditLogWriting, @unchecked Sendable {
         }
     }
 
-    /// Reads the final non-empty line of `url`. Reads the whole file: audit
-    /// segments are capped at a few megabytes and this runs once per process.
+    /// Reads the final non-empty line of `url` by scanning backward from EOF
+    /// in 4 KB chunks so segment recovery avoids loading the full file.
     private static func lastLine(of url: URL) -> String? {
-        guard
-            let data = try? BoundedRegularFileReader.read(url, maximumBytes: 16_777_216),
-            let text = String(data: data, encoding: .utf8)
-        else { return nil }
-        return text
-            .split(separator: "\n", omittingEmptySubsequences: true)
-            .last
-            .map(String.init)
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        let fileSize = handle.seekToEndOfFile()
+        guard fileSize > 0, fileSize <= 16_777_216 else { return nil }
+
+        let chunkSize: UInt64 = 4096
+        let newline = UInt8(ascii: "\n")
+        var endOffset = fileSize
+        var trailing = Data()
+        var foundContent = false
+
+        while endOffset > 0 {
+            let readSize = min(chunkSize, endOffset)
+            let startOffset = endOffset - readSize
+            handle.seek(toFileOffset: startOffset)
+            let chunk = handle.readData(ofLength: Int(readSize))
+            if chunk.isEmpty {
+                break
+            }
+
+            var sliceEnd = chunk.count
+            if !foundContent {
+                while sliceEnd > 0, chunk[sliceEnd - 1] == newline {
+                    sliceEnd -= 1
+                }
+                if sliceEnd == 0 {
+                    endOffset = startOffset
+                    continue
+                }
+                foundContent = true
+            }
+
+            if let newlineIndex = chunk[..<sliceEnd].lastIndex(of: newline) {
+                let prefixStart = chunk.index(after: newlineIndex)
+                var lineData = Data(chunk[prefixStart ..< sliceEnd])
+                lineData.append(trailing)
+                return String(data: lineData, encoding: .utf8)
+            }
+
+            var combined = Data(chunk[..<sliceEnd])
+            combined.append(trailing)
+            trailing = combined
+            endOffset = startOffset
+        }
+
+        guard foundContent, !trailing.isEmpty else { return nil }
+        return String(data: trailing, encoding: .utf8)
     }
 
     /// Pulls `seq` out of a written line with a narrow scan rather than a

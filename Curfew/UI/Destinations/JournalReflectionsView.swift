@@ -19,11 +19,14 @@ struct JournalReflectionsView: View {
     private typealias Palette = JournalPalette
 
     var body: some View {
+        let trends = ratingTrends
+        let days = groupedDays
+        let week = weekDays
         VStack(alignment: .leading, spacing: 28) {
-            if !ratingTrends.isEmpty {
-                trendsSection
+            if !trends.isEmpty {
+                trendsSection(trends: trends, week: week)
             }
-            entriesSection
+            entriesSection(days: days)
         }
         .padding(.top, 8)
         .padding(.bottom, 44)
@@ -33,7 +36,7 @@ struct JournalReflectionsView: View {
 
     // MARK: - Trends
 
-    private var trendsSection: some View {
+    private func trendsSection(trends: [RatingTrend], week: [Date]) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Ratings this week")
                 .font(SundownType.headline(24))
@@ -41,15 +44,15 @@ struct JournalReflectionsView: View {
                 .padding(.horizontal, 40)
 
             VStack(alignment: .leading, spacing: 18) {
-                ForEach(ratingTrends) { trend in
-                    trendRow(trend)
+                ForEach(trends) { trend in
+                    trendRow(trend, week: week)
                 }
             }
             .padding(.horizontal, 40)
         }
     }
 
-    private func trendRow(_ trend: RatingTrend) -> some View {
+    private func trendRow(_ trend: RatingTrend, week: [Date]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(trend.label)
@@ -63,7 +66,7 @@ struct JournalReflectionsView: View {
             }
 
             HStack(alignment: .bottom, spacing: 10) {
-                ForEach(weekDays, id: \.self) { day in
+                ForEach(week, id: \.self) { day in
                     trendBar(value: trend.points[day], scale: trend.scale, day: day)
                 }
             }
@@ -101,7 +104,7 @@ struct JournalReflectionsView: View {
 
     // MARK: - Entries
 
-    private var entriesSection: some View {
+    private func entriesSection(days: [DayGroup]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Reflections")
                 .font(SundownType.headline(24))
@@ -109,7 +112,7 @@ struct JournalReflectionsView: View {
                 .padding(.horizontal, 40)
                 .padding(.bottom, 18)
 
-            if groupedDays.isEmpty {
+            if days.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("No reflections yet this week. Save a reflection at the start of work "
                         + "or during lockout to see it here.")
@@ -129,7 +132,7 @@ struct JournalReflectionsView: View {
                 .padding(.horizontal, 40)
             } else {
                 VStack(alignment: .leading, spacing: 24) {
-                    ForEach(groupedDays, id: \.day) { group in
+                    ForEach(days, id: \.day) { group in
                         dayBlock(group)
                     }
                 }

@@ -63,6 +63,7 @@ public final class HTTPRemoteCommandJWKSProvider: RemoteCommandJWKSProvider,
     @unchecked Sendable {
     private let endpoint: URL
     private let session: URLSession
+    private let ownsSession: Bool
     private let timeout: TimeInterval
     private let cacheLifetime: TimeInterval
     private let cache = RemoteCommandJWKSCache()
@@ -74,6 +75,7 @@ public final class HTTPRemoteCommandJWKSProvider: RemoteCommandJWKSProvider,
         cacheLifetime: TimeInterval = 300
     ) {
         self.endpoint = endpoint
+        self.ownsSession = session == nil
         self.session = session ?? URLSession(
             configuration: .ephemeral,
             delegate: RemoteCommandRedirectDelegate(),
@@ -81,6 +83,12 @@ public final class HTTPRemoteCommandJWKSProvider: RemoteCommandJWKSProvider,
         )
         self.timeout = timeout
         self.cacheLifetime = cacheLifetime
+    }
+
+    deinit {
+        if ownsSession {
+            session.invalidateAndCancel()
+        }
     }
 
     public func jwks() throws -> RemoteCommandJWKS {

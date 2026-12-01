@@ -36,8 +36,7 @@ public enum MCPRequestQueue {
 
     /// Reads all requests from the queue file. Returns an empty array when
     /// the file doesn't exist (app not yet launched) or is unreadable.
-    public static func load() -> [MCPPendingRequest] {
-        let url = SharedPaths.mcpRequestQueue
+    public static func load(from url: URL = SharedPaths.mcpRequestQueue) -> [MCPPendingRequest] {
         guard
             FileManager.default.fileExists(atPath: url.path),
             let data = try? Data(contentsOf: url)
@@ -54,11 +53,14 @@ public enum MCPRequestQueue {
     ///
     /// Throws on filesystem errors — the caller is `curfew-mcp` which maps
     /// the error to a JSON-RPC error response.
-    public static func append(_ request: MCPPendingRequest) throws {
-        try withExclusiveLock {
-            var requests = load()
+    public static func append(
+        _ request: MCPPendingRequest,
+        queueURL: URL = SharedPaths.mcpRequestQueue
+    ) throws {
+        try withExclusiveLock(for: queueURL) {
+            var requests = load(from: queueURL)
             requests.append(request)
-            try save(requests)
+            try save(requests, to: queueURL)
         }
     }
 
@@ -67,23 +69,30 @@ public enum MCPRequestQueue {
     ///
     /// No-ops silently when the request ID is not in the queue (app may have
     /// already pruned completed entries since the last read).
-    public static func update(_ request: MCPPendingRequest) throws {
-        try withExclusiveLock {
-            var requests = load()
+    public static func update(
+        _ request: MCPPendingRequest,
+        queueURL: URL = SharedPaths.mcpRequestQueue
+    ) throws {
+        try withExclusiveLock(for: queueURL) {
+            var requests = load(from: queueURL)
             guard let index = requests.firstIndex(where: { $0.id == request.id }) else {
                 return
             }
             requests[index] = request
-            try save(requests)
+            try save(requests, to: queueURL)
         }
     }
 
     /// Removes all resolved (approved/denied) requests older than `cutoff`.
     /// Call periodically from the app to prevent the queue file from growing
     /// unbounded.
-    public static func pruneResolved(olderThan cutoff: Date) throws {
-        try withExclusiveLock {
-            let requests = load().filter { request in
+    public static func pruneResolved(
+        olderThan cutoff: Date,
+        queueURL: URL = SharedPaths.mcpRequestQueue
+    ) throws {
+        try withExclusiveLock(for: queueURL) {
+            let loaded = load(from: queueURL)
+            let filtered = loaded.filter { request in
                 if request.status == .pending {
                     return true
                 }
@@ -92,7 +101,8 @@ public enum MCPRequestQueue {
                 }
                 return resolvedAt > cutoff
             }
-            try save(requests)
+            guard filtered.count != loaded.count else { return }
+            try save(filtered, to: queueURL)
         }
     }
 
@@ -104,8 +114,11 @@ public enum MCPRequestQueue {
     /// running unlocked if the lock file itself can't be opened, so a
     /// filesystem hiccup degrades to the old (racy) behaviour rather than
     /// hard-failing every queue write.
-    private static func withExclusiveLock<T>(_ body: () throws -> T) throws -> T {
-        let lockURL = SharedPaths.mcpRequestQueue.appendingPathExtension("lock")
+    private static func withExclusiveLock<T>(
+        for queueURL: URL = SharedPaths.mcpRequestQueue,
+        _ body: () throws -> T
+    ) throws -> T {
+        let lockURL = queueURL.appendingPathExtension("lock")
         try FileManager.default.createDirectory(
             at: lockURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
@@ -120,8 +133,10 @@ public enum MCPRequestQueue {
         return try body()
     }
 
-    private static func save(_ requests: [MCPPendingRequest]) throws {
-        let url = SharedPaths.mcpRequestQueue
+    private static func save(
+        _ requests: [MCPPendingRequest],
+        to url: URL = SharedPaths.mcpRequestQueue
+    ) throws {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(),
             withIntermediateDirectories: true

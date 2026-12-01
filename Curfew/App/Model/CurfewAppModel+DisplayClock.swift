@@ -30,13 +30,15 @@ extension CurfewAppModel {
     func beginDisplayClock() {
         guard timer == nil else { return }
         displayTick()
-        timer = Timer.scheduledTimer(
+        let scheduled = Timer.scheduledTimer(
             timeInterval: 1,
             target: self,
             selector: #selector(handleTimerFire(_:)),
             userInfo: nil,
             repeats: true
         )
+        scheduled.tolerance = 0.2
+        timer = scheduled
     }
 
     /// Guarded `isAccessibilityTrusted` setter — the only place that mutates it.
@@ -139,13 +141,16 @@ extension CurfewAppModel {
         // (and thus the time-of-day sky) still advances above.
         guard settings.hasCompletedInitialSetup else { return }
 
+        let schedule = effectiveSchedule
+        let todayRule = schedule.rule(for: Weekday(from: currentTime))
+        let workedToday = todayRule.mode == .time ? 0 : workedMinutesToday(at: currentTime)
         let newState = enforcementEngine.evaluate(
             at: currentTime,
-            schedule: effectiveSchedule,
+            schedule: schedule,
             extensionMinutesGrantedToday: extensionMinutesGrantedToday + snoozeMinutesGrantedToday,
             overrideUntil: accountReleaseOverrideUntil() ?? overrideUntil,
             warningIntervals: settings.warningIntervals,
-            workedMinutesToday: workedMinutesToday(at: currentTime)
+            workedMinutesToday: workedToday
         )
         if state != newState {
             state = newState

@@ -140,12 +140,18 @@ public struct LockoutDeadlineStore {
             recordURL,
             maximumBytes: 65536
         ),
-            let record = try? decoder.decode(LockoutDeadlineRecord.self, from: data)
+            let raw = try? decoder.decode(RawLockoutDeadlineRecord.self, from: data)
         else {
             return nil
         }
-        if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           object["lockoutID"] == nil {
+        let record = LockoutDeadlineRecord(
+            lockoutID: raw.lockoutID ?? UUID(),
+            lockoutStartedAt: raw.lockoutStartedAt,
+            scheduledUnlockAt: raw.scheduledUnlockAt,
+            kind: raw.kind,
+            campaignID: raw.campaignID
+        )
+        if raw.lockoutID == nil {
             save(record)
         }
         return record
@@ -242,4 +248,12 @@ public struct LockoutDeadlineStore {
     private func currentPOSIXError() -> POSIXError {
         POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
+}
+
+private struct RawLockoutDeadlineRecord: Decodable {
+    let lockoutID: UUID?
+    let lockoutStartedAt: Date
+    let scheduledUnlockAt: Date
+    let kind: LockoutKind
+    let campaignID: UUID?
 }

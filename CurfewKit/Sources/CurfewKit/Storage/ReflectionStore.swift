@@ -118,6 +118,7 @@ public final class ReflectionStore {
         // record — matching ActivityStore's durability posture.
         try exec("PRAGMA journal_mode = WAL;", on: handle)
         try exec("PRAGMA synchronous = NORMAL;", on: handle)
+        try exec("PRAGMA busy_timeout = 2000;", on: handle)
         try exec(
             """
             CREATE TABLE IF NOT EXISTS reflections (

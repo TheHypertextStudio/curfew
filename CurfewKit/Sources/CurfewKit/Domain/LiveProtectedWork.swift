@@ -87,10 +87,16 @@ public struct LiveProtectedWorkMonitor {
 
     /// Samples the machine and matches it against `policy`.
     public func observe(policy: ProtectedWorkPolicy) -> Observation {
-        Self.observe(
+        let processes = policy.deferringProcessNames.isEmpty
+            ? []
+            : processSource.runningProcesses()
+        let sessions = policy.defersForRemoteSessions
+            ? sessionSource.loginSessions()
+            : []
+        return Self.observe(
             policy: policy,
-            processes: processSource.runningProcesses(),
-            sessions: sessionSource.loginSessions()
+            processes: processes,
+            sessions: sessions
         )
     }
 

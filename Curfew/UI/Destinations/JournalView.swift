@@ -77,7 +77,9 @@ struct JournalView: View {
 
     /// The read-only archive: the week's sundown chart and per-entry reflections.
     private var entriesContent: some View {
-        let rollup = model.thisWeekRollup()
+        let dayDate = model.currentDayDate
+        let rollup = model.thisWeekRollup(for: dayDate)
+        let reflections = model.reflections(inWeekOf: dayDate)
         return ScrollView {
             VStack(spacing: 0) {
                 JournalSundownView(
@@ -85,14 +87,14 @@ struct JournalView: View {
                     nights: Self.nights(
                         for: rollup,
                         schedule: model.editableSchedule,
-                        now: model.currentTime
+                        now: dayDate
                     ),
                     footnote: Self.footnote(for: rollup)
                 )
 
                 JournalReflectionsView(
-                    reflections: model.reflections(inWeekOf: model.currentTime),
-                    referenceDate: model.currentTime,
+                    reflections: reflections,
+                    referenceDate: dayDate,
                     onConfigurePrompts: { mode = .prompts }
                 )
             }
@@ -104,7 +106,8 @@ struct JournalView: View {
     /// JSON file, or share/copy this week's journal. Mirrors the NSSavePanel
     /// pattern in ``ThisWeekView``.
     private var exportMenu: some View {
-        Menu {
+        let dayDate = model.currentDayDate
+        return Menu {
             Button("Export as Markdown…") { exportReflections(asJSON: false) }
             Button("Export as JSON…") { exportReflections(asJSON: true) }
             Divider()
@@ -115,7 +118,10 @@ struct JournalView: View {
             }
             ShareLink(
                 "Share this week",
-                item: model.exportReflectionsMarkdown(inWeekOf: model.currentTime)
+                item: WeeklyReflectionsShareDocument(
+                    reflections: model.reflections(inWeekOf: dayDate)
+                ),
+                preview: SharePreview("This week's reflections")
             )
         } label: {
             Image(systemName: "square.and.arrow.up")
@@ -224,4 +230,16 @@ struct JournalView: View {
         formatter.dateFormat = "d"
         return formatter
     }()
+}
+
+/// Defers Markdown serialisation for `ShareLink` until the user triggers a share
+/// action instead of rebuilding the export string on every view evaluation.
+private struct WeeklyReflectionsShareDocument: Transferable, Sendable {
+    let reflections: [Reflection]
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .plainText) { document in
+            Data(ReflectionExport.markdown(document.reflections).utf8)
+        }
+    }
 }
