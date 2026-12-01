@@ -2233,7 +2233,7 @@ A theme is a sky palette, a clock style and a voice. Settings > Rest screen is t
 
 - [x] Reconcile warning, lockout, floating timer, and daybreak overlay windows
   in place via mutable observable content models and `displayID`-keyed window
-  dictionaries (`OverlayCoordinator+Reconciliation.swift`), pruning
+  dictionaries (`OverlayWindowReconciler.swift`), pruning
   disconnected displays safely with `isReleasedWhenClosed = false`. Stops 1 Hz
   `NSHostingView` replacement that leaked `NSCampoLightweightUIHostWindow`
   instances and triggered >40 s synchronous WindowServer teardown hangs on sleep/wake.
@@ -2313,6 +2313,14 @@ Rollback: revert the full-screen coverage commit; persisted settings decode with
   inject `ShutdownControlling` through
   `CurfewAppModel.init(shutdownController:)`, and have `CurfewApp` own the
   `DisplayActivityState` behind `EnvironmentValues.areDisplaysAsleep`.
+- [x] Replace 22 `Type+Part.swift` extension files with standalone types
+  (`OverlayWindowReconciler`, `NativeAccountSyncWireMapper`,
+  `AccountDeviceIdentityStore`, `AccountReadyReauthorization`,
+  `PrivilegedHelperRepairRunner`) and standalone SwiftUI settings panel views
+  under `Curfew/UI/Settings/`.
+- [ ] Replace the seven `+` files that remain outside `CurfewAppModel`: one
+  each for `LockoutCoverageMonitor`, `OverlayCoordinator`, `RestSaverLauncher`
+  and `RestScreenSettingsView`, and three for `GettingStartedView`.
 - [ ] Replace the remaining `RuntimeEnvironment.isUnitTestHost` branches with
   explicit live vs. no-op collaborators passed from `AppContainer`, pass
   window presentation through a `WindowPresenting` protocol instead of

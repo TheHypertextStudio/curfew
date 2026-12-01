@@ -41,7 +41,7 @@ Three defects amplified the failure:
 
 | Area | Issue before fix | Fix implemented | Verification |
 | --- | --- | --- | --- |
-| Overlay reconciliation (`OverlayCoordinator.swift`, `OverlayCoordinator+Reconciliation.swift`, `OverlayCoordinator+Daybreak.swift`) | `window.contentView = NSHostingView(...)` replaced on every 1 Hz tick; keyed by `NSScreen`; missing `isReleasedWhenClosed = false`; redundant `setFrame` calls. | Key windows by `UInt32` `CGDirectDisplayID`; allocate one `NSHostingView` per display bound to an `@Observable` content model updated in place; guard frame writes; prune stale displays via `tearDownWindow(_:)`. | `OverlayWindowLifecycleTests`, `DaybreakOverlayReconciliationTests` |
+| Overlay reconciliation (`OverlayCoordinator.swift`, `OverlayWindowReconciler.swift`) | `window.contentView = NSHostingView(...)` replaced on every 1 Hz tick; keyed by `NSScreen`; missing `isReleasedWhenClosed = false`; redundant `setFrame` calls. | Key windows by `UInt32` `CGDirectDisplayID`; allocate one `NSHostingView` per display bound to an `@Observable` content model updated in place; guard frame writes; prune stale displays via `tearDownWindow(_:)`. | `OverlayWindowLifecycleTests`, `DaybreakOverlayReconciliationTests` |
 | Sky animation (`SundownSky.swift`, `DisplayActivityState.swift`) | `TimelineView` continued ticking while displays slept; vignette and invisible sun/star layers rendered inside animated timeline. | Observe display sleep/wake notifications via `DisplayActivityState` to pause `TimelineView`; move vignette outside timeline; skip sun/star draws below opacity threshold. | `OverlayWindowLifecycleTests.displayActivityStateTracksSleepAndWakeNotifications` |
 
 ### P1: 1 Hz main-thread I/O and process scans

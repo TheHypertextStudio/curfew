@@ -253,6 +253,6 @@ The signals have these limits:
 | Fusion, the consent gate, transition publishing | `Curfew/Core/Features/PresenceMonitor.swift` |
 | Model wiring, tick integration, nudge delivery | `Curfew/App/Model/CurfewAppModel+Presence.swift` |
 | Audit emitters | `Curfew/App/Model/CurfewAppModel+AuditPresence.swift` |
-| Consent UI and the data statement | `Curfew/UI/SettingsView+PresencePanel.swift` |
+| Consent UI and the data statement | `Curfew/UI/Settings/SettingsPresencePanel.swift` |
 | Camera-live indicator | `Curfew/UI/CameraLiveIndicator.swift` |
 | Nudge copy and category | `Curfew/App/Infrastructure/WarningNotificationManager.swift` |
