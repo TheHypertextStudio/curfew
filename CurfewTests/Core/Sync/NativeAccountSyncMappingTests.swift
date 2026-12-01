@@ -27,7 +27,7 @@ final class NativeAccountSyncMappingTests: XCTestCase {
             )
         ])
 
-        let deliveries = NativeAccountSyncTransport.remoteCommandDeliveries(batch)
+        let deliveries = NativeAccountSyncWireMapper.remoteCommandDeliveries(batch)
 
         XCTAssertEqual(deliveries, [
             PendingRemoteCommandDelivery(
@@ -61,7 +61,7 @@ final class NativeAccountSyncMappingTests: XCTestCase {
             )
 
             XCTAssertEqual(
-                try NativeAccountSyncTransport.remoteOverride(wire).startsAt,
+                try NativeAccountSyncWireMapper.remoteOverride(wire).startsAt,
                 expected,
                 startsAt
             )
@@ -86,7 +86,7 @@ final class NativeAccountSyncMappingTests: XCTestCase {
             appliedDeadline: deadline
         )
 
-        let wire = try NativeAccountSyncTransport.remoteCommandResult(local)
+        let wire = try NativeAccountSyncWireMapper.remoteCommandResult(local)
 
         XCTAssertEqual(wire.commandID, commandID.uuidString.lowercased())
         XCTAssertEqual(wire.deviceID, deviceID.uuidString.lowercased())
@@ -105,7 +105,7 @@ final class NativeAccountSyncMappingTests: XCTestCase {
             userID: "account_018f4f45cafe7f009a82e47805fb4d34"
         )
 
-        let enrollment = try NativeAccountSyncTransport.remoteCommandEnrollment(receipt)
+        let enrollment = try NativeAccountSyncWireMapper.remoteCommandEnrollment(receipt)
 
         XCTAssertEqual(enrollment.userID, "account_018f4f45cafe7f009a82e47805fb4d34")
         XCTAssertEqual(

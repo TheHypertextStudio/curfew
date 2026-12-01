@@ -173,7 +173,7 @@ final class OverlayCoordinator {
         let connected = Set(screens.map(ObjectIdentifier.init))
         for key in warningWindows.keys where !connected.contains(key) {
             if let stale = warningWindows.removeValue(forKey: key) {
-                Self.tearDownWindow(stale)
+                OverlayWindowReconciler.tearDownWindow(stale)
             }
         }
         for screen in screens {
@@ -206,14 +206,17 @@ final class OverlayCoordinator {
             _ = restLifecycle.handle(.removed, for: id)
         }
         lockoutWindows.reconcile(displays: displays) { display in
-            let window = Self.makeDaybreakWindow(frame: display.frame, screen: nil)
+            let window = OverlayWindowReconciler.makeDaybreakWindow(
+                frame: display.frame,
+                screen: nil
+            )
             window.delegate = restVisibilityObserver
             apply(configuration: Self.lockoutWindowConfiguration, to: window)
             let presentation = restDisplayStates[display.id] ?? RestDisplayPresentation()
             restDisplayStates[display.id] = presentation
             _ = restLifecycle.handle(.hidden, for: display.id)
             presentation.isVisible = false
-            window.contentView = Self.makeRestContentView(
+            window.contentView = OverlayWindowReconciler.makeRestContentView(
                 model: model, display: presentation, scene: scene
             )
             return window
@@ -248,7 +251,7 @@ final class OverlayCoordinator {
 
     private func hideWarningWindows() {
         for window in warningWindows.values {
-            Self.tearDownWindow(window)
+            OverlayWindowReconciler.tearDownWindow(window)
         }
         warningWindows.removeAll()
     }

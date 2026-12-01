@@ -13,7 +13,7 @@ ln -sfn "$repo_root/Curfew/Core/Features/AccountSyncEngine.swift" "$theme_packag
 ln -sfn "$repo_root/CurfewTests/Core/Sync/AccountStatusSyncTests.swift" "$theme_package/Tests/ThemeTests/AccountStatusSyncTests.swift"
 ln -sfn "$repo_root/Curfew/App/Infrastructure/AppServiceController.swift" "$theme_package/Sources/Curfew/AppServiceController.swift"
 ln -sfn "$repo_root/Curfew/App/Infrastructure/HelperReadAuthorization.swift" "$theme_package/Sources/Curfew/HelperReadAuthorization.swift"
-ln -sfn "$repo_root/Curfew/App/Infrastructure/PrivilegedHelperManager+Repair.swift" "$theme_package/Sources/Curfew/PrivilegedHelperManager+Repair.swift"
+ln -sfn "$repo_root/Curfew/App/Infrastructure/PrivilegedHelperRepairRunner.swift" "$theme_package/Sources/Curfew/PrivilegedHelperRepairRunner.swift"
 for source in ThemeConsistencyTests.swift ButtonFeedbackTests.swift SettingsTypographyTests.swift PresentationStateTests.swift ConsentPresentationTests.swift CalendarPresentationTests.swift AccountStatusPresentationTests.swift; do
     ln -sfn "$repo_root/CurfewTests/App/UI/$source" "$theme_package/Tests/ThemeTests/$source"
 done

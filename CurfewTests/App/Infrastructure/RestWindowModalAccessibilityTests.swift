@@ -11,7 +11,7 @@ struct RestWindowModalAccessibilityTests {
             OverlayCoordinator.lockoutWindowConfiguration,
             OverlayCoordinator.daybreakWindowConfiguration
         ] {
-            let window = OverlayCoordinator.makeDaybreakWindow(
+            let window = OverlayWindowReconciler.makeDaybreakWindow(
                 frame: NSRect(x: 0, y: 0, width: 32, height: 32), screen: nil
             )
             defer { window.orderOut(nil) }

@@ -74,6 +74,11 @@ final class AccountEnrollmentController {
         state = .ready(enrollment)
     }
 
+    @discardableResult
+    func reconnectEnrolledMac(_ enrollment: CurfewKit.AccountDeviceEnrollment) async -> Bool {
+        await AccountReadyReauthorization.reconnect(enrollment, using: self)
+    }
+
     func signIn() async {
         if case .ready(let enrollment) = state {
             await reconnectEnrolledMac(enrollment)
@@ -102,7 +107,8 @@ final class AccountEnrollmentController {
         }
         let identifier: UUID
         do {
-            identifier = try loadOrCreateDeviceID()
+            identifier = try AccountDeviceIdentityStore(secretStore: secretStore)
+                .loadOrCreateDeviceID()
             try pending.saveAuthorizedConnection(grant: grant, deviceID: identifier)
         } catch {
             state = .storageUnavailable

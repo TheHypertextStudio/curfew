@@ -2,7 +2,9 @@ import CurfewKit
 import CurfewProtocols
 import Foundation
 
-extension NativeAccountSyncTransport {
+/// Translates between generated `CurfewProtocols` wire payloads and local
+/// CurfewKit/app domain models.
+nonisolated enum NativeAccountSyncWireMapper {
     static func remoteCommandResult(
         _ result: CurfewKit.RemoteCommandResult
     ) throws -> CurfewProtocols.RemoteCommandResult {

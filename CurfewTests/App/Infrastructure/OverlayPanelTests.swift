@@ -50,7 +50,7 @@ struct OverlayPanelTests {
 
     @Test("Daybreak overlay windows are created as OverlayPanel instances")
     func daybreakWindowUsesOverlayPanel() {
-        let window = OverlayCoordinator.makeDaybreakWindow(
+        let window = OverlayWindowReconciler.makeDaybreakWindow(
             frame: NSRect(x: 0, y: 0, width: 800, height: 600),
             screen: nil
         )
