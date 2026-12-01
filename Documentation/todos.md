@@ -2216,3 +2216,50 @@ A theme is a sky palette, a clock style and a voice. Settings > Rest screen is t
 - [x] UI tests follow the Horizon screens and the Settings copy: the 340-point popover and its rows, "More time and overrides", the one Curfew helper row, the override's character progress, the rest screen's theme editor and Today's off state.
 - [x] The Curfew helper row asks for approval whenever the helper or its login item is waiting for it, including in builds without a restart agent, instead of falling through to "isn't set up". Release builds, which have the agent, behave as before.
 - [x] Demo sessions show the lock already settled, because the fixture's clock may stand still; the lock's words and the override entry appear at any hour of the day. UI tests launch Curfew without restoring the previous test's windows.
+
+- [x] Build all four embedded tools for the app's resolved Xcode architectures,
+  preserve Debug staging and signing behavior, and reject Release artifacts
+  missing Apple silicon or Intel slices. See `Documentation/RELEASE.md`.
+  Packaging regressions exercise the real Xcode shell phase with synthetic
+  Mach-O fixtures; a real universal package build verifies toolchain output.
+  Signed candidate, installation, and update acceptance remain release gates.
+
+## WindowServer sleep crash and performance audit
+
+- [x] Reconcile warning, lockout, floating timer, and daybreak overlay windows
+  in place via mutable observable content models and `displayID`-keyed window
+  dictionaries (`OverlayCoordinator+Reconciliation.swift`), pruning
+  disconnected displays safely with `isReleasedWhenClosed = false`. Stops 1 Hz
+  `NSHostingView` replacement that leaked `NSCampoLightweightUIHostWindow`
+  instances and triggered >40 s synchronous WindowServer teardown hangs on sleep/wake.
+- [x] Pause `SundownSky` `TimelineView` animation while displays sleep using
+  `DisplayActivityState` (`screensDidSleepNotification` / `willSleepNotification`
+  and wake counterparts), move the static radial vignette outside `TimelineView`,
+  and guard invisible sun/star sublayers.
+- [x] Eliminate redundant 1 Hz main-thread I/O and process/security scans: gate
+  `ShutdownWorkflow.needsProtectedWorkContext(at:)`, skip unchanged disk writes
+  in `CurfewObservedStatusPublisher`, throttle `touchLegacyAppHeartbeat()` to
+  30 s, reuse `LockoutDeadlineStore.load()` in `reconcileDurableLockoutDeadline()`,
+  avoid double `pollAndUpdateEnforcementHealth()` per tick, guard unlocked
+  ownership checks, skip SQLite `workedMinutesToday` in `.time` mode and cache
+  by `(recorder, startOfDay, mutationCount)`, short-circuit disabled sources in
+  `LiveProtectedWork`, lazy-evaluate `AuditLog.emitIfChanged` detail closures,
+  add `PRAGMA busy_timeout = 2000` in SQLite stores, and replace `O(n log n)`
+  resorts when timestamps are already ordered in `WorkTimeAggregator`.
+- [x] Reduce SwiftUI 1 Hz invalidation and formatter churn: expose day-granular
+  `currentDayToken` / `currentDayDate` for `JournalView` and `ThisWeekView`,
+  memoize `reflections(inWeekOf:)`, reuse `statusLine` in `menuBarHeaderLine`,
+  load `ShareLink` Markdown lazily via `Transferable`, use deterministic IDs on
+  `DayIntervention`, replace `Timer.publish` with `.task` in `SettingsView` and
+  `GettingStartedView`, use `Date.FormatStyle` / `ISO8601FormatStyle`, and
+  cache `IOPlatformUUID` in `DeviceRegistry`.
+- [x] Close resource leaks and background write churn: call `CFMachPortInvalidate`
+  in `LockoutKeyInterceptor`, add `ownsSession` + `deinit` `invalidateAndCancel()`
+  across `URLSession` owners, add `deinit` cleanup and frame-rate capping in
+  `CameraPresenceEngine`, guard unchanged `@Observable` writes and set timer
+  tolerances in `CalendarMonitor` and `DeviceRegistry`, skip CloudKit heartbeat
+  writes while idle, deduplicate `TaskBrowserEnforcementController.refresh(at:)`,
+  skip redundant daemon/MCP disk rewrites, and tail-seek `AuditLogWriter.lastLine(of:)`.
+- [ ] Run `CurfewUITests` and observe a multi-hour sleep/wake hardware cycle on
+  macOS to verify end-to-end UI layout and overnight wake behavior in the
+  installed app. See `Documentation/performance-audit.md`.
