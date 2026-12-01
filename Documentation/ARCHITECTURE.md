@@ -74,7 +74,7 @@ Curfew.app
 ├── Curfew/UI/            SwiftUI views
 │   ├── ContentView               NavigationSplitView: Overview / Configuration / Setup
 │   ├── SettingsView              tabbed: true → Settings window; false → sidebar pane
-│   ├── SettingsView+InfoPanels   Integrations, Devices, Advanced, Setup panels
+│   ├── Settings/                 Standalone Settings panel views and copy helpers
 │   ├── LockoutOverlayView        Full-screen dim + extend + override UI
 │   ├── Destinations/Journal*     Journal: stop times, the one thing, extra time, readiness
 │   ├── LicenseView               Activate / deactivate Pro license key
