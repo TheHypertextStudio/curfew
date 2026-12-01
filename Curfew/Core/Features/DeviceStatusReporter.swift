@@ -45,7 +45,8 @@ protocol DeviceStatusTransporting: Sendable {
 /// Deliberately spartan. Every knob that could make a request take longer is
 /// turned down, because this request rides alongside enforcement on a Mac whose
 /// user is trying to work.
-final class URLSessionDeviceStatusTransport: DeviceStatusTransporting, @unchecked Sendable {
+final nonisolated class URLSessionDeviceStatusTransport:
+    DeviceStatusTransporting, @unchecked Sendable {
     /// How long a publish may take before it is abandoned. Well under the
     /// shortest heartbeat, so attempts can never pile up.
     static let timeoutSeconds: TimeInterval = 10

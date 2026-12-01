@@ -1,4 +1,4 @@
-import AVFoundation
+@preconcurrency import AVFoundation
 import CoreVideo
 import CurfewKit
 import Foundation
@@ -68,13 +68,14 @@ final nonisolated class CameraPresenceEngine: NSObject,
     /// Live capture session. `nil` whenever stopped — the graph is torn down
     /// rather than paused, so the device is released and the camera indicator
     /// light goes out. Touched only on ``queue`` (and released on `deinit`).
-    private nonisolated(unsafe) var session: AVCaptureSession?
+    private var session: AVCaptureSession?
 
     deinit {
         guard let lingeringSession = session else { return }
         session = nil
+        nonisolated(unsafe) let activeSession = lingeringSession
         queue.async {
-            Self.tearDownSession(lingeringSession)
+            Self.tearDownSession(activeSession)
         }
     }
 
