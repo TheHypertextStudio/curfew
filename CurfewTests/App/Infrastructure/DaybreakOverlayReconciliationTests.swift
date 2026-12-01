@@ -7,14 +7,14 @@ import Testing
 struct DaybreakOverlayReconciliationTests {
     @Test("The native hosting group has a useful accessible name")
     func restHostHasAccessibleName() {
-        let host = OverlayCoordinator.makeRestHostingView(rootView: Text("A reflection"))
+        let host = OverlayWindowReconciler.makeRestHostingView(rootView: Text("A reflection"))
         #expect(host.accessibilityLabel() == "Curfew rest screen")
         #expect(host.accessibilityIdentifier() == "rest-screen")
     }
 
     @Test("The rest window has a useful accessibility title")
     func restWindowHasAccessibleTitle() {
-        let window = OverlayCoordinator.makeDaybreakWindow(
+        let window = OverlayWindowReconciler.makeDaybreakWindow(
             frame: NSRect(x: 0, y: 0, width: 800, height: 600), screen: nil
         )
         defer { window.orderOut(nil) }
@@ -24,7 +24,7 @@ struct DaybreakOverlayReconciliationTests {
     @Test("The borderless daybreak window can become key for text input")
     func daybreakWindowAcceptsKeyboardFocus() {
         let frame = NSRect(x: 0, y: 0, width: 800, height: 600)
-        let window = OverlayCoordinator.makeDaybreakWindow(frame: frame, screen: nil)
+        let window = OverlayWindowReconciler.makeDaybreakWindow(frame: frame, screen: nil)
         defer { window.orderOut(nil) }
 
         #expect(window.canBecomeKey)
@@ -44,7 +44,7 @@ struct DaybreakOverlayReconciliationTests {
         window.contentView = content
         defer { window.orderOut(nil) }
 
-        OverlayCoordinator.reconcileExistingDaybreakWindow(window, frame: frame)
+        OverlayWindowReconciler.reconcileExistingDaybreakWindow(window, frame: frame)
 
         #expect(window.contentView === content)
         #expect(window.frame == frame)

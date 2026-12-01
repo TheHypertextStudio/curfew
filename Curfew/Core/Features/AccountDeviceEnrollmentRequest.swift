@@ -85,7 +85,7 @@ struct RemoteCommandEnrollmentFinalizer {
 
     func install(receiptData: Data) throws {
         let receipt = try NativeDeviceEnrollmentReceipt(data: receiptData)
-        try store.save(NativeAccountSyncTransport.remoteCommandEnrollment(receipt))
+        try store.save(NativeAccountSyncWireMapper.remoteCommandEnrollment(receipt))
     }
 }
 

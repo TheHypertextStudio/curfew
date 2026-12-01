@@ -129,7 +129,7 @@ extension NativeAccountSyncTransport {
             accessToken: credentials.accessToken,
             signingPrivateKey: credentials.keys.signingPrivateKey
         ).map { data in
-            try Self.remoteOverride(RemoteOverride(data: data))
+            try NativeAccountSyncWireMapper.remoteOverride(RemoteOverride(data: data))
         }
     }
 
@@ -210,9 +210,9 @@ extension NativeAccountSyncTransport {
             signingPrivateKey: credentials.keys.signingPrivateKey
         ), isCurrentConnection(generation) else { return }
         if channel == .wake {
-            try onWakeStatus?(Self.wakeStatus(WakeStatus(data: data)))
+            try onWakeStatus?(NativeAccountSyncWireMapper.wakeStatus(WakeStatus(data: data)))
         } else {
-            for delivery in try Self
+            for delivery in try NativeAccountSyncWireMapper
                 .remoteCommandDeliveries(RemoteCommandDeliveryBatch(data: data)) {
                 try inboxStore.stage(delivery)
             }
@@ -236,7 +236,7 @@ extension NativeAccountSyncTransport {
                 throw NativeAccountSyncError.invalidResponse
             }
             onRemoteCommandResult?(result)
-            let wire = try Self.remoteCommandResult(result)
+            let wire = try NativeAccountSyncWireMapper.remoteCommandResult(result)
             let response = try await authorizedHTTP.post(
                 path: "/sync/remote-control/commands/result",
                 body: wire.jsonData(),

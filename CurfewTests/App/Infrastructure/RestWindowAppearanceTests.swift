@@ -17,7 +17,7 @@ struct RestWindowAppearanceTests {
             defer { window.orderOut(nil) }
             window.appearance = supplied
             coordinator.apply(configuration: configuration, to: window)
-            let host = OverlayCoordinator.makeRestHostingView(rootView: Text("A reflection"))
+            let host = OverlayWindowReconciler.makeRestHostingView(rootView: Text("A reflection"))
             window.contentView = host
 
             #expect(

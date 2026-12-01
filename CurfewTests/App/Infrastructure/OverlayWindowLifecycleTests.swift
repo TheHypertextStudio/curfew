@@ -19,13 +19,13 @@ struct OverlayWindowLifecycleTests {
             backing: .buffered,
             defer: false
         )
-        OverlayCoordinator.configureBaseWindowProperties(on: active)
-        OverlayCoordinator.configureBaseWindowProperties(on: stale)
+        OverlayWindowReconciler.configureBaseWindowProperties(on: active)
+        OverlayWindowReconciler.configureBaseWindowProperties(on: stale)
         stale.contentView = NSView(frame: frame)
-        defer { OverlayCoordinator.tearDownWindow(active) }
+        defer { OverlayWindowReconciler.tearDownWindow(active) }
 
         var windows: [UInt32: NSWindow] = [1: active, 2: stale]
-        OverlayCoordinator.pruneStaleWindows(in: &windows, activeDisplayIDs: [1])
+        OverlayWindowReconciler.pruneStaleWindows(in: &windows, activeDisplayIDs: [1])
 
         #expect(Array(windows.keys) == [1])
         #expect(windows[1] === active)
