@@ -77,19 +77,19 @@ extension CurfewAppModel {
         refreshDisplayState()
         samplePresence()
 
-        // Touch the heartbeat file so the privileged daemon can tell whether
-        // the app is still running. Armed-only: the daemon's shutdown path
-        // only matters once a durable deadline can exist, so a disarmed app
-        // (dev builds, pre-onboarding, Curfew off) shouldn't write it every
-        // second for nothing.
-        touchAppHeartbeat()
-
         // Durable-deadline enforcement may swap `state` back to `.locked`
         // if the engine dropped lockout early (clock skew, schedule
         // weakening past the cooldown, or a manual record left from a
         // prior session). It runs after the engine assignment so any
         // change here is reflected in `propagatePhaseTransition` below.
-        reconcileDurableLockoutDeadline()
+        let activeDeadlineRecord = reconcileDurableLockoutDeadline()
+
+        // Touch the heartbeat file so the privileged daemon can tell whether
+        // the app is still running. Armed-only: the daemon's shutdown path
+        // only matters once a durable deadline can exist, so a disarmed app
+        // (dev builds, pre-onboarding, Curfew off) shouldn't write it every
+        // second for nothing.
+        touchAppHeartbeat(preloadedRecord: activeDeadlineRecord, hasPreloadedRecord: true)
 
         propagatePhaseTransition(from: previousPhase)
         writeDurableDeadlineIfEnteringLockout(previousPhase: previousPhase)
@@ -140,9 +140,10 @@ extension CurfewAppModel {
         // are swallowed. Otherwise fullscreen work appears to stop responding
         // while Curfew is still drawing its lockout window.
         overlayCoordinator.updateOverlays(for: state, model: self)
-        // Interception refreshes permission before acting, then publishes health
-        // after recovery so the banner describes the resulting tap.
-        updateLockoutInterception(for: state.phase)
+        // Interception refreshes permission before acting; health is polled on
+        // the immediately following line so the banner sees the resulting tap
+        // without polling Accessibility twice per tick.
+        updateLockoutInterception(for: state.phase, refreshHealth: false)
         // Check the actual tap after starting/stopping it, so health and the
         // observed status mirror do not claim a lockout is healthy on a failed
         // installation or briefly report degradation before a successful one.
@@ -296,14 +297,19 @@ extension CurfewAppModel {
     /// Gated on ``isEnforcingLockout`` rather than the phase alone: when another
     /// Curfew flavor already owns the lock this build is locked but standing by,
     /// so it must not install a competing key tap.
-    func updateLockoutInterception(for phase: EnforcementPhase) {
+    func updateLockoutInterception(
+        for phase: EnforcementPhase,
+        refreshHealth: Bool = true
+    ) {
         setAccessibilityTrusted(accessibilityAuthorization.isTrusted())
         if phase == .locked, isEnforcingLockout, isAccessibilityTrusted {
             lockoutKeyInterceptor.start()
         } else {
             lockoutKeyInterceptor.stop()
         }
-        pollAndUpdateEnforcementHealth()
+        if refreshHealth {
+            pollAndUpdateEnforcementHealth()
+        }
     }
 
     /// Advances `ShutdownWorkflow` and republishes the countdown line.
@@ -315,19 +321,30 @@ extension CurfewAppModel {
         // active=true when no DeviceRegistry context exists (single-
         // device builds) so behaviour stays the v0.1 default.
         let isActiveDevice = !isUserIdle
+        let isEnabled = settings.autoShutdownEnabled && ShutdownSupport.isAvailable
+        let context: ProtectedWorkContext =
+            if isEnforcingLockout,
+            isEnabled,
+            shutdownWorkflow.needsProtectedWorkContext(at: currentTime) {
+                protectedWorkContext()
+            } else {
+                ProtectedWorkContext(policy: settings.protectedWork)
+            }
         shutdownWorkflow.update(
             now: currentTime,
             // Standing-by builds (another flavor owns the lock) must not drive
             // auto-shutdown, so this keys off enforcement, not phase alone.
             isLocked: isEnforcingLockout,
-            isEnabled: !isDemoSession && settings
-                .autoShutdownEnabled && (availability ?? ShutdownSupport.isAvailable),
+            isEnabled: isEnabled,
             delayMinutes: settings.autoShutdownDelayMinutes,
             controller: shutdownController,
             isActiveDevice: isActiveDevice,
-            context: protectedWorkContext()
+            context: context
         )
-        shutdownStatusLine = shutdownWorkflow.statusLine(now: currentTime)
+        let nextStatusLine = shutdownWorkflow.statusLine(now: currentTime)
+        if shutdownStatusLine != nextStatusLine {
+            shutdownStatusLine = nextStatusLine
+        }
     }
 
     /// `overrideReasonDraft` minus surrounding whitespace — used by the
@@ -407,14 +424,41 @@ extension CurfewAppModel {
     }
 
     /// Active work minutes accumulated today; hours-based enforcement reads this.
+    /// Memoises today's fetched events by `(startOfDay, mutationCount)` so 1 Hz
+    /// ticks in `.hours` mode avoid repeating the SQLite query when nothing wrote.
     func workedMinutesToday(at now: Date) -> Int {
-        WorkTimeAggregator.activeMinutesToday(
+        let startOfDay = Calendar.current.startOfDay(for: now)
+        let identity = ObjectIdentifier(self)
+        let mutations = activityRecorder.mutationCount
+        let events: [ActivityEvent]
+        if let cached = todayActivityCaches[identity],
+           cached.owner === self,
+           cached.startOfDay == startOfDay,
+           cached.mutationCount == mutations {
+            events = cached.events
+        } else {
+            events = activityRecorder.events(in: startOfDay ... now)
+            todayActivityCaches[identity] = TodayActivityCache(
+                owner: self,
+                startOfDay: startOfDay,
+                mutationCount: mutations,
+                events: events
+            )
+        }
+        return WorkTimeAggregator.activeMinutesToday(
             now: now,
-            events: activityRecorder.events(
-                in: Calendar.current.startOfDay(for: now) ... now
-            ),
+            events: events,
             idleWindows: [],
             calendar: .current
         )
     }
 }
+
+private struct TodayActivityCache {
+    weak var owner: CurfewAppModel?
+    let startOfDay: Date
+    let mutationCount: Int
+    let events: [ActivityEvent]
+}
+
+private var todayActivityCaches: [ObjectIdentifier: TodayActivityCache] = [:]

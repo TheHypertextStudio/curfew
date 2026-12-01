@@ -68,9 +68,13 @@ public enum WorkTimeAggregator {
         // a `lockoutStarted` event, the time from that event to the
         // matching `lockoutEnded` (or now, if still locked) is not
         // "active work"; it's the enforcement window itself.
-        let sorted = events
-            .filter { $0.timestamp >= startOfDay && $0.timestamp <= now }
-            .sorted { $0.timestamp < $1.timestamp }
+        let filtered = events.filter { $0.timestamp >= startOfDay && $0.timestamp <= now }
+        let isAlreadySorted = zip(filtered, filtered.dropFirst()).allSatisfy {
+            $0.timestamp <= $1.timestamp
+        }
+        let sorted = isAlreadySorted
+            ? filtered
+            : filtered.sorted { $0.timestamp < $1.timestamp }
 
         var lockoutStart: Date?
         for event in sorted {

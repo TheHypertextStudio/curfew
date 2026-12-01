@@ -249,8 +249,9 @@ final class CurfewAppModel: NSObject {
     @ObservationIgnored var snoozeMinutesGrantedToday = 0
 
     /// `YYYY-M-D` token for the last-seen calendar day so `tick()` can
-    /// detect rollovers without a NotificationCenter subscription.
-    @ObservationIgnored var currentDayToken = ""
+    /// detect rollovers and day-granular views (`JournalView`, `ThisWeekView`)
+    /// can re-evaluate on day boundaries without observing the 1 Hz clock.
+    var currentDayToken = ""
 
     /// Last-evaluated warning stage — drives widget timeline reloads on
     /// sub-phase escalations (T-15 → T-5), not only phase transitions.
@@ -306,6 +307,12 @@ final class CurfewAppModel: NSObject {
     @ObservationIgnored var cachedThisWeekKey: ThisWeekCacheKey?
     /// Cached rollup aligned with `cachedThisWeekKey`; nil when invalid.
     @ObservationIgnored var cachedThisWeekRollup: WeeklyActivityRollup?
+
+    /// Memoisation cache for ``reflections(inWeekOf:)``. Invalidated on week
+    /// boundary advance, recorder swap, or reflection-recorder mutation.
+    @ObservationIgnored var cachedWeeklyReflectionsKey: WeeklyReflectionsCacheKey?
+    /// Cached reflections aligned with `cachedWeeklyReflectionsKey`; nil when invalid.
+    @ObservationIgnored var cachedWeeklyReflections: [Reflection]?
 
     /// When non-nil, "Convince Me" override is active until this date —
     /// the engine continues returning `.working` until `now >= overrideUntil`.

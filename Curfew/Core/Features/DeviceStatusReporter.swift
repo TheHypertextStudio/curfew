@@ -45,7 +45,7 @@ protocol DeviceStatusTransporting: Sendable {
 /// Deliberately spartan. Every knob that could make a request take longer is
 /// turned down, because this request rides alongside enforcement on a Mac whose
 /// user is trying to work.
-struct URLSessionDeviceStatusTransport: DeviceStatusTransporting {
+final class URLSessionDeviceStatusTransport: DeviceStatusTransporting, @unchecked Sendable {
     /// How long a publish may take before it is abandoned. Well under the
     /// shortest heartbeat, so attempts can never pile up.
     static let timeoutSeconds: TimeInterval = 10
@@ -54,10 +54,12 @@ struct URLSessionDeviceStatusTransport: DeviceStatusTransporting {
     /// telemetry cannot inherit or contribute cookies, credentials, or a cache
     /// shared with anything else the app does.
     private let session: URLSession
+    private let ownsSession: Bool
 
     init(session: URLSession? = nil) {
         if let session {
             self.session = session
+            self.ownsSession = false
             return
         }
         let configuration = URLSessionConfiguration.ephemeral
@@ -69,6 +71,13 @@ struct URLSessionDeviceStatusTransport: DeviceStatusTransporting {
         configuration.waitsForConnectivity = false
         configuration.allowsCellularAccess = true
         self.session = URLSession(configuration: configuration)
+        self.ownsSession = true
+    }
+
+    deinit {
+        if ownsSession {
+            session.invalidateAndCancel()
+        }
     }
 
     func publish(

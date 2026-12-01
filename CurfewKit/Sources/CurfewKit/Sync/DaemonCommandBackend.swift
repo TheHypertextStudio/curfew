@@ -138,7 +138,7 @@ public struct DaemonLocalCommandBackend: DaemonCommandBackend {
     }
 
     public func synchronize(at _: Date) throws -> [RemoteCommandDaemonReceipt] {
-        if let record = userStore.load() {
+        if let record = userStore.load(), shadowStore.load() != record {
             shadowStore.save(record)
         }
         return []
@@ -177,7 +177,9 @@ public struct DaemonRemoteMCPBackend: DaemonCommandBackend {
     public func synchronize(at now: Date) throws -> [RemoteCommandDaemonReceipt] {
         try commandProcessor.reconcileResultExchange(resultExchange, at: now)
         let receipts = try commandProcessor.processPending(at: now)
-        try commandProcessor.reconcileResultExchange(resultExchange, at: now)
+        if !receipts.isEmpty {
+            try commandProcessor.reconcileResultExchange(resultExchange, at: now)
+        }
         return receipts
     }
 

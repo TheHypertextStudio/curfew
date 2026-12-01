@@ -140,7 +140,7 @@ public final class AuditLog: @unchecked Sendable {
         to newValue: String,
         event: AuditEventType,
         actor: AuditActor,
-        detail: [String: AuditValue] = [:],
+        detail: @autoclosure () -> [String: AuditValue] = [:],
         at timestamp: Date = Date()
     ) -> Bool {
         lock.lock()
@@ -157,7 +157,7 @@ public final class AuditLog: @unchecked Sendable {
             actor: actor,
             from: previous,
             to: newValue,
-            detail: detail,
+            detail: detail(),
             at: timestamp
         )
         return true

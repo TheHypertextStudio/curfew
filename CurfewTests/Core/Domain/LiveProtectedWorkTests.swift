@@ -153,6 +153,24 @@ struct LiveProtectedWorkTests {
         #expect(observation.remoteSessions.isEmpty)
     }
 
+    @Test("Monitor skips enumerating disabled process or session sources")
+    func monitorSkipsDisabledSources() {
+        let processes = CountingProcessEnumerator(
+            processes: [RunningProcess(processIdentifier: 7, executableName: "codex")]
+        )
+        let sessions = CountingLoginSessionEnumerator(sessions: [.ssh()])
+        let monitor = LiveProtectedWorkMonitor(processSource: processes, sessionSource: sessions)
+
+        var policy = ProtectedWorkPolicy.default
+        policy.deferringProcessNames = []
+        policy.defersForRemoteSessions = false
+
+        let observation = monitor.observe(policy: policy)
+        #expect(!observation.isActive)
+        #expect(processes.callCount == 0)
+        #expect(sessions.callCount == 0)
+    }
+
     // MARK: - The real readers, against the real machine
 
     /// The pure rule above is worth nothing if the reader underneath it cannot
