@@ -136,19 +136,9 @@ struct CurfewHelperStatus: Equatable {
     }
 }
 
-extension SettingsView {
-    /// One row group for everything that keeps curfew in place while the app
-    /// is closed, replacing the separate recovery, protection and login rows.
-    var curfewHelperPanel: some View {
-        CurfewHelperPanel(
-            model: model,
-            restart: model.backgroundServiceManager,
-            runtimePersistenceError: model.runtimePersistenceError
-        )
-    }
-}
-
-private struct CurfewHelperPanel: View {
+/// One row group for everything that keeps curfew in place while the app
+/// is closed, replacing the separate recovery, protection and login rows.
+struct SettingsCurfewHelperPanel: View {
     let model: CurfewAppModel
     @ObservedObject var restart: BackgroundServiceManager
     let runtimePersistenceError: String?

@@ -1,8 +1,14 @@
 import CurfewKit
 import SwiftUI
 
-extension SettingsView {
-    var commandLinePanel: some View {
+/// Installs the bundled `curfew-ctl` tool from Settings → Integrations.
+struct SettingsCommandLinePanel: View {
+    @Environment(CurfewAppModel.self) private var model
+    @State private var showsCLIInstallation = false
+    @State private var cliInstallationSummary = ""
+    @State private var cliInstallationMessage = ""
+
+    var body: some View {
         SettingsGroup("Command line (beta)") {
             SettingsActionRow(
                 title: "curfew-ctl",

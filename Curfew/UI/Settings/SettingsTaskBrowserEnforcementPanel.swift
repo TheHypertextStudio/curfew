@@ -16,13 +16,8 @@ nonisolated enum TaskBrowserPanelCopy {
     }
 }
 
-extension SettingsView {
-    var taskBrowserEnforcementPanel: some View {
-        TaskBrowserEnforcementPanel(controller: model.taskBrowserEnforcement)
-    }
-}
-
-private struct TaskBrowserEnforcementPanel: View {
+/// Chrome destination rules and Docket pairing inside Settings → Integrations.
+struct TaskBrowserEnforcementPanel: View {
     @Environment(CurfewAppModel.self) private var model
     let controller: TaskBrowserEnforcementController
     @State private var selectorKind = SelectorKind.task

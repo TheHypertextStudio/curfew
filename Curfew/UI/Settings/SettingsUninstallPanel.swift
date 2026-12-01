@@ -2,19 +2,17 @@ import AppKit
 import CurfewKit
 import SwiftUI
 
-/// Uninstall panel extensions on `SettingsView`. Isolated from the
-/// rest of Advanced so the destructive affordance has a visible seam.
-extension SettingsView {
-    /// Advanced → Uninstall panel. Exists as a separate seam so
-    /// `advancedPanel` can stay focused on everyday power-user toggles and
-    /// the destructive action gets a visible boundary.
-    ///
-    /// The uninstall itself is a one-way operation (no restore) but we only
-    /// touch filesystem + UserDefaults state that the app itself wrote —
-    /// the app bundle in `/Applications` is left alone and surfaced to the
-    /// user via a drag-to-Trash prompt, which matches Finder conventions
-    /// and avoids having to re-obtain elevated permissions.
-    var uninstallPanel: some View {
+/// Advanced → Uninstall, its own panel so the destructive action has a
+/// visible boundary.
+///
+/// The uninstall is one-way but only touches filesystem and UserDefaults state
+/// the app itself wrote. The app bundle in `/Applications` is left alone and
+/// surfaced through a drag-to-Trash prompt, which matches Finder conventions
+/// and avoids asking for elevated permissions again.
+struct SettingsUninstallPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         SettingsGroup("Remove Curfew") {
             SettingsActionRow(
                 title: "Uninstall Curfew",

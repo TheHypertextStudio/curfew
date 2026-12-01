@@ -14,9 +14,9 @@ struct PresentationStateTests {
     func offAndRecoveryCopy() throws {
         let today = try source("Curfew/UI/Destinations/TodayView.swift")
         #expect(!today.contains("Your Mac won't lock tonight"))
-        let removal = try source("Curfew/UI/SettingsView+UninstallPanel.swift")
+        let removal = try source("Curfew/UI/Settings/SettingsUninstallPanel.swift")
         #expect(!removal.contains("Curfew could not remove its privileged helper."))
-        let account = try source("Curfew/UI/SettingsView+SyncPanel.swift")
+        let account = try source("Curfew/UI/Settings/SettingsSyncPanel.swift")
         #expect(account.contains("\"Get Curfew\""))
         #expect(account.replacingOccurrences(of: "\\s+", with: "", options: .regularExpression)
             .contains(
@@ -28,7 +28,7 @@ struct PresentationStateTests {
     func remoteReadiness() throws {
         let helper = try source("Curfew/App/Infrastructure/PrivilegedHelperManager.swift")
         #expect(helper.contains("guard isDaemonResponding, connectionState == .ready"))
-        let panel = try source("Curfew/UI/SettingsView+SyncPanel.swift")
+        let panel = try source("Curfew/UI/Settings/SettingsSyncPanel.swift")
         let settings = try source("Curfew/UI/SettingsView.swift")
         #expect(settings.contains("await model.privilegedHelperManager.reconcileDaemonStatus()"))
         #expect(!panel.contains("Install Privileged Helper"))
@@ -108,7 +108,7 @@ struct PresentationStateTests {
 
     @Test("Browser settings explain readiness without exposing diagnostic rows by default")
     func browserCopy() throws {
-        let panel = try source("Curfew/UI/SettingsView+TaskBrowserEnforcement.swift")
+        let panel = try source("Curfew/UI/Settings/SettingsTaskBrowserEnforcementPanel.swift")
         #expect(panel.contains("static let title = \"Websites during work\""))
         #expect(panel.contains("DisclosureGroup(\"Connection details\")"))
         #expect(panel.contains("controller.viewModel.statusSummary"))
@@ -141,7 +141,7 @@ struct PresentationStateTests {
         #expect(health.settingsStatusTitle == "Can't verify Curfew")
         #expect(health.bannerDetail?.contains("official website") == true)
         #expect(health.compactPopoverMessage?.contains("verify Curfew") == true)
-        let panel = try source("Curfew/UI/SettingsView+CurfewHelperPanel.swift")
+        let panel = try source("Curfew/UI/Settings/SettingsCurfewHelperPanel.swift")
         #expect(!panel.contains("This build was rejected"))
         #expect(!panel.contains("reinstall a signed release"))
     }

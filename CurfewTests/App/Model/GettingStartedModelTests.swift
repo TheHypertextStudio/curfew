@@ -106,7 +106,7 @@ struct SetupHealthTests {
         let surfaces = [
             "Curfew/ContentView.swift",
             "Curfew/CurfewApp.swift",
-            "Curfew/UI/SettingsView+EnforcementPanels.swift"
+            "Curfew/UI/Settings/SettingsEnforcementPanels.swift"
         ]
         for path in surfaces {
             let source = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
