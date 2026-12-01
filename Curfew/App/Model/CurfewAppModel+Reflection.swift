@@ -94,13 +94,14 @@ extension CurfewAppModel {
             weekStart: weekStart,
             mutationCount: reflectionState.recorder.mutationCount
         )
-        if let cached = cachedWeeklyReflections, cachedWeeklyReflectionsKey == key {
+        if let cached = runtimeState.cachedWeeklyReflections,
+           runtimeState.cachedWeeklyReflectionsKey == key {
             return cached
         }
         let weekEnd = calendar.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart
         let entries = reflectionState.recorder.reflections(in: weekStart ... weekEnd)
-        cachedWeeklyReflectionsKey = key
-        cachedWeeklyReflections = entries
+        runtimeState.cachedWeeklyReflectionsKey = key
+        runtimeState.cachedWeeklyReflections = entries
         return entries
     }
 

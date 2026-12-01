@@ -1,4 +1,3 @@
-import Combine
 import CurfewKit
 import Foundation
 import OSLog
@@ -9,63 +8,6 @@ private let deviceStatusLogger = Logger(
     subsystem: "studio.hypertext.curfew",
     category: "sync"
 )
-
-/// Per-model status-reporting runtime, keyed by model identity.
-///
-/// File-scoped for the same reason `CurfewAppModel+Presence.swift` and
-/// `CurfewAppModel+Audit.swift` are: the model class sits at its lint-enforced
-/// line budget. Every access is `@MainActor`, so the dictionary needs no lock.
-private struct StatusReportingRuntime {
-    /// The model this runtime was built for. Weak and checked on every lookup,
-    /// because the dictionary key is an `ObjectIdentifier` — an address the
-    /// allocator is free to reuse once a model deallocates. Without the check,
-    /// a fresh model in a long test run would silently inherit its
-    /// predecessor's reporter, and with it a `highestPublishedVersion` that
-    /// would swallow its first reports.
-    weak var owner: CurfewAppModel?
-
-    /// The publisher. Created lazily, so a model that never reports (previews,
-    /// fixtures, most of the suite) never constructs one.
-    var reporter: DeviceStatusReporter
-
-    /// Hands out the monotonic `statusVersion`. Bound to the settings store's
-    /// own `UserDefaults` suite so a test's isolation covers it too.
-    var versions: DeviceStatusVersionCounter
-
-    /// When the last report went out. ``Date/distantPast`` until one has, so
-    /// the heartbeat fires on the first eligible tick and needs no optional.
-    var lastReportedAt: Date = .distantPast
-}
-
-private var statusReportingRuntimes: [ObjectIdentifier: StatusReportingRuntime] = [:]
-
-/// Test seam: a transport to build the reporter around instead of the real
-/// `URLSession`-backed one. Production leaves this empty. Carries the same weak
-/// owner as ``StatusReportingRuntime``, for the same reason.
-private struct StatusTransportOverride {
-    weak var owner: CurfewAppModel?
-    var transport: any DeviceStatusTransporting
-}
-
-private var statusTransportOverrides: [ObjectIdentifier: StatusTransportOverride] = [:]
-
-/// Test seam: a secret store to sign with instead of the login keychain.
-/// Production leaves this empty and resolves to
-/// ``KeychainDeviceAssertionSecretStore/shared``, which is why no suite run can
-/// write a credential onto the machine running it.
-private struct StatusSecretStoreOverride {
-    weak var owner: CurfewAppModel?
-    var store: any DeviceAssertionSecretStoring
-}
-
-private var statusSecretStoreOverrides: [ObjectIdentifier: StatusSecretStoreOverride] = [:]
-
-/// The live runtime for `model`, or `nil` when there is none belonging to it.
-private func liveStatusRuntime(for model: CurfewAppModel) -> StatusReportingRuntime? {
-    guard let runtime = statusReportingRuntimes[ObjectIdentifier(model)],
-          runtime.owner === model else { return nil }
-    return runtime
-}
 
 /// What prompted a status report. Log vocabulary only — it never reaches the
 /// wire, because `DeviceStatusPublication` has no field for it and this file
@@ -99,41 +41,26 @@ enum DeviceStatusTrigger: String {
 extension CurfewAppModel {
     /// The reporter for this model, created and wired on first access.
     var deviceStatusReporter: DeviceStatusReporter {
-        if let runtime = liveStatusRuntime(for: self) {
-            return runtime.reporter
+        if let reporter = runtimeState.deviceStatusReporter {
+            return reporter
         }
-        let identity = ObjectIdentifier(self)
-        let override = statusTransportOverrides[identity]
-        let transport: any DeviceStatusTransporting = override?.owner === self
-            ? override?.transport ?? URLSessionDeviceStatusTransport()
-            : URLSessionDeviceStatusTransport()
+        let transport: any DeviceStatusTransporting = runtimeState.deviceStatusTransportOverride
+            ?? URLSessionDeviceStatusTransport()
         let reporter = DeviceStatusReporter(transport: transport)
-        statusReportingRuntimes[identity] = StatusReportingRuntime(
-            owner: self,
-            reporter: reporter,
-            versions: DeviceStatusVersionCounter(defaults: settingsStore.storageDefaults)
-        )
+        runtimeState.deviceStatusReporter = reporter
+        if runtimeState.deviceStatusVersions == nil {
+            runtimeState.deviceStatusVersions = DeviceStatusVersionCounter(
+                defaults: settingsStore.storageDefaults
+            )
+        }
         return reporter
     }
 
     /// Test seam. Assigning a transport here builds this model's reporter
     /// around it, so a suite can drive reporting without a network.
     var deviceStatusTransportOverride: (any DeviceStatusTransporting)? {
-        get {
-            let override = statusTransportOverrides[ObjectIdentifier(self)]
-            return override?.owner === self ? override?.transport : nil
-        }
-        set {
-            let identity = ObjectIdentifier(self)
-            guard let newValue else {
-                statusTransportOverrides[identity] = nil
-                return
-            }
-            statusTransportOverrides[identity] = StatusTransportOverride(
-                owner: self,
-                transport: newValue
-            )
-        }
+        get { runtimeState.deviceStatusTransportOverride }
+        set { runtimeState.deviceStatusTransportOverride = newValue }
     }
 
     // MARK: - Credential
@@ -142,31 +69,14 @@ extension CurfewAppModel {
     /// secret. Production is the login keychain; tests install an in-memory
     /// store through ``deviceAssertionSecretStoreOverride``.
     var deviceAssertionSecretStore: any DeviceAssertionSecretStoring {
-        let override = statusSecretStoreOverrides[ObjectIdentifier(self)]
-        guard let override, override.owner === self else {
-            return KeychainDeviceAssertionSecretStore.shared
-        }
-        return override.store
+        runtimeState.deviceAssertionSecretStoreOverride ?? KeychainDeviceAssertionSecretStore.shared
     }
 
     /// Test and preview seam. Assigning a store here makes this model sign with
     /// it instead of touching the keychain.
     var deviceAssertionSecretStoreOverride: (any DeviceAssertionSecretStoring)? {
-        get {
-            let override = statusSecretStoreOverrides[ObjectIdentifier(self)]
-            return override?.owner === self ? override?.store : nil
-        }
-        set {
-            let identity = ObjectIdentifier(self)
-            guard let newValue else {
-                statusSecretStoreOverrides[identity] = nil
-                return
-            }
-            statusSecretStoreOverrides[identity] = StatusSecretStoreOverride(
-                owner: self,
-                store: newValue
-            )
-        }
+        get { runtimeState.deviceAssertionSecretStoreOverride }
+        set { runtimeState.deviceAssertionSecretStoreOverride = newValue }
     }
 
     /// The shared secret, as the Settings panel reads and writes it. Empty when
@@ -233,27 +143,27 @@ extension CurfewAppModel {
         // unset device identifier means this device signs nothing and therefore
         // sends nothing. Checked before the version counter is advanced, so a
         // half-configured install does not silently consume `statusVersion`s.
-        guard let credential = deviceStatusCredential(at: currentTime),
-              let runtime = liveStatusRuntimeEnsuringExists() else { return }
+        guard let credential = deviceStatusCredential(at: currentTime) else { return }
+        let (reporter, versions) = ensureStatusRuntime()
         let report = currentDeviceStatusReport(
             deviceID: policy.deviceID,
-            version: runtime.versions.next()
+            version: versions.next()
         )
-        statusReportingRuntimes[ObjectIdentifier(self)]?.lastReportedAt = currentTime
+        runtimeState.lastDeviceStatusReportedAt = currentTime
         deviceStatusLogger.debug("Reporting device status (\(trigger.rawValue, privacy: .public))")
-        runtime.reporter.report(report, endpoint: endpoint, bearerToken: credential)
+        reporter.report(report, endpoint: endpoint, bearerToken: credential)
     }
 
     private func publishAccountDeviceStatus(
         trigger: DeviceStatusTrigger,
         enrollment: AccountDeviceEnrollment
     ) {
-        guard let runtime = liveStatusRuntimeEnsuringExists() else { return }
+        let (_, versions) = ensureStatusRuntime()
         let report = currentDeviceStatusReport(
             deviceID: enrollment.deviceID.uuidString.lowercased(),
-            version: runtime.versions.next()
+            version: versions.next()
         )
-        statusReportingRuntimes[ObjectIdentifier(self)]?.lastReportedAt = currentTime
+        runtimeState.lastDeviceStatusReportedAt = currentTime
         deviceStatusLogger.debug(
             "Reporting account device status (\(trigger.rawValue, privacy: .public))"
         )
@@ -289,9 +199,10 @@ extension CurfewAppModel {
         // Deliberately the cheap half of the gate. This runs once a second;
         // `publishDeviceStatus` makes the credential check, which touches the
         // keychain, and it only runs when the cadence has actually come round.
-        guard settings.accountSync.isEnrolled || settings.statusReporting.resolvedEndpoint != nil,
-              let runtime = liveStatusRuntimeEnsuringExists() else { return }
-        let elapsed = currentTime.timeIntervalSince(runtime.lastReportedAt)
+        guard settings.accountSync.isEnrolled || settings.statusReporting.resolvedEndpoint != nil
+        else { return }
+        _ = ensureStatusRuntime()
+        let elapsed = currentTime.timeIntervalSince(runtimeState.lastDeviceStatusReportedAt)
         let cadence = settings.accountSync.isEnrolled
             ? DeviceStatusReportingPolicy.heartbeatFloorSeconds
             : settings.statusReporting.heartbeatSeconds
@@ -319,12 +230,15 @@ extension CurfewAppModel {
         }
     }
 
-    /// Reads the runtime, constructing it first if this model has none.
-    /// Central because both publish paths need the same "touch the lazy
-    /// property, then read the dictionary" dance.
-    private func liveStatusRuntimeEnsuringExists() -> StatusReportingRuntime? {
-        _ = deviceStatusReporter
-        return liveStatusRuntime(for: self)
+    /// Lazily ensures both reporter and version counter exist on `runtimeState`.
+    private func ensureStatusRuntime() -> (DeviceStatusReporter, DeviceStatusVersionCounter) {
+        let reporter = deviceStatusReporter
+        let versions = runtimeState.deviceStatusVersions ?? {
+            let counter = DeviceStatusVersionCounter(defaults: settingsStore.storageDefaults)
+            runtimeState.deviceStatusVersions = counter
+            return counter
+        }()
+        return (reporter, versions)
     }
 
     // MARK: - Configuration

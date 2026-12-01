@@ -7,9 +7,6 @@ private let durableLockoutLogger = Logger(
     category: "durable-lockout"
 )
 
-private var lastLegacyHeartbeatAt: Date?
-private var lastLegacyHeartbeatObservationAt: Date?
-
 /// Hooks that keep the on-disk ``LockoutDeadlineRecord`` aligned with the
 /// model's live phase and that enforce the durable deadline during
 /// schedule re-evaluation. Closes M5 ("reboot-to-bypass") and A1 ("four
@@ -88,13 +85,13 @@ extension CurfewAppModel {
               featureFlags.privilegedHelperEnabled else { return }
         // The shared policy also sends after the wall clock moves backwards, so a
         // clock change cannot leave the helper thinking the app has died.
-        defer { lastLegacyHeartbeatObservationAt = currentTime }
+        defer { runtimeState.lastLegacyHeartbeatObservationAt = currentTime }
         guard HeartbeatDeliveryPolicy.shouldSend(
-            lastSentAt: lastLegacyHeartbeatAt,
-            lastObservedAt: lastLegacyHeartbeatObservationAt, now: currentTime,
+            lastSentAt: runtimeState.lastLegacyHeartbeatAt,
+            lastObservedAt: runtimeState.lastLegacyHeartbeatObservationAt, now: currentTime,
             interval: Self.privilegedHeartbeatInterval
         ) else { return }
-        lastLegacyHeartbeatAt = currentTime
+        runtimeState.lastLegacyHeartbeatAt = currentTime
         let url = SharedPaths.appHeartbeat
         do {
             try FileManager.default.createDirectory(

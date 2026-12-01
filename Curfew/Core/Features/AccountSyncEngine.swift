@@ -1,6 +1,6 @@
-import Combine
 import CurfewKit
 import Foundation
+import Observation
 
 /// Transport boundary for the account coordinator. The production WebSocket
 /// adapter can be attached without teaching the app model about routing or
@@ -39,20 +39,21 @@ final class NoOpAccountSyncTransport: AccountSyncTransporting {
 /// Generated-wire decoding happens in CurfewProtocolBridge; E2EE record
 /// sealing happens before an outbound transport is allowed to send anything.
 @MainActor
-final class AccountSyncEngine: ObservableObject {
-    @Published private(set) var syncStatus: AccountSyncStatus = .accountFree
+@Observable
+final class AccountSyncEngine {
+    private(set) var syncStatus: AccountSyncStatus = .accountFree
     private(set) var isActive = false
     private(set) var isMaintenancePaused = false
 
-    var onWakeStatusReceived: ((AccountWakeStatusUpdate) -> Void)?
-    var onSynchronizedReceived: ((Date) -> Void)?
-    var onRemoteOverrideReceived: ((AccountRemoteOverride?) -> Void)?
-    var onRemoteCommandResultReceived: ((RemoteCommandResult) -> Void)?
+    @ObservationIgnored var onWakeStatusReceived: ((AccountWakeStatusUpdate) -> Void)?
+    @ObservationIgnored var onSynchronizedReceived: ((Date) -> Void)?
+    @ObservationIgnored var onRemoteOverrideReceived: ((AccountRemoteOverride?) -> Void)?
+    @ObservationIgnored var onRemoteCommandResultReceived: ((RemoteCommandResult) -> Void)?
 
     private let transport: any AccountSyncTransporting
-    private var hasPendingEncryptedChanges = false
-    private var lifecycleGeneration = 0
-    private var requiresAuthentication = false
+    @ObservationIgnored private var hasPendingEncryptedChanges = false
+    @ObservationIgnored private var lifecycleGeneration = 0
+    @ObservationIgnored private var requiresAuthentication = false
 
     init(transport: any AccountSyncTransporting) {
         self.transport = transport

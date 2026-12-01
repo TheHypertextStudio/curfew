@@ -1,17 +1,18 @@
 import AppKit
-import Combine
 import CurfewKit
 import CurfewProtocols
 import Foundation
+import Observation
 
 @MainActor
-final class AccountEnrollmentController: ObservableObject {
-    @Published var state: AccountEnrollmentUIState = .accountFree
-    @Published private(set) var isFinishingEnrollment = false
-    @Published var enrollmentRetryError: String?
-    @Published private(set) var requiresReauthorization = false
-    @Published private(set) var canReauthorizeSavedEnrollment = true
-    @Published var browserSignInURL: URL?
+@Observable
+final class AccountEnrollmentController {
+    var state: AccountEnrollmentUIState = .accountFree
+    private(set) var isFinishingEnrollment = false
+    var enrollmentRetryError: String?
+    private(set) var requiresReauthorization = false
+    private(set) var canReauthorizeSavedEnrollment = true
+    var browserSignInURL: URL?
 
     let secretStore: any AccountSecretStoring
     private let oauth: any AccountOAuthEnrolling
@@ -19,9 +20,9 @@ final class AccountEnrollmentController: ObservableObject {
     private let pending: AccountEnrollmentPendingStore
     let remoteCommandEnrollmentStore: RemoteCommandEnrollmentStore
     private let authorizationLinkClipboard: any AccountAuthorizationLinkCopying
-    private var activeSignInTask: Task<AccountOAuthGrant, any Error>?
-    var signInCancellationRequested = false
-    weak var presentationWindow: NSWindow?
+    @ObservationIgnored private var activeSignInTask: Task<AccountOAuthGrant, any Error>?
+    @ObservationIgnored var signInCancellationRequested = false
+    @ObservationIgnored weak var presentationWindow: NSWindow?
 
     init(
         secretStore: any AccountSecretStoring = KeychainAccountSecretStore(),

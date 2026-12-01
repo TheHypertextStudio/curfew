@@ -1,66 +1,6 @@
 import AppKit
-import Combine
 import CurfewKit
 import Foundation
-
-/// Per-model presence runtime, keyed by model identity.
-///
-/// File-scoped rather than stored on `CurfewAppModel` — the same pattern
-/// `CurfewAppModel+Audit.swift` and `CurfewAppModel+EnforcementHealth.swift`
-/// use — because the model class sits at its lint-enforced line budget. Every
-/// access is `@MainActor`, so the dictionary needs no lock.
-private struct PresenceRuntime {
-    /// The model this runtime was built for.
-    ///
-    /// Weak, and checked on every lookup, because the dictionary key is an
-    /// `ObjectIdentifier` — which is only an address. Once a model
-    /// deallocates, the allocator is free to hand that address to the next
-    /// model, and without this check that model would silently inherit its
-    /// predecessor's monitor: a stale fused verdict, and a sensor it never
-    /// installed. A suite creating one model per test hits this constantly.
-    /// `nil` here means "the owner is gone", which reads as a miss.
-    weak var owner: CurfewAppModel?
-
-    /// The fusion + gating object. Created lazily on first use so a model that
-    /// never ticks (previews, fixtures, half the test suite) never constructs
-    /// a capture sensor at all.
-    var monitor: PresenceMonitor
-
-    /// When the last distraction nudge went out. ``Date/distantPast`` until
-    /// one has, so the repeat-window arithmetic needs no optional.
-    var lastWarnedAt: Date = .distantPast
-}
-
-private var presenceRuntimes: [ObjectIdentifier: PresenceRuntime] = [:]
-
-/// Test seam: a sensor to build the monitor around instead of the real
-/// camera-backed one. Assigned before the first ``CurfewAppModel/presenceMonitor``
-/// access. Production leaves this empty.
-///
-/// Carries the same weak owner as ``PresenceRuntime`` and for the same reason:
-/// a recycled address must not hand one model the sensor another model
-/// installed.
-private struct PresenceSensorOverride {
-    /// The model the override was installed on. `nil` once it is gone, which
-    /// reads as a miss.
-    weak var owner: CurfewAppModel?
-
-    /// The sensor to build that model's monitor around.
-    var sensor: any PersonPresenceSensing
-}
-
-private var presenceSensorOverrides: [ObjectIdentifier: PresenceSensorOverride] = [:]
-
-/// The live runtime for `model`, or `nil` when there is none *belonging to it*.
-///
-/// Central because every read below has to make the same owner check; a single
-/// lookup that forgets it reintroduces the recycled-address bug for one
-/// property.
-private func liveRuntime(for model: CurfewAppModel) -> PresenceRuntime? {
-    guard let runtime = presenceRuntimes[ObjectIdentifier(model)],
-          runtime.owner === model else { return nil }
-    return runtime
-}
 
 /// Presence detection wiring for `CurfewAppModel`.
 ///
@@ -84,24 +24,22 @@ extension CurfewAppModel {
     /// `VisionCameraPresenceSensor.start()` is the only thing that does, and
     /// `PresenceMonitor` calls it only behind the consent gate.
     var presenceMonitor: PresenceMonitor {
-        if let runtime = liveRuntime(for: self) {
-            return runtime.monitor
+        if let monitor = runtimeState.presenceMonitor {
+            return monitor
         }
-        let identity = ObjectIdentifier(self)
-        let override = presenceSensorOverrides[identity]
         let fallback: any PersonPresenceSensing
         #if DEBUG
             fallback = isDemoSession ? DemoPresenceSensor() : VisionCameraPresenceSensor()
         #else
             fallback = VisionCameraPresenceSensor()
         #endif
-        let sensor = override?.owner === self ? override?.sensor ?? fallback : fallback
+        let sensor = runtimeState.presenceSensorOverride ?? fallback
         let monitor = PresenceMonitor(
             idleWatcher: idleWatcher,
             sensor: sensor,
             now: currentTime
         )
-        presenceRuntimes[identity] = PresenceRuntime(owner: self, monitor: monitor)
+        runtimeState.presenceMonitor = monitor
         wirePresenceCallbacks(monitor)
         return monitor
     }
@@ -109,26 +47,13 @@ extension CurfewAppModel {
     /// Test seam. Assigning a sensor here builds this model's monitor around
     /// it, so a suite can drive presence without a camera.
     var presenceSensorOverride: (any PersonPresenceSensing)? {
-        get {
-            let override = presenceSensorOverrides[ObjectIdentifier(self)]
-            return override?.owner === self ? override?.sensor : nil
-        }
-        set {
-            let identity = ObjectIdentifier(self)
-            guard let newValue else {
-                presenceSensorOverrides[identity] = nil
-                return
-            }
-            presenceSensorOverrides[identity] = PresenceSensorOverride(
-                owner: self,
-                sensor: newValue
-            )
-        }
+        get { runtimeState.presenceSensorOverride }
+        set { runtimeState.presenceSensorOverride = newValue }
     }
 
     // MARK: - Published-equivalent reads
 
-    // These deliberately read the runtime dictionary instead of calling
+    // These deliberately read `runtimeState` instead of touching
     // `presenceMonitor`, so rendering a view never constructs a sensor. A
     // model that has not ticked reports the honest default: nothing known,
     // camera off.
@@ -137,7 +62,7 @@ extension CurfewAppModel {
     /// sample, which is also the steady state on a default install.
     var presenceState: PresenceState {
         _ = presenceRevision
-        return liveRuntime(for: self)?.monitor.state ?? .unknown
+        return runtimeState.presenceMonitor?.state ?? .unknown
     }
 
     /// The camera's contribution to the current verdict, after the staleness
@@ -145,14 +70,14 @@ extension CurfewAppModel {
     /// is what a default install reports forever.
     var presenceSignal: PersonSignal {
         _ = presenceRevision
-        return liveRuntime(for: self)?.monitor.personSignal ?? .unavailable
+        return runtimeState.presenceMonitor?.personSignal ?? .unavailable
     }
 
     /// Whether the camera is on right now. Drives the in-app indicator, which
     /// must never claim the camera is off while a session is live.
     var isPresenceCameraLive: Bool {
         _ = presenceRevision
-        return liveRuntime(for: self)?.monitor.isCameraLive ?? false
+        return runtimeState.presenceMonitor?.isCameraLive ?? false
     }
 
     /// Whether Curfew wants the camera on but does not have it — access
@@ -160,7 +85,7 @@ extension CurfewAppModel {
     /// broken camera does not look like working presence detection.
     var isPresenceCameraStalled: Bool {
         _ = presenceRevision
-        guard let monitor = liveRuntime(for: self)?.monitor else {
+        guard let monitor = runtimeState.presenceMonitor else {
             return false
         }
         return monitor.wantsCamera && !monitor.isCameraLive
@@ -171,7 +96,7 @@ extension CurfewAppModel {
     /// process-wide status when no monitor exists yet.
     var presenceCameraAuthorization: CameraAuthorization {
         _ = presenceRevision
-        guard let monitor = liveRuntime(for: self)?.monitor else {
+        guard let monitor = runtimeState.presenceMonitor else {
             return isDemoSession ? .notDetermined : VisionCameraPresenceSensor.currentAuthorization
         }
         return monitor.authorization
@@ -202,13 +127,13 @@ extension CurfewAppModel {
     /// it, and something that seizes the screen would interrupt the reading or
     /// the call that Curfew cannot distinguish from drift.
     func evaluateDistractionWarning() {
-        guard let runtime = liveRuntime(for: self) else { return }
+        guard let monitor = runtimeState.presenceMonitor else { return }
         let presence = settings.presence
         let verdict = presence.distractionPolicy.decide(
-            state: runtime.monitor.state,
+            state: monitor.state,
             phase: state.phase,
-            stateEnteredAt: runtime.monitor.stateEnteredAt,
-            lastWarnedAt: runtime.lastWarnedAt,
+            stateEnteredAt: monitor.stateEnteredAt,
+            lastWarnedAt: runtimeState.lastPresenceWarningAt,
             now: currentTime,
             // Both switches, folded here rather than inside the policy: the
             // camera being off means the fused state is `.unknown` anyway, but
@@ -218,8 +143,8 @@ extension CurfewAppModel {
         )
         guard verdict.isWarn else { return }
 
-        let sustained = runtime.monitor.secondsInState(at: currentTime)
-        presenceRuntimes[ObjectIdentifier(self)]?.lastWarnedAt = currentTime
+        let sustained = monitor.secondsInState(at: currentTime)
+        runtimeState.lastPresenceWarningAt = currentTime
         notificationManager.voice = voice
         notificationManager.deliverDistractionNudge()
         recordAuditDistractionWarning(sustainedSeconds: sustained)
@@ -227,8 +152,7 @@ extension CurfewAppModel {
 
     /// Stops the camera on quit and records the closing bracket.
     func shutDownPresence() {
-        guard let runtime = liveRuntime(for: self) else { return }
-        runtime.monitor.shutDown()
+        runtimeState.presenceMonitor?.shutDown()
     }
 
     /// Prompts for camera access, then persists the user's choice to turn

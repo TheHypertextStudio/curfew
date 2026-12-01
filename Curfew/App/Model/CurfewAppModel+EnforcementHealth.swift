@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import CurfewKit
 import Foundation
 import ServiceManagement
@@ -21,11 +20,19 @@ extension CurfewAppModel {
     /// Settings, enables the existing Curfew entry, then returns while the
     /// enforcement timer is off.
     func subscribeToAccessibilityTrustChanges() {
-        NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
-            .sink { [weak self] _ in
+        let center = NotificationCenter.default
+        if let existing = didBecomeActiveObserver {
+            center.removeObserver(existing)
+        }
+        didBecomeActiveObserver = center.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
                 self?.refreshAccessibilityTrust()
             }
-            .store(in: &cancellables)
+        }
     }
 
     /// Initial ``enforcementHealth`` seed, computed from the same facts the

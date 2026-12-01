@@ -1,4 +1,3 @@
-import Combine
 import CurfewKit
 import SwiftUI
 
@@ -18,7 +17,7 @@ struct SettingsView: View {
 
     /// Retain navigation while the Settings window remains open.
     @State var selection: SettingsSection = .enforcement
-    @StateObject var accountEnrollment = AccountEnrollmentController.settingsController()
+    let accountEnrollment: AccountEnrollmentController
     @State var accountRecoveryKey = ""
     @State var showsBrowserIntegration = false
     @State var showsOtherIntegrations = false
@@ -29,8 +28,15 @@ struct SettingsView: View {
     @State var showsProtectedProcesses = false
     @State var shutdownPermission: ShutdownAutomationPermission.Result?
 
-    init(initialSection: SettingsSection? = nil, expandedDetails: Bool = false) {
+    @MainActor
+    init(
+        initialSection: SettingsSection? = nil,
+        expandedDetails: Bool = false,
+        accountEnrollment: AccountEnrollmentController? = nil
+    ) {
         self.initialSection = initialSection
+        self.accountEnrollment = accountEnrollment
+            ?? AccountEnrollmentController.settingsController()
         _showsAIPermissions = State(initialValue: expandedDetails)
         _showsWarningTimes = State(initialValue: expandedDetails)
         _showsPresencePrivacy = State(initialValue: expandedDetails)

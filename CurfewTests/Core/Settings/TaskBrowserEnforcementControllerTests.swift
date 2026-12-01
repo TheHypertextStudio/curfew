@@ -1,7 +1,8 @@
-import Combine
 @testable import Curfew
 @testable import CurfewKit
 import Foundation
+import Observation
+import os
 import Testing
 
 @MainActor
@@ -124,18 +125,19 @@ struct TaskBrowserEnforcementControllerTests {
         #expect(!fixture.runtime.enforcementEnabled)
     }
 
-    @Test("Unchanged refresh does not emit objectWillChange")
+    @Test("Unchanged refresh does not trigger Observation tracking")
     func unchangedRefreshSkipsObjectWillChange() async throws {
         let fixture = try LiveHealthFixture(enforcementEnabled: true)
         let controller = await fixture.makeController()
-        var changeCount = 0
-        let cancellable = controller.objectWillChange.sink { _ in
-            changeCount += 1
+        let changeCount = OSAllocatedUnfairLock(initialState: 0)
+        withObservationTracking {
+            _ = controller.viewModel
+        } onChange: {
+            changeCount.withLock { $0 += 1 }
         }
-        defer { cancellable.cancel() }
 
         controller.refresh(at: fixture.clock.now)
-        #expect(changeCount == 0)
+        #expect(changeCount.withLock { $0 == 0 })
     }
 
     private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {

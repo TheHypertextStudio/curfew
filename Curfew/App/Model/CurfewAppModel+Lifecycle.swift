@@ -433,18 +433,15 @@ extension CurfewAppModel {
     /// ticks in `.hours` mode avoid repeating the SQLite query when nothing wrote.
     func workedMinutesToday(at now: Date) -> Int {
         let startOfDay = Calendar.current.startOfDay(for: now)
-        let identity = ObjectIdentifier(self)
         let mutations = activityRecorder.mutationCount
         let events: [ActivityEvent]
-        if let cached = todayActivityCaches[identity],
-           cached.owner === self,
+        if let cached = runtimeState.todayActivityCache,
            cached.startOfDay == startOfDay,
            cached.mutationCount == mutations {
             events = cached.events
         } else {
             events = activityRecorder.events(in: startOfDay ... now)
-            todayActivityCaches[identity] = TodayActivityCache(
-                owner: self,
+            runtimeState.todayActivityCache = TodayActivityCache(
                 startOfDay: startOfDay,
                 mutationCount: mutations,
                 events: events
@@ -458,12 +455,3 @@ extension CurfewAppModel {
         )
     }
 }
-
-private struct TodayActivityCache {
-    weak var owner: CurfewAppModel?
-    let startOfDay: Date
-    let mutationCount: Int
-    let events: [ActivityEvent]
-}
-
-private var todayActivityCaches: [ObjectIdentifier: TodayActivityCache] = [:]

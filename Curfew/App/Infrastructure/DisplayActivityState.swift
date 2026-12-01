@@ -3,7 +3,7 @@ import Foundation
 import Observation
 
 /// Tracks whether macOS has put displays to sleep so ambient SwiftUI animations
-/// (such as ``SundownSky``) pause while no display is lit or the system sleeps.
+/// (such as ``HorizonSkyView``) pause while no display is lit or the system sleeps.
 @MainActor
 @Observable
 final class DisplayActivityState {
