@@ -207,6 +207,20 @@ public struct RemoteCommandResultExchangeStore: Sendable {
     }
 
     public func publish(_ results: [RemoteCommandResult]) throws {
+        let data = try Self.encoder.encode(results)
+        if let existingDirectory = try? RemoteCommandExchangeFilesystem.openDirectoryIfPresent(
+            resultsURL.deletingLastPathComponent(),
+            requiredOwnerUserID: requiredDirectoryOwnerUserID
+        ) {
+            defer { close(existingDirectory) }
+            if let existingData = try? RemoteCommandExchangeFilesystem.readRegularFileIfPresent(
+                named: resultsURL.lastPathComponent,
+                in: existingDirectory,
+                maximumBytes: 1_048_576
+            ), existingData == data {
+                return
+            }
+        }
         let fileManager = FileManager.default
         try fileManager.createDirectory(
             at: resultsURL.deletingLastPathComponent(),
@@ -227,7 +241,6 @@ public struct RemoteCommandResultExchangeStore: Sendable {
             requiredOwnerUserID: requiredDirectoryOwnerUserID
         )
         close(acknowledgementsDirectory)
-        let data = try Self.encoder.encode(results)
         let directory = try RemoteCommandExchangeFilesystem.openDirectory(
             resultsURL.deletingLastPathComponent(),
             requiredOwnerUserID: requiredDirectoryOwnerUserID

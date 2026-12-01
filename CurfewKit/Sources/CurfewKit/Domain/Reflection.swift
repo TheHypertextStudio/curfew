@@ -8,7 +8,7 @@ import Foundation
 /// SQLite `gate` column, MCP tool responses, and CSV exports, and they double
 /// as the ``GateKind`` constants for the activity-log marker events. Never
 /// rename a case without a migration plan.
-public enum ReflectionGate: String, Equatable, Hashable, CaseIterable, Codable {
+public enum ReflectionGate: String, Equatable, Hashable, CaseIterable, Codable, Sendable {
     /// Start-of-day intent gate (sunrise). Raised once per day at the first
     /// session after the unlock boundary.
     case morning
@@ -32,7 +32,7 @@ public enum ReflectionGate: String, Equatable, Hashable, CaseIterable, Codable {
 ///
 /// Raw strings are the stable wire format (settings JSON, SQLite, MCP). Adding
 /// a kind is additive; renaming an existing one needs a migration plan.
-public enum ReflectionPromptKind: String, Equatable, Hashable, CaseIterable, Codable {
+public enum ReflectionPromptKind: String, Equatable, Hashable, CaseIterable, Codable, Sendable {
     /// Free-form prose. Backed by ``ReflectionValue/text(_:)``.
     case text
 
@@ -47,7 +47,7 @@ public enum ReflectionPromptKind: String, Equatable, Hashable, CaseIterable, Cod
 /// A five-point mood scale, ordered from worst to best. The ordinal
 /// ``score`` (1…5) lets the Journal chart mood on the same axis as a rating
 /// without special-casing the two prompt kinds.
-public enum ReflectionMood: String, Equatable, Hashable, CaseIterable, Codable {
+public enum ReflectionMood: String, Equatable, Hashable, CaseIterable, Codable, Sendable {
     case rough
     case low
     case neutral
@@ -127,7 +127,7 @@ public struct ReflectionPrompt: Identifiable, Equatable, Hashable, Codable {
 /// of these shapes, so the model makes the "rating with no text" /
 /// "text with no mood" states unrepresentable. Encoded as a small tagged
 /// envelope (`{ "type": …, … }`) so the wire format stays self-describing.
-public enum ReflectionValue: Equatable, Hashable, Codable {
+public enum ReflectionValue: Equatable, Hashable, Codable, Sendable {
     /// Free-form prose from a ``ReflectionPromptKind/text`` prompt.
     case text(String)
 
@@ -198,7 +198,7 @@ public enum ReflectionValue: Equatable, Hashable, Codable {
 
 /// One captured answer: the value plus enough prompt context to render it
 /// standalone in the Journal, an MCP response, or a CSV export.
-public struct ReflectionAnswer: Identifiable, Equatable, Hashable, Codable {
+public struct ReflectionAnswer: Identifiable, Equatable, Hashable, Codable, Sendable {
     /// Identifies which ``ReflectionPrompt`` this answers. Stays valid even if
     /// the prompt is later reworded or removed from the configuration.
     public let promptID: UUID
@@ -229,7 +229,7 @@ public struct ReflectionAnswer: Identifiable, Equatable, Hashable, Codable {
 /// The answer set is the unit of storage (`ReflectionStore` serialises
 /// `answers` to JSON in a single row). A reflection only exists once the user
 /// has submitted it; a skipped gate writes no `Reflection`.
-public struct Reflection: Identifiable, Equatable, Hashable, Codable {
+public struct Reflection: Identifiable, Equatable, Hashable, Codable, Sendable {
     /// Stable identifier; primary key in ``ReflectionStore``.
     public let id: UUID
 
@@ -365,23 +365,29 @@ public enum ReflectionExport {
         _ reflections: [Reflection],
         calendar: Calendar = .current
     ) -> String {
-        let dayFormatter = DateFormatter()
-        dayFormatter.dateFormat = "EEEE, MMMM d, yyyy"
-        let timeFormatter = DateFormatter()
-        timeFormatter.timeStyle = .short
-        timeFormatter.dateStyle = .none
+        var dayStyle = Date.FormatStyle(calendar: calendar)
+            .weekday(.wide)
+            .month(.wide)
+            .day()
+            .year()
+        dayStyle.timeZone = calendar.timeZone
+        var timeStyle = Date.FormatStyle(
+            date: .omitted,
+            time: .shortened,
+            calendar: calendar
+        )
+        timeStyle.timeZone = calendar.timeZone
 
         var lines = ["# Reflections", ""]
         let sorted = reflections.sorted { $0.timestamp < $1.timestamp }
         let byDay = Dictionary(grouping: sorted) { calendar.startOfDay(for: $0.timestamp) }
 
         for day in byDay.keys.sorted() {
-            lines.append("## \(dayFormatter.string(from: day))")
+            lines.append("## \(dayStyle.format(day))")
             lines.append("")
             for reflection in byDay[day] ?? [] {
                 lines.append(
-                    "### \(reflection.gate.displayName) · "
-                        + timeFormatter.string(from: reflection.timestamp)
+                    "### \(reflection.gate.displayName) · \(timeStyle.format(reflection.timestamp))"
                 )
                 for answer in reflection.answers {
                     switch answer.value {
@@ -405,12 +411,11 @@ public enum ReflectionExport {
     /// `{ "reflections": [ { timestamp, gate, answers: [...] } ] }`. Pretty-
     /// printed and sorted-key for stable diffs. Reuses ``reflectionAnswerJSON``.
     public static func json(_ reflections: [Reflection]) -> String {
-        let iso = ISO8601DateFormatter()
         let items: [[String: Any]] = reflections
             .sorted { $0.timestamp < $1.timestamp }
             .map { reflection in
                 [
-                    "timestamp": iso.string(from: reflection.timestamp),
+                    "timestamp": reflection.timestamp.ISO8601Format(),
                     "gate": reflection.gate.rawValue,
                     "answers": reflection.answers.map(reflectionAnswerJSON)
                 ]

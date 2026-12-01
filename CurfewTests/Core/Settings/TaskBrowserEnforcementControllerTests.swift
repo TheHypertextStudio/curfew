@@ -1,3 +1,4 @@
+import Combine
 @testable import Curfew
 @testable import CurfewKit
 import Foundation
@@ -121,6 +122,20 @@ struct TaskBrowserEnforcementControllerTests {
         #expect(!controller.viewModel.enforcementEnabled)
         #expect(!fixture.settingsStore.load().enforcementEnabled)
         #expect(!fixture.runtime.enforcementEnabled)
+    }
+
+    @Test("Unchanged refresh does not emit objectWillChange")
+    func unchangedRefreshSkipsObjectWillChange() async throws {
+        let fixture = try LiveHealthFixture(enforcementEnabled: true)
+        let controller = await fixture.makeController()
+        var changeCount = 0
+        let cancellable = controller.objectWillChange.sink { _ in
+            changeCount += 1
+        }
+        defer { cancellable.cancel() }
+
+        controller.refresh(at: fixture.clock.now)
+        #expect(changeCount == 0)
     }
 
     private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {

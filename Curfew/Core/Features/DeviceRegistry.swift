@@ -68,7 +68,7 @@ final class DeviceRegistry {
     /// burn CloudKit quota for no user-visible gain.
     static let heartbeatIntervalSeconds: TimeInterval = 60
 
-    private var heartbeatTimer: Timer?
+    private nonisolated(unsafe) var heartbeatTimer: Timer?
     private let idleWatcher: IdleWatcher
     private let deviceID: String
     private let deviceName: String
@@ -76,7 +76,7 @@ final class DeviceRegistry {
     /// The in-flight `Device` upsert kicked off by `start()`. Retained so a
     /// test can await it deterministically (the upsert is fire-and-forget in
     /// production so `start()` never blocks the main actor on CloudKit).
-    private var pendingRegistration: Task<Void, Never>?
+    private nonisolated(unsafe) var pendingRegistration: Task<Void, Never>?
 
     /// CloudKit adapter, or `nil` when sync is off (and in the unit-test
     /// host) — in which case the registry surfaces only the local device.
@@ -99,6 +99,11 @@ final class DeviceRegistry {
         self.store = store
         self.deviceID = deviceID
         self.deviceName = deviceName
+    }
+
+    deinit {
+        heartbeatTimer?.invalidate()
+        pendingRegistration?.cancel()
     }
 
     /// Attaches the CloudKit adapter before `start()`. Called by the app
@@ -132,7 +137,7 @@ final class DeviceRegistry {
         }
         sendHeartbeat()
         Task { await refreshRemoteDevices() }
-        heartbeatTimer = Timer.scheduledTimer(
+        let timer = Timer.scheduledTimer(
             withTimeInterval: Self.heartbeatIntervalSeconds,
             repeats: true
         ) { [weak self] _ in
@@ -141,6 +146,8 @@ final class DeviceRegistry {
                 await self?.refreshRemoteDevices()
             }
         }
+        timer.tolerance = 10
+        heartbeatTimer = timer
     }
 
     /// Cancels the heartbeat timer. Safe to call when already stopped.
@@ -151,24 +158,24 @@ final class DeviceRegistry {
     }
 
     /// Fires one heartbeat: writes `DeviceActivity` with the current
-    /// timestamp + idle-aware active flag. Skipped entirely if the store is
-    /// nil (sync off) — in that case we still update the local
-    /// `activeDevices` entry so single-device users see their own name in
-    /// the Devices panel.
+    /// timestamp + idle-aware active flag. Skipped when `store` is nil or the
+    /// user is idle (matching the CloudKit quota invariant) — local
+    /// `activeDevices` still reflects the idle transition.
     private func sendHeartbeat() {
         let now = Date()
-        // Update the local row in place; remote rows (if any) are
-        // preserved so a heartbeat doesn't blank out other Macs between
-        // remote fetches.
-        activeDevices = Self.mergeDevices(
+        let isActiveLocal = !idleWatcher.isIdle
+        let merged = Self.mergeDevices(
             localID: deviceID,
             localName: deviceName,
-            localActive: !idleWatcher.isIdle,
+            localActive: isActiveLocal,
             remotes: lastRemotes,
             now: now
         )
+        if activeDevices != merged {
+            activeDevices = merged
+        }
 
-        guard let store else { return }
+        guard isActiveLocal, let store else { return }
         let record = localRecord(at: now)
         Task { await store.writeHeartbeat(record) }
     }
@@ -184,13 +191,16 @@ final class DeviceRegistry {
         guard let store else { return }
         let remotes = await store.fetchRemoteDevices()
         lastRemotes = remotes
-        activeDevices = Self.mergeDevices(
+        let merged = Self.mergeDevices(
             localID: deviceID,
             localName: deviceName,
             localActive: !idleWatcher.isIdle,
             remotes: remotes,
             now: Date()
         )
+        if activeDevices != merged {
+            activeDevices = merged
+        }
     }
 
     /// Test hook: forces a synchronous remote-device fold. Production drives
@@ -258,7 +268,7 @@ final class DeviceRegistry {
 
     /// Stable per-Mac identifier. Uses IOPlatformUUID which persists across
     /// reboots and app reinstalls (but not across logic-board swaps).
-    nonisolated static func localDeviceID() -> String {
+    private nonisolated static let cachedLocalDeviceID: String = {
         let service = IOServiceGetMatchingService(
             kIOMainPortDefault,
             IOServiceMatching("IOPlatformExpertDevice")
@@ -278,6 +288,12 @@ final class DeviceRegistry {
             return ProcessInfo.processInfo.globallyUniqueString
         }
         return uuid
+    }()
+
+    /// Returns the cached `IOPlatformUUID` for this Mac without opening a fresh
+    /// IOKit service handle on repeat calls.
+    nonisolated static func localDeviceID() -> String {
+        cachedLocalDeviceID
     }
 
     /// Human-readable Mac name, matching what macOS shows in Sharing.

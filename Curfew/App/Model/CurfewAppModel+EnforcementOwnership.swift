@@ -16,6 +16,7 @@ private let blockedLogger = Logger(
 /// exactly one model per process — so process-global is equivalent to a single
 /// instance's state.
 private var standingByOwner: EnforcementOwner?
+private var ownershipNeedsUnlockedReleaseCheck = true
 
 extension CurfewAppModel {
     /// Whether this build should actually engage blocking enforcement: it is in
@@ -49,11 +50,15 @@ extension CurfewAppModel {
         guard !RuntimeEnvironment.isUnitTestHost, !RuntimeEnvironment.isDemoFixture else { return }
 
         guard state.phase == .locked else {
-            EnforcementOwnership.release()
+            if ownershipNeedsUnlockedReleaseCheck || standingByOwner != nil {
+                EnforcementOwnership.release()
+                ownershipNeedsUnlockedReleaseCheck = false
+            }
             standingByOwner = nil
             return
         }
 
+        ownershipNeedsUnlockedReleaseCheck = true
         switch EnforcementOwnership.acquire() {
         case .acquired:
             if let previous = standingByOwner {

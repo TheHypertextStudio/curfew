@@ -37,28 +37,30 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     let inboxStore: RemoteCommandInboxStore
     let resultExchangeStore: RemoteCommandResultExchangeStore
     private let enrollmentStore: RemoteCommandEnrollmentStore
+    private let session: URLSession
+    private let ownsSession: Bool
     private let pollingInterval: Duration?
     private let socketEnabled: Bool
     private let clock = ContinuousClock()
     private var startedAt = ContinuousClock.now
     private var reconciliation = AccountSyncReconciliationSchedule()
-    private var reconciliationTasks: [
+    private nonisolated(unsafe) var reconciliationTasks: [
         AccountSyncReconciliationSchedule.Channel: Task<Void, Never>
     ] =
         [:]
     private var socket: AccountSyncSocket?
     private var connectivityObserver: NativeAccountSyncConnectivityObserver?
     let now: () -> Date
-    private var pollingTask: Task<Void, Never>?
-    var tokenRefreshTask: Task<Void, Error>?
+    private nonisolated(unsafe) var pollingTask: Task<Void, Never>?
+    nonisolated(unsafe) var tokenRefreshTask: Task<Void, Error>?
     var tokenRefreshGeneration = 0
-    var resultPublicationTask: Task<Void, Error>?
+    nonisolated(unsafe) var resultPublicationTask: Task<Void, Error>?
     var resultPublicationGeneration = 0
     var publishedResults: [(
         result: CurfewKit.RemoteCommandResult,
         receipt: CoordinatorSignedRemoteCommandResultReceiptEnvelope
     )] = []
-    private var statusPublicationTask: Task<Void, Never>?
+    private nonisolated(unsafe) var statusPublicationTask: Task<Void, Never>?
     private var statusPublications = AccountStatusPublicationLedger()
     var onSynchronized: ((Date) -> Void)?
     var onOffline: (() -> Void)?
@@ -90,11 +92,13 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     ) {
         self.secretStore = secretStore
         self.keyStore = AccountDeviceKeyStore(secretStore: secretStore)
+        self.ownsSession = session == nil
         let resolvedSession = session ?? URLSession(
             configuration: .ephemeral,
             delegate: RejectingRedirectSessionDelegate(),
             delegateQueue: nil
         )
+        self.session = resolvedSession
         self.authorizedHTTP = NativeAccountAuthorizedHTTPClient(
             session: resolvedSession,
             proofFactory: proofFactory ?? AccountDeviceProofFactory()
@@ -117,6 +121,19 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
         self.pollingInterval = pollingInterval
         self.socketEnabled = socketEnabled
         self.now = now
+    }
+
+    deinit {
+        pollingTask?.cancel()
+        statusPublicationTask?.cancel()
+        tokenRefreshTask?.cancel()
+        resultPublicationTask?.cancel()
+        for task in reconciliationTasks.values {
+            task.cancel()
+        }
+        if ownsSession {
+            session.invalidateAndCancel()
+        }
     }
 }
 

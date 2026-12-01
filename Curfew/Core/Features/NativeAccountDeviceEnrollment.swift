@@ -20,6 +20,7 @@ final class NativeAccountDeviceEnrollmentService {
     private let secretStore: any AccountSecretStoring
     private let keyStore: AccountDeviceKeyStore
     private let session: URLSession
+    private let ownsSession: Bool
     private let tokenRefresher: AccountOAuthTokenRefresher
     private let proofFactory: AccountDeviceProofFactory
     private let remoteCommandFinalizer: RemoteCommandEnrollmentFinalizer
@@ -38,6 +39,7 @@ final class NativeAccountDeviceEnrollmentService {
     ) {
         self.secretStore = secretStore
         self.keyStore = AccountDeviceKeyStore(secretStore: secretStore)
+        self.ownsSession = session == nil
         self.session = session ?? URLSession(
             configuration: .ephemeral,
             delegate: RejectingRedirectSessionDelegate(),
@@ -55,6 +57,12 @@ final class NativeAccountDeviceEnrollmentService {
         self.remoteCommandFinalizer = RemoteCommandEnrollmentFinalizer(
             store: remoteCommandEnrollmentStore
         )
+    }
+
+    deinit {
+        if ownsSession {
+            session.invalidateAndCancel()
+        }
     }
 
     func enroll(

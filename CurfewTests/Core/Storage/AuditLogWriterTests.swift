@@ -133,4 +133,76 @@ struct AuditLogWriterTests {
         #expect(firstDetail["chainRecovered"] as? Bool == false)
         #expect(secondDetail["chainRecovered"] as? Bool == true)
     }
+
+    @Test("emitIfChanged does not evaluate detail autoclosure when value is unchanged")
+    func emitIfChangedSkipsDetailWhenUnchanged() throws {
+        let writer = try AuditTestSupport.makeWriter(label: "lazy-detail")
+        let log = AuditLog(stream: .app, writer: writer)
+        var evaluations = 0
+        func makeDetail() -> [String: AuditValue] {
+            evaluations += 1
+            return ["evaluated": .int(evaluations)]
+        }
+
+        let first = log.emitIfChanged(
+            key: "phase",
+            to: "working",
+            event: .phaseChanged,
+            actor: .app,
+            detail: makeDetail()
+        )
+        #expect(first)
+        #expect(evaluations == 1)
+
+        let second = log.emitIfChanged(
+            key: "phase",
+            to: "working",
+            event: .phaseChanged,
+            actor: .app,
+            detail: makeDetail()
+        )
+        #expect(!second)
+        #expect(evaluations == 1)
+    }
+
+    @Test("Chain recovery over a >32 KB log reads the trailing hash without loading everything")
+    func chainSurvivesLargeSegmentTailRead() throws {
+        let directory = try AuditTestSupport.makeDirectory(label: "large-tail")
+        let first = try AuditLogWriter(
+            stream: .app,
+            directory: directory,
+            baseName: "curfew-large",
+            policy: AuditRotationPolicy(
+                maxSegmentBytes: 256_000,
+                maxRotatedSegments: 2,
+                retentionDays: 7
+            ),
+            filePermissions: 0o600
+        )
+        // Write >40 KB so tail recovery spans multiple 4 KB chunks from EOF.
+        let payload = String(repeating: "x", count: 512)
+        for index in 0 ..< 70 {
+            first.append(record(detail: ["index": .int(index), "pad": .string(payload)]))
+        }
+        let expectedHead = first.currentChainHead
+
+        let second = try AuditLogWriter(
+            stream: .app,
+            directory: directory,
+            baseName: "curfew-large",
+            policy: AuditRotationPolicy(
+                maxSegmentBytes: 256_000,
+                maxRotatedSegments: 2,
+                retentionDays: 7
+            ),
+            filePermissions: 0o600
+        )
+        #expect(second.currentChainHead == expectedHead)
+        second.append(record(.appTerminating))
+
+        let records = AuditTestSupport.records(in: second.activeFileURL)
+        #expect(records.count == 71)
+        #expect(records.last?["seq"] as? Int == 71)
+        #expect(records.last?["prev"] as? String == expectedHead)
+    }
 }

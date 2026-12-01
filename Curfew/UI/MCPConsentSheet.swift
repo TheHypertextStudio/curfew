@@ -116,9 +116,6 @@ struct MCPConsentSheet: View {
     }
 
     private var requestedAtText: String {
-        let fmt = DateFormatter()
-        fmt.dateStyle = .none
-        fmt.timeStyle = .short
-        return fmt.string(from: request.requestedAt)
+        request.requestedAt.formatted(date: .omitted, time: .shortened)
     }
 }
