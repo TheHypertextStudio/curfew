@@ -2916,7 +2916,7 @@ The website acceptance suite follows the homepage, release archive, and download
 | Behavior | Verification |
 | --- | --- |
 | Warning, lockout, floating timer, and daybreak overlays preserve existing `NSHostingView` instances across repeated ticks, skip redundant window-frame writes, and prune disconnected display windows cleanly | `OverlayWindowLifecycleTests` (`warningReconciliationPreservesHostingViewAndUpdatesInPlace`, `lockoutReconciliationPreservesHostingView`, `timerReconciliationPreservesHostingView`, `staleDisplayWindowsArePruned`), `DaybreakOverlayReconciliationTests` |
-| Display sleep/wake notifications drive `DisplayActivityState.areDisplaysAsleep` and gate `SundownSky` animation updates | `OverlayWindowLifecycleTests.displayActivityStateTracksSleepAndWakeNotifications` |
+| Display sleep/wake notifications drive `DisplayActivityState.areDisplaysAsleep` and gate `HorizonSkyView` animation updates | `OverlayWindowLifecycleTests.displayActivityStateTracksSleepAndWakeNotifications` |
 | Unchanged 1 Hz ticks skip `CurfewObservedStatusPublisher` disk locks/reads, `workedMinutesToday` SQLite queries in `.time` mode (and repeated `.hours` ticks), pre-deadline `protectedWorkContext()` scans, and redundant `snapshot` construction in `menuBarHeaderLine` | `CurfewObservedStatusTests.unchangedTicksWithinRefreshIntervalSkipDisk`, `TickPerformanceTests` (`shutdownWorkflowSkipsProtectedWorkContextBeforeDeadline`, `workedMinutesTodaySkipsTimeModeAndCachesHoursMode`, `weeklyReflectionsMemoizeByWeekAndMutationCount`, `menuBarHeaderLineMatchesStatusLineWhenLocked`) |
 | `LiveProtectedWork` does not invoke process or login-session enumerators when policy disables those sources | `LiveProtectedWorkTests.monitorSkipsDisabledSources` |
 | `AuditLog.emitIfChanged` skips detail closure evaluation when state is unchanged; `AuditLogWriter` tail-seek recovers the trailing hash across logs >32 KB | `AuditLogWriterTests.emitIfChangedSkipsDetailWhenUnchanged`, `AuditLogWriterTests.chainSurvivesLargeSegmentTailRead` |
@@ -2944,3 +2944,13 @@ All 96 XCTest cases and 1,012 Swift Testing cases in `CurfewTests`, all 140 test
 - `SunriseWakePlannerTests`, `SunriseScheduleIndependenceTests`, `RestSceneSnapshotTests` and `LockScreenTests` verify that a wake at unlock is planned, accepted by the helper and shows no brightening first.
 - `SunriseNextMorningTests` verifies that the next wake is registered once, survives an early dismissal, and still respects the battery exclusion.
 - Not yet automated or verified: a time zone change on a running Mac, and a wake from real sleep.
+
+## Architecture and dependency injection refactoring (Wave 1)
+
+| Behavior | Verification |
+| --- | --- |
+| Independent `CurfewAppModel` instances isolate audit, presence, enforcement ownership, device-status, weekly memoization, and one thing cache runtime state without cross-instance leakage | `AppArchitectureIsolationTests` (`modelsIsolateRuntimeState`, `oneThingCacheIsIsolated`) |
+| `AccountSyncEngine`, `AccountEnrollmentController`, and `TaskBrowserEnforcementController` publish state changes through `@Observable` (`withObservationTracking`) and skip unchanged refreshes | `AppArchitectureIsolationTests` (`accountSyncEnginePublishesViaObservation`, `accountEnrollmentPublishesViaObservation`, `browserControllerPublishesViaObservation`), `TaskBrowserEnforcementControllerTests.unchangedRefreshSkipsObjectWillChange` |
+| `CurfewAppModel` accepts an injected `ShutdownControlling` collaborator in `init(shutdownController:)` and skips system sleep/shutdown side effects | `AppArchitectureIsolationTests.modelAcceptsShutdownControllerInjection` |
+| Settings and first-run setup share one account enrollment, and it is built only when one of them opens | `AppArchitectureIsolationTests.accountEnrollmentIsSharedAndLazy` |
+| `EnvironmentValues.areDisplaysAsleep` defaults to awake and carries the value of an injected `DisplayActivityState` | `AppArchitectureIsolationTests.environmentCarriesDisplaySleep` |

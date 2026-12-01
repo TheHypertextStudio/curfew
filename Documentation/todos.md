@@ -2297,3 +2297,31 @@ Rollback: revert the full-screen coverage commit; persisted settings decode with
 - [x] Keep Sunrise when Curfew relaunches during a remotely extended lock.
 - [x] Show Sunrise before an evening close-out that was left unfinished.
 - [x] Report a failed wake on Today, in the words of the Sunrise settings pane.
+
+## Architecture and dependency injection refactoring
+
+- [x] Move the file-scoped mutable globals in `CurfewAppModel+*.swift` and the
+  weekly and one thing caches onto instance-owned `CurfewAppModelRuntimeState`, keeping
+  separate `CurfewAppModel` instances isolated in memory across tests and
+  multiple scenes. See `Documentation/architecture-di-audit.md`.
+- [x] Unify observable UI/controller state on `@Observable` across
+  `AccountSyncEngine`, `AccountEnrollmentController`, and
+  `TaskBrowserEnforcementController`, replace the Combine `NotificationCenter`
+  bridge and `cancellables` set in `CurfewAppModel` with a token observer
+  cleaned in `deinit`, share one `AccountEnrollmentController` between
+  Settings and first-run setup through `AccountEnrollmentOwner` in `CurfewApp`,
+  inject `ShutdownControlling` through
+  `CurfewAppModel.init(shutdownController:)`, and have `CurfewApp` own the
+  `DisplayActivityState` behind `EnvironmentValues.areDisplaysAsleep`.
+- [ ] Replace the remaining `RuntimeEnvironment.isUnitTestHost` branches with
+  explicit live vs. no-op collaborators passed from `AppContainer`, pass
+  window presentation through a `WindowPresenting` protocol instead of
+  `SettingsWindowReader`, and introduce `Clock`, `StoragePaths`, and
+  instance-based `CurfewKit` repositories (`MCPRequestQueue`,
+  `ClaudeDesktopRegistration`, `UninstallCoordinator`, `EnforcementOwnership`).
+- [ ] Decompose `CurfewAppModel` into flat `@Observable` stores
+  (`ScheduleStore`, `ActivityHistoryStore`, `ReflectionJournalStore`,
+  `WidgetSnapshotWriter`, `MCPConsentStore`, `EnforcementStore`) plus
+  `EnforcementEffects` behind `AppContainer`, switch single-screen views to
+  required initializer parameters, and wire CLI/daemon binaries through per-process
+  `ToolContext` structs.
