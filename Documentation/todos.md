@@ -1820,3 +1820,30 @@ asserts its own screen and state before attaching an image.
 - [ ] Run `CurfewUITests` and observe a multi-hour sleep/wake hardware cycle on
   macOS to verify end-to-end UI layout and overnight wake behavior in the
   installed app. See `Documentation/performance-audit.md`.
+
+## Architecture and dependency injection refactoring
+
+- [x] Move the 10 file-scoped mutable globals in `CurfewAppModel+*.swift` and
+  weekly cache fields onto instance-owned `CurfewAppModelRuntimeState`, keeping
+  separate `CurfewAppModel` instances isolated in memory across tests and
+  multiple scenes. See `Documentation/architecture-di-audit.md`.
+- [x] Unify observable UI/controller state on `@Observable` across
+  `AccountSyncEngine`, `AccountEnrollmentController`, and
+  `TaskBrowserEnforcementController`, replace the Combine `NotificationCenter`
+  bridge and `cancellables` set in `CurfewAppModel` with a token observer
+  cleaned in `deinit`, lift `AccountEnrollmentController` ownership from
+  `SettingsView` to `CurfewApp`, inject `ShutdownControlling` through
+  `CurfewAppModel.init(shutdownController:)`, and expose
+  `EnvironmentValues.displayActivityState` for ambient sky views.
+- [ ] Replace the remaining `RuntimeEnvironment.isUnitTestHost` branches with
+  explicit live vs. no-op collaborators passed from `AppContainer`, pass
+  window presentation through a `WindowPresenting` protocol instead of
+  `SettingsWindowReader`, and introduce `Clock`, `StoragePaths`, and
+  instance-based `CurfewKit` repositories (`MCPRequestQueue`,
+  `ClaudeDesktopRegistration`, `UninstallCoordinator`, `EnforcementOwnership`).
+- [ ] Decompose `CurfewAppModel` into flat `@Observable` stores
+  (`ScheduleStore`, `ActivityHistoryStore`, `ReflectionJournalStore`,
+  `WidgetSnapshotWriter`, `MCPConsentStore`, `EnforcementStore`) plus
+  `EnforcementEffects` behind `AppContainer`, switch single-screen views to
+  required initializer parameters, and wire CLI/daemon binaries through per-process
+  `ToolContext` structs.

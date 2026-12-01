@@ -2266,3 +2266,14 @@ flows and the public updater path require their own acceptance.
 | `DaemonLocalCommandBackend` skips rewriting an unchanged shadow file and `MCPRequestQueue.pruneResolved` skips rewriting when nothing is pruned | `DaemonCommandBackendTests.localBackendSkipsRedundantShadowWrite`, `MCPRequestQueueTests.pruneSkipsRewriteWhenUnchanged` |
 
 All 96 XCTest cases and 1,012 Swift Testing cases in `CurfewTests`, all 140 tests in `CurfewKit`, SwiftFormat `--lint` (0 of 499 files), strict SwiftLint (0 violations across 358 files), and the Debug macOS build pass after the final Swift edit. `CurfewUITests` and an overnight hardware sleep/wake stress test were not run in this change and remain separate verification steps.
+
+## Architecture and dependency injection refactoring (Wave 1)
+
+| Behavior | Verification |
+| --- | --- |
+| Independent `CurfewAppModel` instances isolate audit, presence, enforcement ownership, device-status, and weekly memoization runtime state without cross-instance leakage | `AppArchitectureIsolationTests.modelsIsolateRuntimeState` |
+| `AccountSyncEngine`, `AccountEnrollmentController`, and `TaskBrowserEnforcementController` publish state changes through `@Observable` (`withObservationTracking`) and skip unchanged refreshes | `AppArchitectureIsolationTests` (`accountSyncEnginePublishesViaObservation`, `accountEnrollmentPublishesViaObservation`, `browserControllerPublishesViaObservation`), `TaskBrowserEnforcementControllerTests.unchangedRefreshSkipsObjectWillChange` |
+| `CurfewAppModel` accepts an injected `ShutdownControlling` collaborator in `init(shutdownController:)` and skips system sleep/shutdown side effects | `AppArchitectureIsolationTests.modelAcceptsShutdownControllerInjection` |
+| SwiftUI `EnvironmentValues.displayActivityState` defaults to `DisplayActivityState.shared` and accepts overridden instances | `AppArchitectureIsolationTests.environmentProvidesDisplayActivityState` |
+
+All 96 XCTest cases and 1,018 Swift Testing cases in 173 suites in `CurfewTests`, all 141 tests in `CurfewKit` (`swift test --package-path CurfewKit`), all 187 checks in `node --test scripts/*.test.mjs`, SwiftFormat `--lint` (0 of 501 files), strict SwiftLint (0 violations across 360 files), Debug macOS build, and unsigned Release macOS build (`CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO`) pass after the final edit. `CurfewUITests` was not run and Phases 1–5 follow-up refactors remain separate work.
