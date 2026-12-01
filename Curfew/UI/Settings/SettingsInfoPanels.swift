@@ -2,40 +2,57 @@ import CurfewKit
 import EventKit
 import SwiftUI
 
-extension SettingsView {
-    var integrationsPanel: some View {
-        Group {
-            commandLinePanel
-            if CurfewFlavor.current != .development || model.isDemoSession {
-                DisclosureGroup(isExpanded: $showsBrowserIntegration) {
-                    taskBrowserEnforcementPanel
-                } label: {
-                    SettingsRowLabel(
-                        title: "Chrome and Docket",
-                        detail: "Keep Chrome to the websites for your active Docket task."
-                    )
-                }
+/// Command line, Chrome and Docket, assistants, widgets and Calendar.
+struct SettingsIntegrationsPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+    @Binding var registrationStatus: ClaudeDesktopRegistration.Status
+    @State private var didCopyConfig = false
+    @State private var manualSetupExpanded = false
+    @State private var showsBrowserIntegration: Bool
+    @State private var showsAIPermissions: Bool
+
+    init(
+        registrationStatus: Binding<ClaudeDesktopRegistration.Status>,
+        expandedDetails: Bool = false,
+        showsBrowserIntegration: Bool = false
+    ) {
+        _registrationStatus = registrationStatus
+        _showsAIPermissions = State(initialValue: expandedDetails)
+        _showsBrowserIntegration = State(initialValue: showsBrowserIntegration)
+    }
+
+    var body: some View {
+        SettingsCommandLinePanel()
+        if CurfewFlavor.current != .development || model.isDemoSession {
+            DisclosureGroup(isExpanded: $showsBrowserIntegration) {
+                TaskBrowserEnforcementPanel(controller: model.taskBrowserEnforcement)
+            } label: {
+                SettingsRowLabel(
+                    title: "Chrome and Docket",
+                    detail: "Keep Chrome to the websites for your active Docket task."
+                )
             }
-            if model.featureFlags.mcpServerEnabled {
-                mcpConfigPanel
-            }
-            if model.featureFlags.widgetKitEnabled {
-                PlusGate(feature: "Widgets", description: "See your curfew at a glance.") {
-                    SettingsGroup(
-                        "Widgets",
-                        footer: "Add a Curfew widget from your Mac's widget gallery."
-                    ) {
-                        EmptyView()
-                    }
-                }
-            }
-            if model.featureFlags.calendarEnabled {
-                PlusGate(
-                    feature: "Calendar",
-                    description: "See today's events alongside your curfew."
+        }
+        if model.featureFlags.mcpServerEnabled {
+            mcpConfigPanel
+        }
+        if model.featureFlags.widgetKitEnabled {
+            PlusGate(feature: "Widgets", description: "See your curfew at a glance.") {
+                SettingsGroup(
+                    "Widgets",
+                    footer: "Add a Curfew widget from your Mac's widget gallery."
                 ) {
-                    SettingsGroup("Calendar") { calendarAuthRow }
+                    EmptyView()
                 }
+            }
+        }
+        if model.featureFlags.calendarEnabled {
+            PlusGate(
+                feature: "Calendar",
+                description: "See today's events alongside your curfew."
+            ) {
+                SettingsGroup("Calendar") { calendarAuthRow }
             }
         }
     }
@@ -51,12 +68,12 @@ extension SettingsView {
         ) {
             SettingsToggleRow(
                 title: "Allow assistants on this Mac",
-                detail: Self.localAIExplanation,
+                detail: SettingsIntegrationCopy.localAIExplanation,
                 identifier: "assistant-enabled",
                 isOn: $model.settings.mcpEnabled
             )
             DisclosureGroup(isExpanded: $showsAIPermissions) {
-                Text(Self.localAIAuthorityDetails)
+                Text(SettingsIntegrationCopy.localAIAuthorityDetails)
                     .font(CurfewTypography.body(12))
                     .foregroundStyle(CurfewTheme.mutedInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -74,7 +91,7 @@ extension SettingsView {
                         Text(policy.displayName).tag(policy)
                     }
                 }
-                claudeDesktopRegisterButton
+                SettingsClaudeDesktopButton(registrationStatus: $registrationStatus)
                 manualSetupRow
             }
             if !model.pendingMCPRequests.isEmpty {
@@ -173,13 +190,16 @@ extension SettingsView {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(config, forType: .string)
     }
+}
 
-    var devicesPanel: some View {
-        Group {
-            devicesListPanel
-            PlusGate(feature: "iCloud sync", description: "Sync your schedule across your Macs.") {
-                SettingsGroup("iCloud sync") { syncStatusRow }
-            }
+/// Legacy CloudKit devices and sync status, shown until account enrollment.
+struct SettingsCloudSyncDevicesPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
+        SettingsDevicesPanel()
+        PlusGate(feature: "iCloud sync", description: "Sync your schedule across your Macs.") {
+            SettingsGroup("iCloud sync") { syncStatusRow }
         }
     }
 
@@ -211,8 +231,13 @@ extension SettingsView {
             )
         }
     }
+}
 
-    var licensePanel: some View {
+/// Embeds `LicenseView` with the shared app model environment.
+struct SettingsLicensePanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         LicenseView().environment(model)
     }
 }

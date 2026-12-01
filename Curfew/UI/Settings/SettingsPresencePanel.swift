@@ -2,32 +2,38 @@ import CurfewKit
 import SwiftUI
 
 /// Camera consent facts remain above the switch so users can read them before enabling capture.
-extension SettingsView {
-    /// The presence panel: live camera indicator, the consent switch, the
-    /// nudge controls, and the plain-language data statement.
-    var presencePanel: some View {
-        Group {
-            SettingsGroup("Camera", footer: Self.presencePrivacySummary) {
-                if model.isPresenceCameraLive {
-                    SettingsActionRow(
-                        title: CameraLiveIndicator.title,
-                        detail: CameraLiveIndicator.detail,
-                        tone: .warning,
-                        actionTitle: "Turn off"
-                    ) {
-                        model.disablePresenceDetection()
-                    }
-                }
-                presenceConsentControl
-                DisclosureGroup("Camera data and privacy", isExpanded: $showsPresencePrivacy) {
-                    presenceDataStatement
-                        .padding(.top, 8)
+///
+/// The presence panel: live camera indicator, the consent switch, the
+/// nudge controls, and the plain-language data statement.
+struct SettingsPresencePanel: View {
+    @Environment(CurfewAppModel.self) private var model
+    @State private var showsPresencePrivacy: Bool
+
+    init(expandedDetails: Bool = false) {
+        _showsPresencePrivacy = State(initialValue: expandedDetails)
+    }
+
+    var body: some View {
+        SettingsGroup("Camera", footer: Self.presencePrivacySummary) {
+            if model.isPresenceCameraLive {
+                SettingsActionRow(
+                    title: CameraLiveIndicator.title,
+                    detail: CameraLiveIndicator.detail,
+                    tone: .warning,
+                    actionTitle: "Turn off"
+                ) {
+                    model.disablePresenceDetection()
                 }
             }
-            if model.settings.presence.cameraEnabled {
-                SettingsGroup("Reminders", footer: Self.presenceNudgeNote) {
-                    presenceNudgeControls
-                }
+            presenceConsentControl
+            DisclosureGroup("Camera data and privacy", isExpanded: $showsPresencePrivacy) {
+                presenceDataStatement
+                    .padding(.top, 8)
+            }
+        }
+        if model.settings.presence.cameraEnabled {
+            SettingsGroup("Reminders", footer: Self.presenceNudgeNote) {
+                presenceNudgeControls
             }
         }
     }

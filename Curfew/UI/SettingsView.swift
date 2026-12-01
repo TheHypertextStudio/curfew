@@ -4,29 +4,16 @@ import SwiftUI
 /// Settings keeps each category on its own page while preserving shared account state.
 struct SettingsView: View {
     /// Live app state shared across panels.
-    @Environment(CurfewAppModel.self) var model
-    @Environment(\.openWindow) var openWindow
-    @State var didCopyConfig = false
-    @State var manualSetupExpanded = false
-    @State var registrationStatus = ClaudeDesktopRegistration.currentStatus()
-    @State var recoveryKeyExportMessage = ""
-    @State var showsCLIInstallation = false
-    @State var cliInstallationSummary = ""
-    @State var cliInstallationMessage = ""
+    @Environment(CurfewAppModel.self) private var model
+    @State private var registrationStatus = ClaudeDesktopRegistration.currentStatus()
+    @State private var shutdownPermission: ShutdownAutomationPermission.Result?
     private let initialSection: SettingsSection?
+    private let expandedDetails: Bool
+    private let initialShowsBrowserIntegration: Bool
 
     /// Retain navigation while the Settings window remains open.
-    @State var selection: SettingsSection = .enforcement
-    let accountEnrollment: AccountEnrollmentController
-    @State var accountRecoveryKey = ""
-    @State var showsBrowserIntegration = false
-    @State var showsOtherIntegrations = false
-    @State var showsAIPermissions = false
-    @State var showsWarningTimes = false
-    @State var showsPresencePrivacy = false
-    @State var showsDeferringCommands = false
-    @State var showsProtectedProcesses = false
-    @State var shutdownPermission: ShutdownAutomationPermission.Result?
+    @State private var selection: SettingsSection = .enforcement
+    private let accountEnrollment: AccountEnrollmentController
 
     @MainActor
     init(
@@ -35,13 +22,9 @@ struct SettingsView: View {
         accountEnrollment: AccountEnrollmentController? = nil
     ) {
         self.initialSection = initialSection
+        self.expandedDetails = expandedDetails
         self.accountEnrollment = accountEnrollment
             ?? AccountEnrollmentController.settingsController()
-        _showsAIPermissions = State(initialValue: expandedDetails)
-        _showsWarningTimes = State(initialValue: expandedDetails)
-        _showsPresencePrivacy = State(initialValue: expandedDetails)
-        _showsDeferringCommands = State(initialValue: expandedDetails)
-        _showsProtectedProcesses = State(initialValue: expandedDetails)
         #if DEBUG
             let environment = ProcessInfo.processInfo.environment
             let showsBrowserFixture = environment["CURFEW_DEMO_FIXTURE"] == "1" &&
@@ -49,9 +32,10 @@ struct SettingsView: View {
             _selection =
                 State(initialValue: initialSection ??
                     (showsBrowserFixture ? .integrations : .enforcement))
-            _showsBrowserIntegration = State(initialValue: showsBrowserFixture)
+            self.initialShowsBrowserIntegration = showsBrowserFixture
         #else
             _selection = State(initialValue: initialSection ?? .enforcement)
+            self.initialShowsBrowserIntegration = false
         #endif
     }
 
@@ -192,33 +176,41 @@ struct SettingsView: View {
     private var page: some View {
         switch selection {
         case .general:
-            enforcementHealthPanel
-            curfewHelperPanel
-            setupPanel
+            SettingsEnforcementHealthPanel()
+            SettingsCurfewHelperPanel(
+                model: model,
+                restart: model.backgroundServiceManager,
+                runtimePersistenceError: model.runtimePersistenceError
+            )
+            SettingsSetupPanel()
         case .enforcement:
-            extensionsPanel
-            warningPanel
+            SettingsExtensionsPanel()
+            SettingsWarningPanel(expandedDetails: expandedDetails)
         case .restScreen:
             RestScreenSettingsView()
         case .sunrise: SunriseSettingsView()
         case .presence:
-            presencePanel
+            SettingsPresencePanel(expandedDetails: expandedDetails)
         case .shutdown:
-            shutdownPanel
+            SettingsShutdownPanel(shutdownPermission: $shutdownPermission)
         case .protectedWork:
-            protectedWorkPanel
+            SettingsProtectedWorkPanel(expandedDetails: expandedDetails)
         case .account:
-            coordinatorSyncPanel
+            SettingsSyncPanel(accountEnrollment: accountEnrollment, selection: $selection)
             if model.featureFlags.cloudSyncEnabled, !model.settings.accountSync.isEnrolled {
-                devicesPanel
+                SettingsCloudSyncDevicesPanel()
             }
         case .integrations:
-            integrationsPanel
+            SettingsIntegrationsPanel(
+                registrationStatus: $registrationStatus,
+                expandedDetails: expandedDetails,
+                showsBrowserIntegration: initialShowsBrowserIntegration
+            )
         case .advanced:
-            advancedPanel
-            uninstallPanel
+            SettingsAdvancedPanel()
+            SettingsUninstallPanel()
         case .about:
-            aboutPanel
+            SettingsAboutPanel()
         }
     }
 }

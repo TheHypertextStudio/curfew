@@ -1,9 +1,11 @@
 import CurfewKit
 import SwiftUI
 
-extension SettingsView {
-    @ViewBuilder
-    var advancedPanel: some View {
+/// Developer-only assistant diagnostics under Settings → Advanced.
+struct SettingsAdvancedPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         if SettingsDeveloperDetail.isVisible {
             assistantDiagnosticsPanel
         }
@@ -27,9 +29,13 @@ extension SettingsView {
             }
         }
     }
+}
 
-    @ViewBuilder
-    var setupPanel: some View {
+/// Reminder shown in Settings while initial setup is unfinished.
+struct SettingsSetupPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         if !model.settings.hasCompletedInitialSetup {
             SettingsGroup("Setup") {
                 SettingsActionRow(

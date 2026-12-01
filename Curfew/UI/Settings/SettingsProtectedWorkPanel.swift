@@ -1,8 +1,18 @@
 import CurfewKit
 import SwiftUI
 
-extension SettingsView {
-    var protectedWorkPanel: some View {
+/// Work that delays shutdown, and apps Curfew leaves open before it.
+struct SettingsProtectedWorkPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+    @State private var showsDeferringCommands: Bool
+    @State private var showsProtectedProcesses: Bool
+
+    init(expandedDetails: Bool = false) {
+        _showsDeferringCommands = State(initialValue: expandedDetails)
+        _showsProtectedProcesses = State(initialValue: expandedDetails)
+    }
+
+    var body: some View {
         @Bindable var model = model
         return Group {
             SettingsGroup(
@@ -71,7 +81,7 @@ extension SettingsView {
         .padding(.top, 8)
     }
 
-    func protectedListBinding(
+    private func protectedListBinding(
         _ keyPath: WritableKeyPath<ProtectedWorkPolicy, [String]>
     ) -> Binding<String> {
         Binding(

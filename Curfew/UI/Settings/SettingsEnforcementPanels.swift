@@ -1,20 +1,18 @@
 import CurfewKit
 import SwiftUI
 
-/// Enforcement-related panels for the Settings window: live enforcement
-/// health, extension / override budgets, warning interval tuning, and
-/// auto-shutdown toggles.
-extension SettingsView {
-    /// Surfaces the live ``EnforcementHealth`` verdict so a silently degraded
-    /// lockout (revoked Accessibility, a downed keyboard-shield tap) is visible
-    /// here, not just in the menu bar. When active it states so plainly in a
-    /// section panel; when degraded it reuses the shared
-    /// ``EnforcementHealthBanner`` (which brings its own panel chrome) so the
-    /// remediation copy and fix-it button match the main window exactly. The
-    /// fix-it action prompts for Accessibility and opens System Settings — both
-    /// guarded against the test host inside the model.
-    @ViewBuilder
-    var enforcementHealthPanel: some View {
+/// Surfaces the live ``EnforcementHealth`` verdict so a silently degraded
+/// lockout (revoked Accessibility, a downed keyboard-shield tap) is visible
+/// here, not just in the menu bar. When active it states so plainly in a
+/// section panel; when degraded it reuses the shared
+/// ``EnforcementHealthBanner`` (which brings its own panel chrome) so the
+/// remediation copy and fix-it button match the main window exactly. The
+/// fix-it action prompts for Accessibility and opens System Settings — both
+/// guarded against the test host inside the model.
+struct SettingsEnforcementHealthPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         let health = model.presentedEnforcementHealth
         if health.isFullyActive {
             SettingsGroup("Accessibility") {
@@ -38,13 +36,17 @@ extension SettingsView {
         }
         // Helper problems are stated once, in the Curfew helper row below.
     }
+}
 
-    /// Weekly counts and lengths of more time and overrides. The ranges bound
-    /// each stepper to values that don't break downstream invariants (overrides
-    /// have a 15-minute floor). Each row shows the value in force; a raise
-    /// waits like a looser schedule and is described under the row's label,
-    /// with a button beside the stepper to keep the current value.
-    var extensionsPanel: some View {
+/// Weekly counts and lengths of more time and overrides. The ranges bound
+/// each stepper to values that don't break downstream invariants (overrides
+/// have a 15-minute floor). Each row shows the value in force; a raise
+/// waits like a looser schedule and is described under the row's label,
+/// with a button beside the stepper to keep the current value.
+struct SettingsExtensionsPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
         @Bindable var model = model
         return SettingsGroup("More time and overrides", footer: LimitSurfaceCopy.groupFooter) {
             limitRow(
@@ -95,11 +97,20 @@ extension SettingsView {
             }
         )
     }
+}
 
-    /// Five steppers for the five warning stages, kept behind one disclosure
-    /// because the stored model has five independent times. Every edit goes
-    /// through `WarningIntervals.normalized` so the order is always preserved.
-    var warningPanel: some View {
+/// Five steppers for the five warning stages, kept behind one disclosure
+/// because the stored model has five independent times. Every edit goes
+/// through `WarningIntervals.normalized` so the order is always preserved.
+struct SettingsWarningPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+    @State private var showsWarningTimes: Bool
+
+    init(expandedDetails: Bool = false) {
+        _showsWarningTimes = State(initialValue: expandedDetails)
+    }
+
+    var body: some View {
         SettingsGroup("Warnings") {
             DisclosureGroup(isExpanded: $showsWarningTimes) {
                 warningControls
@@ -147,8 +158,38 @@ extension SettingsView {
         }
     }
 
-    /// Whether Curfew shuts this Mac down after the lock, and how long it waits.
-    var shutdownPanel: some View {
+    /// Builds a `Binding<Int>` that round-trips changes through
+    /// `WarningIntervals.normalized`, so user edits can never produce an
+    /// invalid (non-monotonic) interval set.
+    ///
+    /// - Parameters:
+    ///   - get: extract the current value for a specific interval.
+    ///   - set: mutate the given `WarningIntervals` to apply a new value.
+    private func warningBinding(
+        get: @escaping (WarningIntervals) -> Int,
+        set: @escaping (inout WarningIntervals, Int) -> Void
+    ) -> Binding<Int> {
+        Binding(
+            get: {
+                get(model.settings.warningIntervals)
+            },
+            set: { newValue in
+                var intervals = model.settings.warningIntervals
+                set(&intervals, newValue)
+                model.settings.warningIntervals = intervals.normalized
+            }
+        )
+    }
+}
+
+/// Whether Curfew shuts this Mac down after the lock, and how long it waits.
+struct SettingsShutdownPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+    /// Owned by the Settings window, so a refusal stays visible after the
+    /// person looks at another page.
+    @Binding var shutdownPermission: ShutdownAutomationPermission.Result?
+
+    var body: some View {
         @Bindable var model = model
         return SettingsGroup("Shut down after curfew") {
             switch ShutdownPanelState.resolve(isAvailable: SystemShutdownController.isAvailable) {
@@ -193,33 +234,10 @@ extension SettingsView {
 
     /// Asks macOS for Automation access the moment shutdown is switched on,
     /// so the prompt never first appears at night during a real shutdown.
-    func askForShutdownPermission() {
+    private func askForShutdownPermission() {
         guard !model.isDemoSession else { return }
         Task {
             shutdownPermission = await ShutdownAutomationPermission.request()
         }
-    }
-
-    /// Builds a `Binding<Int>` that round-trips changes through
-    /// `WarningIntervals.normalized`, so user edits can never produce an
-    /// invalid (non-monotonic) interval set.
-    ///
-    /// - Parameters:
-    ///   - get: extract the current value for a specific interval.
-    ///   - set: mutate the given `WarningIntervals` to apply a new value.
-    func warningBinding(
-        get: @escaping (WarningIntervals) -> Int,
-        set: @escaping (inout WarningIntervals, Int) -> Void
-    ) -> Binding<Int> {
-        Binding(
-            get: {
-                get(model.settings.warningIntervals)
-            },
-            set: { newValue in
-                var intervals = model.settings.warningIntervals
-                set(&intervals, newValue)
-                model.settings.warningIntervals = intervals.normalized
-            }
-        )
     }
 }

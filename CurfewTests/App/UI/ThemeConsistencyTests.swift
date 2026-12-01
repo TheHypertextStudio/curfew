@@ -62,8 +62,8 @@ struct ThemeConsistencyTests {
             "Do not override native selected-row foreground"
         )
         for path in [
-            "Curfew/UI/SettingsView+InfoPanels.swift",
-            "Curfew/UI/SettingsView+EnforcementPanels.swift"
+            "Curfew/UI/Settings/SettingsInfoPanels.swift",
+            "Curfew/UI/Settings/SettingsEnforcementPanels.swift"
         ] {
             let source = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
             #expect(
@@ -86,9 +86,14 @@ struct ThemeConsistencyTests {
         let root = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
             .deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-        for name in ["EnforcementPanels", "PresencePanel", "SyncPanel", "TaskBrowserEnforcement"] {
+        for name in [
+            "EnforcementPanels",
+            "PresencePanel",
+            "SyncPanel",
+            "TaskBrowserEnforcementPanel"
+        ] {
             let source = try String(
-                contentsOf: root.appendingPathComponent("Curfew/UI/SettingsView+\(name).swift"),
+                contentsOf: root.appendingPathComponent("Curfew/UI/Settings/Settings\(name).swift"),
                 encoding: .utf8
             )
             #expect(
@@ -269,7 +274,7 @@ extension ThemeConsistencyTests {
             .deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let source = try String(contentsOf: root.appendingPathComponent(
-            "Curfew/UI/SettingsView+TaskBrowserEnforcement.swift"
+            "Curfew/UI/Settings/SettingsTaskBrowserEnforcementPanel.swift"
         ), encoding: .utf8)
         #expect(source.contains("mappingsExpanded.toggle()"))
         #expect(source
