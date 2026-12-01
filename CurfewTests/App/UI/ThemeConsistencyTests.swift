@@ -368,12 +368,12 @@ extension ThemeConsistencyTests {
         #expect(content.contains("curfew-menu-popover"))
         #expect(content.contains("if model.allowsQuit"))
 
-        let app = try String(contentsOf: root.appendingPathComponent(
-            "Curfew/CurfewApp.swift"
+        let label = try String(contentsOf: root.appendingPathComponent(
+            "Curfew/UI/CurfewMenuBarLabel.swift"
         ), encoding: .utf8)
-        #expect(app.contains("curfew-status-item"))
-        #expect(app.contains("HorizonMenuBarGlyph(state: model.menuBarGlyphState)"))
-        #expect(app.contains(".accessibilityLabel(model.menuBarAccessibilityLabel)"))
-        #expect(app.contains(".accessibilityValue(model.menuBarHeaderLine)"))
+        #expect(label.contains("curfew-status-item"))
+        #expect(label.contains("HorizonMenuBarGlyph(state: model.menuBarGlyphState)"))
+        #expect(label.contains(".accessibilityLabel(model.menuBarAccessibilityLabel)"))
+        #expect(label.contains(".accessibilityValue(model.menuBarHeaderLine)"))
     }
 }

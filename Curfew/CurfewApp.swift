@@ -137,6 +137,10 @@ enum CurfewLaunchBehavior {
 struct CurfewApp: App {
     /// The central app-state object; injected into every scene.
     @State private var model: CurfewAppModel
+    /// Account onboarding shared by Settings and setup; outlives both windows.
+    @State private var accountEnrollment = AccountEnrollmentOwner()
+    /// Display sleep/wake monitor; its value reaches each sky through the environment.
+    @State private var displayActivityState = DisplayActivityState.shared
     /// Sparkle wrapper driving the Check-for-Updates menu item.
     @State private var updater = CurfewUpdater()
     /// AppKit delegate seam. A no-op today; a later workflow hangs
@@ -272,7 +276,7 @@ struct CurfewApp: App {
         Window("Curfew", id: MainWorkspaceSection.windowID) {
             MainWindowView()
                 .environment(model)
-                .environment(\.areDisplaysAsleep, DisplayActivityState.shared.areDisplaysAsleep)
+                .environment(\.areDisplaysAsleep, displayActivityState.areDisplaysAsleep)
                 .curfewTheme(model)
                 .appWindowRouting(using: model.appRouter)
                 .disabled(model.privilegedHelperManager.repairInProgress)
@@ -313,7 +317,7 @@ struct CurfewApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView()
+            SettingsView(accountEnrollment: accountEnrollment.controller)
                 .preferredColorScheme(Self.demoColorScheme)
                 .environment(model)
                 .curfewTheme(model)
@@ -328,9 +332,9 @@ struct CurfewApp: App {
         // Suppressed at launch; setup is opened on request through any available
         // scene, and can dismiss itself without a main workspace window.
         Window(GettingStartedCopy.windowTitle, id: CurfewAppModel.gettingStartedWindowID) {
-            GettingStartedView()
+            GettingStartedView(makeAccount: { accountEnrollment.controller })
                 .environment(model)
-                .environment(\.areDisplaysAsleep, DisplayActivityState.shared.areDisplaysAsleep)
+                .environment(\.areDisplaysAsleep, displayActivityState.areDisplaysAsleep)
                 .curfewTheme(model)
                 .appWindowRouting(using: model.appRouter)
                 .preferredColorScheme(Self.demoColorScheme)
@@ -341,28 +345,6 @@ struct CurfewApp: App {
         .windowResizability(.contentMinSize)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(Self.backgroundLaunch ? .disabled : .automatic)
-    }
-}
-
-/// The status item: the drawn sun over a line, lower as curfew nears, on the
-/// line in the last half hour and without a sun while locked. While
-/// enforcement is degraded the warning badge replaces it and pulses, so a
-/// silently broken lock cannot look like business as usual.
-private struct CurfewMenuBarLabel: View {
-    let model: CurfewAppModel
-
-    var body: some View {
-        Group {
-            if model.presentedEnforcementHealth != .active {
-                Image(systemName: model.menuBarSymbolName)
-                    .symbolEffect(.pulse, isActive: true)
-            } else {
-                Image(nsImage: HorizonMenuBarGlyph(state: model.menuBarGlyphState).image())
-            }
-        }
-        .accessibilityLabel(model.menuBarAccessibilityLabel)
-        .accessibilityIdentifier("curfew-status-item")
-        .accessibilityValue(model.menuBarHeaderLine)
     }
 }
 

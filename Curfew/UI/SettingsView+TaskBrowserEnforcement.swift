@@ -24,7 +24,7 @@ extension SettingsView {
 
 private struct TaskBrowserEnforcementPanel: View {
     @Environment(CurfewAppModel.self) private var model
-    @ObservedObject var controller: TaskBrowserEnforcementController
+    let controller: TaskBrowserEnforcementController
     @State private var selectorKind = SelectorKind.task
     @State private var selectorID = ""
     @State private var mappingsExpanded = false

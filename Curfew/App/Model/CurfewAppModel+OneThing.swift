@@ -15,13 +15,12 @@ extension CurfewAppModel {
     var todaysOneThing: TodayOneThing? {
         let day = Calendar.current.startOfDay(for: currentTime)
         let key = OneThingCacheKey(
-            model: ObjectIdentifier(self),
             day: day,
             activityMutations: activityRecorder.mutationCount,
             reflectionMutations: reflectionState.recorder.mutationCount,
-            revision: oneThingRevision
+            revision: runtimeState.oneThingRevision
         )
-        if let cached = oneThingCache, cached.key == key {
+        if let cached = runtimeState.oneThingCache, cached.key == key {
             return cached.value
         }
         let record = journalDayRecords(in: day ... currentTime).first { $0.day == day }
@@ -29,7 +28,7 @@ extension CurfewAppModel {
             text: $0,
             isDone: record?.oneThingDone == true
         ) }
-        oneThingCache = (key, value)
+        runtimeState.oneThingCache = (key, value)
         return value
     }
 
@@ -38,7 +37,7 @@ extension CurfewAppModel {
     func setOneThingDone(_ done: Bool) {
         guard todaysOneThing != nil else { return }
         recordOneThingOutcome(done: done)
-        oneThingRevision += 1
+        runtimeState.oneThingRevision += 1
     }
 
     /// Saves `text` as today's one thing through the morning reflection log,
@@ -60,21 +59,15 @@ extension CurfewAppModel {
         )
         activityRecorder.recordReflectionRecorded(gate: .morning, at: currentTime)
         reflectionState.gatesResolvedToday.insert(.morning)
-        oneThingRevision += 1
+        runtimeState.oneThingRevision += 1
         return true
     }
 }
 
 /// Identifies one memoised read of today's one thing.
-private struct OneThingCacheKey: Equatable {
-    let model: ObjectIdentifier
+struct OneThingCacheKey: Equatable {
     let day: Date
     let activityMutations: Int
     let reflectionMutations: Int
     let revision: Int
 }
-
-// Kept at file scope because the model type sits at its stored-property
-// budget; there is one model per process, and the key carries its identity.
-@MainActor private var oneThingCache: (key: OneThingCacheKey, value: TodayOneThing?)?
-@MainActor private var oneThingRevision = 0

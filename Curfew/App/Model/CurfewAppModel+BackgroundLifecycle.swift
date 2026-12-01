@@ -41,7 +41,10 @@ extension CurfewAppModel {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
         }
         reassertionObservers.removeAll()
-        cancellables.removeAll()
+        if let didBecomeActiveObserver {
+            NotificationCenter.default.removeObserver(didBecomeActiveObserver)
+            self.didBecomeActiveObserver = nil
+        }
         shutdownWorkflow = ShutdownWorkflow()
         lockoutKeyInterceptor.stop()
         state = CurfewEvaluation(

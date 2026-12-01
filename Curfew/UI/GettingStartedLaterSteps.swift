@@ -151,7 +151,7 @@ struct GettingStartedReadyContent: View {
 struct GettingStartedExtrasContent: View {
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.setupMetrics) private var metrics
-    @StateObject private var account: AccountEnrollmentController
+    @State private var account: AccountEnrollmentController
     let onSignedIn: () -> Void
 
     @MainActor
@@ -159,7 +159,7 @@ struct GettingStartedExtrasContent: View {
         makeAccount: @escaping @MainActor () -> AccountEnrollmentController,
         onSignedIn: @escaping () -> Void
     ) {
-        _account = StateObject(wrappedValue: makeAccount())
+        _account = State(initialValue: makeAccount())
         self.onSignedIn = onSignedIn
     }
 

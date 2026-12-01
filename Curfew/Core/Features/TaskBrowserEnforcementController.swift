@@ -1,18 +1,19 @@
-import Combine
 import CurfewKit
 import Foundation
+import Observation
 import SwiftUI
 
 @MainActor
-final class TaskBrowserEnforcementController: ObservableObject {
-    @Published private(set) var settings: BrowserIntegrationSettings
-    @Published private(set) var viewModel: TaskBrowserEnforcementViewModel
-    @Published private(set) var errorMessage: String?
+@Observable
+final class TaskBrowserEnforcementController {
+    private(set) var settings: BrowserIntegrationSettings
+    private(set) var viewModel: TaskBrowserEnforcementViewModel
+    private(set) var errorMessage: String?
 
     private let runtime: BrowserNativeRuntime
     private let settingsStore: BrowserIntegrationSettingsStore
     private let now: () -> Date
-    private var healthMonitorTask: Task<Void, Never>?
+    @ObservationIgnored private var healthMonitorTask: Task<Void, Never>?
 
     init(
         runtime: BrowserNativeRuntime,
