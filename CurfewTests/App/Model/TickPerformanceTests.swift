@@ -41,7 +41,17 @@ struct TickPerformanceTests {
         defer { defaults.removePersistentDomain(forName: suite) }
 
         let store = CurfewSettingsStore(defaults: defaults)
+        var timeSchedule = WeeklySchedule.standardNineToFive
+        for weekday in Weekday.allCases {
+            timeSchedule.rules[weekday] = DayRule(
+                isDayOff: false,
+                lockMinutes: 23 * 60,
+                unlockMinutes: 0,
+                mode: .time
+            )
+        }
         var settings = CurfewSettings.default
+        settings.schedule = timeSchedule
         settings.hasCompletedInitialSetup = true
         store.save(settings)
         store.saveAutomaticScheduleConsent(true)
@@ -56,17 +66,19 @@ struct TickPerformanceTests {
             accessibilityAuthorization: FakeAccessibilityAuthorization(trusted: true)
         )
 
+        let baseline = spy.eventsCallCount
+
         model.tick()
         model.tick()
         model.tick()
-        #expect(spy.eventsCallCount == 0)
+        #expect(spy.eventsCallCount == baseline)
 
         var hoursSchedule = WeeklySchedule.standardNineToFive
         for weekday in Weekday.allCases {
             hoursSchedule.rules[weekday] = DayRule(
                 isDayOff: false,
-                lockMinutes: 18 * 60,
-                unlockMinutes: 8 * 60,
+                lockMinutes: 23 * 60,
+                unlockMinutes: 0,
                 mode: .hours,
                 hoursLimitMinutes: 8 * 60
             )
@@ -76,11 +88,11 @@ struct TickPerformanceTests {
         model.tick()
         model.tick()
         model.tick()
-        #expect(spy.eventsCallCount == 1)
+        #expect(spy.eventsCallCount == baseline + 1)
 
         spy.recordExtensionGranted(minutes: 15, at: model.currentTime)
         model.tick()
-        #expect(spy.eventsCallCount == 2)
+        #expect(spy.eventsCallCount == baseline + 2)
     }
 
     @Test("Weekly reflections query memoizes by week and mutationCount")

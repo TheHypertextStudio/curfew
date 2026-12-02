@@ -38,9 +38,7 @@ extension CurfewAppModel {
         return record.lockoutStartedAt
     }
 
-    /// Single entry point the tick loop calls to keep the durable record
-    /// aligned. Combines the two checks (enforce / clear-on-natural-unlock)
-    /// from a single disk load so the tick does not re-parse the JSON thrice.
+    /// Single entry point that reconciles durable deadline state from one load.
     @discardableResult
     func reconcileDurableLockoutDeadline() -> LockoutDeadlineRecord? {
         let record = lockoutDeadlineStore.load()
@@ -326,12 +324,8 @@ extension CurfewAppModel {
     /// Clears the record once the natural unlock time has arrived. Called
     /// from the tick loop so the schedule resumes driving phase the
     /// moment `Date() >= scheduledUnlockAt`.
-    func clearDurableDeadlineIfNaturalUnlock() {
-        clearDurableDeadlineIfNaturalUnlock(record: lockoutDeadlineStore.load())
-    }
-
-    private func clearDurableDeadlineIfNaturalUnlock(record: LockoutDeadlineRecord?) {
-        guard let record,
+    func clearDurableDeadlineIfNaturalUnlock(record preloaded: LockoutDeadlineRecord? = nil) {
+        guard let record = preloaded ?? lockoutDeadlineStore.load(),
               record.kind != .accountWakeCampaign,
               currentTime >= record.scheduledUnlockAt else { return }
         lockoutDeadlineStore.clear()
@@ -380,12 +374,8 @@ extension CurfewAppModel {
     /// override (`overrideUntil`) so the user's "Convince Me" grant still
     /// suspends enforcement until it expires; once the override ends and
     /// the deadline hasn't passed, lockout resumes.
-    func enforceDurableDeadlineIfActive() {
-        enforceDurableDeadlineIfActive(record: lockoutDeadlineStore.load())
-    }
-
-    private func enforceDurableDeadlineIfActive(record: LockoutDeadlineRecord?) {
-        guard let record,
+    func enforceDurableDeadlineIfActive(record preloaded: LockoutDeadlineRecord? = nil) {
+        guard let record = preloaded ?? lockoutDeadlineStore.load(),
               currentTime < record.scheduledUnlockAt else { return }
         if activeAccountRemoteOverrideUntil() != nil {
             return
