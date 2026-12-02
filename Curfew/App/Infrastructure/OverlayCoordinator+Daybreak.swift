@@ -1,18 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Borderless `NSWindow` instances are not key-eligible by default. The
-/// morning form needs a key window for its text editor and keyboard controls.
-private final class DaybreakOverlayWindow: NSWindow {
-    override var canBecomeKey: Bool {
-        true
-    }
-
-    override var canBecomeMain: Bool {
-        true
-    }
-}
-
 @MainActor
 extension OverlayCoordinator {
     static func makeRestContentView(
@@ -32,15 +20,13 @@ extension OverlayCoordinator {
     }
 
     static func makeDaybreakWindow(frame: NSRect, screen: NSScreen?) -> NSWindow {
-        let window = DaybreakOverlayWindow(
-            contentRect: frame,
-            styleMask: daybreakWindowConfiguration.styleMask,
-            backing: .buffered,
-            defer: false,
+        let panel = OverlayPanel.make(
+            frame: frame,
+            configuration: daybreakWindowConfiguration,
             screen: screen
         )
-        window.title = "Curfew rest screen"
-        return window
+        panel.title = "Curfew rest screen"
+        return panel
     }
 
     /// A tick must not replace the hosting view: its reflection form owns

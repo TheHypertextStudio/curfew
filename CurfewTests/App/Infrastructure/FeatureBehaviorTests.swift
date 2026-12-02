@@ -75,7 +75,7 @@ struct OverlayWindowConfigurationTests {
     @Test("Warning overlay windows stay visible above fullscreen apps without capturing input")
     func warningWindowConfiguration() {
         let configuration = OverlayCoordinator.warningWindowConfiguration
-        #expect(configuration.styleMask == NSWindow.StyleMask.borderless)
+        #expect(configuration.styleMask == [.borderless, .nonactivatingPanel])
         #expect(configuration.level == NSWindow.Level.screenSaver)
         #expect(configuration.ignoresMouseEvents)
         #expect(configuration.collectionBehavior
@@ -83,19 +83,21 @@ struct OverlayWindowConfigurationTests {
         #expect(configuration.collectionBehavior
             .contains(NSWindow.CollectionBehavior.fullScreenAuxiliary))
         #expect(configuration.collectionBehavior.contains(NSWindow.CollectionBehavior.stationary))
+        #expect(configuration.collectionBehavior.contains(NSWindow.CollectionBehavior.ignoresCycle))
     }
 
-    @Test("Lockout windows are screenSaver-level and capture input")
+    @Test("Lockout windows sit above screenSaver level and capture input")
     func lockoutWindowConfiguration() {
         let configuration = OverlayCoordinator.lockoutWindowConfiguration
-        #expect(configuration.styleMask == NSWindow.StyleMask.borderless)
-        #expect(configuration.level == NSWindow.Level.screenSaver)
+        #expect(configuration.styleMask == [.borderless, .nonactivatingPanel])
+        #expect(configuration.level == OverlayCoordinator.lockoutWindowLevel)
         #expect(!configuration.ignoresMouseEvents)
         #expect(configuration.collectionBehavior
             .contains(NSWindow.CollectionBehavior.canJoinAllSpaces))
         #expect(configuration.collectionBehavior
             .contains(NSWindow.CollectionBehavior.fullScreenAuxiliary))
         #expect(configuration.collectionBehavior.contains(NSWindow.CollectionBehavior.stationary))
+        #expect(configuration.collectionBehavior.contains(NSWindow.CollectionBehavior.ignoresCycle))
         #expect(!configuration.isMovable)
         #expect(!configuration.canHide)
     }

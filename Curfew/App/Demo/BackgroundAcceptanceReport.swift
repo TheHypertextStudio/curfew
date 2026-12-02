@@ -15,8 +15,9 @@ import CurfewKit
                 phase: AuditTokens.phase(state.phase),
                 isEnforcementRunning: isEnforcementRunning,
                 ordinaryWindows: NSApp.windows.filter { $0.isVisible && $0.level == .normal }.count,
-                lockoutWindows: NSApp.windows.filter { $0.isVisible && $0.level == .screenSaver }
-                    .count,
+                lockoutWindows: NSApp.windows.filter {
+                    $0.isVisible && $0.level >= .screenSaver
+                }.count,
                 accessibilityGranted: isAccessibilityTrusted,
                 keyboardShieldEnabled: lockoutKeyInterceptor.isEnabled,
                 enforcementHealth: String(describing: enforcementHealth)
