@@ -2263,3 +2263,16 @@ A theme is a sky palette, a clock style and a voice. Settings > Rest screen is t
 - [ ] Run `CurfewUITests` and observe a multi-hour sleep/wake hardware cycle on
   macOS to verify end-to-end UI layout and overnight wake behavior in the
   installed app. See `Documentation/performance-audit.md`.
+
+## Full-screen lockout coverage and immersive warnings
+
+Design: [full-screen lockout and warnings](fullscreen-lockout-and-warnings.md), [coverage flow](fullscreen-coverage-flow.mmd). Execution: [implementation plan](internal/fullscreen-lockout-and-warnings-plan.md).
+
+- [x] Move warning, lockout, and daybreak overlays onto a shared `OverlayPanel` (`NSPanel` with `[.borderless, .nonactivatingPanel]`, `.ignoresCycle`, and unconstrained full-display `constrainFrameRect`), raising lockout and daybreak panels to `CGWindowLevelForKey(.screenSaverWindow) + 1` (1001) while keeping assistive and security shielding windows above them.
+- [x] Add local-only `FullScreenLockoutMode` (`coverAndRecover` default, `coverOnly`, `exitFullScreen`) to `CurfewSettings` with backward-compatible decoding.
+- [x] Implement the pure `LockoutCoverageEvaluator` state machine with zero steady-state idle `CGWindowListCopyWindowInfo` polling, 150 ms Space-change debouncing, 10 s active-user safety net, system/assistive allowlist, 35% area threshold for floating work HUDs, and bounded Stage 0–3 escalation.
+- [x] Preserve `Ctrl+Option+Arrow` VoiceOver navigation in `LockoutShortcutPolicy` while blocking `Ctrl+Cmd+F` and `Fn+F` native full-screen toggles.
+- [ ] Wire live `CGWindowListCopyWindowInfo` reads, Space/activation observers, off-main-thread `AXFullScreen` / `hide()` / `ScreenSaverEngine` adapters, `IsSecureEventInputEnabled()` health polling, time-sensitive notifications (`willPresent`), and immersive Horizon dusk warning visuals (Pass 2).
+- [ ] Verify the signed build on real hardware across native full-screen, Split View, multi-monitor separate Spaces, Secure Keyboard Entry, Focus/DND warnings, VoiceOver navigation, and work/a11y HUD coexistence.
+
+Rollback: revert the full-screen coverage commit; persisted settings decode with `decodeIfPresent` defaulting to `.coverAndRecover`.

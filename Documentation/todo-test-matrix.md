@@ -2915,3 +2915,12 @@ The website acceptance suite follows the homepage, release archive, and download
 | `DaemonLocalCommandBackend` skips rewriting an unchanged shadow file and `MCPRequestQueue.pruneResolved` skips rewriting when nothing is pruned | `DaemonCommandBackendTests.localBackendSkipsRedundantShadowWrite`, `MCPRequestQueueTests.pruneSkipsRewriteWhenUnchanged` |
 
 All 96 XCTest cases and 1,012 Swift Testing cases in `CurfewTests`, all 140 tests in `CurfewKit`, SwiftFormat `--lint` (0 of 499 files), strict SwiftLint (0 violations across 358 files), and the Debug macOS build pass after the final Swift edit. `CurfewUITests` and an overnight hardware sleep/wake stress test were not run in this change and remain separate verification steps.
+
+## Full-screen lockout coverage and immersive warnings
+
+- `OverlayPanelTests` verifies `OverlayPanel` inherits `NSPanel`, accepts key/main status (`becomesKeyOnlyIfNeeded` matching `ignoresMouseEvents`), leaves `constrainFrameRect(_:to:)` unconstrained across the menu bar and notch, powers `makeDaybreakWindow`, and places lockout panels one level above `.screenSaver`.
+- `OverlayWindowConfigurationTests` verifies warning, lockout, and daybreak configurations use `[.borderless, .nonactivatingPanel]` and `.ignoresCycle`.
+- `FullScreenLockoutModeTests` verifies `.coverAndRecover` default, legacy JSON decoding without `fullScreenLockoutMode`, and round-trip encoding for every mode.
+- `LockoutCoveragePolicyTests` verifies zero steady-state polling when unlocked/asleep/idle, 150 ms Space-change debouncing, 10 s active-user safety net, system/assistive allowlist and 35% area threshold, bounded Stage 0–3 escalation, `.coverOnly` / `.exitFullScreen` mode branches, input-swallow gating, and `IsSecureEventInputEnabled()` surfacing.
+- `LockoutShortcutPolicyTests` verifies `Ctrl+Cmd+F` and `Fn+F` full-screen toggles are blocked while `Ctrl+Option+Arrow` VoiceOver navigation passes through.
+- Not yet automated or verified: live WindowServer `CGWindowListCopyWindowInfo` occlusion snapshots, Space/activation reassertion wiring, time-sensitive `willPresent` notifications, immersive dusk vignette rendering, and signed-build hardware acceptance.
