@@ -144,8 +144,8 @@ public struct LockoutDeadlineStore {
         else {
             return nil
         }
-        return record
-        if raw.lockoutID == nil {
+        if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           object["lockoutID"] == nil {
             save(record)
         }
         return record

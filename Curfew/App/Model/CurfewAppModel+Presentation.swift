@@ -1,14 +1,8 @@
 import CurfewKit
 import Foundation
 
-/// View-facing surface of `CurfewAppModel`.
-///
-/// Everything in this extension is a derivation of the model's stored state —
-/// no side effects, no I/O. UI layers read these computed properties instead
-/// of inspecting `state.phase`/`state.minutesRemaining` directly, so the
-/// formatting rules (status copy, `H:MM` padding, schedule-window arrows)
-/// live in one place and stay consistent across menu bar, main window,
-/// lockout overlay, and widgets.
+/// View-facing derived properties on `CurfewAppModel` (status copy,
+/// schedule formatting, and menu bar labels).
 @MainActor
 extension CurfewAppModel {
     /// The override that is holding the lock open right now, if any.

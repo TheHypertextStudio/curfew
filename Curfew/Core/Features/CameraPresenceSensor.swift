@@ -259,6 +259,11 @@ final nonisolated class CameraPresenceEngine: NSObject,
         queue.async { [weak self] in self?.closeSession() }
     }
 
+    deinit {
+        let captureSession = session
+        queue.async { captureSession?.stopRunning() }
+    }
+
     // MARK: - Session lifecycle (queue)
 
     private func openSession() {
