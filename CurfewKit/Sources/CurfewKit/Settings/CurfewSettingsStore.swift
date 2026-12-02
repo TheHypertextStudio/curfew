@@ -77,6 +77,24 @@ public struct PendingScheduleChange: Codable, Equatable {
     }
 }
 
+/// How Curfew handles third-party apps that remain in full-screen when lockout
+/// starts. Stored locally on this Mac without altering cross-device sync
+/// payloads.
+public enum FullScreenLockoutMode: String, Codable, Equatable, CaseIterable, Sendable {
+    /// Cover every display and Space in place, and ask a stubborn occluding app
+    /// to exit full-screen only if it keeps a display uncovered past the grace
+    /// window.
+    case coverAndRecover
+
+    /// Cover displays in place without requesting `AXFullScreen` exits or
+    /// hiding third-party apps.
+    case coverOnly
+
+    /// Request graceful full-screen exit immediately on lockout entry when a
+    /// third-party app covers an awake display.
+    case exitFullScreen
+}
+
 /// The full set of user-editable Curfew preferences.
 ///
 /// Serialised to JSON and stored in `UserDefaults` by
@@ -179,6 +197,10 @@ public struct CurfewSettings: Codable, Equatable {
     /// the app target's enum; the model maps it back. Defaults to `queue`.
     public var aiConsentPolicyRawValue: String
 
+    /// Local policy governing how lockout recovers displays occluded by
+    /// third-party full-screen applications.
+    public var fullScreenLockoutMode: FullScreenLockoutMode
+
     private enum CodingKeys: String, CodingKey {
         case schedule
         case pendingScheduleChange
@@ -200,6 +222,7 @@ public struct CurfewSettings: Codable, Equatable {
         case statusReporting
         case accountSync
         case aiConsentPolicyRawValue
+        case fullScreenLockoutMode
     }
 
     /// Memberwise initialiser. `warningIntervals` is normalised on
@@ -227,7 +250,8 @@ public struct CurfewSettings: Codable, Equatable {
         presence: PresenceDetectionPolicy = .default,
         statusReporting: DeviceStatusReportingPolicy = .default,
         accountSync: AccountSyncConfiguration = .accountFree,
-        aiConsentPolicyRawValue: String = "queue"
+        aiConsentPolicyRawValue: String = "queue",
+        fullScreenLockoutMode: FullScreenLockoutMode = .coverAndRecover
     ) {
         self.schedule = schedule
         self.pendingScheduleChange = pendingScheduleChange
@@ -249,6 +273,7 @@ public struct CurfewSettings: Codable, Equatable {
         self.statusReporting = statusReporting
         self.accountSync = accountSync
         self.aiConsentPolicyRawValue = aiConsentPolicyRawValue
+        self.fullScreenLockoutMode = fullScreenLockoutMode
     }
 
     /// Custom decoder so pre-existing persisted settings (v0.1 payloads
@@ -325,6 +350,10 @@ public struct CurfewSettings: Codable, Equatable {
             String.self,
             forKey: .aiConsentPolicyRawValue
         ) ?? "queue"
+        self.fullScreenLockoutMode = try container.decodeIfPresent(
+            FullScreenLockoutMode.self,
+            forKey: .fullScreenLockoutMode
+        ) ?? .coverAndRecover
     }
 
     /// Encodes to JSON. `warningIntervals` is normalised before encoding so
@@ -352,6 +381,7 @@ public struct CurfewSettings: Codable, Equatable {
         try container.encode(statusReporting, forKey: .statusReporting)
         try container.encode(accountSync, forKey: .accountSync)
         try container.encode(aiConsentPolicyRawValue, forKey: .aiConsentPolicyRawValue)
+        try container.encode(fullScreenLockoutMode, forKey: .fullScreenLockoutMode)
     }
 
     /// Factory defaults for a fresh install: 22:00–06:00 weekday proposal, 3 × 15 min

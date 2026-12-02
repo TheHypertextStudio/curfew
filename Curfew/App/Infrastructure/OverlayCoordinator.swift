@@ -206,11 +206,9 @@ final class OverlayCoordinator {
                 continue
             }
 
-            let window = NSWindow(
-                contentRect: screen.frame,
-                styleMask: Self.warningWindowConfiguration.styleMask,
-                backing: .buffered,
-                defer: false,
+            let window = OverlayPanel.make(
+                frame: screen.frame,
+                configuration: Self.warningWindowConfiguration,
                 screen: screen
             )
             apply(configuration: Self.warningWindowConfiguration, to: window)
@@ -314,6 +312,10 @@ final class OverlayCoordinator {
         window.isMovable = configuration.isMovable
         window.hidesOnDeactivate = configuration.hidesOnDeactivate
         window.canHide = configuration.canHide
+        if let panel = window as? NSPanel {
+            panel.isFloatingPanel = true
+            panel.becomesKeyOnlyIfNeeded = configuration.ignoresMouseEvents
+        }
     }
 }
 
