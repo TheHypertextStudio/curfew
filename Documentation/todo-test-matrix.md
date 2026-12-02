@@ -2890,3 +2890,12 @@ The website acceptance suite follows the homepage, release archive, and download
   - `CloseOutClickTests` (a click on the answer lands on its text view)
   - `LockTransitionTests/"The clock takes VoiceOver focus only when nothing on the lock waits for words"`
   - `CloseOutClickTests/"The close-out's first written question takes focus when it appears"`
+
+## Full-screen lockout coverage and immersive warnings
+
+- `OverlayPanelTests` verifies `OverlayPanel` inherits `NSPanel`, accepts key/main status (`becomesKeyOnlyIfNeeded` matching `ignoresMouseEvents`), leaves `constrainFrameRect(_:to:)` unconstrained across the menu bar and notch, powers `makeDaybreakWindow`, and places lockout panels one level above `.screenSaver`.
+- `OverlayWindowConfigurationTests` verifies warning, lockout, and daybreak configurations use `[.borderless, .nonactivatingPanel]` and `.ignoresCycle`.
+- `FullScreenLockoutModeTests` verifies `.coverAndRecover` default, legacy JSON decoding without `fullScreenLockoutMode`, and round-trip encoding for every mode.
+- `LockoutCoveragePolicyTests` verifies zero steady-state polling when unlocked/asleep/idle, 150 ms Space-change debouncing, 10 s active-user safety net, system/assistive allowlist and 35% area threshold, bounded Stage 0–3 escalation, `.coverOnly` / `.exitFullScreen` mode branches, input-swallow gating, and `IsSecureEventInputEnabled()` surfacing.
+- `LockoutShortcutPolicyTests` verifies `Ctrl+Cmd+F` and `Fn+F` full-screen toggles are blocked while `Ctrl+Option+Arrow` VoiceOver navigation passes through.
+- Not yet automated or verified: live WindowServer `CGWindowListCopyWindowInfo` occlusion snapshots, Space/activation reassertion wiring, time-sensitive `willPresent` notifications, immersive dusk vignette rendering, and signed-build hardware acceptance.

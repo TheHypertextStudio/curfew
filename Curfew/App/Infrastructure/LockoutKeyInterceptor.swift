@@ -48,8 +48,15 @@ enum LockoutShortcutPolicy {
         if flags.contains(.maskSecondaryFn), keyCode == 4 {
             return true
         }
-        // Ctrl-arrows for Spaces navigation.
-        if control, [123, 124, 125, 126].contains(keyCode) {
+        // Ctrl-arrows for Spaces navigation (leave Ctrl+Option+Arrows for VoiceOver).
+        if control, !option, [123, 124, 125, 126].contains(keyCode) {
+            return true
+        }
+        // Native full-screen toggles (Ctrl+Cmd+F and Fn+F).
+        if command, control, keyCode == 3 {
+            return true
+        }
+        if flags.contains(.maskSecondaryFn), keyCode == 3 {
             return true
         }
         // F3 Mission Control, F4 Launchpad, F11 show desktop, F12 dashboard —

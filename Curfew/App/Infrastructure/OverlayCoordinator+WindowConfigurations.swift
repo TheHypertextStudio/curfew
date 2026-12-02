@@ -1,41 +1,49 @@
 import AppKit
+import CoreGraphics
 
 /// Window configurations for each overlay kind, kept beside
 /// ``OverlayCoordinator`` so the coordinator body stays focused on window
 /// lifecycle.
 extension OverlayCoordinator {
+    /// One window level above `.screenSaver` so lockout overlays sit above
+    /// borderless presentation players while staying below
+    /// `CGShieldingWindowLevel()` (Touch ID, SecurityAgent, login prompts).
+    static let lockoutWindowLevel = NSWindow.Level(
+        rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)) + 1
+    )
+
     /// Window configuration for the translucent dim overlay shown during the
     /// warning phase. Mouse events pass through so normal interaction continues.
     static let warningWindowConfiguration = OverlayWindowConfiguration(
-        styleMask: [.borderless],
+        styleMask: [.borderless, .nonactivatingPanel],
         level: .screenSaver,
         ignoresMouseEvents: true,
-        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary],
+        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle],
         isMovable: false,
         hidesOnDeactivate: false
     )
 
-    /// Window configuration for the full-screen lockout overlay. Level
-    /// `.screenSaver` keeps it above the Dock and any full-screen app.
-    /// Mouse events are captured so the user cannot interact with the desktop.
+    /// Window configuration for the full-screen lockout overlay. Sits one
+    /// level above `.screenSaver` to beat borderless full-screen players while
+    /// capturing mouse events.
     static let lockoutWindowConfiguration = OverlayWindowConfiguration(
-        styleMask: [.borderless],
-        level: .screenSaver,
+        styleMask: [.borderless, .nonactivatingPanel],
+        level: lockoutWindowLevel,
         ignoresMouseEvents: false,
-        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary],
+        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle],
         isMovable: false,
         hidesOnDeactivate: false
     )
 
     /// Window configuration for the full-screen morning (sunrise) reflection
-    /// overlay. Same commanding `.screenSaver` presence as the lockout so it
-    /// owns the screen the moment it appears, but it is *not* paired with the
-    /// key interceptor — the user can dismiss it (Start / Skip) at any time.
+    /// overlay. Same commanding presence as the lockout so it owns the screen
+    /// the moment it appears, but it is *not* paired with the key interceptor
+    /// — the user can dismiss it (Start / Skip) at any time.
     static let daybreakWindowConfiguration = OverlayWindowConfiguration(
-        styleMask: [.borderless],
-        level: .screenSaver,
+        styleMask: [.borderless, .nonactivatingPanel],
+        level: lockoutWindowLevel,
         ignoresMouseEvents: false,
-        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary],
+        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle],
         isMovable: false,
         hidesOnDeactivate: false
     )

@@ -108,9 +108,17 @@ struct LockoutShortcutPolicyTests {
         #expect(LockoutShortcutPolicy.shouldBlock(keyCode: 118, flags: [])) // F4 Launchpad
         #expect(LockoutShortcutPolicy.shouldBlock(keyCode: 103, flags: [])) // F11 Show Desktop
         #expect(LockoutShortcutPolicy.shouldBlock(keyCode: 4, flags: [.maskSecondaryFn])) // Fn+H
+        #expect(LockoutShortcutPolicy.shouldBlock(
+            keyCode: 3,
+            flags: [.maskControl, .maskCommand]
+        )) // Ctrl+Cmd+F fullscreen toggle
+        #expect(LockoutShortcutPolicy.shouldBlock(
+            keyCode: 3,
+            flags: [.maskSecondaryFn]
+        )) // Fn+F fullscreen toggle
     }
 
-    @Test("Policy allows unrelated keystrokes")
+    @Test("Policy allows unrelated keystrokes and VoiceOver navigation")
     func allowsUnrelatedShortcuts() {
         #expect(!LockoutShortcutPolicy.shouldBlock(
             keyCode: 0,
@@ -124,6 +132,22 @@ struct LockoutShortcutPolicyTests {
             keyCode: 53,
             flags: [.maskCommand]
         )) // Cmd+Esc should pass
+        #expect(!LockoutShortcutPolicy.shouldBlock(
+            keyCode: 123,
+            flags: [.maskControl, .maskAlternate]
+        )) // Ctrl+Option+Left VoiceOver should pass
+        #expect(!LockoutShortcutPolicy.shouldBlock(
+            keyCode: 124,
+            flags: [.maskControl, .maskAlternate]
+        )) // Ctrl+Option+Right VoiceOver should pass
+        #expect(!LockoutShortcutPolicy.shouldBlock(
+            keyCode: 125,
+            flags: [.maskControl, .maskAlternate]
+        )) // Ctrl+Option+Down VoiceOver should pass
+        #expect(!LockoutShortcutPolicy.shouldBlock(
+            keyCode: 126,
+            flags: [.maskControl, .maskAlternate]
+        )) // Ctrl+Option+Up VoiceOver should pass
     }
 }
 

@@ -2203,3 +2203,16 @@ A theme is a sky palette, a clock style and a voice. Settings > Rest screen is t
 - [x] UI tests follow the Horizon screens and the Settings copy: the 340-point popover and its rows, "More time and overrides", the one Curfew helper row, the override's character progress, the rest screen's theme editor and Today's off state.
 - [x] The Curfew helper row asks for approval whenever the helper or its login item is waiting for it, including in builds without a restart agent, instead of falling through to "isn't set up". Release builds, which have the agent, behave as before.
 - [x] Demo sessions show the lock already settled, because the fixture's clock may stand still; the lock's words and the override entry appear at any hour of the day. UI tests launch Curfew without restoring the previous test's windows.
+
+## Full-screen lockout coverage and immersive warnings
+
+Design: [full-screen lockout and warnings](fullscreen-lockout-and-warnings.md), [coverage flow](fullscreen-coverage-flow.mmd). Execution: [implementation plan](internal/fullscreen-lockout-and-warnings-plan.md).
+
+- [x] Move warning, lockout, and daybreak overlays onto a shared `OverlayPanel` (`NSPanel` with `[.borderless, .nonactivatingPanel]`, `.ignoresCycle`, and unconstrained full-display `constrainFrameRect`), raising lockout and daybreak panels to `CGWindowLevelForKey(.screenSaverWindow) + 1` (1001) while keeping assistive and security shielding windows above them.
+- [x] Add local-only `FullScreenLockoutMode` (`coverAndRecover` default, `coverOnly`, `exitFullScreen`) to `CurfewSettings` with backward-compatible decoding.
+- [x] Implement the pure `LockoutCoverageEvaluator` state machine with zero steady-state idle `CGWindowListCopyWindowInfo` polling, 150 ms Space-change debouncing, 10 s active-user safety net, system/assistive allowlist, 35% area threshold for floating work HUDs, and bounded Stage 0–3 escalation.
+- [x] Preserve `Ctrl+Option+Arrow` VoiceOver navigation in `LockoutShortcutPolicy` while blocking `Ctrl+Cmd+F` and `Fn+F` native full-screen toggles.
+- [ ] Wire live `CGWindowListCopyWindowInfo` reads, Space/activation observers, off-main-thread `AXFullScreen` / `hide()` / `ScreenSaverEngine` adapters, `IsSecureEventInputEnabled()` health polling, time-sensitive notifications (`willPresent`), and immersive Horizon dusk warning visuals (Pass 2).
+- [ ] Verify the signed build on real hardware across native full-screen, Split View, multi-monitor separate Spaces, Secure Keyboard Entry, Focus/DND warnings, VoiceOver navigation, and work/a11y HUD coexistence.
+
+Rollback: revert the full-screen coverage commit; persisted settings decode with `decodeIfPresent` defaulting to `.coverAndRecover`.
