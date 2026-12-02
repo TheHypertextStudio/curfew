@@ -468,8 +468,9 @@ final class CurfewAppModel: NSObject {
         self.overrideTracker = runtime.overrideTracker
 
         self.currentTime = runtimeNow
-        self.currentDayToken = Self.dayToken(for: runtimeNow)
-        if runtime.state.dayToken == currentDayToken {
+        let initialDayToken = Self.dayToken(for: runtimeNow)
+        self.currentDayToken = initialDayToken
+        if runtime.state.dayToken == initialDayToken {
             self.extensionMinutesGrantedToday = runtime.state.extensionMinutes
             self.snoozeMinutesGrantedToday = runtime.state.snoozeMinutes
         }

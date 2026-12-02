@@ -17,15 +17,17 @@ struct MCPRequestQueueTests {
             argumentsJSON: #"{"reason":"testing"}"#,
             requestedAt: Date(timeIntervalSince1970: 2_000_000)
         )
-        try MCPRequestQueue.append(pending, queueURL: queueURL)
+        try MCPRequestQueue.append(pending, to: queueURL)
 
         let beforeAttrs = try FileManager.default.attributesOfItem(atPath: queueURL.path)
         let beforeInode = try #require(beforeAttrs[.systemFileNumber] as? NSNumber)
 
-        try MCPRequestQueue.pruneResolved(
-            olderThan: Date(timeIntervalSince1970: 1_000_000),
-            queueURL: queueURL
+        let plan = try MCPRequestQueue.previewResolvedPrune(
+            before: Date(timeIntervalSince1970: 1_000_000),
+            from: queueURL,
+            protectedRequestIDs: { [] }
         )
+        _ = try MCPRequestQueue.pruneResolved(plan, protectedRequestIDs: { [] })
 
         let afterAttrs = try FileManager.default.attributesOfItem(atPath: queueURL.path)
         let afterInode = try #require(afterAttrs[.systemFileNumber] as? NSNumber)
