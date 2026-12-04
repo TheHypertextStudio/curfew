@@ -8,6 +8,7 @@ private let durableLockoutLogger = Logger(
 )
 
 private var lastLegacyHeartbeatAt: Date?
+private var lastLegacyHeartbeatObservationAt: Date?
 
 /// Hooks that keep the on-disk ``LockoutDeadlineRecord`` aligned with the
 /// model's live phase and that enforce the durable deadline during
@@ -85,11 +86,14 @@ extension CurfewAppModel {
     private func touchLegacyAppHeartbeat() {
         guard !RuntimeEnvironment.isUnitTestHost, !isDemoSession,
               featureFlags.privilegedHelperEnabled else { return }
-        if let lastLegacyHeartbeatAt,
-           currentTime.timeIntervalSince(lastLegacyHeartbeatAt)
-           < Self.privilegedHeartbeatInterval {
-            return
-        }
+        // The shared policy also sends after the wall clock moves backwards, so a
+        // clock change cannot leave the helper thinking the app has died.
+        defer { lastLegacyHeartbeatObservationAt = currentTime }
+        guard HeartbeatDeliveryPolicy.shouldSend(
+            lastSentAt: lastLegacyHeartbeatAt,
+            lastObservedAt: lastLegacyHeartbeatObservationAt, now: currentTime,
+            interval: Self.privilegedHeartbeatInterval
+        ) else { return }
         lastLegacyHeartbeatAt = currentTime
         let url = SharedPaths.appHeartbeat
         do {

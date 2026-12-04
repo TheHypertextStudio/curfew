@@ -324,7 +324,9 @@ extension CurfewAppModel {
         // active=true when no DeviceRegistry context exists (single-
         // device builds) so behaviour stays the v0.1 default.
         let isActiveDevice = !isUserIdle
-        let isEnabled = settings.autoShutdownEnabled && ShutdownSupport.isAvailable
+        // A demo session drives the real workflow, so it must never arm it.
+        let isEnabled = !isDemoSession && settings.autoShutdownEnabled
+            && (availability ?? ShutdownSupport.isAvailable)
         let context: ProtectedWorkContext =
             if isEnforcingLockout,
             isEnabled,
