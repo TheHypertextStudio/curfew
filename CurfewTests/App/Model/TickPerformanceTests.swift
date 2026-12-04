@@ -57,13 +57,20 @@ struct TickPerformanceTests {
         store.saveAutomaticScheduleConsent(true)
 
         let spy = CountingActivityRecorder()
+        // An empty activity log counts every minute since midnight as worked, so
+        // an hours-mode day is already locked by mid-morning. Locking performs
+        // its own query, which this test must not count.
+        let now = Calendar.current
+            .date(bySettingHour: 6, minute: 0, second: 0, of: Date()) ?? Date()
         let model = CurfewAppModel(
             settingsStore: store,
             appRouter: AppRouterSpy(),
             flavor: .production,
             activityRecorder: spy,
             lockoutDeadlineStore: .ephemeralForTesting(),
-            accessibilityAuthorization: FakeAccessibilityAuthorization(trusted: true)
+            accessibilityAuthorization: FakeAccessibilityAuthorization(trusted: true),
+            runtimeNow: now,
+            enforcementClock: { now }
         )
 
         let baseline = spy.eventsCallCount
