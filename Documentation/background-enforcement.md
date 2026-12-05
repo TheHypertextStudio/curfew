@@ -82,7 +82,7 @@ The daemon also stays when a shutdown it issued is pending, because only that pr
 
 `StartInterval` restarts the daemon within 15 seconds of a clean exit, and a connection to its Mach service starts it sooner. A user-domain probe with the same two scheduling keys confirmed the 15-second restart on macOS 27.2 on November 29, 2026.
 
-Do not rely on `KeepAlive.PathState`. The daemon plists name a `lockout-active` file that no Curfew code writes, and the user-session app cannot write to that root-owned directory. launchd therefore never keeps the daemon alive on that condition.
+The plists through 0.0.23 also had a `KeepAlive.PathState` condition on a `lockout-active` file that nothing wrote, so it never fired. It was removed and the restart behavior did not change.
 
 The root-owned deadline, the authenticated heartbeat stamp and the deferral marker survive the restart. The new daemon measures heartbeat age from the stored stamp and grants no fresh grace. The supervisor is restarted by `KeepAlive`.
 

@@ -350,12 +350,6 @@ behavior before installing the daemon.
 - The daemon is not installed and this branch does not install it. Nothing here
   has been exercised against a live root daemon; the gating is covered by unit
   tests against the shared types plus CLI smoke tests.
-- `LockoutStatePersistence.markLockoutActive()` writes to
-  `/Library/Application Support/Curfew/`, which is `root:wheel` 0755. The app
-  runs as the user and cannot create files there, and the write failure is
-  logged and swallowed. Since the daemon's `KeepAlive.PathState` watches that
-  sentinel, the daemon may never start. Pre-existing, untouched here, and worth
-  fixing before install day.
 - Claims are not surfaced on the lockout screen or in the activity log. The
   shutdown status line reports a delay; it does not list the work causing it.
 - `ProtectedWorkPolicy` matches an application exactly and case-insensitively.

@@ -30,11 +30,10 @@ struct DaemonPlistTests {
             let environment = try #require(plist["EnvironmentVariables"] as? [String: String])
             #expect(environment["CURFEW_FLAVOR"] == flavor.environmentValue)
 
-            let keepAlive = try #require(plist["KeepAlive"] as? [String: Any])
-            let pathState = try #require(keepAlive["PathState"] as? [String: Bool])
-            let sentinel = SharedPaths.privilegedApplicationSupport(for: flavor)
-                .appendingPathComponent("lockout-active")
-            #expect(pathState[sentinel.path] == true)
+            // A condition on a file nobody writes looks like a restart rule and
+            // never fires, so the interval is the only one.
+            #expect(plist["KeepAlive"] == nil)
+            #expect(plist["RunAtLoad"] as? Bool == true)
             #expect(plist["StartInterval"] as? Int == 15)
         }
     }

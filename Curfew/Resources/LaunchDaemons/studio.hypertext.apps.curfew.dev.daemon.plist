@@ -14,14 +14,6 @@
     </dict>
     <key>StartInterval</key>
     <integer>15</integer>
-    <key>KeepAlive</key>
-    <dict>
-        <key>PathState</key>
-        <dict>
-            <key>/Library/Application Support/Curfew (Studio Dev)/lockout-active</key>
-            <true/>
-        </dict>
-    </dict>
     <key>RunAtLoad</key>
     <true/>
     <key>MachServices</key>
