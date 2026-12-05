@@ -165,9 +165,9 @@ enum LockoutAppExit {
 enum LockoutConsoleSession {
     @MainActor static var isOwnedBySystem: Bool {
         guard NSRunningApplication.runningApplications(
-            withBundleIdentifier: "com.apple.ScreenSaver.Engine"
-        ).isEmpty else { return true }
-        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return true }
+                  withBundleIdentifier: "com.apple.ScreenSaver.Engine"
+              ).isEmpty,
+              let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return true }
         return isOwnedBySystem(session)
     }
 
