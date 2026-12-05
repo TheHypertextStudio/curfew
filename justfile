@@ -248,9 +248,9 @@ deploy-landing:
 # its custom domain), generates + uploads the signing keypair, creates the Stripe
 # product/prices/payment-links/webhook and wires the secrets, injects live values
 # into the repo. Website deployment uses deploy-landing. Dry-runs
-# unless `--yes` is passed. Requires STRIPE_API_KEY in the environment (sk_test_…
-# recommended first); see the header of scripts/setup.mjs for all env options.
-# Example:  STRIPE_API_KEY=sk_test_… STRIPE_SUB_AMOUNT=4000 just setup --yes
+# unless `--yes --live` is passed. Requires a live STRIPE_API_KEY in the environment.
+# It stops when the app already embeds a license key; SKIP_KEYPAIR=1 keeps that key.
+# See the header of scripts/setup.mjs for all env options.
 setup *flags:
     node scripts/setup.mjs {{ flags }}
 

@@ -38,6 +38,18 @@ const WORKER_DOMAIN = new URL(deployment.production.licenseOrigin).host;
 const LANDING_DOMAIN = new URL(deployment.production.siteOrigin).host;
 const WEBHOOK_URL = `https://${WORKER_DOMAIN}/`;
 const SUCCESS_URL = `${deployment.production.purchasePortalOrigin}/success.html?session_id={CHECKOUT_SESSION_ID}`;
+// Every event the issuer handles in web/worker/src/core.ts.
+const WEBHOOK_EVENTS = [
+  "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
+  "invoice.paid",
+  "invoice.payment_succeeded",
+  "invoice_payment.paid",
+  "charge.refunded",
+  "customer.subscription.deleted",
+];
+const LICENSE_GATE = join(ROOT, "Curfew/Core/Features/LicenseGate.swift");
+const EMBEDDED_KEY = /configuredPublicKeyBase64 = "([^"]*)"/;
 const EXPECTED_ACCOUNT = "willie@hypertext.studio";
 
 const ARGS = new Set(process.argv.slice(2));
@@ -94,6 +106,13 @@ function detectAccountId() {
 function preflight() {
   step("Preflight");
   if (!STRIPE_KEY) die("STRIPE_API_KEY is required (sk_live_…).");
+  // Checked before any provider call. A new signing key makes every shipped app
+  // reject the licenses issued after it.
+  if (!env.SKIP_KEYPAIR) {
+    const embedded = readFileSync(LICENSE_GATE, "utf8").match(EMBEDDED_KEY);
+    if (!embedded) die("LicenseGate.swift has no configuredPublicKeyBase64. The signing key was not changed.");
+    if (embedded[1]) die("LicenseGate.swift already embeds a license key. Set SKIP_KEYPAIR=1 to keep the current signing key.");
+  }
   const mode = STRIPE_KEY.startsWith("sk_live_") ? "LIVE" : STRIPE_KEY.startsWith("sk_test_") ? "TEST" : "UNKNOWN";
   if (mode === "UNKNOWN") die("STRIPE_API_KEY must start with sk_test_ or sk_live_.");
   if (mode === "TEST") die("This production bootstrap cannot use test payment credentials. Use the isolated staging license configuration.");
@@ -141,11 +160,9 @@ function phaseKeypair() {
   const pubB64std = rawPub.toString("base64");
 
   wrangler(["secret", "put", "LICENSE_PRIVATE_KEY"], { input: privB64url });
-  const gatePath = join(ROOT, "Curfew/Core/Features/LicenseGate.swift");
-  const gate = readFileSync(gatePath, "utf8");
-  const next = gate.replace(/licensePublicKeyBase64 = "[^"]*"/, `licensePublicKeyBase64 = "${pubB64std}"`);
-  if (next === gate) warn("Could not find licensePublicKeyBase64 to update — check LicenseGate.swift.");
-  else { writeFileSync(gatePath, next); log(`Set LICENSE_PRIVATE_KEY secret; embedded public key ${pubB64std.slice(0, 12)}…`); }
+  const gate = readFileSync(LICENSE_GATE, "utf8");
+  writeFileSync(LICENSE_GATE, gate.replace(EMBEDDED_KEY, `configuredPublicKeyBase64 = "${pubB64std}"`));
+  log(`Set LICENSE_PRIVATE_KEY secret; embedded public key ${pubB64std.slice(0, 12)}…`);
 }
 
 async function phaseStripe() {
@@ -233,7 +250,7 @@ async function phaseStripe() {
   if (!hook) {
     const p = new URLSearchParams();
     p.append("url", WEBHOOK_URL);
-    for (const e of ["checkout.session.completed", "invoice.paid", "customer.subscription.deleted"]) p.append("enabled_events[]", e);
+    for (const e of WEBHOOK_EVENTS) p.append("enabled_events[]", e);
     hook = await stripe("POST", "/webhook_endpoints", p);
     wrangler(["secret", "put", "STRIPE_WEBHOOK_SECRET"], { input: hook.secret });
     log(`Created webhook ${hook.id}; set STRIPE_WEBHOOK_SECRET`);
