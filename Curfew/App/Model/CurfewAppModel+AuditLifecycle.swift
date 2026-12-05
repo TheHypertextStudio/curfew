@@ -32,6 +32,37 @@ extension CurfewAppModel {
         )
     }
 
+    // MARK: - Lock coverage
+
+    /// Records whether the lock covers every display, and the strongest step
+    /// taken when it does not. Names the app in the way by bundle identifier
+    /// only, never by window title.
+    func recordAuditLockoutCoverage(_ decision: LockoutCoverageDecision) {
+        var token = decision.isCovered ? "covered" : "uncovered"
+        var detail: [String: AuditValue] = [
+            "uncoveredDisplays": .int(decision.uncoveredDisplayIDs.count)
+        ]
+        for action in decision.actions {
+            switch action {
+            case .reattachPanels:
+                token = "reattaching"
+            case .exitApp(_, let bundleIdentifier):
+                token = "moving_app"
+                detail["app"] = .string(bundleIdentifier ?? "unknown")
+            case .sleepDisplays:
+                token = "sleeping_displays"
+            }
+        }
+        auditLog.emitIfChanged(
+            key: "lockoutCoverage",
+            to: token,
+            event: .lockoutCoverageChanged,
+            actor: .app,
+            detail: detail,
+            at: currentTime
+        )
+    }
+
     // MARK: - App lifecycle
 
     /// Records `app.launched` with the facts that decide whether this process

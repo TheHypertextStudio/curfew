@@ -2,8 +2,7 @@ import CoreGraphics
 import CurfewKit
 import Foundation
 
-/// Minimal window-list metadata for an on-screen window ordered above a
-/// lockout overlay.
+/// Window-list metadata for an on-screen window ordered above a lock panel.
 struct OccludingWindowInfo: Equatable, Sendable {
     let ownerPID: pid_t
     let ownerName: String
@@ -12,68 +11,74 @@ struct OccludingWindowInfo: Equatable, Sendable {
     let layer: Int
 }
 
-/// Per-display coverage facts gathered on the main thread before running the
-/// pure escalation policy.
+/// What is known about one display's lock panel during a coverage check.
+///
+/// `frame` and every window in `windowsAbove` use Core Graphics global
+/// coordinates, whose origin is the top-left corner of the main display.
 struct DisplayCoverageSnapshot: Equatable, Sendable {
     let displayID: CGDirectDisplayID
     let frame: CGRect
     let isAwake: Bool
     let isOnActiveSpace: Bool
     let isOcclusionVisible: Bool
-    let windowsAbove: [OccludingWindowInfo]
+    var windowsAbove: [OccludingWindowInfo] = []
 }
 
-/// Why a coverage evaluation was requested.
+/// Why a coverage check was requested.
 enum CoverageCheckTrigger: Equatable, Sendable {
-    case lockoutEntered
     case tick
-    case activeSpaceChanged
-    case applicationActivated(pid: pid_t)
-    case occlusionChanged
-    case screenParametersChanged
+    /// The lock just appeared, or a Space, app, window or display changed.
+    case change
+    /// A recheck scheduled because the previous check found a gap.
+    case recovery
 }
 
-/// Inputs required for one coverage evaluation pass.
+/// Inputs for one coverage check. `uptime` is monotonic, so changing the wall
+/// clock cannot stall recovery.
 struct LockoutCoverageInput: Equatable, Sendable {
-    let now: Date
+    let uptime: TimeInterval
     let trigger: CoverageCheckTrigger
-    let isEnforcingLockout: Bool
-    let isScreensaverHandoff: Bool
     let mode: FullScreenLockoutMode
     let ownPID: pid_t
     let frontmostPID: pid_t?
     let secondsSinceLastInput: TimeInterval
-    let isSecureInputEnabled: Bool
-    let displays: [DisplayCoverageSnapshot]
+    var displays: [DisplayCoverageSnapshot]
 }
 
-/// Performance and coexistence limits for full-screen lockout verification.
+/// Timing and coexistence limits for lock coverage checks.
 enum CoverageVerificationBudget {
-    /// Coalesces Space-transition animations before auditing the window list.
-    static let spaceChangeDebounce: TimeInterval = 0.15
-    /// Upper bound for safety-net audits while the user is actively interacting.
-    static let activeUserSafetyNetInterval: TimeInterval = 10.0
-    /// Idle cutoff beyond which steady ticks skip `CGWindowListCopyWindowInfo`.
-    static let activeUserInputWindow: TimeInterval = 5.0
-    /// Minimum fraction of a display's area an occluding window must cover
-    /// before Curfew treats it as bypassing the lockout rather than a floating
-    /// tool HUD or PiP window.
-    static let occlusionAreaThreshold: Double = 0.35
-    /// Grace before re-attaching off-space panels (Stage 1).
-    static let stage1Delay: TimeInterval = 0.4
-    /// Grace before asking a stubborn app to leave full-screen (Stage 2).
-    static let stage2Delay: TimeInterval = 1.5
-    /// Grace before falling back to `ScreenSaverEngine` or display sleep (Stage 3).
-    static let stage3Delay: TimeInterval = 5.0
-    /// Minimum interval between graceful-exit requests to the same PID.
-    static let perPIDExitCooldown: TimeInterval = 10.0
+    /// Lets a Space-switch animation finish before its windows are read.
+    static let changeDebounce: TimeInterval = 0.15
+    /// How often an uncovered display is rechecked.
+    static let recoveryInterval: TimeInterval = 0.5
+    /// How often a covered display is audited while someone is at the Mac.
+    static let activeAuditInterval: TimeInterval = 2
+    /// How often a covered display is audited while nobody is.
+    static let idleAuditInterval: TimeInterval = 10
+    static let activeInputWindow: TimeInterval = 5
+    /// The share of a display a window must cover before it counts as getting
+    /// around the lock, rather than as a small panel or a video inset.
+    static let occlusionAreaThreshold = 0.35
+    /// How long the panels have to settle before recovery starts.
+    static let reattachDelay: TimeInterval = 0.4
+    /// How long reattaching has to work before the app in the way is asked to
+    /// leave full screen.
+    static let exitAppDelay: TimeInterval = 1.5
+    /// How long that has to work before the displays are put to sleep.
+    static let backstopDelay: TimeInterval = 5
+    static let perAppExitCooldown: TimeInterval = 10
+    static let backstopCooldown: TimeInterval = 15
 
-    /// System and assistive processes whose windows are allowed above overlays.
+    /// System and assistive processes whose windows may sit above the lock.
     static let systemOwnerNames: Set<String> = [
+        "Window Server",
         "WindowServer",
+        "loginwindow",
         "Dock",
         "ControlCenter",
+        "Control Center",
         "NotificationCenter",
+        "Notification Center",
         "ScreenSaverEngine",
         "SecurityAgent",
         "CoreServicesUIAgent",
@@ -83,6 +88,7 @@ enum CoverageVerificationBudget {
 
     static let systemBundleIdentifiers: Set<String> = [
         "com.apple.WindowServer",
+        "com.apple.loginwindow",
         "com.apple.dock",
         "com.apple.controlcenter",
         "com.apple.notificationcenterui",
@@ -94,271 +100,155 @@ enum CoverageVerificationBudget {
     ]
 
     static func isAllowlisted(ownerName: String, bundleIdentifier: String?) -> Bool {
-        if systemOwnerNames.contains(ownerName) {
-            return true
-        }
-        if let bundleIdentifier, systemBundleIdentifiers.contains(bundleIdentifier) {
-            return true
-        }
-        return false
+        systemOwnerNames.contains(ownerName)
+            || bundleIdentifier.map(systemBundleIdentifiers.contains) == true
     }
 }
 
-/// Bounded recovery stages when an awake display is uncovered during lockout.
-enum LockoutEscalationStage: Equatable, Sendable {
-    case covered
-    case inPlaceCover
-    case reattachPanels
-    case gracefulExit
-    case systemBackstop
+/// One recovery step requested by ``LockoutCoverageEvaluator``.
+enum LockoutCoverageAction: Equatable, Sendable {
+    case reattachPanels([CGDirectDisplayID])
+    case exitApp(pid: pid_t, bundleIdentifier: String?)
+    case sleepDisplays
 }
 
-/// Concrete side effect requested by ``LockoutCoverageEvaluator``.
-enum LockoutEscalationAction: Equatable, Sendable {
-    case none
-    case reattachOffSpacePanels([CGDirectDisplayID])
-    case gracefulExitApp(pid: pid_t, bundleIdentifier: String?)
-    case invokeSystemBackstop
+/// The result of one coverage check.
+struct LockoutCoverageDecision: Equatable, Sendable {
+    var uncoveredDisplayIDs: [CGDirectDisplayID] = []
+    var actions: [LockoutCoverageAction] = []
+
+    var isCovered: Bool {
+        uncoveredDisplayIDs.isEmpty
+    }
 }
 
-/// Output of a single coverage evaluation pass.
-struct LockoutEscalationDecision: Equatable, Sendable {
-    let stage: LockoutEscalationStage
-    let action: LockoutEscalationAction
-    let shouldRunWindowListAudit: Bool
-    let shouldSwallowNonCurfewInput: Bool
-    let uncoveredDisplayIDs: [CGDirectDisplayID]
-    let occludingBundleIdentifier: String?
-    let secureInputBlocked: Bool
-}
-
-private struct CoverageInspection {
-    let uncoveredDisplayIDs: [CGDirectDisplayID]
-    let offSpaceDisplayIDs: [CGDirectDisplayID]
-    let primaryOccluder: OccludingWindowInfo?
-}
-
-/// Pure, deterministic state machine that enforces the coverage verification
-/// performance budget and drives bounded Stage 0-3 full-screen recovery.
+/// Decides when to read the window list and how to recover a display the lock
+/// is not covering. Holds no system state, so every path is testable.
+///
+/// ``needsAudit(_:)`` runs first with cheap AppKit facts. Only when it returns
+/// `true` does the caller read the window list and call ``evaluate(_:)``. The
+/// two are separate because a check without the window list cannot see an app
+/// drawn above a panel, and must not count as proof that the display is covered.
 struct LockoutCoverageEvaluator: Sendable {
-    private var uncoveredSince: Date?
-    private var lastAuditAt: Date?
-    private var lastSpaceAuditAt: Date?
-    private var lastExitByPID: [pid_t: Date] = [:]
+    private var uncoveredSince: TimeInterval?
+    private var lastAuditAt: TimeInterval?
+    private var lastExitByPID: [pid_t: TimeInterval] = [:]
+    private var lastBackstopAt: TimeInterval?
 
-    mutating func reset() {
-        uncoveredSince = nil
-        lastAuditAt = nil
-        lastSpaceAuditAt = nil
-        lastExitByPID.removeAll()
+    /// Whether a display was uncovered at the last audit.
+    var isRecovering: Bool {
+        uncoveredSince != nil
     }
 
-    mutating func evaluate(_ input: LockoutCoverageInput) -> LockoutEscalationDecision {
-        guard input.isEnforcingLockout, !input.isScreensaverHandoff else {
-            reset()
-            return coveredDecision(shouldAudit: false, secureInputBlocked: false)
-        }
+    func needsAudit(_ input: LockoutCoverageInput) -> Bool {
+        let awake = input.displays.filter(\.isAwake)
+        guard !awake.isEmpty else { return false }
+        guard !isRecovering, input.trigger == .tick, let lastAuditAt,
+              input.frontmostPID == input.ownPID,
+              awake.allSatisfy({ $0.isOnActiveSpace && $0.isOcclusionVisible })
+        else { return true }
+        let interval = input.secondsSinceLastInput < CoverageVerificationBudget.activeInputWindow
+            ? CoverageVerificationBudget.activeAuditInterval
+            : CoverageVerificationBudget.idleAuditInterval
+        return input.uptime - lastAuditAt >= interval
+    }
 
-        let awakeDisplays = input.displays.filter(\.isAwake)
-        guard !awakeDisplays.isEmpty else {
+    mutating func evaluate(_ input: LockoutCoverageInput) -> LockoutCoverageDecision {
+        lastAuditAt = input.uptime
+        let gaps = input.displays.filter(\.isAwake).compactMap { gap(on: $0, ownPID: input.ownPID) }
+        guard !gaps.isEmpty else {
             uncoveredSince = nil
-            return coveredDecision(
-                shouldAudit: false,
-                secureInputBlocked: input.isSecureInputEnabled
-            )
+            return LockoutCoverageDecision()
         }
-
-        let shouldAudit = updateAuditClock(for: input, awakeDisplays: awakeDisplays)
-        let inspection = inspectCoverage(displays: awakeDisplays, ownPID: input.ownPID)
-        guard !inspection.uncoveredDisplayIDs.isEmpty else {
-            uncoveredSince = nil
-            return coveredDecision(
-                shouldAudit: shouldAudit,
-                secureInputBlocked: input.isSecureInputEnabled
-            )
-        }
-
-        let start = uncoveredSince ?? input.now
+        let start = uncoveredSince ?? input.uptime
         uncoveredSince = start
-        let elapsed = input.now.timeIntervalSince(start)
-        let (stage, action) = resolveEscalation(
-            at: input.now,
-            elapsed: elapsed,
-            mode: input.mode,
-            offSpaceDisplayIDs: inspection.offSpaceDisplayIDs,
-            primaryOccluder: inspection.primaryOccluder
-        )
-
-        return LockoutEscalationDecision(
-            stage: stage,
-            action: action,
-            shouldRunWindowListAudit: shouldAudit,
-            shouldSwallowNonCurfewInput: stage != .inPlaceCover,
-            uncoveredDisplayIDs: inspection.uncoveredDisplayIDs,
-            occludingBundleIdentifier: inspection.primaryOccluder?.bundleIdentifier,
-            secureInputBlocked: input.isSecureInputEnabled
+        return LockoutCoverageDecision(
+            uncoveredDisplayIDs: gaps.map(\.displayID),
+            actions: actions(for: gaps, elapsed: input.uptime - start, input: input)
         )
     }
 
-    private func coveredDecision(
-        shouldAudit: Bool,
-        secureInputBlocked: Bool
-    ) -> LockoutEscalationDecision {
-        LockoutEscalationDecision(
-            stage: .covered,
-            action: .none,
-            shouldRunWindowListAudit: shouldAudit,
-            shouldSwallowNonCurfewInput: false,
-            uncoveredDisplayIDs: [],
-            occludingBundleIdentifier: nil,
-            secureInputBlocked: secureInputBlocked
+    private struct Gap {
+        let displayID: CGDirectDisplayID
+        let blocker: OccludingWindowInfo?
+        /// The panel is on another Space or fully hidden behind a real window,
+        /// so the person can use the Mac. A window that leaves part of the lock
+        /// visible, such as a screen-dimming tool, does not qualify.
+        let isBypassed: Bool
+    }
+
+    private func gap(on display: DisplayCoverageSnapshot, ownPID: pid_t) -> Gap? {
+        let blocker = blocker(on: display, ownPID: ownPID)
+        guard !display.isOnActiveSpace || blocker != nil else { return nil }
+        return Gap(
+            displayID: display.displayID,
+            blocker: blocker,
+            isBypassed: !display.isOnActiveSpace || !display.isOcclusionVisible
         )
     }
 
-    private mutating func updateAuditClock(
-        for input: LockoutCoverageInput,
-        awakeDisplays: [DisplayCoverageSnapshot]
-    ) -> Bool {
-        let fastCheckPassed = awakeDisplays.allSatisfy {
-            $0.isOnActiveSpace && $0.isOcclusionVisible
-        } && (input.frontmostPID == input.ownPID)
-        let shouldAudit = resolveAuditEligibility(
-            input: input,
-            fastCheckPassed: fastCheckPassed
-        )
-        if shouldAudit {
-            lastAuditAt = input.now
-            if input.trigger == .activeSpaceChanged {
-                lastSpaceAuditAt = input.now
-            }
-        }
-        return shouldAudit
-    }
-
-    private func resolveAuditEligibility(
-        input: LockoutCoverageInput,
-        fastCheckPassed: Bool
-    ) -> Bool {
-        if !fastCheckPassed {
-            return true
-        }
-        switch input.trigger {
-        case .lockoutEntered, .occlusionChanged, .screenParametersChanged:
-            return true
-        case .applicationActivated(let pid):
-            return pid != input.ownPID
-        case .activeSpaceChanged:
-            guard let lastSpaceAuditAt else { return true }
-            return input.now.timeIntervalSince(lastSpaceAuditAt)
-                >= CoverageVerificationBudget.spaceChangeDebounce
-        case .tick:
-            guard input.secondsSinceLastInput < CoverageVerificationBudget.activeUserInputWindow
-            else {
-                return false
-            }
-            guard let lastAuditAt else { return true }
-            return input.now.timeIntervalSince(lastAuditAt)
-                >= CoverageVerificationBudget.activeUserSafetyNetInterval
-        }
-    }
-
-    private func inspectCoverage(
-        displays: [DisplayCoverageSnapshot],
-        ownPID: pid_t
-    ) -> CoverageInspection {
-        var uncovered: [CGDirectDisplayID] = []
-        var offSpace: [CGDirectDisplayID] = []
-        var primaryOccluder: OccludingWindowInfo?
-
-        for display in displays {
-            let blockers = blockingWindows(on: display, ownPID: ownPID)
-            if primaryOccluder == nil, let first = blockers.first {
-                primaryOccluder = first
-            }
-            if !display.isOnActiveSpace {
-                offSpace.append(display.displayID)
-            }
-            if !display.isOnActiveSpace || !display.isOcclusionVisible || !blockers.isEmpty {
-                uncovered.append(display.displayID)
-            }
-        }
-        return CoverageInspection(
-            uncoveredDisplayIDs: uncovered,
-            offSpaceDisplayIDs: offSpace,
-            primaryOccluder: primaryOccluder
-        )
-    }
-
-    private func blockingWindows(
+    private func blocker(
         on display: DisplayCoverageSnapshot,
         ownPID: pid_t
-    ) -> [OccludingWindowInfo] {
+    ) -> OccludingWindowInfo? {
         let displayArea = max(1, display.frame.width * display.frame.height)
-        return display.windowsAbove.filter { window in
-            guard window.ownerPID != ownPID, !CoverageVerificationBudget.isAllowlisted(
-                ownerName: window.ownerName,
-                bundleIdentifier: window.bundleIdentifier
-            ) else {
-                return false
-            }
-            let intersection = display.frame.intersection(window.frame)
-            guard !intersection.isNull else { return false }
-            let ratio = (intersection.width * intersection.height) / displayArea
-            return ratio >= CoverageVerificationBudget.occlusionAreaThreshold
+        return display.windowsAbove.first { window in
+            // Negative layers are the desktop picture and icons.
+            guard window.layer >= 0, window.ownerPID != ownPID,
+                  !CoverageVerificationBudget.isAllowlisted(
+                      ownerName: window.ownerName, bundleIdentifier: window.bundleIdentifier
+                  )
+            else { return false }
+            let overlap = display.frame.intersection(window.frame)
+            guard !overlap.isNull else { return false }
+            return overlap.width * overlap.height / displayArea
+                >= CoverageVerificationBudget.occlusionAreaThreshold
         }
     }
 
-    private mutating func resolveEscalation(
-        at now: Date,
+    private mutating func actions(
+        for gaps: [Gap],
         elapsed: TimeInterval,
-        mode: FullScreenLockoutMode,
-        offSpaceDisplayIDs: [CGDirectDisplayID],
-        primaryOccluder: OccludingWindowInfo?
-    ) -> (LockoutEscalationStage, LockoutEscalationAction) {
-        if mode == .exitFullScreen, elapsed < CoverageVerificationBudget.stage3Delay {
-            if let occluder = primaryOccluder {
-                return (.gracefulExit, throttledExitAction(for: occluder, at: now))
-            }
-            return (.reattachPanels, reattachAction(for: offSpaceDisplayIDs))
+        input: LockoutCoverageInput
+    ) -> [LockoutCoverageAction] {
+        var actions: [LockoutCoverageAction] = []
+        if elapsed >= CoverageVerificationBudget.reattachDelay {
+            actions.append(.reattachPanels(gaps.map(\.displayID)))
         }
+        guard input.mode != .coverOnly else { return actions }
 
-        if mode == .coverOnly {
-            if elapsed < CoverageVerificationBudget.stage1Delay {
-                return (.inPlaceCover, .none)
+        let exitDelay = input.mode == .exitFullScreen
+            ? 0 : CoverageVerificationBudget.exitAppDelay
+        if elapsed >= exitDelay {
+            for blocker in gaps.compactMap(\.blocker)
+                where claimExit(of: blocker.ownerPID, at: input.uptime) {
+                actions.append(.exitApp(
+                    pid: blocker.ownerPID, bundleIdentifier: blocker.bundleIdentifier
+                ))
             }
-            return (.reattachPanels, reattachAction(for: offSpaceDisplayIDs))
         }
-
-        if elapsed < CoverageVerificationBudget.stage1Delay {
-            return (.inPlaceCover, .none)
+        if elapsed >= CoverageVerificationBudget.backstopDelay,
+           gaps.contains(where: \.isBypassed), claimBackstop(at: input.uptime) {
+            actions.append(.sleepDisplays)
         }
-        if elapsed < CoverageVerificationBudget.stage2Delay {
-            return (.reattachPanels, reattachAction(for: offSpaceDisplayIDs))
-        }
-        if elapsed < CoverageVerificationBudget.stage3Delay {
-            if let occluder = primaryOccluder {
-                return (.gracefulExit, throttledExitAction(for: occluder, at: now))
-            }
-            return (.gracefulExit, .none)
-        }
-        return (.systemBackstop, .invokeSystemBackstop)
+        return actions
     }
 
-    private func reattachAction(
-        for offSpaceDisplayIDs: [CGDirectDisplayID]
-    ) -> LockoutEscalationAction {
-        offSpaceDisplayIDs.isEmpty ? .none : .reattachOffSpacePanels(offSpaceDisplayIDs)
+    private mutating func claimExit(of pid: pid_t, at uptime: TimeInterval) -> Bool {
+        if let last = lastExitByPID[pid],
+           uptime - last < CoverageVerificationBudget.perAppExitCooldown {
+            return false
+        }
+        lastExitByPID[pid] = uptime
+        return true
     }
 
-    private mutating func throttledExitAction(
-        for occluder: OccludingWindowInfo,
-        at now: Date
-    ) -> LockoutEscalationAction {
-        if let last = lastExitByPID[occluder.ownerPID],
-           now.timeIntervalSince(last) < CoverageVerificationBudget.perPIDExitCooldown {
-            return .none
+    private mutating func claimBackstop(at uptime: TimeInterval) -> Bool {
+        if let lastBackstopAt,
+           uptime - lastBackstopAt < CoverageVerificationBudget.backstopCooldown {
+            return false
         }
-        lastExitByPID[occluder.ownerPID] = now
-        return .gracefulExitApp(pid: occluder.ownerPID, bundleIdentifier: occluder.bundleIdentifier)
+        lastBackstopAt = uptime
+        return true
     }
 }

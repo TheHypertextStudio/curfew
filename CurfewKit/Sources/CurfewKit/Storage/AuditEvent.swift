@@ -137,6 +137,9 @@ public enum AuditEventType: String, Codable, Equatable, CaseIterable, Sendable {
     /// Lockout ended. `detail.reason` says whether the schedule, an override,
     /// or a day-off boundary ended it.
     case lockoutEnded = "lockout.ended"
+    /// A check found the lock covering every display, or started recovering one
+    /// it was not covering.
+    case lockoutCoverageChanged = "lockout.coverage_changed"
 
     /// Athena returned a destination decision that Curfew accepted for the
     /// still-current browser work session. The detail is deliberately limited
