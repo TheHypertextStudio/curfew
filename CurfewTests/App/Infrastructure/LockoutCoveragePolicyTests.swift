@@ -31,21 +31,20 @@ struct FullScreenLockoutModeTests {
     }
 }
 
-private enum CoverageTestFixture {
+private enum Coverage {
     static let ownPID: pid_t = 100
     static let otherPID: pid_t = 200
-    static let displayFrame = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+    static let screen = CGRect(x: 0, y: 0, width: 1920, height: 1080)
 
     static func display(
-        id: CGDirectDisplayID = 1,
         isAwake: Bool = true,
         isOnActiveSpace: Bool = true,
         isOcclusionVisible: Bool = true,
         windowsAbove: [OccludingWindowInfo] = []
     ) -> DisplayCoverageSnapshot {
         DisplayCoverageSnapshot(
-            displayID: id,
-            frame: displayFrame,
+            displayID: 1,
+            frame: screen,
             isAwake: isAwake,
             isOnActiveSpace: isOnActiveSpace,
             isOcclusionVisible: isOcclusionVisible,
@@ -53,258 +52,172 @@ private enum CoverageTestFixture {
         )
     }
 
-    static func occluder(
+    static func window(
         pid: pid_t = otherPID,
         ownerName: String = "Safari",
         bundleIdentifier: String? = "com.apple.Safari",
-        frame: CGRect? = nil
+        frame: CGRect = screen,
+        layer: Int = 0
     ) -> OccludingWindowInfo {
         OccludingWindowInfo(
-            ownerPID: pid,
-            ownerName: ownerName,
-            bundleIdentifier: bundleIdentifier,
-            frame: frame ?? displayFrame,
-            layer: 0
+            ownerPID: pid, ownerName: ownerName, bundleIdentifier: bundleIdentifier,
+            frame: frame, layer: layer
         )
     }
 
     static func input(
-        at now: Date,
+        at uptime: TimeInterval,
         trigger: CoverageCheckTrigger = .tick,
-        isEnforcingLockout: Bool = true,
-        isScreensaverHandoff: Bool = false,
         mode: FullScreenLockoutMode = .coverAndRecover,
         frontmostPID: pid_t? = ownPID,
         secondsSinceLastInput: TimeInterval = 0,
-        isSecureInputEnabled: Bool = false,
-        displays: [DisplayCoverageSnapshot]? = nil
+        display: DisplayCoverageSnapshot = display()
     ) -> LockoutCoverageInput {
         LockoutCoverageInput(
-            now: now,
-            trigger: trigger,
-            isEnforcingLockout: isEnforcingLockout,
-            isScreensaverHandoff: isScreensaverHandoff,
-            mode: mode,
-            ownPID: ownPID,
-            frontmostPID: frontmostPID,
-            secondsSinceLastInput: secondsSinceLastInput,
-            isSecureInputEnabled: isSecureInputEnabled,
-            displays: displays ?? [display()]
+            uptime: uptime, trigger: trigger, mode: mode, ownPID: ownPID,
+            frontmostPID: frontmostPID, secondsSinceLastInput: secondsSinceLastInput,
+            displays: [display]
         )
+    }
+
+    /// A full-screen app on its own Space, with the lock left behind.
+    static let bypassed = display(isOnActiveSpace: false, windowsAbove: [window()])
+}
+
+struct LockoutCoverageAuditTests {
+    @Test("A covered display is audited every 2 s in use and every 10 s when idle")
+    func auditIntervals() {
+        var evaluator = LockoutCoverageEvaluator()
+        #expect(evaluator.needsAudit(Coverage.input(at: 0)))
+        _ = evaluator.evaluate(Coverage.input(at: 0))
+
+        #expect(!evaluator.needsAudit(Coverage.input(at: 1)))
+        #expect(evaluator.needsAudit(Coverage.input(at: 2)))
+        #expect(!evaluator.needsAudit(Coverage.input(at: 9, secondsSinceLastInput: 60)))
+        #expect(evaluator.needsAudit(Coverage.input(at: 10, secondsSinceLastInput: 60)))
+    }
+
+    @Test("A change or a failed quick check is audited at once")
+    func immediateAudits() {
+        var evaluator = LockoutCoverageEvaluator()
+        _ = evaluator.evaluate(Coverage.input(at: 0))
+        #expect(evaluator.needsAudit(Coverage.input(at: 0.1, trigger: .change)))
+        #expect(evaluator.needsAudit(Coverage.input(at: 0.1, frontmostPID: Coverage.otherPID)))
+        #expect(evaluator.needsAudit(Coverage.input(
+            at: 0.1, display: Coverage.display(isOnActiveSpace: false)
+        )))
+        #expect(evaluator.needsAudit(Coverage.input(
+            at: 0.1, display: Coverage.display(isOcclusionVisible: false)
+        )))
+    }
+
+    @Test("Sleeping displays are never audited")
+    func sleepingDisplays() {
+        let evaluator = LockoutCoverageEvaluator()
+        #expect(!evaluator.needsAudit(Coverage.input(
+            at: 0, trigger: .change,
+            display: Coverage.display(isAwake: false, isOnActiveSpace: false)
+        )))
+    }
+
+    @Test("An open gap keeps being audited even when the quick checks pass")
+    func recoveryKeepsAuditing() {
+        var evaluator = LockoutCoverageEvaluator()
+        // An app drawn above the panel passes every quick check.
+        _ = evaluator.evaluate(Coverage.input(
+            at: 0, display: Coverage.display(windowsAbove: [Coverage.window()])
+        ))
+        #expect(evaluator.isRecovering)
+        #expect(evaluator.needsAudit(Coverage.input(at: 0.1)))
+        _ = evaluator.evaluate(Coverage.input(at: 0.5))
+        #expect(!evaluator.isRecovering)
     }
 }
 
-struct LockoutCoverageBudgetTests {
-    @Test("Never audits window list when unlocked, asleep, or handed off to screensaver")
-    func zeroPollingWhenInactive() {
+struct LockoutCoverageRecoveryTests {
+    @Test("System and assistive windows, small panels and the desktop do not count as gaps")
+    func coexistence() {
         var evaluator = LockoutCoverageEvaluator()
-        let now = Date(timeIntervalSince1970: 1000)
-        let offSpace = [CoverageTestFixture.display(isOnActiveSpace: false)]
-
-        let unlocked = evaluator.evaluate(CoverageTestFixture.input(
-            at: now, isEnforcingLockout: false,
-            frontmostPID: CoverageTestFixture.otherPID, displays: offSpace
-        ))
-        #expect(unlocked.stage == .covered)
-        #expect(!unlocked.shouldRunWindowListAudit)
-        #expect(!unlocked.shouldSwallowNonCurfewInput)
-
-        let asleep = evaluator.evaluate(CoverageTestFixture.input(
-            at: now.addingTimeInterval(1),
-            frontmostPID: CoverageTestFixture.otherPID,
-            displays: [CoverageTestFixture.display(isAwake: false, isOnActiveSpace: false)]
-        ))
-        #expect(!asleep.shouldRunWindowListAudit)
-        #expect(!asleep.shouldSwallowNonCurfewInput)
-
-        let saver = evaluator.evaluate(CoverageTestFixture.input(
-            at: now.addingTimeInterval(2), isScreensaverHandoff: true, displays: offSpace
-        ))
-        #expect(!saver.shouldRunWindowListAudit)
-        #expect(!saver.shouldSwallowNonCurfewInput)
-    }
-
-    @Test("Covered ticks stay 0 Hz when idle and rate-limit active-user safety net to 10s")
-    func performanceBudgetGating() {
-        var evaluator = LockoutCoverageEvaluator()
-        let start = Date(timeIntervalSince1970: 1000)
-
-        let entry = evaluator.evaluate(
-            CoverageTestFixture.input(at: start, trigger: .lockoutEntered)
-        )
-        #expect(entry.shouldRunWindowListAudit)
-
-        let idleTick = evaluator.evaluate(CoverageTestFixture.input(
-            at: start.addingTimeInterval(1), secondsSinceLastInput: 8
-        ))
-        #expect(!idleTick.shouldRunWindowListAudit)
-
-        let activeEarly = evaluator.evaluate(CoverageTestFixture.input(
-            at: start.addingTimeInterval(5), secondsSinceLastInput: 1
-        ))
-        #expect(!activeEarly.shouldRunWindowListAudit)
-
-        let activeSafetyNet = evaluator.evaluate(CoverageTestFixture.input(
-            at: start.addingTimeInterval(11), secondsSinceLastInput: 1
-        ))
-        #expect(activeSafetyNet.shouldRunWindowListAudit)
-
-        let fastFailure = evaluator.evaluate(CoverageTestFixture.input(
-            at: start.addingTimeInterval(12),
-            frontmostPID: CoverageTestFixture.otherPID,
-            secondsSinceLastInput: 20
-        ))
-        #expect(fastFailure.shouldRunWindowListAudit)
-    }
-
-    @Test("Space-change window audit is debounced over 150ms")
-    func spaceChangeDebounced() {
-        var evaluator = LockoutCoverageEvaluator()
-        let start = Date(timeIntervalSince1970: 2000)
-
-        let first = evaluator.evaluate(
-            CoverageTestFixture.input(at: start, trigger: .activeSpaceChanged)
-        )
-        #expect(first.shouldRunWindowListAudit)
-
-        let tooSoon = evaluator.evaluate(CoverageTestFixture.input(
-            at: start.addingTimeInterval(0.05), trigger: .activeSpaceChanged
-        ))
-        #expect(!tooSoon.shouldRunWindowListAudit)
-
-        let afterDebounce = evaluator.evaluate(CoverageTestFixture.input(
-            at: start.addingTimeInterval(0.20), trigger: .activeSpaceChanged
-        ))
-        #expect(afterDebounce.shouldRunWindowListAudit)
-    }
-}
-
-struct LockoutCoveragePolicyTests {
-    @Test("System, assistive owners, and small HUDs under 35% do not trigger escalation")
-    func allowlistAndAreaThreshold() {
-        var evaluator = LockoutCoverageEvaluator()
-        let now = Date(timeIntervalSince1970: 3000)
-        let smallPIP = CGRect(x: 1500, y: 800, width: 320, height: 180)
         let allowed = [
-            CoverageTestFixture.occluder(
-                pid: 201, ownerName: "VoiceOver", bundleIdentifier: "com.apple.VoiceOver"
+            Coverage.window(ownerName: "VoiceOver", bundleIdentifier: "com.apple.VoiceOver"),
+            Coverage.window(ownerName: "SecurityAgent", bundleIdentifier: nil),
+            Coverage.window(ownerName: "loginwindow", bundleIdentifier: "com.apple.loginwindow"),
+            Coverage.window(ownerName: "Window Server", bundleIdentifier: nil),
+            Coverage.window(
+                ownerName: "Zoom", bundleIdentifier: "us.zoom.xos",
+                frame: CGRect(x: 1500, y: 800, width: 320, height: 180)
             ),
-            CoverageTestFixture.occluder(
-                pid: 202, ownerName: "SecurityAgent", bundleIdentifier: nil
-            ),
-            CoverageTestFixture.occluder(
-                pid: 203, ownerName: "ControlCenter", bundleIdentifier: nil
-            ),
-            CoverageTestFixture.occluder(
-                pid: 204, ownerName: "Zoom", bundleIdentifier: "us.zoom.xos", frame: smallPIP
+            Coverage.window(
+                ownerName: "Finder", bundleIdentifier: "com.apple.finder", layer: -2_147_483_603
             )
         ]
-
-        let decision = evaluator.evaluate(CoverageTestFixture.input(
-            at: now, trigger: .lockoutEntered,
-            displays: [CoverageTestFixture.display(windowsAbove: allowed)]
+        let decision = evaluator.evaluate(Coverage.input(
+            at: 0, display: Coverage.display(windowsAbove: allowed)
         ))
-        #expect(decision.stage == .covered)
-        #expect(decision.action == .none)
-        #expect(!decision.shouldSwallowNonCurfewInput)
-        #expect(decision.uncoveredDisplayIDs.isEmpty)
+        #expect(decision == LockoutCoverageDecision())
     }
 
-    @Test("coverAndRecover escalates through Stages 0-3 with cooldowns and resets on recovery")
-    func escalationProgressionAndRecovery() {
+    @Test("Recovery reattaches, then moves the app, then sleeps the displays")
+    func escalation() {
         var evaluator = LockoutCoverageEvaluator()
-        let start = Date(timeIntervalSince1970: 4000)
-        let blocked = [CoverageTestFixture.display(
-            isOnActiveSpace: false, windowsAbove: [CoverageTestFixture.occluder()]
-        )]
-
-        let stage0 = evaluator.evaluate(CoverageTestFixture.input(
-            at: start, trigger: .lockoutEntered,
-            frontmostPID: CoverageTestFixture.otherPID, displays: blocked
-        ))
-        #expect(stage0.stage == .inPlaceCover)
-        #expect(stage0.action == .none)
-        #expect(!stage0.shouldSwallowNonCurfewInput)
-        #expect(stage0.uncoveredDisplayIDs == [1])
-
-        let stage1 = evaluator.evaluate(CoverageTestFixture.input(
-            at: start.addingTimeInterval(0.5),
-            frontmostPID: CoverageTestFixture.otherPID, displays: blocked
-        ))
-        #expect(stage1.stage == .reattachPanels)
-        #expect(stage1.action == .reattachOffSpacePanels([1]))
-        #expect(stage1.shouldSwallowNonCurfewInput)
-
-        let stage2 = evaluator.evaluate(CoverageTestFixture.input(
-            at: start.addingTimeInterval(1.6),
-            frontmostPID: CoverageTestFixture.otherPID, displays: blocked
-        ))
-        #expect(stage2.stage == .gracefulExit)
-        #expect(stage2.action == .gracefulExitApp(
-            pid: CoverageTestFixture.otherPID, bundleIdentifier: "com.apple.Safari"
-        ))
-        #expect(stage2.occludingBundleIdentifier == "com.apple.Safari")
-
-        let stage2Cooldown = evaluator.evaluate(CoverageTestFixture.input(
-            at: start.addingTimeInterval(2.5),
-            frontmostPID: CoverageTestFixture.otherPID, displays: blocked
-        ))
-        #expect(stage2Cooldown.stage == .gracefulExit)
-        #expect(stage2Cooldown.action == .none)
-
-        let stage3 = evaluator.evaluate(CoverageTestFixture.input(
-            at: start.addingTimeInterval(5.1),
-            frontmostPID: CoverageTestFixture.otherPID, displays: blocked
-        ))
-        #expect(stage3.stage == .systemBackstop)
-        #expect(stage3.action == .invokeSystemBackstop)
-        #expect(stage3.shouldSwallowNonCurfewInput)
-
-        let recovered = evaluator.evaluate(CoverageTestFixture.input(
-            at: start.addingTimeInterval(6.0), trigger: .occlusionChanged
-        ))
-        #expect(recovered.stage == .covered)
-        #expect(recovered.action == .none)
-        #expect(!recovered.shouldSwallowNonCurfewInput)
+        func actions(at uptime: TimeInterval) -> [LockoutCoverageAction] {
+            evaluator.evaluate(Coverage.input(at: uptime, display: Coverage.bypassed)).actions
+        }
+        let exit = LockoutCoverageAction.exitApp(
+            pid: Coverage.otherPID, bundleIdentifier: "com.apple.Safari"
+        )
+        #expect(actions(at: 100).isEmpty)
+        #expect(actions(at: 100.5) == [.reattachPanels([1])])
+        #expect(actions(at: 101.5) == [.reattachPanels([1]), exit])
+        #expect(actions(at: 102) == [.reattachPanels([1])])
+        #expect(actions(at: 105) == [.reattachPanels([1]), .sleepDisplays])
+        #expect(actions(at: 106) == [.reattachPanels([1])])
+        // Someone who wakes the display to keep going meets every step again.
+        #expect(actions(at: 111.5) == [.reattachPanels([1]), exit])
+        #expect(actions(at: 120) == [.reattachPanels([1]), .sleepDisplays])
     }
 
-    @Test("coverOnly stops at panel reattachment and exitFullScreen exits immediately")
-    func modeOverrides() {
-        var coverOnly = LockoutCoverageEvaluator()
-        let start = Date(timeIntervalSince1970: 5000)
-        let blocked = [CoverageTestFixture.display(
-            isOnActiveSpace: false, windowsAbove: [CoverageTestFixture.occluder()]
-        )]
+    @Test("A covered display ends recovery, so the next gap starts from the first step")
+    func recoveryResets() {
+        var evaluator = LockoutCoverageEvaluator()
+        _ = evaluator.evaluate(Coverage.input(at: 0, display: Coverage.bypassed))
+        #expect(evaluator.evaluate(Coverage.input(at: 3)).isCovered)
+        let next = evaluator.evaluate(Coverage.input(at: 10, display: Coverage.bypassed))
+        #expect(next.actions.isEmpty)
+        #expect(next.uncoveredDisplayIDs == [1])
+    }
 
-        _ = coverOnly.evaluate(CoverageTestFixture.input(
-            at: start, trigger: .lockoutEntered, mode: .coverOnly,
-            frontmostPID: CoverageTestFixture.otherPID, displays: blocked
+    @Test("A window that leaves the lock partly visible never sleeps the displays")
+    func translucentWindowsDoNotSleepDisplays() {
+        var evaluator = LockoutCoverageEvaluator()
+        let dimmed = Coverage.display(windowsAbove: [Coverage.window(ownerName: "Dimmer")])
+        _ = evaluator.evaluate(Coverage.input(at: 0, display: dimmed))
+        let late = evaluator.evaluate(Coverage.input(at: 60, display: dimmed))
+        #expect(!late.actions.contains(.sleepDisplays))
+    }
+
+    @Test("An opaque window covering the lock sleeps the displays")
+    func opaqueWindowSleepsDisplays() {
+        var evaluator = LockoutCoverageEvaluator()
+        let hidden = Coverage.display(isOcclusionVisible: false, windowsAbove: [Coverage.window()])
+        _ = evaluator.evaluate(Coverage.input(at: 0, display: hidden))
+        let late = evaluator.evaluate(Coverage.input(at: 5, display: hidden))
+        #expect(late.actions.contains(.sleepDisplays))
+    }
+
+    @Test("Cover-only never touches other apps, and exit-first moves the app at once")
+    func modes() {
+        var coverOnly = LockoutCoverageEvaluator()
+        _ = coverOnly.evaluate(Coverage.input(
+            at: 0, mode: .coverOnly, display: Coverage.bypassed
         ))
-        let lateCoverOnly = coverOnly.evaluate(CoverageTestFixture.input(
-            at: start.addingTimeInterval(10), mode: .coverOnly,
-            frontmostPID: CoverageTestFixture.otherPID, displays: blocked
-        ))
-        #expect(lateCoverOnly.stage == .reattachPanels)
-        #expect(lateCoverOnly.action == .reattachOffSpacePanels([1]))
+        #expect(coverOnly.evaluate(Coverage.input(
+            at: 60, mode: .coverOnly, display: Coverage.bypassed
+        )).actions == [.reattachPanels([1])])
 
         var exitFirst = LockoutCoverageEvaluator()
-        let immediateExit = exitFirst.evaluate(CoverageTestFixture.input(
-            at: start, trigger: .lockoutEntered, mode: .exitFullScreen,
-            frontmostPID: CoverageTestFixture.otherPID, displays: blocked
-        ))
-        #expect(immediateExit.stage == .gracefulExit)
-        #expect(immediateExit.action == .gracefulExitApp(
-            pid: CoverageTestFixture.otherPID, bundleIdentifier: "com.apple.Safari"
-        ))
-    }
-
-    @Test("Secure Keyboard Entry is surfaced even when displays are covered")
-    func secureInputSurfaced() {
-        var evaluator = LockoutCoverageEvaluator()
-        let decision = evaluator.evaluate(CoverageTestFixture.input(
-            at: Date(timeIntervalSince1970: 6000), isSecureInputEnabled: true
-        ))
-        #expect(decision.stage == .covered)
-        #expect(decision.secureInputBlocked)
+        #expect(exitFirst.evaluate(Coverage.input(
+            at: 0, mode: .exitFullScreen, display: Coverage.bypassed
+        )).actions == [.exitApp(pid: Coverage.otherPID, bundleIdentifier: "com.apple.Safari")])
     }
 }
