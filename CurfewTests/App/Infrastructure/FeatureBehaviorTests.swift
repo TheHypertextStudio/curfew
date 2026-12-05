@@ -12,6 +12,7 @@ import AppKit
 @testable import Curfew
 @testable import CurfewKit
 import Foundation
+import SwiftUI
 import Testing
 import UserNotifications
 
@@ -93,6 +94,27 @@ struct OverlayWindowConfigurationTests {
             .contains(NSWindow.CollectionBehavior.fullScreenAuxiliary))
         #expect(configuration.collectionBehavior.contains(NSWindow.CollectionBehavior.stationary))
         #expect(configuration.collectionBehavior.contains(NSWindow.CollectionBehavior.ignoresCycle))
+    }
+
+    @Test("The warning dim darkens the screen without a color cast")
+    func warningDimIsNeutral() {
+        #expect(OverlayCoordinator.warningDim(opacity: 0.25, reduceTransparency: false) ==
+            Color.black.opacity(0.25))
+        #expect(OverlayCoordinator.warningDim(opacity: 0.25, reduceTransparency: true) ==
+            Color.black.opacity(0.55))
+    }
+
+    @Test("Notice windows appear without animation and cast their own shadow")
+    func noticeWindowIsStill() {
+        let window = WarningNoticeCoordinator.makeWindow(
+            frame: NSRect(x: 0, y: 0, width: 32, height: 32), screen: nil,
+            state: WarningNoticeState()
+        )
+        defer { window.orderOut(nil) }
+        #expect(window.animationBehavior == .none)
+        #expect(window.hasShadow)
+        #expect(window.collectionBehavior.contains(.canJoinAllSpaces))
+        #expect(window.collectionBehavior.contains(.stationary))
     }
 
     @Test("Lockout windows sit above screenSaver level and capture input")

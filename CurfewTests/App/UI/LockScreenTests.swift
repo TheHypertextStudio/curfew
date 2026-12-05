@@ -181,10 +181,10 @@ struct LockScreenTests {
     func warningPayloads() throws {
         let thirty = try #require(WarningNotificationManager.payload(for: .thirtyMinutes))
         #expect(thirty.title == "30 minutes to curfew")
-        #expect(thirty.body == "Decide what gets finished and what waits.")
+        #expect(thirty.body == "Wrap up what you can finish. Note where the rest stands.")
         let one = try #require(WarningNotificationManager.payload(for: .oneMinute))
         #expect(one.title == "1 minute to curfew")
-        #expect(one.body == "Last call.")
+        #expect(one.body == "Save now. This Mac is about to lock.")
         for stage in [
             WarningStage.thirtyMinutes,
             .fifteenMinutes,
@@ -205,6 +205,28 @@ struct LockScreenTests {
         #expect(WarningNoticeContent.countdown(secondsRemaining: -4) == "0:00")
         #expect(WarningNoticeContent
             .spokenCountdown(secondsRemaining: 100) == "2 minutes to curfew")
+    }
+
+    @Test("The notice says what its countdown counts to, so 15:02 never reads as a time of day")
+    func noticeCountdownLabel() {
+        let curfew = now.addingTimeInterval(900)
+        #expect(WarningNoticeContent.countdownLabel(curfew: curfew, voice: voice) ==
+            voice.untilCurfew(curfew))
+        #expect(WarningNoticeContent.countdownLabel(curfew: nil, voice: voice) == "until curfew")
+    }
+
+    @Test("The notice's tone steps up with urgency: steady, then closing, then final")
+    func noticeTone() {
+        #expect(WarningNoticeTone(.thirtyMinutes) == .steady)
+        #expect(WarningNoticeTone(.fifteenMinutes) == .steady)
+        #expect(WarningNoticeTone(.fiveMinutes) == .closing)
+        #expect(WarningNoticeTone(.twoMinutes) == .closing)
+        #expect(WarningNoticeTone(.oneMinute) == .final)
+        #expect(WarningNoticeTone.steady.accent == nil)
+        #expect(WarningNoticeTone.closing.accent != nil)
+        #expect(WarningNoticeTone.final.accent != nil)
+        #expect(WarningNoticeTone.final.alarmFill != nil)
+        #expect(WarningNoticeTone.closing.alarmFill == nil)
     }
 
     @Test("Early notices can be dismissed; the last five minutes stay")
