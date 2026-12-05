@@ -91,6 +91,13 @@ jobs:
       - name: Verify integrated package layout
         run: node --test scripts/*.test.mjs
 
+      # The icon test draws with the Swift generator, so the suite needs macOS.
+      - name: Test the Chrome extension
+        run: |
+          pnpm --dir web --filter @curfew/chrome-extension install --frozen-lockfile
+          pnpm --dir web/extension test
+          pnpm --dir web/extension typecheck
+
       - name: Verify Homebrew stops recovery before removal
         run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_FROM_API=1 brew ruby Tests/Packaging/cask_uninstall_test.rb
 
