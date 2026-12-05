@@ -225,8 +225,12 @@ struct LockScreenTests {
         #expect(WarningNoticeTone.steady.accent == nil)
         #expect(WarningNoticeTone.closing.accent != nil)
         #expect(WarningNoticeTone.final.accent != nil)
-        #expect(WarningNoticeTone.final.alarmFill != nil)
-        #expect(WarningNoticeTone.closing.alarmFill == nil)
+        #expect(WarningNoticeTone.closing.invertedFill == nil)
+        // The final minute inverts the panel: warm white with night ink. Loud
+        // by contrast, not by an error color.
+        #expect(WarningNoticeTone.final.invertedFill == SundownPalette.warmWhite)
+        #expect(WarningNoticeTone.final.text == SundownPalette.nightSky)
+        #expect(WarningNoticeTone.steady.text == SundownPalette.warmWhite)
     }
 
     @Test("Early notices can be dismissed; the last five minutes stay")
