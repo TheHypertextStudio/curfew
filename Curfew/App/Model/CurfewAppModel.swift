@@ -391,7 +391,8 @@ final class CurfewAppModel: NSObject {
         let queue = mcpRequestQueueStore ?? Self.queueStore(forDemo: isolatedDemo)
         self.enforcementClock = enforcementClock
         self.policyEngine = SchedulePolicyEngine()
-        self.enforcementEngine = CurfewEnforcementEngine()
+        // Follows a time zone change, so the lock and the Sunrise wake agree.
+        self.enforcementEngine = CurfewEnforcementEngine(calendar: .autoupdatingCurrent)
         if let notificationManager {
             self.notificationManager = notificationManager
         } else if RuntimeEnvironment.isUnitTestHost {
