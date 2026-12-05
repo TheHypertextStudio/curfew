@@ -120,16 +120,21 @@
 
         /// The line on Today when the helper cannot wake the Mac.
         func testRenderBlockedWakeNotice() throws {
-            let model = CurfewAppModel.demoModel()
+            let model = Self.demoModel()
+            model.started = true
             model.settings.hasCompletedInitialSetup = true
             model.automaticScheduleEnabled = true
             model.restAppearance = RestAppearancePreferences(sunriseWakeEnabled: true)
             model.sunriseStatus = .helperUnavailable
             model.sunriseRuntime.isWakeBlocked = true
             XCTAssertNotNil(model.sunriseWakeNotice)
+            // Hosted captures go blank once the running day's glass controls
+            // are on screen, so this one goes through `ImageRenderer`.
             try render(
-                TodayView().environment(model),
-                named: "today-wake-blocked", width: 900, height: 680, to: Self.snapshotsDirectory()
+                TodayView().environment(model)
+                    .transaction { $0.disablesAnimations = true },
+                named: "today-wake-blocked", width: 832, height: 720,
+                to: Self.snapshotsDirectory()
             )
         }
 

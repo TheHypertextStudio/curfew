@@ -6,16 +6,20 @@ struct SunriseWakeNotice: View {
     @Environment(CurfewAppModel.self) private var model
 
     var body: some View {
-        if let notice = model.sunriseWakeNotice {
+        if model.isEnforcementRunning, let notice = model.sunriseWakeNotice {
             HStack(spacing: CurfewSpacing.small) {
                 Label(notice.sentence, horizonSymbol: .sunrise)
                     .sundownFont(.label, size: 13)
                 if notice.fix == .protection {
-                    Button("Open Protection settings") {
+                    Button {
                         model.settingsDestination = .general
                         model.openSettings()
+                    } label: {
+                        Text("Open Protection settings")
+                            .sundownFont(.label, size: 13)
+                            .underline()
                     }
-                    .buttonStyle(.link)
+                    .buttonStyle(.plain)
                 }
             }
             .foregroundStyle(SundownPalette.supportingText)
