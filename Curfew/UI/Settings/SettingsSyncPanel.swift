@@ -7,12 +7,16 @@ import SwiftUI
 struct SettingsSyncPanel: View {
     let accountEnrollment: AccountEnrollmentController
     @Binding var selection: SettingsSection
+    @Binding var accountRecoveryKey: String
+    @Binding var recoveryKeyExportMessage: String
 
     var body: some View {
         SettingsGroup("Curfew Account", footer: Self.accountExplanation) {
             AccountEnrollmentControlsView(
                 accountEnrollment: accountEnrollment,
-                selection: $selection
+                selection: $selection,
+                accountRecoveryKey: $accountRecoveryKey,
+                recoveryKeyExportMessage: $recoveryKeyExportMessage
             )
             DisclosureGroup {
                 Text(Self.accountSecurityNote)
@@ -40,6 +44,8 @@ private struct AccountEnrollmentControlsView: View {
     @Environment(CurfewAppModel.self) private var model
     let accountEnrollment: AccountEnrollmentController
     @Binding var selection: SettingsSection
+    @Binding var accountRecoveryKey: String
+    @Binding var recoveryKeyExportMessage: String
 
     var body: some View {
         if case .storageUnavailable = accountEnrollment.state {
@@ -55,7 +61,11 @@ private struct AccountEnrollmentControlsView: View {
         } else if model.settings.accountSync.isEnrolled {
             enrolledControls
         } else {
-            AccountOnboardingControlsView(accountEnrollment: accountEnrollment)
+            AccountOnboardingControlsView(
+                accountEnrollment: accountEnrollment,
+                accountRecoveryKey: $accountRecoveryKey,
+                recoveryKeyExportMessage: $recoveryKeyExportMessage
+            )
         }
     }
 
