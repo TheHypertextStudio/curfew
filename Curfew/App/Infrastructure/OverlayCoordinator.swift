@@ -307,10 +307,6 @@ final class OverlayCoordinator {
         window.isMovable = configuration.isMovable
         window.hidesOnDeactivate = configuration.hidesOnDeactivate
         window.canHide = configuration.canHide
-        if let panel = window as? NSPanel {
-            panel.isFloatingPanel = true
-            panel.becomesKeyOnlyIfNeeded = configuration.ignoresMouseEvents
-        }
     }
 }
 
