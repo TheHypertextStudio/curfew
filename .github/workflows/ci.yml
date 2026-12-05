@@ -226,6 +226,7 @@ jobs:
           -only-testing:CurfewUITests/CurfewUITests
           -only-testing:CurfewUITests/CurfewUITestsLaunchTests
           -only-testing:CurfewUITests/BackgroundEnforcementTests
+          -only-testing:CurfewUITests/FullScreenLockoutTests
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
       - name: Verify state fixtures before the full capture sweep
