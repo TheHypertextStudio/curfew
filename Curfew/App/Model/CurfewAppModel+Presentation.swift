@@ -273,18 +273,6 @@ extension CurfewAppModel {
         )) ?? "id,timestamp,gate_kind,kind,minutes_value,note"
     }
 
-    /// Returns the rollup of this calendar week relative to `currentTime`.
-    ///
-    /// "This week" is anchored on the user's `Calendar.current.firstWeekday`
-    /// rather than Curfew's own `resetWeekday` — the retrospective is a
-    /// calendar view, not a budget view. The two happen to match for the
-    /// default configuration (Monday) but will diverge if a user picks a
-    /// different reset day.
-    ///
-    /// Memoised on `(weekStart, activityRecorder.mutationCount)` so the
-    /// 1 Hz tick loop does not rerun the SQLite query every second while
-    /// `ThisWeekView` is visible. Cache invalidates on week boundary
-    /// crossings and on every activity write.
     /// Start-of-day `Date` derived from `currentDayToken` so day-granular
     /// views (`JournalView`, `ThisWeekView`) re-evaluate on calendar-day
     /// rollovers rather than on the 1 Hz `currentTime` clock.
@@ -303,96 +291,4 @@ extension CurfewAppModel {
         }
         return Calendar.current.startOfDay(for: Date())
     }
-
-    /// Calendar-week summary for the current week (starting on the locale's
-    /// first weekday — Monday in ISO locales, Sunday in en-US), feeding
-    /// `ThisWeekView` and `JournalView`.
-    ///
-    /// - Parameter referenceDate: Optional anchor date; defaults to
-    ///   ``currentTime``. Passing ``currentDayDate`` avoids subscribing a
-    ///   SwiftUI view to the 1 Hz clock.
-    ///
-    /// Memoised on `(weekStart, activityRecorder.mutationCount)` so the
-    /// 1 Hz tick loop does not rerun the SQLite query every second while
-    /// `ThisWeekView` is visible. Cache invalidates on week boundary
-    /// crossings and on every activity write.
-    func thisWeekRollup(for referenceDate: Date? = nil) -> WeeklyActivityRollup {
-        let calendar = Calendar.current
-        let anchor = referenceDate ?? currentTime
-        let startOfDay = calendar.startOfDay(for: anchor)
-        let weekday = calendar.component(.weekday, from: startOfDay)
-        let daysBack = (weekday - calendar.firstWeekday + 7) % 7
-        let weekStart = calendar.date(
-            byAdding: .day,
-            value: -daysBack,
-            to: startOfDay
-        ) ?? startOfDay
-        let weekEnd = calendar.date(
-            byAdding: .day,
-            value: 7,
-            to: weekStart
-        ) ?? weekStart
-
-        let key = ThisWeekCacheKey(
-            weekStart: weekStart,
-            mutationCount: activityRecorder.mutationCount
-        )
-        if let cached = cachedThisWeekRollup, cachedThisWeekKey == key {
-            return cached
-        }
-
-        let events = activityRecorder.events(in: weekStart ... weekEnd)
-        let rollup = ActivityRollups.weeklyRollup(
-            events: events,
-            weekStart: weekStart,
-            calendar: calendar
-        )
-        cachedThisWeekKey = key
-        cachedThisWeekRollup = rollup
-        return rollup
-    }
-
-    /// Per-device override counts for the current calendar week. Drives
-    /// the "device-attributed insights" surface in `ThisWeekView` and the
-    /// `devices` field on the `curfew.get_weekly_summary` MCP response.
-    ///
-    /// Today every override is attributed to the local Mac because
-    /// `OverrideEvent.deviceName` is stamped at grant time; once
-    /// cross-device CloudKit delivery of override events lands, the same
-    /// aggregation surfaces every Mac the user has overridden from in
-    /// the past week.
-    func overridesByDeviceThisWeek(for referenceDate: Date? = nil) -> [String: Int] {
-        let calendar = Calendar.current
-        let startOfDay = calendar.startOfDay(for: referenceDate ?? currentTime)
-        let weekday = calendar.component(.weekday, from: startOfDay)
-        let daysBack = (weekday - calendar.firstWeekday + 7) % 7
-        let weekStart = calendar.date(
-            byAdding: .day,
-            value: -daysBack,
-            to: startOfDay
-        ) ?? startOfDay
-        let weekEnd = calendar.date(
-            byAdding: .day,
-            value: 7,
-            to: weekStart
-        ) ?? weekStart
-
-        var counts: [String: Int] = [:]
-        for event in overrideEvents
-            where event.timestamp >= weekStart && event.timestamp < weekEnd {
-            counts[event.deviceName, default: 0] += 1
-        }
-        return counts
-    }
-}
-
-/// Cache key pair for ``CurfewAppModel/thisWeekRollup()`` — declared at
-/// file scope (not nested) so it can be `Equatable` without pulling
-/// `CurfewAppModel` into Swift's actor inference.
-struct ThisWeekCacheKey: Equatable {
-    /// Monday-aligned start of the rollup's coverage window.
-    let weekStart: Date
-    /// `ActivityRecorder.mutationCount` observed when the cache entry
-    /// was built. A change invalidates the cache.
-    let mutationCount: Int
 }

@@ -134,8 +134,7 @@ import CurfewKit
 
         /// A week of attractive-but-plausible activity: a three-day lockout
         /// streak, two extensions, and one override. Timestamped relative to
-        /// `now` so the events land in the current calendar week that
-        /// `CurfewAppModel.thisWeekRollup()` aggregates.
+        /// `now` so the events land in the current calendar week.
         static func seededActivityEvents(
             now: Date,
             calendar: Calendar = .current
