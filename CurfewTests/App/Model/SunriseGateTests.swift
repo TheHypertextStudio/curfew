@@ -273,6 +273,50 @@ struct SunriseGateTests {
     }
 }
 
+/// Overrides that cross the morning unlock.
+extension SunriseGateTests {
+    @Test("An override that runs past unlock delays the gate instead of skipping it")
+    func overridePastUnlockDelaysGate() throws {
+        let model = try makeModel()
+        model.reflectionState.isDaybreakPresented = false
+        model.reflectionState.gatesResolvedToday.removeAll()
+        model.reflectionState.scheduledInterval = DateInterval(
+            start: Self.localDate(18, 22), end: Self.localDate(19, 6)
+        )
+        model.currentTime = Self.localDate(19, 5, 45)
+        model.overrideUntil = Self.localDate(19, 6, 15)
+        working(model)
+        model.evaluateReflectionGates(previousPhase: .locked)
+        #expect(!model.reflectionState.isDaybreakPresented)
+
+        model.currentTime = Self.localDate(19, 6, 5)
+        model.evaluateReflectionGates(previousPhase: .working)
+        #expect(!model.reflectionState.isDaybreakPresented)
+
+        model.currentTime = Self.localDate(19, 6, 15)
+        model.evaluateReflectionGates(previousPhase: .working)
+        #expect(model.reflectionState.isDaybreakPresented)
+    }
+
+    @Test("An override that ends back in the lock never opens the gate at night")
+    func overrideDuringLockOpensNoGate() throws {
+        let model = try makeModel()
+        model.reflectionState.isDaybreakPresented = false
+        model.reflectionState.gatesResolvedToday.removeAll()
+        model.currentTime = Self.localDate(19, 22, 30)
+        model.overrideUntil = Self.localDate(19, 23)
+        working(model)
+        model.evaluateReflectionGates(previousPhase: .locked)
+        model.currentTime = Self.localDate(19, 23)
+        model.state = .locked(
+            lockDate: Self.localDate(19, 22), unlockDate: Self.localDate(20, 6)
+        )
+        model.evaluateReflectionGates(previousPhase: .working)
+        #expect(!model.reflectionState.isDaybreakPresented)
+        #expect(!model.reflectionState.isMorningGateDue)
+    }
+}
+
 /// In-memory reflections for model tests.
 @MainActor
 final class MemoryReflections: ReflectionRecording {
