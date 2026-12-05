@@ -214,8 +214,6 @@ public nonisolated enum SharedPaths {
     /// `/Library/Application Support/Curfew/` — written by the app, read by
     /// the privileged daemon. Development retains `Curfew (Studio Dev)` so its helper,
     /// deadlines, and remote-command transaction state cannot touch production.
-    /// The app writes a sentinel file here when lockout starts; the daemon uses
-    /// `KeepAlive.PathState` to watch it.
     public static var privilegedApplicationSupport: URL {
         privilegedApplicationSupport(for: CurfewFlavor.current)
     }
@@ -225,14 +223,6 @@ public nonisolated enum SharedPaths {
             fileURLWithPath: "/Library/Application Support/Curfew\(flavor.storageDisplaySuffix)",
             isDirectory: true
         )
-    }
-
-    /// Sentinel file that signals an active lockout to the privileged daemon.
-    /// The app creates this file on `working → locked` transition and deletes
-    /// it on `locked → working/dayOff`. The daemon wakes on file creation and
-    /// exits on deletion (via `KeepAlive.PathState`).
-    public static var lockoutActiveSentinel: URL {
-        privilegedApplicationSupport.appendingPathComponent("lockout-active")
     }
 
     /// JSON record of the active lockout window. Written by the app on

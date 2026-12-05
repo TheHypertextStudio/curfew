@@ -17,21 +17,12 @@
     </dict>
 
     <!--
-      Wake periodically so an unlocked Mac can discover a remotely delivered
-      command before a lockout sentinel exists. Once enforcement begins,
-      PathState keeps the helper resident for the duration of the lockout.
+      The daemon stays resident. After an exit, this starts it again within
+      15 seconds, whether or not a lockout is running.
     -->
     <key>StartInterval</key>
     <integer>15</integer>
 
-    <key>KeepAlive</key>
-    <dict>
-        <key>PathState</key>
-        <dict>
-            <key>/Library/Application Support/Curfew/lockout-active</key>
-            <true/>
-        </dict>
-    </dict>
     <key>RunAtLoad</key>
     <true/>
 

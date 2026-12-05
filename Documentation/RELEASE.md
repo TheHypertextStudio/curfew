@@ -533,9 +533,9 @@ running on a real machine.
    ```bash
    sudo launchctl print system/studio.hypertext.curfew.daemon
    ```
-5. Start a lockout and verify the sentinel path is real on disk:
+5. Start a lockout and verify the root-owned deadline is on disk:
    ```bash
-   ls -l "/Library/Application Support/Curfew/lockout-active"
+   sudo ls -l "/Library/Application Support/Curfew/lockout-deadline.json"
    ```
 6. With the login session locked, deliver a signed staging remote-lock command
    and confirm the daemon updates its root-owned deadline without waiting for
@@ -552,8 +552,8 @@ running on a real machine.
    login-item statuses return to the uninstalled state.
 
 Treat the helper path as **not release-ready** if installation only appears to
-work in-app, the LaunchDaemon never shows up in `launchctl`, or the sentinel
-file never appears during a real lockout.
+work in-app, the LaunchDaemon never shows up in `launchctl`, or the
+root-owned deadline never appears during a real lockout.
 
 ### 4. Task-scoped Chrome enforcement
 

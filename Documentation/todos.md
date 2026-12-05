@@ -8,7 +8,7 @@ Design: [background enforcement](background-enforcement.md), "App replacement". 
 - [x] Repair helpers that cannot restart themselves: re-register an outdated or silent supervisor and an unreachable daemon, outside a warning or lockout, at most once per app version.
 - [x] Refuse `--unregister-background-service` while a lockout deadline is running.
 - [ ] Run the [upgrade handoff release gate](RELEASE.md#upgrade-handoff-release-gate) on a signed build, including whether re-registering an approved daemon asks for approval again.
-- [ ] Remove or implement the daemon plists' `KeepAlive.PathState` condition. Nothing writes the `lockout-active` file it watches.
+- [x] Remove the daemon plists' `KeepAlive.PathState` condition. Nothing wrote the `lockout-active` file it watched.
 - [ ] Relaunch an app that keeps running after its bundle was replaced. A manual copy during a lockout can end in a shutdown because the new app cannot reach the old daemon.
 
 Rollback: revert the handoff commits. Earlier builds ignore the added health field and the two repair preference keys.
