@@ -2923,8 +2923,10 @@ All 96 XCTest cases and 1,012 Swift Testing cases in `CurfewTests`, all 140 test
 - `FullScreenLockoutModeTests` verifies `.coverAndRecover` default, legacy JSON decoding without `fullScreenLockoutMode`, and round-trip encoding for every mode.
 - `LockoutCoveragePolicyTests` verifies audit timing, immediate audits after a change, no audits while displays sleep, the system and assistive allowlist, the 35% threshold, the order and timing of recovery steps, and each `FullScreenLockoutMode`.
 - `LockoutCoverageMonitorTests` verifies recovery without ticks, Space-change notifications, stopping after recovery, standing down for the password screen and screen saver, cancelling scheduled recovery on release, and reading the window list.
+- `OverlayPanelTests` also verifies that a configured panel keeps its configured window level.
 - `FullScreenLockoutTests` (UI, isolated CI Mac) verifies that the real lock covers TextEdit in full screen and stays in front after a return to TextEdit.
 - `LockoutShortcutPolicyTests` verifies `Ctrl+Cmd+F` and `Fn+F` full-screen toggles are blocked while `Ctrl+Option+Arrow` VoiceOver navigation passes through.
+- A Debug build on a real Mac covered another app's full-screen Space at level 1001 and stayed in front after that app was activated twice. When the app then drew a window above the lock, Curfew moved it out of full screen and put the display to sleep within about five seconds.
 - Not yet automated or verified: a cancelled display sleep, Split View, several displays with separate Spaces, Secure Keyboard Entry, time-sensitive notifications, immersive warning visuals, and signed-build hardware acceptance.
 
 ## Curfew and Sunrise reliability
