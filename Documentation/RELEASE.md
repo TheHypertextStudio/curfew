@@ -684,6 +684,17 @@ Debug key or generate a replacement to resolve a placeholder. The published
 RFC 8032 test vector and a signature from the pinned Sparkle binary verify the
 derivation independently of the retained production secret.
 
+Write the notes in this order:
+
+1. The version heading, then the release date. Add the date when you tag.
+2. An intro that describes the whole update and names its most important changes.
+   It should be enough for someone who reads nothing else.
+3. The changes, grouped by product area, one line each. Describe what people will
+   notice. Take them from the `feat` and `fix` commits since the last release.
+4. Compatibility or required action, only when this update changes it.
+
+Leave out reassurance and explanations of why a change is good.
+
 Before preparing publication, review the version-specific notes in
 `landing/releases/<version>.html`. The publisher requires notes for the candidate
 version and wraps them in the retained website’s existing page shell. The derived
