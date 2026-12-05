@@ -6,6 +6,8 @@ public extension SunriseWakePlanner {
     /// The occurrence survives scheduled unlock through its five-minute display hold.
     /// A night whose unlock falls on a day off is passed over: nothing waits on
     /// the screen that morning, so waking the Mac would only light an empty desk.
+    /// The working day after a day off has no night before it, so it wakes at
+    /// its own usual morning time.
     func presentationPlan(
         schedule: WeeklySchedule,
         appearance: RestAppearancePreferences,
@@ -17,21 +19,16 @@ public extension SunriseWakePlanner {
         // Looking back only through the hold retains the previous scheduled night
         // after unlock without extending its restriction authority.
         let reference = date.addingTimeInterval(-300)
-        var occurrence: ScheduleWindow?
-        for offset in 0 ... 8 {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: reference),
-                  let candidate = schedule.scheduleWindow(for: day, calendar: calendar),
-                  candidate.lockDate.timeIntervalSince1970.isFinite,
-                  candidate.unlockDate.timeIntervalSince1970.isFinite,
-                  candidate.unlockDate > candidate.lockDate,
-                  candidate.unlockDate.addingTimeInterval(300) > date,
-                  !schedule.rule(for: candidate.unlockDate, calendar: calendar).isDayOff
-            else { continue }
-            if let current = occurrence, current.unlockDate <= candidate.unlockDate {
-                continue
+        let occurrence = (0 ... 8)
+            .compactMap { calendar.date(byAdding: .day, value: $0, to: reference) }
+            .flatMap { candidates(on: $0, schedule: schedule, calendar: calendar) }
+            .filter {
+                $0.lockDate.timeIntervalSince1970.isFinite
+                    && $0.unlockDate.timeIntervalSince1970.isFinite
+                    && $0.unlockDate > $0.lockDate
+                    && $0.unlockDate.addingTimeInterval(300) > date
             }
-            occurrence = candidate
-        }
+            .min { $0.unlockDate < $1.unlockDate }
         guard let occurrence else { return nil }
         let leadInterval = Double(appearance.sunriseLeadMinutes) * 60
         let wakeAt = occurrence.unlockDate.addingTimeInterval(-leadInterval)
@@ -42,6 +39,23 @@ public extension SunriseWakePlanner {
             holdUntil: occurrence.unlockDate.addingTimeInterval(300),
             allowsBattery: appearance.sunriseOnBatteryEnabled
         )
+    }
+
+    private func candidates(
+        on day: Date, schedule: WeeklySchedule, calendar: Calendar
+    ) -> [ScheduleWindow] {
+        var found: [ScheduleWindow] = []
+        if let night = schedule.scheduleWindow(for: day, calendar: calendar),
+           !schedule.rule(for: night.unlockDate, calendar: calendar).isDayOff {
+            found.append(night)
+        }
+        // The day's own midnight stands in for the lock that never happened.
+        if let morning = schedule.morningAfterDayOff(on: day, calendar: calendar) {
+            found.append(ScheduleWindow(
+                lockDate: calendar.startOfDay(for: day), unlockDate: morning
+            ))
+        }
+        return found
     }
 
     private func presentationIdentity(for occurrence: ScheduleWindow) -> UUID {

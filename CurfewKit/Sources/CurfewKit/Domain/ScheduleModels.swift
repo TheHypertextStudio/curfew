@@ -310,7 +310,7 @@ public struct WeeklySchedule: Equatable, Codable {
     /// Resolves the lock and unlock `Date` values for the calendar day
     /// containing `day`, applying `extensionMinutes` to the lock time.
     /// Returns `nil` when the day is marked off or calendar arithmetic fails.
-    private func configuredWindow(
+    func configuredWindow(
         forDayContaining day: Date,
         extensionMinutes: Int,
         calendar: Calendar
@@ -362,7 +362,7 @@ public struct WeeklySchedule: Equatable, Codable {
 
     /// Resolve wall-clock settings before adding elapsed extension time. Midnight
     /// plus elapsed minutes shifts post-transition clocks away from their settings.
-    private func configuredClock(minutes: Int, on day: Date, calendar: Calendar) -> Date? {
+    func configuredClock(minutes: Int, on day: Date, calendar: Calendar) -> Date? {
         let remainder = minutes % 1440
         let dayOffset = minutes / 1440 - (remainder < 0 ? 1 : 0)
         let minuteOfDay = remainder < 0 ? remainder + 1440 : remainder
