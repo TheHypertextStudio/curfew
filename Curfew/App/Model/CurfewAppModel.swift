@@ -134,6 +134,8 @@ final class CurfewAppModel: NSObject {
     let settingsStore: CurfewSettingsStore
     let runtimeStateStore: EnforcementRuntimeStateStore
     let enforcementClock: () -> Date
+    /// Notices a moved system clock; `nil` in demo sessions and tests.
+    let wallClockWatch: WallClockWatch?
     var runtimePersistenceError: String?
     @ObservationIgnored var mcpGrantRecovery: MCPGrantRecoveryState
 
@@ -378,6 +380,7 @@ final class CurfewAppModel: NSObject {
         runtimeStateStore: EnforcementRuntimeStateStore = EnforcementRuntimeStateStore(),
         runtimeNow: Date = Date(),
         enforcementClock: @escaping () -> Date = Date.init,
+        wallClockSource: WallClockSource? = nil,
         backgroundAcceptance: Bool = false
     ) {
         let isolatedDemo = Self.permitsDemoIsolation(isDemoSession)
@@ -390,6 +393,9 @@ final class CurfewAppModel: NSObject {
         self.runtimeStateStore = runtimeStateStore
         let queue = mcpRequestQueueStore ?? Self.queueStore(forDemo: isolatedDemo)
         self.enforcementClock = enforcementClock
+        self.wallClockWatch = Self.makeWallClockWatch(
+            wallClockSource, isDemo: isolatedDemo, defaults: settingsStore.storageDefaults
+        )
         self.policyEngine = SchedulePolicyEngine()
         // Follows a time zone change, so the lock and the Sunrise wake agree.
         self.enforcementEngine = CurfewEnforcementEngine(calendar: .autoupdatingCurrent)
