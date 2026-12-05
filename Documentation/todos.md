@@ -2072,6 +2072,8 @@ asserts its own screen and state before attaching an image.
   candidate and source website, and keep Plus unavailable. Refuse publication
   without notes for the candidate version; verify the actual notes page after
   deployment alongside the installer and feed.
+- [x] Write the 0.0.23 notes and document the structure for release notes in
+  `RELEASE.md`. Add the release date before tagging.
 
 ## Current-main background recovery integration
 
