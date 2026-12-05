@@ -45,6 +45,10 @@ struct LockScreenTests {
             leadMinutes: 30, voice: voice
         )
         #expect(!outside.isLeadIn)
+        let atUnlock = LockScreenContent.resolve(
+            status: .lockedUntil(now), now: now, leadMinutes: 0, voice: voice
+        )
+        #expect(!atUnlock.isLeadIn)
     }
 
     @Test("The other states speak of this Mac, and release welcomes back")

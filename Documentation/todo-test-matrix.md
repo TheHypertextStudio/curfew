@@ -2934,5 +2934,6 @@ All 96 XCTest cases and 1,012 Swift Testing cases in `CurfewTests`, all 140 test
 ## Curfew and Sunrise reliability
 
 - `SunriseGateTests` verifies that an override past unlock delays Sunrise, and that an override that ends back inside the lock opens nothing.
+- `SunriseWakePlannerTests`, `SunriseScheduleIndependenceTests`, `RestSceneSnapshotTests` and `LockScreenTests` verify that a wake at unlock is planned, accepted by the helper and shows no brightening first.
 - `SunriseNextMorningTests` verifies that the next wake is registered once, survives an early dismissal, and still respects the battery exclusion.
 - Not yet automated or verified: a time zone change on a running Mac, and a wake from real sleep.

@@ -307,8 +307,8 @@ extension AuthenticatedDaemonService {
         else { throw SunriseWakeScheduler.Rejection.unauthorizedPlan }
         let interval = requested.holdUntil.timeIntervalSince(requested.wakeAt)
         let lead = (interval - 300) / 60
-        guard (600 ... 3900).contains(interval),
-              lead.isFinite, (5 ... 60).contains(lead), lead.rounded() == lead else {
+        guard (300 ... 3900).contains(interval),
+              lead.isFinite, (0 ... 60).contains(lead), lead.rounded() == lead else {
             throw SunriseWakePlanner.ValidationError.invalidLeadMinutes
         }
         // Battery eligibility remains in reconciliation so a battery transition

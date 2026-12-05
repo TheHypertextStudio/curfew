@@ -28,7 +28,7 @@ struct RestAppearancePreferencesTests {
         #expect(!expected.saverMessageEnabled)
         #expect(!expected.sunriseWakeEnabled)
         #expect(!expected.sunriseOnBatteryEnabled)
-        #expect(expected.sunriseLeadMinutes == 30)
+        #expect(expected.sunriseLeadMinutes == 0)
     }
 
     @Test("A partial record retains its choices while new fields use migration defaults")
@@ -41,7 +41,7 @@ struct RestAppearancePreferencesTests {
         #expect(!preferences.saverMessageEnabled)
         #expect(!preferences.sunriseWakeEnabled)
         #expect(!preferences.sunriseOnBatteryEnabled)
-        #expect(preferences.sunriseLeadMinutes == 30)
+        #expect(preferences.sunriseLeadMinutes == 0)
     }
 
     @Test("Unknown choices and malformed fields fall back independently")
@@ -196,7 +196,7 @@ struct RestAppearancePreferencesTests {
 
     @Test("Sunrise shares a bounded lead interval without implicitly granting wake or battery use")
     func sunrisePolicy() throws {
-        for (input, expected) in [(-1, 5), (0, 5), (5, 5), (30, 30), (60, 60), (61, 60)] {
+        for (input, expected) in [(-1, 0), (0, 0), (5, 5), (30, 30), (60, 60), (61, 60)] {
             let preferences = RestAppearancePreferences(sunriseLeadMinutes: input)
             #expect(preferences.sunriseLeadMinutes == expected)
             #expect(!preferences.sunriseWakeEnabled)

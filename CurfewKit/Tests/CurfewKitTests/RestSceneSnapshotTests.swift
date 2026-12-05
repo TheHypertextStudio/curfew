@@ -84,15 +84,12 @@ struct RestSceneSnapshotTests {
         #expect(value.resolve(at: unlock.addingTimeInterval(1), timeZone: zone).phase == .morning)
     }
 
-    @Test(
-        "The migration default uses a thirty-minute visual lead even with automatic wake disabled"
-    )
-    func defaultLead() {
-        let value = snapshot()
-        #expect(!value.appearance.sunriseWakeEnabled)
-        #expect(value.resolve(at: unlock.addingTimeInterval(-1800), timeZone: zone)
-            .phase == .sunrise)
-        #expect(value.resolve(at: unlock.addingTimeInterval(-1801), timeZone: zone).phase == .night)
+    @Test("With no lead the sky stays night until unlock, then turns to morning")
+    func noLead() {
+        let value = snapshot(lead: 0)
+        #expect(value.resolve(at: unlock.addingTimeInterval(-1), timeZone: zone)
+            == RestSceneSnapshot.Frame(phase: .night, sunriseProgress: 0))
+        #expect(value.resolve(at: unlock, timeZone: zone).phase == .morning)
     }
 
     @Test("Clock jumps recompute from the supplied timestamp without retained progression")
