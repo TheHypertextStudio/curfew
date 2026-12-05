@@ -23,6 +23,10 @@ final class FullScreenLockoutTests: XCTestCase {
             waitUntil(timeout: 15) { self.frontLargeWindow()?.owner == "TextEdit" },
             "TextEdit never filled the display"
         )
+        // The window reaches full size before its Space is ready. Starting the
+        // lock during that animation would test the desktop instead.
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        XCTAssertEqual(frontLargeWindow()?.owner, "TextEdit", "TextEdit left full screen")
 
         let curfew = XCUIApplication()
         curfew.launchArguments = ["--background"]
@@ -41,7 +45,10 @@ final class FullScreenLockoutTests: XCTestCase {
         attach("curfew-lock-over-full-screen")
 
         // Going back to the app during the lock must not uncover it for long.
-        editor.activate()
+        // XCUIApplication.activate fails the test when the lock keeps the app
+        // behind it, so ask the way another app would.
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.TextEdit")
+            .forEach { $0.activate() }
         XCTAssertTrue(waitUntil(timeout: 10) { self.lockIsInFront() })
         RunLoop.current.run(until: Date().addingTimeInterval(8))
         XCTAssertTrue(lockIsInFront(), "The lock was lost: \(onScreenWindows())")
@@ -61,7 +68,8 @@ final class FullScreenLockoutTests: XCTestCase {
 
     private func lockIsInFront() -> Bool {
         guard let window = frontLargeWindow() else { return false }
-        return window.owner == "Curfew"
+        // Debug builds are named "Curfew Dev".
+        return window.owner.hasPrefix("Curfew")
             && window.layer > Int(CGWindowLevelForKey(.screenSaverWindow))
     }
 
