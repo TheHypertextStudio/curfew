@@ -90,6 +90,7 @@ struct ThemeConsistencyTests {
             "EnforcementPanels",
             "PresencePanel",
             "SyncPanel",
+            "AccountOnboardingViews",
             "TaskBrowserEnforcementPanel"
         ] {
             let source = try String(
