@@ -2921,6 +2921,14 @@ All 96 XCTest cases and 1,012 Swift Testing cases in `CurfewTests`, all 140 test
 - `OverlayPanelTests` verifies `OverlayPanel` inherits `NSPanel`, accepts key/main status (`becomesKeyOnlyIfNeeded` matching `ignoresMouseEvents`), leaves `constrainFrameRect(_:to:)` unconstrained across the menu bar and notch, powers `makeDaybreakWindow`, and places lockout panels one level above `.screenSaver`.
 - `OverlayWindowConfigurationTests` verifies warning, lockout, and daybreak configurations use `[.borderless, .nonactivatingPanel]` and `.ignoresCycle`.
 - `FullScreenLockoutModeTests` verifies `.coverAndRecover` default, legacy JSON decoding without `fullScreenLockoutMode`, and round-trip encoding for every mode.
-- `LockoutCoveragePolicyTests` verifies zero steady-state polling when unlocked/asleep/idle, 150 ms Space-change debouncing, 10 s active-user safety net, system/assistive allowlist and 35% area threshold, bounded Stage 0–3 escalation, `.coverOnly` / `.exitFullScreen` mode branches, input-swallow gating, and `IsSecureEventInputEnabled()` surfacing.
+- `LockoutCoveragePolicyTests` verifies audit timing, immediate audits after a change, no audits while displays sleep, the system and assistive allowlist, the 35% threshold, the order and timing of recovery steps, and each `FullScreenLockoutMode`.
+- `LockoutCoverageMonitorTests` verifies recovery without ticks, Space-change notifications, stopping after recovery, standing down for the password screen and screen saver, cancelling scheduled recovery on release, and reading the window list.
+- `FullScreenLockoutTests` (UI, isolated CI Mac) verifies that the real lock covers TextEdit in full screen and stays in front after a return to TextEdit.
 - `LockoutShortcutPolicyTests` verifies `Ctrl+Cmd+F` and `Fn+F` full-screen toggles are blocked while `Ctrl+Option+Arrow` VoiceOver navigation passes through.
-- Not yet automated or verified: live WindowServer `CGWindowListCopyWindowInfo` occlusion snapshots, Space/activation reassertion wiring, time-sensitive `willPresent` notifications, immersive dusk vignette rendering, and signed-build hardware acceptance.
+- Not yet automated or verified: a cancelled display sleep, Split View, several displays with separate Spaces, Secure Keyboard Entry, time-sensitive notifications, immersive warning visuals, and signed-build hardware acceptance.
+
+## Curfew and Sunrise reliability
+
+- `SunriseGateTests` verifies that an override past unlock delays Sunrise, and that an override that ends back inside the lock opens nothing.
+- `SunriseNextMorningTests` verifies that the next wake is registered once, survives an early dismissal, and still respects the battery exclusion.
+- Not yet automated or verified: a time zone change on a running Mac, and a wake from real sleep.
