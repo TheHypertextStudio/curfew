@@ -7,8 +7,9 @@ import UniformTypeIdentifiers
 struct AccountOnboardingControlsView: View {
     @Environment(CurfewAppModel.self) private var model
     let accountEnrollment: AccountEnrollmentController
-    @State private var accountRecoveryKey = ""
-    @State private var recoveryKeyExportMessage = ""
+    // Owned by SettingsView so a half-typed key survives switching pages.
+    @Binding var accountRecoveryKey: String
+    @Binding var recoveryKeyExportMessage: String
 
     var body: some View {
         switch accountEnrollment.state {

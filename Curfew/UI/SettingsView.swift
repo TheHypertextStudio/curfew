@@ -13,6 +13,8 @@ struct SettingsView: View {
 
     /// Retain navigation while the Settings window remains open.
     @State private var selection: SettingsSection = .enforcement
+    @State private var accountRecoveryKey = ""
+    @State private var recoveryKeyExportMessage = ""
     private let accountEnrollment: AccountEnrollmentController
 
     @MainActor
@@ -196,7 +198,11 @@ struct SettingsView: View {
         case .protectedWork:
             SettingsProtectedWorkPanel(expandedDetails: expandedDetails)
         case .account:
-            SettingsSyncPanel(accountEnrollment: accountEnrollment, selection: $selection)
+            SettingsSyncPanel(
+                accountEnrollment: accountEnrollment, selection: $selection,
+                accountRecoveryKey: $accountRecoveryKey,
+                recoveryKeyExportMessage: $recoveryKeyExportMessage
+            )
             if model.featureFlags.cloudSyncEnabled, !model.settings.accountSync.isEnrolled {
                 SettingsCloudSyncDevicesPanel()
             }
