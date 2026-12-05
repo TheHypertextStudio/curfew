@@ -28,6 +28,8 @@ struct ReflectionRuntimeState {
     var gatesResolvedToday: Set<ReflectionGate> = []
     var eveningLockDate: Date?
     var scheduledInterval: DateInterval?
+    /// What the schedule alone says, before a remote hold changes the phase.
+    var scheduledPhase: EnforcementPhase?
     #if DEBUG
         var demoRestClock: DemoRestClock?
     #endif
@@ -121,13 +123,13 @@ extension CurfewAppModel {
         } else if previousPhase != .working {
             reflectionState.isMorningGateDue = true
         }
-        if reflectionState.isMorningGateDue,
-           !isTemporaryRestRelease,
-           reflectionState.scheduledInterval.map({ currentTime >= $0.end }) ?? true {
+        let opensMorningGate = reflectionState.isMorningGateDue
+            && !isTemporaryRestRelease && hasMorningBegun
+        if opensMorningGate {
             reflectionState.isMorningGateDue = false
             presentMorningGateIfUnresolved()
         }
-        if previousPhase != .working, state.phase == .working,
+        if opensMorningGate || (previousPhase != .working && state.phase == .working),
            !reflectionState.isDaybreakPresented {
             dismissSunrisePresentation()
         }
@@ -150,10 +152,28 @@ extension CurfewAppModel {
         // granted from lockout flips the phase back to `.working`, which the
         // check above reads as a fresh `→ working` transition and re-raises
         // the full-screen morning overlay hours into the night.
+        //
+        // A remote hold during the working day is not tonight's curfew. A
+        // relaunch opens the gate before its first tick finds the hold, so
+        // the morning stays unresolved and the gate returns on release.
         if state.phase != .working, reflectionState.isDaybreakPresented {
             reflectionState.isDaybreakPresented = false
-            reflectionState.gatesResolvedToday.insert(.morning)
+            if state.phase != .locked || reflectionState.scheduledPhase != .working {
+                reflectionState.gatesResolvedToday.insert(.morning)
+            }
         }
+    }
+
+    /// Whether the scheduled night is over. The day after a day off has no
+    /// night, so it begins at its usual morning time and not at midnight.
+    private var hasMorningBegun: Bool {
+        if let night = reflectionState.scheduledInterval, currentTime < night.end {
+            return false
+        }
+        guard let morning = effectiveSchedule.morningAfterDayOff(on: currentTime) else {
+            return true
+        }
+        return currentTime >= morning
     }
 
     private func presentMorningGateIfUnresolved() {

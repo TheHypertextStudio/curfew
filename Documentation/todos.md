@@ -2288,7 +2288,7 @@ Rollback: revert the full-screen coverage commit; persisted settings decode with
 - [x] Register the next morning's wake as soon as this one passes, so a Mac that sleeps early keeps a wake.
 - [x] Follow a time zone change in the enforcement engine, so the lock and the Sunrise wake use the same zone.
 - [x] Wake the Mac at unlock by default, so waking, unlocking and Sunrise happen together.
-- [ ] Open Sunrise at the usual morning time after a day off. It opens at midnight, and that morning gets no wake.
-- [ ] Keep Sunrise when Curfew relaunches during a remotely extended lock.
-- [ ] Show Sunrise before an evening close-out that was left unfinished.
+- [x] Open Sunrise at the usual morning time after a day off, and wake the Mac for it.
+- [x] Keep Sunrise when Curfew relaunches during a remotely extended lock.
+- [x] Show Sunrise before an evening close-out that was left unfinished.
 - [ ] Report a failed wake outside the Sunrise settings pane.

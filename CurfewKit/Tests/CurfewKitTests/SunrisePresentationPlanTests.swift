@@ -87,6 +87,7 @@ struct SunrisePresentationPlanTests {
         )
         // Tuesday is a working day, so Monday night's unlock leads into work.
         // Tuesday night unlocks into Wednesday, a day off, and is passed over.
+        // Sunday is off, so Monday starts at its own usual morning time.
         schedule.rules[.tuesday] = DayRule(
             isDayOff: false, lockMinutes: 22 * 60, unlockMinutes: 6 * 60
         )
@@ -94,7 +95,7 @@ struct SunrisePresentationPlanTests {
             schedule: schedule, appearance: appearance(),
             at: date("2026-10-20T06:05:00-07:00"), calendar: calendar()
         ))
-        #expect(plan.wakeAt == date("2026-10-27T05:30:00-07:00"))
+        #expect(plan.wakeAt == date("2026-10-26T05:30:00-07:00"))
     }
 
     @Test("Identity survives recreation, ticks, lead changes, and battery preference changes")
@@ -286,14 +287,46 @@ extension SunrisePresentationPlanTests {
         #expect(window.unlockDate == date("2026-10-20T08:00:00-07:00"))
     }
 
-    @Test("A night that unlocks into a day off is passed over; Friday wakes on Tuesday")
+    @Test("A night that unlocks into a day off is passed over; Friday wakes on Monday")
     func skipsUnlockIntoDayOff() throws {
-        // Friday 22:00 unlocks Saturday 06:00, a day off. Sunday is off, so
-        // nothing unlocks on Monday; the next working morning is Tuesday.
-        let plan = try #require(SunriseWakePlanner(owner: owner).presentationPlan(
+        // Friday 22:00 unlocks Saturday 06:00, a day off. Sunday is off too, so
+        // Monday starts at its usual morning time with no night before it.
+        let planner = SunriseWakePlanner(owner: owner)
+        let plan = try #require(planner.presentationPlan(
             schedule: .tenToSix, appearance: appearance(),
             at: date("2026-10-23T12:00:00-07:00"), calendar: calendar()
         ))
-        #expect(plan.wakeAt == date("2026-10-27T05:30:00-07:00"))
+        #expect(plan.wakeAt == date("2026-10-26T05:30:00-07:00"))
+        #expect(plan.holdUntil == date("2026-10-26T06:05:00-07:00"))
+        for instant in ["2026-10-26T00:01:00-07:00", "2026-10-26T06:04:59-07:00"] {
+            #expect(planner.presentationPlan(
+                schedule: .tenToSix, appearance: appearance(),
+                at: date(instant), calendar: calendar()
+            ) == plan)
+        }
+        let next = try #require(planner.presentationPlan(
+            schedule: .tenToSix, appearance: appearance(),
+            at: date("2026-10-26T06:05:00-07:00"), calendar: calendar()
+        ))
+        #expect(next.wakeAt == date("2026-10-27T05:30:00-07:00"))
+    }
+
+    @Test("Only a working day with no unlock of its own has a morning after a day off")
+    func morningAfterDayOff() {
+        let schedule = WeeklySchedule.tenToSix
+        func morning(_ instant: String) -> Date? {
+            schedule.morningAfterDayOff(on: date(instant), calendar: calendar())
+        }
+        #expect(morning("2026-10-26T15:00:00-07:00") == date("2026-10-26T06:00:00-07:00"))
+        #expect(morning("2026-10-25T15:00:00-07:00") == nil)
+        #expect(morning("2026-10-27T15:00:00-07:00") == nil)
+
+        // This rule unlocks after it locks on the same day, so its unlock ends
+        // a lock and does not start the day.
+        var daytime = WeeklySchedule.allDaysOff
+        daytime.rules[.monday] = DayRule(isDayOff: false, lockMinutes: 360, unlockMinutes: 480)
+        #expect(daytime.morningAfterDayOff(
+            on: date("2026-10-26T15:00:00-07:00"), calendar: calendar()
+        ) == nil)
     }
 }

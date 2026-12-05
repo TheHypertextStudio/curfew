@@ -48,7 +48,7 @@ struct SunriseGateTests {
         )
     }
 
-    private func working(_ model: CurfewAppModel) {
+    func working(_ model: CurfewAppModel) {
         model.state = CurfewEvaluation(
             phase: .working, warningStage: .none, minutesRemaining: 600,
             canRequestExtension: true, lockDate: Self.localDate(19, 22), unlockDate: nil
