@@ -2662,6 +2662,8 @@ flows and the public updater path require their own acceptance.
 | Missing or wrong-version notes prevent output creation                                                                                        | `scripts/publication.test.mjs` rejects incomplete notes before publication writes                                    |
 | Live acceptance accepts the expected same-origin hosting redirect and rejects unexpected destinations, missing or wrong-version updater notes | `scripts/publication.test.mjs` exercises customer-facing responses; actual deployed-page inspection remains required |
 
+The 0.0.23 notes need no new test. The candidate preflight in `release-candidate.test.mjs` covers the version heading, and the structure in `RELEASE.md` is checked in review.
+
 ## Current-main background recovery integration
 
 The October 23 integration includes main through `35b7587` and restores the closed-window lifecycle and recovery regressions. `BackgroundIntegrationRegressionTests` checks explicit last-window process retention. `BackgroundEnforcementTests` checks real timer-driven lockout with zero ordinary windows. Isolated CI runs the UI test because local macOS killed the unsigned runner before bootstrap. The pull request records current-main verification results. Signed background-service acceptance remains a release gate.
