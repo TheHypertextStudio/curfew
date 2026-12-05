@@ -18,7 +18,7 @@ struct LockScreenContent: Equatable {
         switch status {
         case .lockedUntil(let unlock):
             let seconds = unlock.timeIntervalSince(now)
-            if seconds <= TimeInterval(max(0, leadMinutes)) * 60 {
+            if leadMinutes > 0, seconds <= TimeInterval(leadMinutes) * 60 {
                 let minutes = Int((seconds / 60).rounded(.up))
                 return LockScreenContent(
                     headline: voice.leadInHeadline, line: voice.unlocksIn(minutes: minutes),

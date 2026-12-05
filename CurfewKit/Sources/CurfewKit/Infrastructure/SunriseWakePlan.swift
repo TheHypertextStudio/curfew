@@ -40,7 +40,7 @@ public struct SunriseWakePlanner {
         authorizedOccurrenceID: UUID,
         lockedAt: Date,
         unlockAt: Date,
-        leadMinutes: Int = 30,
+        leadMinutes: Int = 0,
         allowsBattery: Bool = false,
         onExternalPower: Bool = false,
         now: Date
@@ -58,7 +58,7 @@ public struct SunriseWakePlanner {
         guard unlockAt > lockedAt else {
             throw ValidationError.invalidOccurrence
         }
-        guard (5 ... 60).contains(leadMinutes) else {
+        guard (0 ... 60).contains(leadMinutes) else {
             throw ValidationError.invalidLeadMinutes
         }
 

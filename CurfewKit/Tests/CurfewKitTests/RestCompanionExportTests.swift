@@ -18,7 +18,8 @@ struct RestCompanionExportTests {
                 background: .image,
                 customLines: VoiceCustomLines([.lockedHeadline: "Private personal message"]),
                 ownedImageFilename: filename, saverMessageEnabled: messageEnabled,
-                sunriseWakeEnabled: true, sunriseOnBatteryEnabled: true
+                sunriseWakeEnabled: true, sunriseLeadMinutes: 30,
+                sunriseOnBatteryEnabled: true
             ),
             lockDate: now.addingTimeInterval(-3600), unlockDate: now.addingTimeInterval(1800)
         )

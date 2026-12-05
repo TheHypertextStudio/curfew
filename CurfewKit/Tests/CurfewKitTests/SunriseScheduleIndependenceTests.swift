@@ -58,9 +58,9 @@ struct SunriseScheduleIndependenceTests {
         let fixture = try fixture(activeRecord: nil)
         defer { fixture.remove() }
         let originalState = try Data(contentsOf: fixture.store.stateURL)
-        // Includes just outside the 5...60 minute lead plus five-minute hold,
+        // Includes just outside the 0...60 minute lead plus five-minute hold,
         // and a fractional-minute lead inside the otherwise valid interval.
-        for interval in [TimeInterval(599), 3901, 2101] {
+        for interval in [TimeInterval(299), 3901, 2101] {
             let plan = SunriseWakePlan(
                 owner: owner, occurrenceID: fixture.plan.occurrenceID,
                 wakeAt: fixture.plan.wakeAt,
@@ -73,6 +73,20 @@ struct SunriseScheduleIndependenceTests {
         }
         expectNoEffects(fixture.effects)
         #expect(try Data(contentsOf: fixture.store.stateURL) == originalState)
+    }
+
+    @Test func wakeAtUnlockIsScheduled() async throws {
+        let fixture = try fixture(activeRecord: nil)
+        defer { fixture.remove() }
+        let plan = SunriseWakePlan(
+            owner: owner, occurrenceID: fixture.plan.occurrenceID,
+            wakeAt: fixture.plan.wakeAt,
+            holdUntil: fixture.plan.wakeAt.addingTimeInterval(300),
+            allowsBattery: false
+        )
+        let result = try await replace(fixture, plan: plan)
+        #expect(result.0 != nil)
+        #expect(result.1 == nil)
     }
 
     @Test func foreignOwnerRejectsBeforeAnySchedulingEffect() async throws {

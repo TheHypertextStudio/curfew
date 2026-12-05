@@ -103,7 +103,7 @@ struct SunrisePresentationPlanTests {
         let first = try #require(SunriseWakePlanner(owner: owner).presentationPlan(
             schedule: .tenToSix, appearance: appearance(), at: now, calendar: calendar()
         ))
-        for lead in [5, 15, 60] {
+        for lead in [0, 5, 15, 60] {
             let recreated = try #require(SunriseWakePlanner(owner: owner).presentationPlan(
                 schedule: .tenToSix, appearance: appearance(lead: lead, battery: true),
                 at: now.addingTimeInterval(60), calendar: calendar()

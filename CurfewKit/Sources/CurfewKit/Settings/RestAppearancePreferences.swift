@@ -48,6 +48,8 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
     public let focalY: Double
     public let saverMessageEnabled: Bool
     public let sunriseWakeEnabled: Bool
+    /// Minutes of brightening before unlock. Zero wakes the Mac at unlock, so
+    /// waking, unlocking and Sunrise happen together.
     public let sunriseLeadMinutes: Int
     public let sunriseOnBatteryEnabled: Bool
 
@@ -67,7 +69,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         focalY: Double = 0.5,
         saverMessageEnabled: Bool = false,
         sunriseWakeEnabled: Bool = false,
-        sunriseLeadMinutes: Int = 30,
+        sunriseLeadMinutes: Int = 0,
         sunriseOnBatteryEnabled: Bool = false
     ) {
         let imageFilename = Self.validatedImageFilename(ownedImageFilename)
@@ -86,7 +88,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         self.focalY = Self.unitValue(focalY, fallback: 0.5)
         self.saverMessageEnabled = saverMessageEnabled
         self.sunriseWakeEnabled = sunriseWakeEnabled
-        self.sunriseLeadMinutes = min(60, max(5, sunriseLeadMinutes))
+        self.sunriseLeadMinutes = min(60, max(0, sunriseLeadMinutes))
         self.sunriseOnBatteryEnabled = sunriseOnBatteryEnabled
     }
 
@@ -179,7 +181,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
             sunriseWakeEnabled: (try? container.decode(Bool.self, forKey: .sunriseWakeEnabled)) ??
                 false,
             sunriseLeadMinutes: (try? container.decode(Int.self, forKey: .sunriseLeadMinutes)) ??
-                30,
+                0,
             sunriseOnBatteryEnabled: (try? container.decode(
                 Bool.self,
                 forKey: .sunriseOnBatteryEnabled

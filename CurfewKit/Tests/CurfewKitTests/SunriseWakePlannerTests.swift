@@ -61,13 +61,13 @@ struct SunriseWakePlannerTests {
         #expect(SunriseWakePlan.eventType == "wake")
     }
 
-    @Test("Lead-in endpoints are inclusive", arguments: [5, 60])
+    @Test("Lead-in endpoints are inclusive", arguments: [0, 5, 60])
     func leadBoundsAccepted(minutes: Int) throws {
         let result = try #require(try plan(leadMinutes: minutes))
         #expect(result.wakeAt == now.addingTimeInterval(7200 - Double(minutes * 60)))
     }
 
-    @Test("Out-of-range lead-in is rejected", arguments: [-1, 0, 4, 61, Int.max])
+    @Test("Out-of-range lead-in is rejected", arguments: [-1, 61, Int.max])
     func leadBoundsRejected(minutes: Int) {
         #expect(throws: SunriseWakePlanner.ValidationError.invalidLeadMinutes) {
             try plan(leadMinutes: minutes)

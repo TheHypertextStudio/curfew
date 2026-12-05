@@ -148,7 +148,7 @@ struct SunriseSettingsView: View {
             .accessibilityIdentifier("sunrise-wake")
             SettingsValueRow(
                 title: "Start brightening before unlock", value: leadBinding,
-                range: 5 ... 60, step: 5, usesMinutes: true
+                range: 0 ... 60, step: 5, usesMinutes: true
             )
             .disabled(!wake)
             .accessibilityIdentifier("sunrise-lead")
