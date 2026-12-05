@@ -77,7 +77,7 @@ extension CurfewAppModel {
     }
 
     /// All reflections recorded in the calendar week containing `date`
-    /// (first-weekday-aligned, matching ``thisWeekRollup()``). Ordered
+    /// (aligned to the locale's first weekday). Ordered
     /// ascending by timestamp. Feeds the Journal's reflections section.
     ///
     /// Memoised by `(recorderIdentity, weekStart, mutationCount)` so SwiftUI

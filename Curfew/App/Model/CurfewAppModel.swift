@@ -305,12 +305,6 @@ final class CurfewAppModel: NSObject {
     @ObservationIgnored var lastHelperStatusProbeAt: Date?
     @ObservationIgnored var helperStatusProbeInFlight = false
 
-    /// Memoisation cache for ``thisWeekRollup()``. Invalidated on week
-    /// boundary advance or activity-recorder mutation.
-    @ObservationIgnored var cachedThisWeekKey: ThisWeekCacheKey?
-    /// Cached rollup aligned with `cachedThisWeekKey`; nil when invalid.
-    @ObservationIgnored var cachedThisWeekRollup: WeeklyActivityRollup?
-
     /// Memoisation cache for ``reflections(inWeekOf:)``. Invalidated on week
     /// boundary advance, recorder swap, or reflection-recorder mutation.
     @ObservationIgnored var cachedWeeklyReflectionsKey: WeeklyReflectionsCacheKey?
