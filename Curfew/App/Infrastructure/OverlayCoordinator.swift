@@ -73,6 +73,7 @@ final class OverlayCoordinator {
     private var restSessionIsActive = true
     private lazy var restVisibilityObserver = RestWindowVisibilityObserver { [weak self] in
         self?.reconcileRestVisibility()
+        self?.lockoutCoverage.environmentChanged()
     }
 
     private weak var lockoutModel: CurfewAppModel?
@@ -83,7 +84,12 @@ final class OverlayCoordinator {
                 return
             }
             showLockoutWindows(model: model)
+            lockoutCoverage.environmentChanged()
         }
+    )
+    private lazy var lockoutCoverage = LockoutCoverageMonitor(
+        facts: { [weak self] in self?.lockoutCoverageFacts },
+        onDecision: { [weak self] in self?.lockoutModel?.recordAuditLockoutCoverage($0) }
     )
 
     var restCanReveal: Bool {
@@ -244,12 +250,26 @@ final class OverlayCoordinator {
         }
         lockoutModel = model
         // Demo captures and the dismissible morning screen keep normal focus.
-        if model.isEnforcingLockout, !model.isDemoSession {
+        // Background acceptance is a demo session that tests the real lock.
+        if model.isEnforcingLockout,
+           !model.isDemoSession || model.isBackgroundAcceptanceSession {
             lockoutFocus.engage()
+            lockoutCoverage.engage()
         } else {
             lockoutFocus.release()
+            lockoutCoverage.release()
         }
         reconcileRestVisibility()
+    }
+
+    private var lockoutCoverageFacts: LockoutCoverageMonitor.Facts? {
+        guard let lockoutModel else { return nil }
+        return LockoutCoverageMonitor.Facts(
+            mode: lockoutModel.settings.fullScreenLockoutMode,
+            isDisplayOwnedBySystem: lockoutModel.restHandoffIsAmbient
+                || !restCanReveal || LockoutConsoleSession.isOwnedBySystem,
+            panels: lockoutWindows.windows
+        )
     }
 
     private func hideWarningWindows() {
@@ -281,6 +301,7 @@ final class OverlayCoordinator {
     /// short fade under Reduce Motion. Focus and input return at once.
     private func hideLockoutWindows() {
         lockoutFocus.release()
+        lockoutCoverage.release()
         lockoutModel = nil
         if let lockScene, !lockoutWindows.windows.isEmpty {
             let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
