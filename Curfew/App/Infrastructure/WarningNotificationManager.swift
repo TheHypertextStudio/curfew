@@ -14,6 +14,9 @@ struct WarningNotificationPayload: Equatable {
     let categoryIdentifier: String
     /// Whether the system should play the default alert sound.
     let playsSound: Bool
+    /// macOS treats time-sensitive as active when the build lacks the
+    /// entitlement, so an unentitled build still delivers the warning.
+    var interruptionLevel: UNNotificationInterruptionLevel = .active
 }
 
 /// Defines a `UNNotificationCategory` by its identifier and action list.
@@ -252,7 +255,8 @@ final class WarningNotificationManager: NSObject {
             body: line,
             categoryIdentifier: category,
             // The last five minutes sound; the early warnings are a glance.
-            playsSound: minutes <= 5
+            playsSound: minutes <= 5,
+            interruptionLevel: minutes <= 5 ? .timeSensitive : .active
         )
     }
 
@@ -287,6 +291,8 @@ final class WarningNotificationManager: NSObject {
         content.title = payload.title
         content.body = payload.body
         content.categoryIdentifier = payload.categoryIdentifier
+        content.interruptionLevel = payload.interruptionLevel
+        content.relevanceScore = payload.interruptionLevel == .timeSensitive ? 1 : 0
         if payload.playsSound {
             content.sound = .default
         }
@@ -322,6 +328,22 @@ extension WarningNotificationManager: WarningNotificationManaging {}
 /// Delegate conformance that routes notification responses (snooze
 /// taps, tap-to-open) back into the app model on the main actor.
 extension WarningNotificationManager: UNUserNotificationCenterDelegate {
+    /// macOS shows nothing for the frontmost app unless the app asks for it, so
+    /// someone reading Curfew's own window would miss the warning. The sound
+    /// plays only for a notification that carries one.
+    nonisolated static let foregroundPresentation: UNNotificationPresentationOptions = [
+        .banner, .list, .sound
+    ]
+
+    nonisolated func userNotificationCenter(
+        _: UNUserNotificationCenter,
+        willPresent _: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions)
+            -> Void
+    ) {
+        completionHandler(Self.foregroundPresentation)
+    }
+
     /// Routes the snooze action back to the app model on `@MainActor`.
     /// Other action identifiers (none today) are ignored. The completion
     /// handler is called unconditionally so the system retires the

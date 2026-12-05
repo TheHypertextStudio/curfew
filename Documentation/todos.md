@@ -2278,7 +2278,9 @@ Design: [full-screen lockout and warnings](fullscreen-lockout-and-warnings.md), 
 - [x] Show the lock again when a display sleep is cancelled.
 - [x] Test the lock against a real full-screen app on the isolated CI Mac (`FullScreenLockoutTests`).
 - [x] Preserve `Ctrl+Option+Arrow` VoiceOver navigation in `LockoutShortcutPolicy` while blocking `Ctrl+Cmd+F` and `Fn+F` native full-screen toggles.
-- [ ] Add `IsSecureEventInputEnabled()` health polling, time-sensitive notifications (`willPresent`), and immersive Horizon dusk warning visuals.
+- [x] Show warnings while Curfew is the front app, and mark the last five minutes time-sensitive.
+- [ ] Add the time-sensitive notification entitlement to the production profile. Without it macOS delivers those warnings as ordinary ones, and Focus can hold them.
+- [ ] Add `IsSecureEventInputEnabled()` health polling and immersive Horizon dusk warning visuals.
 - [ ] Verify the signed build on real hardware across native full-screen, Split View, multi-monitor separate Spaces, Secure Keyboard Entry, Focus/DND warnings, VoiceOver navigation, and work/a11y HUD coexistence.
 
 Rollback: revert the full-screen coverage commit; persisted settings decode with `decodeIfPresent` defaulting to `.coverAndRecover`.

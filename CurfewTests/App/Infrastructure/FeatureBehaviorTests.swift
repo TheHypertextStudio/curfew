@@ -13,6 +13,7 @@ import AppKit
 @testable import CurfewKit
 import Foundation
 import Testing
+import UserNotifications
 
 @MainActor
 struct WarningNotificationManagerTests {
@@ -27,6 +28,13 @@ struct WarningNotificationManagerTests {
             .warningSnoozeCategoryIdentifier)
         #expect(!thirty.playsSound)
         #expect(!fifteen.playsSound)
+        #expect(thirty.interruptionLevel == .active)
+        #expect(fifteen.interruptionLevel == .active)
+    }
+
+    @Test("Warnings show as banners while Curfew is the front app")
+    func foregroundPresentation() {
+        #expect(WarningNotificationManager.foregroundPresentation == [.banner, .list, .sound])
     }
 
     @Test("Final warning notifications use standard category with sound")
@@ -38,6 +46,7 @@ struct WarningNotificationManagerTests {
         #expect(five.categoryIdentifier == WarningNotificationManager.warningCategoryIdentifier)
         #expect(two.categoryIdentifier == WarningNotificationManager.warningCategoryIdentifier)
         #expect(one.categoryIdentifier == WarningNotificationManager.warningCategoryIdentifier)
+        #expect([five, two, one].allSatisfy { $0.interruptionLevel == .timeSensitive })
         #expect(five.playsSound)
         #expect(two.playsSound)
         #expect(one.playsSound)
