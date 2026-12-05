@@ -118,6 +118,21 @@
             )
         }
 
+        /// The line on Today when the helper cannot wake the Mac.
+        func testRenderBlockedWakeNotice() throws {
+            let model = CurfewAppModel.demoModel()
+            model.settings.hasCompletedInitialSetup = true
+            model.automaticScheduleEnabled = true
+            model.restAppearance = RestAppearancePreferences(sunriseWakeEnabled: true)
+            model.sunriseStatus = .helperUnavailable
+            model.sunriseRuntime.isWakeBlocked = true
+            XCTAssertNotNil(model.sunriseWakeNotice)
+            try render(
+                TodayView().environment(model),
+                named: "today-wake-blocked", width: 900, height: 680, to: Self.snapshotsDirectory()
+            )
+        }
+
         /// Renders the spine destinations with a mid-workday demo state so the
         /// countdown and schedule read as populated. The Journal has its own
         /// renders in `JournalSnapshotTests`.

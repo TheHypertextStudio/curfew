@@ -3,6 +3,58 @@
 import Foundation
 import Testing
 
+/// The line on Today that says the Mac cannot wake.
+extension SunriseGateTests {
+    private func wakeModel(_ status: SunriseWakeCoordinator.Status) throws -> CurfewAppModel {
+        let model = try makeModel(now: Self.localDate(19, 12))
+        model.restAppearance = RestAppearancePreferences(sunriseWakeEnabled: true)
+        working(model)
+        model.sunriseStatus = status
+        return model
+    }
+
+    private func watch(_ model: CurfewAppModel, seconds: Int) {
+        let start = model.currentTime
+        for second in 0 ... seconds {
+            model.sunriseRuntime.observeWakeBlock(at: start.addingTimeInterval(Double(second)))
+        }
+    }
+
+    @Test("A wake that stays blocked for a minute is said on Today, with the fix")
+    func blockedWakeIsSaid() throws {
+        let model = try wakeModel(.helperUnavailable)
+        watch(model, seconds: 59)
+        #expect(model.sunriseWakeNotice == nil)
+        watch(model, seconds: 60)
+        #expect(model.sunriseWakeNotice?.fix == .protection)
+
+        model.sunriseStatus = .scheduled
+        watch(model, seconds: 0)
+        #expect(model.sunriseWakeNotice == nil)
+    }
+
+    @Test("Battery is mentioned only in the two hours before curfew")
+    func batteryIsSaidInTheEvening() throws {
+        let model = try wakeModel(.batteryExcluded)
+        watch(model, seconds: 60)
+        model.currentTime = Self.localDate(19, 19, 59)
+        #expect(model.sunriseWakeNotice == nil)
+        model.currentTime = Self.localDate(19, 20)
+        #expect(model.sunriseWakeNotice != nil)
+    }
+
+    @Test("Nothing is said while the wake or Curfew is off")
+    func unwantedWakeIsNotSaid() throws {
+        let model = try wakeModel(.helperUnavailable)
+        watch(model, seconds: 60)
+        model.automaticScheduleEnabled = false
+        #expect(model.sunriseWakeNotice == nil)
+        model.automaticScheduleEnabled = true
+        model.restAppearance = RestAppearancePreferences(sunriseWakeEnabled: false)
+        #expect(model.sunriseWakeNotice == nil)
+    }
+}
+
 /// Mornings that do not follow an ordinary unlock.
 extension SunriseGateTests {
     @Test("After a day off the gate opens at the usual morning time, not at midnight")

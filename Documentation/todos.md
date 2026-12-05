@@ -2292,4 +2292,4 @@ Rollback: revert the full-screen coverage commit; persisted settings decode with
 - [x] Open Sunrise at the usual morning time after a day off, and wake the Mac for it.
 - [x] Keep Sunrise when Curfew relaunches during a remotely extended lock.
 - [x] Show Sunrise before an evening close-out that was left unfinished.
-- [ ] Report a failed wake outside the Sunrise settings pane.
+- [x] Report a failed wake on Today, in the words of the Sunrise settings pane.

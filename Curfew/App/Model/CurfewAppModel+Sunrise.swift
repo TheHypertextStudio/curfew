@@ -15,6 +15,9 @@ final class SunriseModelRuntime {
     var status: SunriseWakeCoordinator.Status = .disabled
     /// The wake the last reconcile resolved, for the settings status line.
     var plan: SunriseWakePlan?
+    @ObservationIgnored var wakeBlock = ContinuousFault<Bool>()
+    /// The wake has been impossible for a minute, long enough to mention.
+    var isWakeBlocked = false
     /// Whether this Mac has a lid and a battery. Read once; tests set it.
     var hardware = SunriseHardware.resolve(IOKitSunriseHardwareProvider())
     /// The step open for editing in Sunrise settings.
@@ -130,6 +133,7 @@ extension CurfewAppModel {
         if sunriseStatus != coordinator.status {
             sunriseStatus = coordinator.status
         }
+        sunriseRuntime.observeWakeBlock(at: currentTime)
     }
 
     /// Writes the three wake choices, which live with this Mac's rest
