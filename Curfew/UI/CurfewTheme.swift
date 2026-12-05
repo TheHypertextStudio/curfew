@@ -50,10 +50,6 @@ enum CurfewTheme {
     /// change, health banner). The warning-phase screen dim is neutral black.
     static let warning = adaptive(light: RGB(0.518, 0.337, 0.145), dark: RGB(0.878, 0.663, 0.365))
 
-    /// The final-minute warning notice. It sits on the night palette in both
-    /// appearances, so it does not adapt.
-    static let alarmFill = Color(red: 0.62, green: 0.11, blue: 0.12)
-
     /// Hairline panel border. Adapts to appearance by selecting an alpha
     /// that reads correctly against both light and dark backgrounds.
     static let border = Color(NSColor(name: nil) { app in
