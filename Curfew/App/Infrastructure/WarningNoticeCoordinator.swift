@@ -56,7 +56,8 @@ enum WarningNoticeContent {
 
 /// How loudly the notice speaks. Color is reserved for the stages that need
 /// it: the early notices stay neutral, the last five minutes take a yellow
-/// accent, and the final minute turns the whole panel red.
+/// accent, and the final minute inverts the panel to warm white with night
+/// ink: loud by contrast, never by an error color.
 enum WarningNoticeTone: Equatable {
     case steady
     case closing
@@ -75,14 +76,30 @@ enum WarningNoticeTone: Equatable {
         switch self {
         case .steady: nil
         case .closing: Color(nsColor: .systemYellow)
-        case .final: SundownPalette.warmWhite
+        case .final: nil
         }
     }
 
-    /// A fill that replaces the night panel when time is nearly up.
-    var alarmFill: Color? {
+    /// The panel's text color: warm white on night, night ink when inverted.
+    var text: Color {
+        invertedFill == nil ? SundownPalette.warmWhite : SundownPalette.nightSky
+    }
+
+    /// Supporting text, a step quieter than ``text``.
+    var supportingText: Color {
+        text.opacity(invertedFill == nil ? 0.82 : 0.72)
+    }
+
+    /// The inverted panel is near the color of a light desktop, so it needs
+    /// a firm night-ink edge to stay louder than the yellow stage there.
+    var borderOpacity: Double {
+        invertedFill == nil ? 0.12 : 0.55
+    }
+
+    /// The light fill that replaces the night panel in the final minute.
+    var invertedFill: Color? {
         switch self {
-        case .final: CurfewTheme.alarmFill
+        case .final: SundownPalette.warmWhite
         case .steady, .closing: nil
         }
     }
@@ -259,14 +276,14 @@ struct WarningNoticeView: View {
         HStack(alignment: .center, spacing: CurfewSpacing.medium) {
             HorizonSymbol.curfew.image
                 .font(.system(size: 22, weight: .medium))
-                .foregroundStyle(tone.accent ?? SundownPalette.warmWhite)
+                .foregroundStyle(tone.accent ?? tone.text)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: CurfewSpacing.xSmall) {
                 countdownRow(seconds: seconds)
                 if let line = state.voice.stageLine(state.stage) {
                     Text(line)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(SundownPalette.warmWhite)
+                        .foregroundStyle(tone.text)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -280,15 +297,15 @@ struct WarningNoticeView: View {
                     .accessibilityIdentifier("warning-dismiss")
             }
         }
-        .foregroundStyle(SundownPalette.warmWhite)
+        .foregroundStyle(tone.text)
         .padding(.horizontal, CurfewSpacing.large)
         .padding(.vertical, CurfewSpacing.medium)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(panelFill, in: panelShape)
         .overlay {
             panelShape.strokeBorder(
-                SundownPalette.warmWhite.opacity(contrast == .increased ? 0.7 : 0.12),
-                lineWidth: 1
+                tone.text.opacity(contrast == .increased ? 0.7 : tone.borderOpacity),
+                lineWidth: tone.invertedFill == nil ? 1 : 1.5
             )
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: tone)
@@ -302,14 +319,14 @@ struct WarningNoticeView: View {
             Text(WarningNoticeContent.countdown(secondsRemaining: seconds))
                 .font(.system(size: 30, weight: .semibold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(tone.accent ?? SundownPalette.warmWhite)
+                .foregroundStyle(tone.accent ?? tone.text)
                 .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
                 .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: seconds)
                 .accessibilityLabel(WarningNoticeContent.spokenCountdown(secondsRemaining: seconds))
                 .accessibilityIdentifier("warning-countdown")
             Text(WarningNoticeContent.countdownLabel(curfew: state.curfew, voice: state.voice))
                 .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(SundownPalette.supportingText)
+                .foregroundStyle(tone.supportingText)
                 .lineLimit(1)
                 .accessibilityHidden(true)
         }
@@ -320,6 +337,6 @@ struct WarningNoticeView: View {
     }
 
     private var panelFill: Color {
-        tone.alarmFill ?? HorizonGlassLook.solidFill(state.palette)
+        tone.invertedFill ?? HorizonGlassLook.solidFill(state.palette)
     }
 }
