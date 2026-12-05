@@ -1,16 +1,17 @@
 import AppKit
-import Combine
 import CurfewKit
 import Foundation
+import Observation
 import ServiceManagement
 
 /// Registers user-session recovery independently of the optional root daemon.
 @MainActor
-final class BackgroundServiceManager: ObservableObject {
-    @Published private(set) var status: SMAppService.Status = .notRegistered
-    @Published private(set) var lastError: String?
-    @Published private(set) var supervisorHealthError: String?
-    @Published private(set) var supervisorLastCheckedAt: Date?
+@Observable
+final class BackgroundServiceManager {
+    private(set) var status: SMAppService.Status = .notRegistered
+    private(set) var lastError: String?
+    private(set) var supervisorHealthError: String?
+    private(set) var supervisorLastCheckedAt: Date?
     let isAvailable: Bool
 
     private let service: any AppServiceControlling

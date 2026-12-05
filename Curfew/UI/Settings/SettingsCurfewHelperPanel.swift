@@ -140,7 +140,7 @@ struct CurfewHelperStatus: Equatable {
 /// is closed, replacing the separate recovery, protection and login rows.
 struct SettingsCurfewHelperPanel: View {
     let model: CurfewAppModel
-    @ObservedObject var restart: BackgroundServiceManager
+    let restart: BackgroundServiceManager
     let runtimePersistenceError: String?
     @State private var showsDetails = false
 

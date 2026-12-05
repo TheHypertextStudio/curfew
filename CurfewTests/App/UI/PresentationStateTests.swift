@@ -32,6 +32,8 @@ struct PresentationStateTests {
         let settings = try source("Curfew/UI/SettingsView.swift")
         #expect(settings.contains("await model.privilegedHelperManager.reconcileDaemonStatus()"))
         #expect(!panel.contains("Install Privileged Helper"))
+        let onboarding = try source("Curfew/UI/Settings/SettingsAccountOnboardingViews.swift")
+        #expect(!onboarding.contains("Install Privileged Helper"))
         #expect(panel.contains("SMAppService.openSystemSettingsLoginItems()"))
     }
 

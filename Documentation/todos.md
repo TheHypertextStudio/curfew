@@ -2305,9 +2305,9 @@ Rollback: revert the full-screen coverage commit; persisted settings decode with
   separate `CurfewAppModel` instances isolated in memory across tests and
   multiple scenes. See `Documentation/architecture-di-audit.md`.
 - [x] Unify observable UI/controller state on `@Observable` across
-  `AccountSyncEngine`, `AccountEnrollmentController`, and
-  `TaskBrowserEnforcementController`, replace the Combine `NotificationCenter`
-  bridge and `cancellables` set in `CurfewAppModel` with a token observer
+  `AccountSyncEngine`, `AccountEnrollmentController`,
+  `TaskBrowserEnforcementController`, and `BackgroundServiceManager`, replace
+  the Combine `NotificationCenter` bridge and `cancellables` set in `CurfewAppModel` with a token observer
   cleaned in `deinit`, share one `AccountEnrollmentController` between
   Settings and first-run setup through `AccountEnrollmentOwner` in `CurfewApp`,
   inject `ShutdownControlling` through
