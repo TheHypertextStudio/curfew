@@ -70,6 +70,7 @@ final class OverlayCoordinator {
     private var restDisplayStates: [CGDirectDisplayID: RestDisplayPresentation] = [:]
     private var restLifecycle = RestDisplayLifecycle()
     private var restIsSleeping = false
+    private var restHiddenAt: TimeInterval = 0
     private var restSessionIsActive = true
     private lazy var restVisibilityObserver = RestWindowVisibilityObserver { [weak self] in
         self?.reconcileRestVisibility()
@@ -161,34 +162,6 @@ final class OverlayCoordinator {
         lockoutFocus.reassert()
     }
 
-    func restDisplaysHidden() {
-        restIsSleeping = true
-        for (id, presentation) in restDisplayStates {
-            _ = restLifecycle.handle(.hidden, for: id)
-            presentation.isVisible = false
-        }
-    }
-
-    func restDisplaysWoke() {
-        restIsSleeping = false
-        for id in restDisplayStates.keys {
-            _ = restLifecycle.handle(.wakeObserved, for: id)
-        }
-        reconcileRestVisibility()
-    }
-
-    func reconcileRestVisibility() {
-        guard restCanReveal else { return }
-        for (id, window) in lockoutWindows.windows {
-            let awake = CGDisplayIsAsleep(id) == 0
-            guard !awake || window.occlusionState.contains(.visible) else { continue }
-            if restLifecycle.observeVisibleDisplay(isAwake: awake, for: id) == .begin {
-                restDisplayStates[id]?.revealGeneration += 1
-            }
-            restDisplayStates[id]?.isVisible = restLifecycle.isVisible(for: id)
-        }
-    }
-
     private func showWarningWindows(opacity: Double) {
         guard opacity > 0 else {
             hideWarningWindows()
@@ -249,6 +222,7 @@ final class OverlayCoordinator {
             window.makeKeyAndOrderFront(nil)
         }
         lockoutModel = model
+        recoverFromCancelledSleep()
         // Demo captures and the dismissible morning screen keep normal focus.
         // Background acceptance is a demo session that tests the real lock.
         if model.isEnforcingLockout,
@@ -336,6 +310,47 @@ final class OverlayCoordinator {
         if let panel = window as? NSPanel {
             panel.isFloatingPanel = true
             panel.becomesKeyOnlyIfNeeded = configuration.ignoresMouseEvents
+        }
+    }
+}
+
+extension OverlayCoordinator {
+    func restDisplaysHidden() {
+        restIsSleeping = true
+        restHiddenAt = ProcessInfo.processInfo.systemUptime
+        for (id, presentation) in restDisplayStates {
+            _ = restLifecycle.handle(.hidden, for: id)
+            presentation.isVisible = false
+        }
+    }
+
+    func restDisplaysWoke() {
+        restIsSleeping = false
+        for id in restDisplayStates.keys {
+            _ = restLifecycle.handle(.wakeObserved, for: id)
+        }
+        reconcileRestVisibility()
+    }
+
+    /// A sleep that is cancelled posts no display-wake notice, which would
+    /// leave the lock black and deaf to clicks. A lit display settles it.
+    private func recoverFromCancelledSleep() {
+        let settling = ProcessInfo.processInfo.systemUptime - restHiddenAt < 5
+        guard restIsSleeping, !settling,
+              lockoutWindows.windows.keys.contains(where: { CGDisplayIsAsleep($0) == 0 })
+        else { return }
+        restDisplaysWoke()
+    }
+
+    func reconcileRestVisibility() {
+        guard restCanReveal else { return }
+        for (id, window) in lockoutWindows.windows {
+            let awake = CGDisplayIsAsleep(id) == 0
+            guard !awake || window.occlusionState.contains(.visible) else { continue }
+            if restLifecycle.observeVisibleDisplay(isAwake: awake, for: id) == .begin {
+                restDisplayStates[id]?.revealGeneration += 1
+            }
+            restDisplayStates[id]?.isVisible = restLifecycle.isVisible(for: id)
         }
     }
 }
