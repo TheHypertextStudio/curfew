@@ -834,7 +834,7 @@ The CLI remains in beta until launch blockers and installed-artifact acceptance 
 - [x] Provide Homebrew installation and a shared installer for Settings and `setup --apply`; preserve existing commands, shell contents, ACLs, extended attributes, and repeat-install timestamps.
 - [x] Add versioned JSON, documented error codes, seconds for durations, examples-first help, version reporting, shell completion, terminal paging, and safe interruption handling.
 - [x] Provide approved extension requests, request-result lookup, protected-work JSON, and retained audit export.
-- [ ] Add CLI schedule editing only after accepted schedule changes and request outcomes recover together after a crash. This beta keeps schedule editing in the app.
+- [x] Add CLI schedule editing only after accepted schedule changes and request outcomes recover together after a crash. `curfew-ctl schedule set` writes through the same durable schedule journal as the app.
 
 ## 18.1 Distribution scaffolding (you complete externally)
 
@@ -920,7 +920,7 @@ The CLI remains in beta until launch blockers and installed-artifact acceptance 
 - [x] Cache the web workspace's TypeScript checks in Studio's private signed
       Workers/R2 cache using a Curfew-specific namespace and workload identity.
       Trusted main checks use short-lived authentication; PRs stay local-only.
-- [ ] Homebrew Cask. (v0.2)
+- [x] Homebrew Cask. `Casks/curfew.rb` follows the published release; it moves to a new version once that version's DMG is public.
 - [-] Sparkle autoupdate scaffolding present; framework wiring + signed appcast
   flow still pending. v0.1 releases publish only the notarized DMG. (v0.2)
 - [x] Support an isolated `curfew-license-staging.hypertext.studio` license
