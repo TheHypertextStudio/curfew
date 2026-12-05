@@ -104,16 +104,23 @@ extension CurfewAppModel {
         }
         sunriseRuntime.helperRevision = helperRevision
         let preferences = restAppearance
-        let plan = SunriseWakePlanner(owner: CurfewFlavor.current.daemonLabel + ".sunrise")
-            .presentationPlan(
+        let planner = SunriseWakePlanner(owner: CurfewFlavor.current.daemonLabel + ".sunrise")
+        func resolve(at date: Date) -> SunriseWakePlan? {
+            planner.presentationPlan(
                 schedule: isCurfewOnForSunrise ? settings.schedule : .allDaysOff,
-                appearance: preferences, at: currentTime, calendar: sunriseCalendar
+                appearance: preferences, at: date, calendar: sunriseCalendar
             )
+        }
+        let plan = resolve(at: currentTime)
+        // Only needed once this morning's wake has passed.
+        let nextPlan = plan.flatMap { current in
+            currentTime >= current.wakeAt ? resolve(at: current.holdUntil) : nil
+        }
         if sunriseRuntime.plan != plan {
             sunriseRuntime.plan = plan
         }
         await coordinator.reconcile(
-            plan: plan, enabled: preferences.sunriseWakeEnabled,
+            plan: plan, nextPlan: nextPlan, enabled: preferences.sunriseWakeEnabled,
             batteryOptIn: preferences.sunriseOnBatteryEnabled,
             // A Mac without a battery is always on power.
             onExternalPower: !sunriseRuntime.hardware.hasBattery || sunriseOnExternalPower(),

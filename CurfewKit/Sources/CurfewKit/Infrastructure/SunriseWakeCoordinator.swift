@@ -60,8 +60,13 @@ public final class SunriseWakeCoordinator {
     }
 
     /// Existing app clock/lifecycle supplies inputs; no observers or timer owned here.
+    ///
+    /// `nextPlan` is the morning after `plan`. Once `plan`'s wake time passes,
+    /// the helper is given `nextPlan` at once, because a Mac that sleeps before
+    /// this runs again would otherwise have no wake left.
     public func reconcile(
         plan: SunriseWakePlan?,
+        nextPlan: SunriseWakePlan? = nil,
         enabled: Bool = false,
         batteryOptIn: Bool = false,
         onExternalPower: Bool,
@@ -75,7 +80,11 @@ public final class SunriseWakeCoordinator {
             plan: plan, enabled: enabled, batteryOptIn: batteryOptIn,
             onExternalPower: onExternalPower, now: now
         )
-        let futurePlan = desiredStatus == .scheduled ? plan : nil
+        let futurePlan: SunriseWakePlan? = switch desiredStatus {
+        case .scheduled: plan
+        case .displayRequested, .dismissed: nextPlan.flatMap { $0.wakeAt > now ? $0 : nil }
+        default: nil
+        }
         var displayFailed = cleanDisplay(for: desiredStatus)
         // Display eligibility is evaluated and applied before the first suspension.
         // Helper latency cannot consume this window or replay stale time after it.
@@ -159,10 +168,10 @@ public final class SunriseWakeCoordinator {
               plan.holdUntil.timeIntervalSince1970.isFinite,
               plan.wakeAt < plan.holdUntil
         else { return .requestRejected }
-        guard !dismissedOccurrences.contains(plan.occurrenceID) else { return .dismissed }
         guard onExternalPower || (batteryOptIn && plan.allowsBattery) else {
             return .batteryExcluded
         }
+        guard !dismissedOccurrences.contains(plan.occurrenceID) else { return .dismissed }
         guard now < plan.holdUntil else { return .waitingForSchedule }
         return now < plan.wakeAt ? .scheduled : .displayRequested
     }

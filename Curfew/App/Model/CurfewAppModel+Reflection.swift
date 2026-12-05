@@ -22,6 +22,9 @@ struct ReflectionRuntimeState {
     var configuration: ReflectionConfiguration = .default
     var isEveningReflectionPending = false
     var isDaybreakPresented = false
+    /// The working day began but an override is still running, so the Sunrise
+    /// gate opens when it ends.
+    var isMorningGateDue = false
     var gatesResolvedToday: Set<ReflectionGate> = []
     var eveningLockDate: Date?
     var scheduledInterval: DateInterval?
@@ -107,21 +110,22 @@ extension CurfewAppModel {
     ///   session), it is enabled, unresolved today and has a step to show.
     ///   Startup calls this with `.dayOff`, so a cold start or relaunch during
     ///   the working day with the morning unanswered also opens it.
+    ///   An override still running at unlock delays the gate until it ends.
     /// - Crossing into `.working` with no gate to show releases any Sunrise
     ///   display hold, so the Mac never sits lit on an empty desktop.
     /// - Evening fires when we cross into `.locked` (sundown), the evening gate
     ///   is enabled, and it is unresolved today.
     func evaluateReflectionGates(previousPhase: EnforcementPhase) {
-        if reflectionConfiguration.morningEnabled,
-           previousPhase != .working, state.phase == .working,
+        if state.phase != .working {
+            reflectionState.isMorningGateDue = false
+        } else if previousPhase != .working {
+            reflectionState.isMorningGateDue = true
+        }
+        if reflectionState.isMorningGateDue,
            !isTemporaryRestRelease,
-           reflectionState.scheduledInterval.map({ currentTime >= $0.end }) ?? true,
-           !reflectionState.gatesResolvedToday.contains(.morning) {
-            let pages = currentSunrisePages()
-            if !pages.isEmpty {
-                prepareSunriseGate(pages: pages)
-                reflectionState.isDaybreakPresented = true
-            }
+           reflectionState.scheduledInterval.map({ currentTime >= $0.end }) ?? true {
+            reflectionState.isMorningGateDue = false
+            presentMorningGateIfUnresolved()
         }
         if previousPhase != .working, state.phase == .working,
            !reflectionState.isDaybreakPresented {
@@ -150,6 +154,15 @@ extension CurfewAppModel {
             reflectionState.isDaybreakPresented = false
             reflectionState.gatesResolvedToday.insert(.morning)
         }
+    }
+
+    private func presentMorningGateIfUnresolved() {
+        guard reflectionConfiguration.morningEnabled,
+              !reflectionState.gatesResolvedToday.contains(.morning) else { return }
+        let pages = currentSunrisePages()
+        guard !pages.isEmpty else { return }
+        prepareSunriseGate(pages: pages)
+        reflectionState.isDaybreakPresented = true
     }
 
     /// Persists a completed reflection for `gate`, writes the activity-log
