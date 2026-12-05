@@ -361,7 +361,7 @@ final class WarningTintState {
     var opacity = 0.0
 }
 
-/// Translucent fill shown during the warning phase. Opacity ramps with
+/// Translucent dim shown during the warning phase. Opacity ramps with
 /// the warning stage (see `WarningStage.overlayOpacity`) so the dim
 /// deepens as the lock approaches.
 private struct WarningOverlayView: View {
@@ -372,18 +372,24 @@ private struct WarningOverlayView: View {
     }
 
     /// Respects the system "Reduce transparency" accessibility setting by
-    /// switching to a solid black fill at a slightly bumped alpha. Matches
-    /// the handling in `CurfewTheme`.
+    /// bumping the black dim's alpha (see ``OverlayCoordinator/warningDim``).
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     /// SwiftUI body — solid or tinted fill ignoring safe area so the
     /// overlay covers the menu bar and Dock zones too.
     var body: some View {
-        let base = reduceTransparency
-            ? Color.black.opacity(min(0.9, max(0.2, opacity + 0.30)))
-            : CurfewTheme.warning.opacity(opacity)
-
-        base
+        OverlayCoordinator.warningDim(opacity: opacity, reduceTransparency: reduceTransparency)
             .ignoresSafeArea()
+    }
+}
+
+extension OverlayCoordinator {
+    /// The warning phase's screen dim. Neutral black, so the screen gets
+    /// darker as the lock approaches without taking on a color cast; the
+    /// notice carries the urgency color. Reduce Transparency bumps the alpha.
+    static func warningDim(opacity: Double, reduceTransparency: Bool) -> Color {
+        reduceTransparency
+            ? Color.black.opacity(min(0.9, max(0.2, opacity + 0.30)))
+            : Color.black.opacity(opacity)
     }
 }

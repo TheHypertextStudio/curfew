@@ -662,6 +662,7 @@ Status legend: `[ ]` todo, `[-]` in progress, `[x]` done
 - [x] Add always-on-top floating timer for last 5 minutes.
 - [x] Add advanced settings to customize warning intervals.
 - [x] Keep warning cues visible over fullscreen apps. Show a dismissible notice at T-30 and T-15, then a persistent, named countdown with dimming in the final five minutes. The next warning stage re-arms the notice. The T-0 lockout screen replaces the notification banner.
+- [x] Polish the warning notice (December 5, 2026). The countdown now says what it counts to ("15:02 until curfew at 10:30 PM"), so it no longer reads as a time of day. The Firm voice's 30, 15 and 1 minute lines name a concrete action. The dismiss control is a native bordered Dismiss button instead of a custom X. Color tracks urgency: neutral at T-30 and T-15, a yellow countdown in the last five minutes, a red panel in the final minute. The full-screen dim is neutral black instead of amber. The panel is opaque instead of Liquid Glass and its window never animates in, which removes the flash of the previous desktop during a Space switch. Rollback is a revert; no stored data changes.
 
 ## 3. Lockout Experience
 

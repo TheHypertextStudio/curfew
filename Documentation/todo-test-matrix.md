@@ -993,6 +993,8 @@ tests cannot read or mutate a user's App Group lockout record.
   - `OverlayWindowConfigurationTests/warningWindowConfiguration()`
   - `OverlayWindowConfigurationTests/timerWindowConfiguration()`
   - `WarningNoticeVisibilityTests/dismissalAppliesOnlyToTheCurrentStage()`
+  - `LockScreenTests/noticeCountdownLabel()` and `LockScreenTests/noticeTone()` cover the countdown label and the urgency colors.
+  - `OverlayWindowConfigurationTests/warningDimIsNeutral()` and `OverlayWindowConfigurationTests/noticeWindowIsStill()` cover the neutral dim and the non-animating notice window.
   - `CurfewUITests/testEarlyWarningCanBeDismissedWithoutStoppingWork()`
   - `CurfewUITests/testWarningAndLockoutPresentation()`
   - `MarketingCaptureTests/testCaptureOverlays()` captures early notices, the late timer, and the lockout during and after its fade in both appearances. Its attachment check accepts Retina scale while rejecting cropped captures.

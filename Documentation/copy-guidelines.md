@@ -29,10 +29,10 @@ These are the default lines for the moments people see most.
 | Moment                    | Line                                                                   |
 | ------------------------- | ---------------------------------------------------------------------- |
 | Today, under the countdown | until curfew at 6:00 PM                                               |
-| 30 minutes left           | Decide what gets finished and what waits.                              |
-| 15 minutes left           | Finish what you're in. Don't start anything.                           |
+| 30 minutes left           | Wrap up what you can finish. Note where the rest stands.               |
+| 15 minutes left           | Finish what you're in. Don't start anything new.                       |
 | 5 minutes left            | Save everything.                                                       |
-| 1 minute left             | Last call.                                                             |
+| 1 minute left             | Save now. This Mac is about to lock.                                   |
 | Notification titles       | 30 minutes to curfew (and 15, 5, 1)                                    |
 | Locked, headline          | That's the day.                                                        |
 | Locked, line              | Unlocks at 7:00 AM                                                     |
