@@ -202,7 +202,12 @@ file: it says keyboard shortcut blocking was unavailable during lockout.
 | `enforcement.warning_stage_changed` | `none` / `T-30` / `T-15` / `T-5` / `T-2` / `T-1` / `lockout` | `minutesRemaining`, `phase`                                                                                                                                                                                                                        |
 | `lockout.started`                   | —                                                            | everything from `enforcement.phase_changed`, plus `durableDeadlineActive`                                                                                                                                                                          |
 | `lockout.ended`                     | —                                                            | everything from `enforcement.phase_changed`, plus `reason`: `schedule`, `override`, or `day_off`                                                                                                                                                   |
+| `lockout.coverage_changed` | `covered` / `uncovered` / `reattaching` / `moving_app` / `sleeping_displays` | `uncoveredDisplays`, and `app` (bundle identifier, or `unknown`) when Curfew asks an app to leave full screen |
 | `browser.destination_reviewed`      | —                                                            | `hostname`, `decision` (`grant`/`challenge`/`deny`), `scopeKind` (`origin`/`path_prefix`/`none`)                                                                                                                                                   |
+
+`lockout.coverage_changed` says whether the lock was what the person saw. A
+`covered` line after any other value means Curfew closed the gap. A lock that
+ends without one was not covering a display at its last check.
 
 `lockout.started` and `lockout.ended` are redundant with the phase transition
 on purpose. They are the two lines an auditor greps for first, and forcing that
