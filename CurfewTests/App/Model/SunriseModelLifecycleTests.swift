@@ -70,7 +70,7 @@ struct SunriseModelLifecycleTests {
         await model.reconcileSunriseWake()
         let plan = try #require(effects.plans.first)
         #expect(plan.owner == CurfewFlavor.current.daemonLabel + ".sunrise")
-        #expect(plan.wakeAt == date("2026-10-20T05:30:00-07:00"))
+        #expect(plan.wakeAt == date("2026-10-20T06:00:00-07:00"))
         #expect(plan.holdUntil == date("2026-10-20T06:05:00-07:00"))
         #expect(model.sunriseStatus == .scheduled)
         #expect(model.lockoutDeadlineStore.load() == nil)
@@ -95,7 +95,7 @@ struct SunriseModelLifecycleTests {
         let previous = model.state
         await model.reconcileSunriseWake()
         let plan = try #require(effects.plans.first)
-        #expect(plan.wakeAt == date("2026-10-20T05:30:00-07:00"))
+        #expect(plan.wakeAt == date("2026-10-20T06:00:00-07:00"))
         #expect(plan.holdUntil == date("2026-10-20T06:05:00-07:00"))
         #expect(model.lockoutDeadlineStore.load() == record)
         #expect(model.state == previous)
