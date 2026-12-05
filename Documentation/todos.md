@@ -9,7 +9,8 @@ Design: [background enforcement](background-enforcement.md), "App replacement". 
 - [x] Refuse `--unregister-background-service` while a lockout deadline is running.
 - [ ] Run the [upgrade handoff release gate](RELEASE.md#upgrade-handoff-release-gate) on a signed build, including whether re-registering an approved daemon asks for approval again.
 - [x] Remove the daemon plists' `KeepAlive.PathState` condition. Nothing wrote the `lockout-active` file it watched.
-- [ ] Relaunch an app that keeps running after its bundle was replaced. A manual copy during a lockout can end in a shutdown because the new app cannot reach the old daemon.
+- [x] Quit an app that keeps running after its bundle was replaced, so the supervisor opens the new version. It waits for the lockout, warning or open window to end.
+- [ ] Let a new app reach the old daemon during a lockout. A manual copy and relaunch then can end in a shutdown.
 
 Rollback: revert the handoff commits. Earlier builds ignore the added health field and the two repair preference keys.
 

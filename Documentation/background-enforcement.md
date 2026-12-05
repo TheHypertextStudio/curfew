@@ -90,6 +90,12 @@ The root-owned deadline, the authenticated heartbeat stamp and the deferral mark
 
 The old helpers keep running until the lockout ends, then hand off. The cost is that a relaunched new app cannot connect to the old daemon, its heartbeats do not arrive, and the daemon can shut the Mac down. Curfew accepts a shutdown over an unenforced window. Sparkle does not cause this because a lockout vetoes the quit that its install needs. A Homebrew upgrade is refused: its early uninstall script runs `--unregister-background-service`, which fails while a lockout deadline is running. That refusal ships with the installed app, so upgrades from 0.0.22 and earlier do not have it.
 
+### A replaced app that keeps running
+
+A manual copy over a running app leaves the old version in memory. The app quits when the bundle on disk has another version and the supervisor has checked in from that version for 60 seconds. The supervisor then opens the new app in the background. The supervisor verified the new bundle before it restarted from it, so an incomplete or foreign bundle never causes a quit.
+
+The app stays while a lockout, a warning, Sunrise or an open Curfew window would be interrupted, and whenever the supervisor is not enabled, current and healthy.
+
 ### App-side repair
 
 Helpers shipped through 0.0.22 never exit on their own, and launchd can leave a replaced supervisor failing with `EX_CONFIG` (78). The Release app repairs both from its enforcement tick, at most once per app version:

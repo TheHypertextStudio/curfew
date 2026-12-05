@@ -25,6 +25,7 @@ final class BackgroundServiceManager: ObservableObject {
     private var legacyRetired = false
     private var upgradeRecoveryInFlight = false
     private var supervisorFault = ContinuousFault<SupervisorFault>()
+    private var replacedApp = ReplacedAppPolicy()
     private static let attemptedKey = "curfew.backgroundService.registrationAttempted.v1"
     private static let upgradeKey = "curfew.backgroundService.upgradeRepairVersion.v1"
     /// Set from removal until macOS holds a registration again, so an
@@ -274,5 +275,19 @@ final class BackgroundServiceManager: ObservableObject {
         @unknown default:
             "Open System Settings to check whether Curfew can run in the background."
         }
+    }
+}
+
+extension BackgroundServiceManager {
+    /// Whether this copy should quit so the supervisor opens the version that
+    /// replaced it. Quitting is only safe while the supervisor is enabled.
+    func shouldQuitForReplacement(
+        runningVersion: String, installedVersion: String?, mayQuit: Bool, now: Date = Date()
+    ) -> Bool {
+        guard isAvailable, status == .enabled else { return false }
+        return replacedApp.shouldQuit(
+            runningVersion: runningVersion, installedVersion: installedVersion,
+            supervisor: try? healthStore.load(), mayQuit: mayQuit, now: now
+        )
     }
 }

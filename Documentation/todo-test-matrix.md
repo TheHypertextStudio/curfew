@@ -7,6 +7,7 @@
 - `ReplacementBundleVerifierTests` validates real Apple-signed code, refuses a foreign identity and a tampered copy, and pins the production requirements to the signing team.
 - `DaemonHandoffServiceTests` drives the real `AuthenticatedDaemonService`: handoff before new discovery, the lockout flag, and deferral while a shutdown is pending.
 - `UpgradeRegistrationPolicyTests` covers supervisor fault classification, uninterrupted fault timing across sleep and clock changes, the repair rule and decoding of older health records.
+- `ReplacedAppPolicyTests` covers when an app whose bundle was replaced quits: after the supervisor has run from the new version for 60 seconds, never without a healthy supervisor or a complete bundle, and not while something would be interrupted.
 - `UpgradeRegistrationRecoveryTests` drives the real managers with injected services: one-time repair, lockout deferral including a lockout that begins mid-repair, wake from sleep, interrupted and failed registration, a lost daemon staying visible, and the removal refusal.
 - Not covered: launchd restarting the signed helpers, Background Task Management approval, and a real Sparkle or Homebrew upgrade.
 

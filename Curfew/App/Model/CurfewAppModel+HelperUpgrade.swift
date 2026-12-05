@@ -1,3 +1,4 @@
+import AppKit
 import CurfewKit
 import Foundation
 
@@ -8,11 +9,19 @@ extension CurfewAppModel {
     func recoverHelpersAfterUpgradeIfNeeded() {
         guard BackgroundServiceManager.automaticRegistrationAllowed, !isDemoSession,
               let appVersion = Bundle.main
-                  .object(forInfoDictionaryKey: "CFBundleVersion") as? String,
-              // A copy still running after its own bundle was replaced must not
-              // register anything on the new bundle's behalf.
-              BundleVersion.read(application: Bundle.main.bundleURL) == appVersion
+                  .object(forInfoDictionaryKey: "CFBundleVersion") as? String
         else { return }
+        let installedVersion = BundleVersion.read(application: Bundle.main.bundleURL)
+        if backgroundServiceManager.shouldQuitForReplacement(
+            runningVersion: appVersion, installedVersion: installedVersion,
+            mayQuit: mayQuitForReplacement
+        ) {
+            NSApp.terminate(nil)
+            return
+        }
+        // A copy still running after its own bundle was replaced must not
+        // register anything on the new bundle's behalf.
+        guard installedVersion == appVersion else { return }
         Task { [weak self] in
             guard let self else { return }
             // Asked again immediately before any removal.
@@ -30,6 +39,13 @@ extension CurfewAppModel {
                 await reconcilePrivilegedDaemonState()
             }
         }
+    }
+
+    /// The supervisor opens the new copy in the background, so an open window
+    /// would close and not come back.
+    private var mayQuitForReplacement: Bool {
+        !helperRemovalWouldRiskLockout && !shouldPresentRestScreen && !NSApp.isActive
+            && !NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }
     }
 
     /// Warnings count too: a lockout is minutes away and a removal can fail.
