@@ -186,7 +186,10 @@ struct LockoutWindowListTests {
     @Test("Only windows in front of the panel count, and near-invisible ones do not")
     func windowsInFront() {
         let result = annotate([
-            window(3, pid: 30), window(4, pid: 40, alpha: 0.01), window(7, pid: 1), window(9, pid: 90)
+            window(3, pid: 30), window(4, pid: 40, alpha: 0.01), window(7, pid: 1), window(
+                9,
+                pid: 90
+            )
         ])
         #expect(result?.isOnActiveSpace == true)
         #expect(result?.windowsAbove.map(\.ownerPID) == [30])
