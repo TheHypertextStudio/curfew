@@ -1,16 +1,17 @@
 flowchart TD
-    Triggers["Event triggers: lockout entry, Space change, app activation, occlusion change, screen change, 1 Hz tick"] --> ActiveGate{"Enforcing lockout and not in screensaver handoff?"}
-    ActiveGate -- "No" --> Reset["Reset escalation state; 0 Hz auditing"]
-    ActiveGate -- "Yes" --> AwakeGate{"Any awake display?"}
-    AwakeGate -- "No" --> SkipAsleep["Skip auditing while displays sleep"]
-    AwakeGate -- "Yes" --> FastChecks["Run O(1) AppKit checks: isOnActiveSpace, occlusionState, frontmost PID"]
-    FastChecks --> AuditGate{"Fast check failed, unthrottled event, or active user 10 s safety net?"}
-    AuditGate -- "No" --> SteadyCovered["Keep Stage 0 covered; skip CGWindowListCopyWindowInfo"]
-    AuditGate -- "Yes" --> WindowAudit["Query CGWindowListCopyWindowInfo above panel"]
-    WindowAudit --> FilterOccluders["Ignore allowlisted system/a11y owners and HUDs under 35% area"]
-    FilterOccluders --> UncoveredCheck{"Any awake display uncovered?"}
-    UncoveredCheck -- "No" --> SteadyCovered
-    UncoveredCheck -- "Yes" --> ModeBranch{"FullScreenLockoutMode"}
-    ModeBranch -- "coverOnly" --> Stage1Cap["Stage 0 -> Stage 1 at 0.4 s: re-attach off-Space panels only"]
-    ModeBranch -- "exitFullScreen" --> ImmediateExit["Immediate Stage 2: AXFullScreen = false or hide() with 10 s PID cooldown"]
-    ModeBranch -- "coverAndRecover (default)" --> Escalation["Stage 0 (0 s cover) -> Stage 1 (0.4 s re-attach) -> Stage 2 (1.5 s graceful exit) -> Stage 3 (5.0 s ScreenSaverEngine)"]
+    Trigger["Tick, or a Space, app, window, or display change"] --> Active{"Lock enforced and displays not owned by the system?"}
+    Active -- "No" --> Reset["Forget any open gap and check nothing"]
+    Active -- "Yes" --> Awake{"Any display awake?"}
+    Awake -- "No" --> Skip["Check nothing"]
+    Awake -- "Yes" --> Needs{"Change, failed cheap check, open gap, or last read too old?"}
+    Needs -- "No" --> Covered["Covered"]
+    Needs -- "Yes" --> Read["Read the window list above each panel"]
+    Read --> Gap{"Panel on another Space, or another app covers 35% of the display?"}
+    Gap -- "No" --> Covered
+    Gap -- "Yes, for 0.4 s" --> Reattach["Reattach the panel to the active Space"]
+    Gap -- "Yes, for 1.5 s" --> Exit["Ask the app to leave full screen, or hide it"]
+    Gap -- "Yes, for 5 s" --> Sleep["Put the displays to sleep"]
+    Reattach --> Recheck["Check again after 0.5 s"]
+    Exit --> Recheck
+    Sleep --> Recheck
+    Recheck --> Active

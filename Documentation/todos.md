@@ -2270,9 +2270,22 @@ Design: [full-screen lockout and warnings](fullscreen-lockout-and-warnings.md), 
 
 - [x] Move warning, lockout, and daybreak overlays onto a shared `OverlayPanel` (`NSPanel` with `[.borderless, .nonactivatingPanel]`, `.ignoresCycle`, and unconstrained full-display `constrainFrameRect`), raising lockout and daybreak panels to `CGWindowLevelForKey(.screenSaverWindow) + 1` (1001) while keeping assistive and security shielding windows above them.
 - [x] Add local-only `FullScreenLockoutMode` (`coverAndRecover` default, `coverOnly`, `exitFullScreen`) to `CurfewSettings` with backward-compatible decoding.
-- [x] Implement the pure `LockoutCoverageEvaluator` state machine with zero steady-state idle `CGWindowListCopyWindowInfo` polling, 150 ms Space-change debouncing, 10 s active-user safety net, system/assistive allowlist, 35% area threshold for floating work HUDs, and bounded Stage 0–3 escalation.
+- [x] Implement the pure `LockoutCoverageEvaluator` state machine: cheap checks on every tick, window-list reads only on a change, a failed check, or an audit every 2 s in use and 10 s idle, a system and assistive allowlist, a 35% area threshold, and timed recovery steps.
+- [x] Wire `LockoutCoverageMonitor` to the live window list, Space and app notifications, panel reattachment, leaving full screen or hiding the app, and display sleep. Record `lockout.coverage_changed` in the audit log.
+- [x] Show the lock again when a display sleep is cancelled.
+- [x] Test the lock against a real full-screen app on the isolated CI Mac (`FullScreenLockoutTests`).
 - [x] Preserve `Ctrl+Option+Arrow` VoiceOver navigation in `LockoutShortcutPolicy` while blocking `Ctrl+Cmd+F` and `Fn+F` native full-screen toggles.
-- [ ] Wire live `CGWindowListCopyWindowInfo` reads, Space/activation observers, off-main-thread `AXFullScreen` / `hide()` / `ScreenSaverEngine` adapters, `IsSecureEventInputEnabled()` health polling, time-sensitive notifications (`willPresent`), and immersive Horizon dusk warning visuals (Pass 2).
+- [ ] Add `IsSecureEventInputEnabled()` health polling, time-sensitive notifications (`willPresent`), and immersive Horizon dusk warning visuals.
 - [ ] Verify the signed build on real hardware across native full-screen, Split View, multi-monitor separate Spaces, Secure Keyboard Entry, Focus/DND warnings, VoiceOver navigation, and work/a11y HUD coexistence.
 
 Rollback: revert the full-screen coverage commit; persisted settings decode with `decodeIfPresent` defaulting to `.coverAndRecover`.
+
+## Curfew and Sunrise reliability
+
+- [x] Open Sunrise when an override that ran past the morning unlock ends, instead of skipping it.
+- [x] Register the next morning's wake as soon as this one passes, so a Mac that sleeps early keeps a wake.
+- [x] Follow a time zone change in the enforcement engine, so the lock and the Sunrise wake use the same zone.
+- [ ] Open Sunrise at the usual morning time after a day off. It opens at midnight, and that morning gets no wake.
+- [ ] Keep Sunrise when Curfew relaunches during a remotely extended lock.
+- [ ] Show Sunrise before an evening close-out that was left unfinished.
+- [ ] Report a failed wake outside the Sunrise settings pane.
