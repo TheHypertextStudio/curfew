@@ -8,17 +8,17 @@ Curfew is dry and firm: short, certain sentences, with the playfulness in the co
 
 Use one word per thing, everywhere, including Settings, intents, notifications and the widget.
 
-| Thing                                | Say                         | Never say                                           |
-| ------------------------------------ | --------------------------- | --------------------------------------------------- |
-| The time work ends and the Mac locks | curfew                      | lockout time, scheduled lockout, work ends          |
-| The state after curfew               | locked, the lock            | lockout active, enforcement, blocking access        |
-| The morning sequence                 | Sunrise                     | daybreak, start of work, morning reflection         |
-| The answer to "What is today for?"   | the one thing               | intention, focus, goal                              |
-| Ending the day early on purpose      | Call it a day               | rest now, wrap up                                   |
+| Thing                                | Say                          | Never say                                           |
+| ------------------------------------ | ---------------------------- | --------------------------------------------------- |
+| The time work ends and the Mac locks | curfew                       | lockout time, scheduled lockout, work ends          |
+| The state after curfew               | locked, the lock             | lockout active, enforcement, blocking access        |
+| The morning sequence                 | Sunrise                      | daybreak, start of work, morning reflection         |
+| The answer to "What is today for?"   | the one thing                | intention, focus, goal                              |
+| Ending the day early on purpose      | Call it a day                | rest now, wrap up                                   |
 | More minutes before the lock         | more time, "15 more minutes" | extension request, snooze, grace                    |
-| Getting back in after the lock       | override                    | convince me, break glass                            |
-| The machine                          | this Mac                    | computer, device                                    |
-| The background piece                 | the Curfew helper           | daemon, supervisor, background protection, recovery |
+| Getting back in after the lock       | override                     | convince me, break glass                            |
+| The machine                          | this Mac                     | computer, device                                    |
+| The background piece                 | the Curfew helper            | daemon, supervisor, background protection, recovery |
 
 Write in sentence case, including buttons, sidebar titles and intent titles. Use no exclamation marks and no dashes as punctuation. Take times from the locale formatter, never a hard-coded 24-hour string, and write countdowns as hours and minutes (“2:30”). Use American spelling. Keep implementation words (daemon, supervisor, enforcement, policy, warning stage tokens, request identifiers) out of anything a person reads; ports, poll times and raw identifiers appear only with developer detail.
 
@@ -26,25 +26,25 @@ Place help text by what it explains. Text about one control sits in that control
 
 These are the default lines for the moments people see most.
 
-| Moment                    | Line                                                                   |
-| ------------------------- | ---------------------------------------------------------------------- |
-| Today, under the countdown | until curfew at 6:00 PM                                               |
-| 30 minutes left           | Decide what gets finished and what waits.                              |
-| 15 minutes left           | Finish what you're in. Don't start anything.                           |
-| 5 minutes left            | Save everything.                                                       |
-| 1 minute left             | Last call.                                                             |
-| Notification titles       | 30 minutes to curfew (and 15, 5, 1)                                    |
-| Locked, headline          | That's the day.                                                        |
-| Locked, line              | Unlocks at 7:00 AM                                                     |
-| Override entry            | Need to get back in?                                                   |
-| Override question         | What can't wait?                                                       |
-| Sunrise lead-in           | Nearly morning. / Unlocks in 12 minutes                                |
-| Sunrise gate              | Morning. / What is today for? / Start the day                          |
-| Last night's note         | Last night you left: (their words)                                     |
-| Buttons on Today          | 15 more minutes / Call it a day                                        |
-| While holding             | Keep holding. 2 left this week / Added / No extensions left            |
-| Curfew off                | Curfew is off. / Nothing locks until you turn it back on.              |
-| Uninstall while locked    | Uninstall is available once curfew lifts.                              |
+| Moment                     | Line                                                        |
+| -------------------------- | ----------------------------------------------------------- |
+| Today, under the countdown | until curfew at 6:00 PM                                     |
+| 30 minutes left            | Finish what you can. Note where the rest stands.            |
+| 15 minutes left            | Finish what you're in. Don't start anything new.            |
+| 5 minutes left             | Save everything.                                            |
+| 1 minute left              | Save now. This Mac is about to lock.                        |
+| Notification titles        | 30 minutes to curfew (and 15, 5, 1)                         |
+| Locked, headline           | That's the day.                                             |
+| Locked, line               | Unlocks at 7:00 AM                                          |
+| Override entry             | Need to get back in?                                        |
+| Override question          | What can't wait?                                            |
+| Sunrise lead-in            | Nearly morning. / Unlocks in 12 minutes                     |
+| Sunrise gate               | Morning. / What is today for? / Start the day               |
+| Last night's note          | Last night you left: (their words)                          |
+| Buttons on Today           | 15 more minutes / Call it a day                             |
+| While holding              | Keep holding. 2 left this week / Added / No extensions left |
+| Curfew off                 | Curfew is off. / Nothing locks until you turn it back on.   |
+| Uninstall while locked     | Uninstall is available once curfew lifts.                   |
 
 ## Claims and wording
 

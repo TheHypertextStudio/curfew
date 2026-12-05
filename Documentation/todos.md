@@ -662,6 +662,7 @@ Status legend: `[ ]` todo, `[-]` in progress, `[x]` done
 - [x] Add always-on-top floating timer for last 5 minutes.
 - [x] Add advanced settings to customize warning intervals.
 - [x] Keep warning cues visible over fullscreen apps. Show a dismissible notice at T-30 and T-15, then a persistent, named countdown with dimming in the final five minutes. The next warning stage re-arms the notice. The T-0 lockout screen replaces the notification banner.
+- [x] Polish the warning notice (December 5, 2026). The countdown now says what it counts to ("15:02 until curfew at 10:30 PM"), so it no longer reads as a time of day. The Firm voice's 30, 15 and 1 minute lines name a concrete action. The dismiss control is a native bordered Dismiss button instead of a custom X. Color tracks urgency: neutral at T-30 and T-15, a yellow countdown in the last five minutes, a red panel in the final minute. The full-screen dim is neutral black instead of amber. The panel is opaque instead of Liquid Glass and its window never animates in, which removes the flash of the previous desktop during a Space switch. Rollback is a revert; no stored data changes.
 
 ## 3. Lockout Experience
 
@@ -2076,7 +2077,7 @@ asserts its own screen and state before attaching an image.
   without notes for the candidate version; verify the actual notes page after
   deployment alongside the installer and feed.
 - [x] Write the 0.0.23 notes and document the structure for release notes in
-  `RELEASE.md`. Add the release date before tagging.
+      `RELEASE.md`. Add the release date before tagging.
 
 ## Current-main background recovery integration
 
@@ -2223,51 +2224,51 @@ A theme is a sky palette, a clock style and a voice. Settings > Rest screen is t
 - [x] Demo sessions show the lock already settled, because the fixture's clock may stand still; the lock's words and the override entry appear at any hour of the day. UI tests launch Curfew without restoring the previous test's windows.
 
 - [x] Build all four embedded tools for the app's resolved Xcode architectures,
-  preserve Debug staging and signing behavior, and reject Release artifacts
-  missing Apple silicon or Intel slices. See `Documentation/RELEASE.md`.
-  Packaging regressions exercise the real Xcode shell phase with synthetic
-  Mach-O fixtures; a real universal package build verifies toolchain output.
-  Signed candidate, installation, and update acceptance remain release gates.
+      preserve Debug staging and signing behavior, and reject Release artifacts
+      missing Apple silicon or Intel slices. See `Documentation/RELEASE.md`.
+      Packaging regressions exercise the real Xcode shell phase with synthetic
+      Mach-O fixtures; a real universal package build verifies toolchain output.
+      Signed candidate, installation, and update acceptance remain release gates.
 
 ## WindowServer sleep crash and performance audit
 
 - [x] Reconcile warning, lockout, floating timer, and daybreak overlay windows
-  in place via mutable observable content models and `displayID`-keyed window
-  dictionaries (`OverlayWindowReconciler.swift`), pruning
-  disconnected displays safely with `isReleasedWhenClosed = false`. Stops 1 Hz
-  `NSHostingView` replacement that leaked `NSCampoLightweightUIHostWindow`
-  instances and triggered >40 s synchronous WindowServer teardown hangs on sleep/wake.
+      in place via mutable observable content models and `displayID`-keyed window
+      dictionaries (`OverlayWindowReconciler.swift`), pruning
+      disconnected displays safely with `isReleasedWhenClosed = false`. Stops 1 Hz
+      `NSHostingView` replacement that leaked `NSCampoLightweightUIHostWindow`
+      instances and triggered >40 s synchronous WindowServer teardown hangs on sleep/wake.
 - [x] Pause `SundownSky` `TimelineView` animation while displays sleep using
-  `DisplayActivityState` (`screensDidSleepNotification` / `willSleepNotification`
-  and wake counterparts), move the static radial vignette outside `TimelineView`,
-  and guard invisible sun/star sublayers.
+      `DisplayActivityState` (`screensDidSleepNotification` / `willSleepNotification`
+      and wake counterparts), move the static radial vignette outside `TimelineView`,
+      and guard invisible sun/star sublayers.
 - [x] Eliminate redundant 1 Hz main-thread I/O and process/security scans: gate
-  `ShutdownWorkflow.needsProtectedWorkContext(at:)`, skip unchanged disk writes
-  in `CurfewObservedStatusPublisher`, throttle `touchLegacyAppHeartbeat()` to
-  30 s, reuse `LockoutDeadlineStore.load()` in `reconcileDurableLockoutDeadline()`,
-  avoid double `pollAndUpdateEnforcementHealth()` per tick, guard unlocked
-  ownership checks, skip SQLite `workedMinutesToday` in `.time` mode and cache
-  by `(recorder, startOfDay, mutationCount)`, short-circuit disabled sources in
-  `LiveProtectedWork`, lazy-evaluate `AuditLog.emitIfChanged` detail closures,
-  add `PRAGMA busy_timeout = 2000` in SQLite stores, and replace `O(n log n)`
-  resorts when timestamps are already ordered in `WorkTimeAggregator`.
+      `ShutdownWorkflow.needsProtectedWorkContext(at:)`, skip unchanged disk writes
+      in `CurfewObservedStatusPublisher`, throttle `touchLegacyAppHeartbeat()` to
+      30 s, reuse `LockoutDeadlineStore.load()` in `reconcileDurableLockoutDeadline()`,
+      avoid double `pollAndUpdateEnforcementHealth()` per tick, guard unlocked
+      ownership checks, skip SQLite `workedMinutesToday` in `.time` mode and cache
+      by `(recorder, startOfDay, mutationCount)`, short-circuit disabled sources in
+      `LiveProtectedWork`, lazy-evaluate `AuditLog.emitIfChanged` detail closures,
+      add `PRAGMA busy_timeout = 2000` in SQLite stores, and replace `O(n log n)`
+      resorts when timestamps are already ordered in `WorkTimeAggregator`.
 - [x] Reduce SwiftUI 1 Hz invalidation and formatter churn: expose day-granular
-  `currentDayToken` / `currentDayDate` for `JournalView` and `ThisWeekView`,
-  memoize `reflections(inWeekOf:)`, reuse `statusLine` in `menuBarHeaderLine`,
-  load `ShareLink` Markdown lazily via `Transferable`, use deterministic IDs on
-  `DayIntervention`, replace `Timer.publish` with `.task` in `SettingsView` and
-  `GettingStartedView`, use `Date.FormatStyle` / `ISO8601FormatStyle`, and
-  cache `IOPlatformUUID` in `DeviceRegistry`.
+      `currentDayToken` / `currentDayDate` for `JournalView` and `ThisWeekView`,
+      memoize `reflections(inWeekOf:)`, reuse `statusLine` in `menuBarHeaderLine`,
+      load `ShareLink` Markdown lazily via `Transferable`, use deterministic IDs on
+      `DayIntervention`, replace `Timer.publish` with `.task` in `SettingsView` and
+      `GettingStartedView`, use `Date.FormatStyle` / `ISO8601FormatStyle`, and
+      cache `IOPlatformUUID` in `DeviceRegistry`.
 - [x] Close resource leaks and background write churn: call `CFMachPortInvalidate`
-  in `LockoutKeyInterceptor`, add `ownsSession` + `deinit` `invalidateAndCancel()`
-  across `URLSession` owners, add `deinit` cleanup and frame-rate capping in
-  `CameraPresenceEngine`, guard unchanged `@Observable` writes and set timer
-  tolerances in `CalendarMonitor` and `DeviceRegistry`, skip CloudKit heartbeat
-  writes while idle, deduplicate `TaskBrowserEnforcementController.refresh(at:)`,
-  skip redundant daemon/MCP disk rewrites, and tail-seek `AuditLogWriter.lastLine(of:)`.
+      in `LockoutKeyInterceptor`, add `ownsSession` + `deinit` `invalidateAndCancel()`
+      across `URLSession` owners, add `deinit` cleanup and frame-rate capping in
+      `CameraPresenceEngine`, guard unchanged `@Observable` writes and set timer
+      tolerances in `CalendarMonitor` and `DeviceRegistry`, skip CloudKit heartbeat
+      writes while idle, deduplicate `TaskBrowserEnforcementController.refresh(at:)`,
+      skip redundant daemon/MCP disk rewrites, and tail-seek `AuditLogWriter.lastLine(of:)`.
 - [ ] Run `CurfewUITests` and observe a multi-hour sleep/wake hardware cycle on
-  macOS to verify end-to-end UI layout and overnight wake behavior in the
-  installed app. See `Documentation/performance-audit.md`.
+      macOS to verify end-to-end UI layout and overnight wake behavior in the
+      installed app. See `Documentation/performance-audit.md`.
 
 ## Full-screen lockout coverage and immersive warnings
 
@@ -2301,35 +2302,35 @@ Rollback: revert the full-screen coverage commit; persisted settings decode with
 ## Architecture and dependency injection refactoring
 
 - [x] Move the file-scoped mutable globals in `CurfewAppModel+*.swift` and the
-  weekly and one thing caches onto instance-owned `CurfewAppModelRuntimeState`, keeping
-  separate `CurfewAppModel` instances isolated in memory across tests and
-  multiple scenes. See `Documentation/architecture-di-audit.md`.
+      weekly and one thing caches onto instance-owned `CurfewAppModelRuntimeState`, keeping
+      separate `CurfewAppModel` instances isolated in memory across tests and
+      multiple scenes. See `Documentation/architecture-di-audit.md`.
 - [x] Unify observable UI/controller state on `@Observable` across
-  `AccountSyncEngine`, `AccountEnrollmentController`,
-  `TaskBrowserEnforcementController`, and `BackgroundServiceManager`, replace
-  the Combine `NotificationCenter` bridge and `cancellables` set in `CurfewAppModel` with a token observer
-  cleaned in `deinit`, share one `AccountEnrollmentController` between
-  Settings and first-run setup through `AccountEnrollmentOwner` in `CurfewApp`,
-  inject `ShutdownControlling` through
-  `CurfewAppModel.init(shutdownController:)`, and have `CurfewApp` own the
-  `DisplayActivityState` behind `EnvironmentValues.areDisplaysAsleep`.
+      `AccountSyncEngine`, `AccountEnrollmentController`,
+      `TaskBrowserEnforcementController`, and `BackgroundServiceManager`, replace
+      the Combine `NotificationCenter` bridge and `cancellables` set in `CurfewAppModel` with a token observer
+      cleaned in `deinit`, share one `AccountEnrollmentController` between
+      Settings and first-run setup through `AccountEnrollmentOwner` in `CurfewApp`,
+      inject `ShutdownControlling` through
+      `CurfewAppModel.init(shutdownController:)`, and have `CurfewApp` own the
+      `DisplayActivityState` behind `EnvironmentValues.areDisplaysAsleep`.
 - [x] Replace 22 `Type+Part.swift` extension files with standalone types
-  (`OverlayWindowReconciler`, `NativeAccountSyncWireMapper`,
-  `AccountDeviceIdentityStore`, `AccountReadyReauthorization`,
-  `PrivilegedHelperRepairRunner`) and standalone SwiftUI settings panel views
-  under `Curfew/UI/Settings/`.
+      (`OverlayWindowReconciler`, `NativeAccountSyncWireMapper`,
+      `AccountDeviceIdentityStore`, `AccountReadyReauthorization`,
+      `PrivilegedHelperRepairRunner`) and standalone SwiftUI settings panel views
+      under `Curfew/UI/Settings/`.
 - [ ] Replace the seven `+` files that remain outside `CurfewAppModel`: one
-  each for `LockoutCoverageMonitor`, `OverlayCoordinator`, `RestSaverLauncher`
-  and `RestScreenSettingsView`, and three for `GettingStartedView`.
+      each for `LockoutCoverageMonitor`, `OverlayCoordinator`, `RestSaverLauncher`
+      and `RestScreenSettingsView`, and three for `GettingStartedView`.
 - [ ] Replace the remaining `RuntimeEnvironment.isUnitTestHost` branches with
-  explicit live vs. no-op collaborators passed from `AppContainer`, pass
-  window presentation through a `WindowPresenting` protocol instead of
-  `SettingsWindowReader`, and introduce `Clock`, `StoragePaths`, and
-  instance-based `CurfewKit` repositories (`MCPRequestQueue`,
-  `ClaudeDesktopRegistration`, `UninstallCoordinator`, `EnforcementOwnership`).
+      explicit live vs. no-op collaborators passed from `AppContainer`, pass
+      window presentation through a `WindowPresenting` protocol instead of
+      `SettingsWindowReader`, and introduce `Clock`, `StoragePaths`, and
+      instance-based `CurfewKit` repositories (`MCPRequestQueue`,
+      `ClaudeDesktopRegistration`, `UninstallCoordinator`, `EnforcementOwnership`).
 - [ ] Decompose `CurfewAppModel` into flat `@Observable` stores
-  (`ScheduleStore`, `ActivityHistoryStore`, `ReflectionJournalStore`,
-  `WidgetSnapshotWriter`, `MCPConsentStore`, `EnforcementStore`) plus
-  `EnforcementEffects` behind `AppContainer`, switch single-screen views to
-  required initializer parameters, and wire CLI/daemon binaries through per-process
-  `ToolContext` structs.
+      (`ScheduleStore`, `ActivityHistoryStore`, `ReflectionJournalStore`,
+      `WidgetSnapshotWriter`, `MCPConsentStore`, `EnforcementStore`) plus
+      `EnforcementEffects` behind `AppContainer`, switch single-screen views to
+      required initializer parameters, and wire CLI/daemon binaries through per-process
+      `ToolContext` structs.

@@ -41,9 +41,50 @@ enum WarningNoticeContent {
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 
+    /// What the countdown counts to, beside it: "until curfew at 10:30 PM".
+    /// Without it a countdown such as "15:02" reads as a time of day.
+    static func countdownLabel(curfew: Date?, voice: VoicePack = .standard) -> String {
+        guard let curfew else { return "until curfew" }
+        return voice.untilCurfew(curfew)
+    }
+
     /// The countdown as VoiceOver reads it, "2 minutes to curfew".
     static func spokenCountdown(secondsRemaining: Int, voice: VoicePack = .standard) -> String {
         voice.warningTitle(minutes: Int((Double(max(0, secondsRemaining)) / 60).rounded(.up)))
+    }
+}
+
+/// How loudly the notice speaks. Color is reserved for the stages that need
+/// it: the early notices stay neutral, the last five minutes take a yellow
+/// accent, and the final minute turns the whole panel red.
+enum WarningNoticeTone: Equatable {
+    case steady
+    case closing
+    case final
+
+    init(_ stage: WarningStage) {
+        switch stage {
+        case .fiveMinutes, .twoMinutes: self = .closing
+        case .oneMinute, .lockout: self = .final
+        case .none, .thirtyMinutes, .fifteenMinutes: self = .steady
+        }
+    }
+
+    /// The color of the symbol and countdown; nil keeps the panel's text color.
+    var accent: Color? {
+        switch self {
+        case .steady: nil
+        case .closing: Color(nsColor: .systemYellow)
+        case .final: SundownPalette.warmWhite
+        }
+    }
+
+    /// A fill that replaces the night panel when time is nearly up.
+    var alarmFill: Color? {
+        switch self {
+        case .final: CurfewTheme.alarmFill
+        case .steady, .closing: nil
+        }
     }
 }
 
@@ -77,7 +118,7 @@ final class WarningNoticeCoordinator {
         hidesOnDeactivate: false
     )
 
-    static let size = CGSize(width: 340, height: 104)
+    static let size = CGSize(width: 420, height: 100)
 
     private var windows: [ObjectIdentifier: NSPanel] = [:]
     private var visibility = WarningNoticeVisibility()
@@ -129,7 +170,7 @@ final class WarningNoticeCoordinator {
                 }
                 continue
             }
-            let window = makeWindow(frame: frame, screen: screen)
+            let window = Self.makeWindow(frame: frame, screen: screen, state: state)
             window.orderFrontRegardless()
             windows[key] = window
         }
@@ -148,7 +189,10 @@ final class WarningNoticeCoordinator {
         state.stage = .none
     }
 
-    private func makeWindow(frame: CGRect, screen: NSScreen) -> NSPanel {
+    /// One display's notice window. It joins every Space and stays put
+    /// during a Space switch; ordering it in never animates, and its panel is
+    /// opaque, so nothing behind it is re-sampled mid-transition.
+    static func makeWindow(frame: CGRect, screen: NSScreen?, state: WarningNoticeState) -> NSPanel {
         let window = NSPanel(
             contentRect: frame,
             styleMask: Self.windowConfiguration.styleMask,
@@ -158,7 +202,8 @@ final class WarningNoticeCoordinator {
         )
         window.isOpaque = false
         window.backgroundColor = .clear
-        window.hasShadow = false
+        window.hasShadow = true
+        window.animationBehavior = .none
         window.level = Self.windowConfiguration.level
         window.ignoresMouseEvents = Self.windowConfiguration.ignoresMouseEvents
         window.collectionBehavior = Self.windowConfiguration.collectionBehavior
@@ -186,12 +231,16 @@ final class WarningNoticeCoordinator {
     }
 }
 
-/// The glass notice: the sunset symbol, the countdown to curfew and the stage
-/// line. The countdown updates itself each second; the window never rebuilds.
+/// The notice: the sunset symbol, the countdown with what it counts to, the
+/// stage line, and a native Dismiss button on the stages that allow it. The
+/// panel is opaque rather than glass: glass re-samples whatever is behind the
+/// window, which flashes the previous desktop during a Space switch. The
+/// countdown updates itself each second; the window never rebuilds.
 struct WarningNoticeView: View {
     let state: WarningNoticeState
     var now: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -202,50 +251,75 @@ struct WarningNoticeView: View {
         }
     }
 
+    private var tone: WarningNoticeTone {
+        WarningNoticeTone(state.stage)
+    }
+
     private func content(seconds: Int) -> some View {
         HStack(alignment: .center, spacing: CurfewSpacing.medium) {
             HorizonSymbol.curfew.image
                 .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(tone.accent ?? SundownPalette.warmWhite)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: CurfewSpacing.xSmall) {
-                Text(WarningNoticeContent.countdown(secondsRemaining: seconds))
-                    .font(.system(size: 30, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: seconds)
-                    .accessibilityLabel(WarningNoticeContent
-                        .spokenCountdown(secondsRemaining: seconds))
-                    .accessibilityIdentifier("warning-countdown")
+                countdownRow(seconds: seconds)
                 if let line = state.voice.stageLine(state.stage) {
                     Text(line)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(SundownPalette.supportingText)
+                        .foregroundStyle(SundownPalette.warmWhite)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if WarningNoticeVisibility.isDismissible(state.stage) {
-                Button(action: state.onDismiss) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .bold))
-                        .frame(width: 24, height: 24)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(SundownPalette.supportingText)
-                .accessibilityLabel("Dismiss")
-                .accessibilityIdentifier("warning-dismiss")
-                .frame(maxHeight: .infinity, alignment: .top)
+                Button("Dismiss", action: state.onDismiss)
+                    .buttonStyle(.bordered)
+                    .controlSize(.regular)
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("warning-dismiss")
             }
         }
         .foregroundStyle(SundownPalette.warmWhite)
         .padding(.horizontal, CurfewSpacing.large)
         .padding(.vertical, CurfewSpacing.medium)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .nightPanel()
+        .background(panelFill, in: panelShape)
+        .overlay {
+            panelShape.strokeBorder(
+                SundownPalette.warmWhite.opacity(contrast == .increased ? 0.7 : 0.12),
+                lineWidth: 1
+            )
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: tone)
         .environment(\.horizonPalette, state.palette)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("early-warning-notice")
+    }
+
+    private func countdownRow(seconds: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: CurfewSpacing.small) {
+            Text(WarningNoticeContent.countdown(secondsRemaining: seconds))
+                .font(.system(size: 30, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(tone.accent ?? SundownPalette.warmWhite)
+                .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
+                .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: seconds)
+                .accessibilityLabel(WarningNoticeContent.spokenCountdown(secondsRemaining: seconds))
+                .accessibilityIdentifier("warning-countdown")
+            Text(WarningNoticeContent.countdownLabel(curfew: state.curfew, voice: state.voice))
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(SundownPalette.supportingText)
+                .lineLimit(1)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var panelShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
+    }
+
+    private var panelFill: Color {
+        tone.alarmFill ?? HorizonGlassLook.solidFill(state.palette)
     }
 }

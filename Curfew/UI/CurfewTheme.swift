@@ -46,9 +46,13 @@ enum CurfewTheme {
     static let filledProgressOverlay = Color.black.opacity(0.18)
     /// Compatibility alias; inactive controls use opacity rather than a separate hue.
     static let accentMuted = accent
-    /// Amber warning tint used by the warning-phase overlay and the
-    /// pending-schedule-change callout.
+    /// Amber warning tint used by settings callouts (pending schedule
+    /// change, health banner). The warning-phase screen dim is neutral black.
     static let warning = adaptive(light: RGB(0.518, 0.337, 0.145), dark: RGB(0.878, 0.663, 0.365))
+
+    /// The final-minute warning notice. It sits on the night palette in both
+    /// appearances, so it does not adapt.
+    static let alarmFill = Color(red: 0.62, green: 0.11, blue: 0.12)
 
     /// Hairline panel border. Adapts to appearance by selecting an alpha
     /// that reads correctly against both light and dark backgrounds.

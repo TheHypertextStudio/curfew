@@ -48,11 +48,11 @@ struct TodayBehaviorTests {
     @Test("The warning half hour replaces the curfew line with the stage line")
     func warningLines() {
         let lines: [(WarningStage, String)] = [
-            (.thirtyMinutes, "Decide what gets finished and what waits."),
-            (.fifteenMinutes, "Finish what you're in. Don't start anything."),
+            (.thirtyMinutes, "Finish what you can. Note where the rest stands."),
+            (.fifteenMinutes, "Finish what you're in. Don't start anything new."),
             (.fiveMinutes, "Save everything."),
             (.twoMinutes, "Save everything."),
-            (.oneMinute, "Last call.")
+            (.oneMinute, "Save now. This Mac is about to lock.")
         ]
         for (stage, line) in lines {
             let today = TodayPresentation.resolve(situation(
