@@ -333,9 +333,7 @@ extension CurfewAppModel {
               record.kind != .accountWakeCampaign,
               currentTime >= record.scheduledUnlockAt else { return }
         lockoutDeadlineStore.clear()
-        // A break-glass release covers one window only. Clearing it here — at
-        // the same moment the deadline goes away — is what stops tonight's
-        // emergency from silently disarming tomorrow's curfew.
+        // A break-glass release covers one night, so it must not outlive it.
         protectedWork.breakGlass.clear()
         try? protectedWork.claims.clear()
         lastPrivilegedHeartbeatAt = nil
@@ -373,11 +371,9 @@ extension CurfewAppModel {
         }
     }
 
-    /// Overrides the engine's evaluation back to `.locked` when the
-    /// durable record's deadline hasn't passed. Honors an active
-    /// override (`overrideUntil`) so the user's "Convince Me" grant still
-    /// suspends enforcement until it expires; once the override ends and
-    /// the deadline hasn't passed, lockout resumes.
+    /// Overrides the engine's evaluation back to `.locked` until the durable
+    /// record's deadline passes. An active override (`overrideUntil`) still
+    /// suspends enforcement, and the lockout resumes when it expires.
     func enforceDurableDeadlineIfActive(record preloaded: LockoutDeadlineRecord? = nil) {
         guard let record = preloaded ?? lockoutDeadlineStore.load(),
               currentTime < record.scheduledUnlockAt else { return }

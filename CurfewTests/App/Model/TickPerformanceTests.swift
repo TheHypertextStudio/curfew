@@ -34,6 +34,20 @@ struct TickPerformanceTests {
         #expect(workflow.needsProtectedWorkContext(at: now.addingTimeInterval(10 * 60 + 1)))
     }
 
+    private static func everyDay(mode: CurfewMode) -> WeeklySchedule {
+        var schedule = WeeklySchedule.standardNineToFive
+        for weekday in Weekday.allCases {
+            schedule.rules[weekday] = DayRule(
+                isDayOff: false,
+                lockMinutes: 23 * 60,
+                unlockMinutes: 0,
+                mode: mode,
+                hoursLimitMinutes: 8 * 60
+            )
+        }
+        return schedule
+    }
+
     @Test("Time-mode ticks skip SQLite activity queries and hours-mode ticks reuse unchanged cache")
     func activityQueriesAreSkippedOrCachedPerTick() {
         let suite = "studio.hypertext.curfew.tests.\(UUID().uuidString)"
@@ -41,17 +55,8 @@ struct TickPerformanceTests {
         defer { defaults.removePersistentDomain(forName: suite) }
 
         let store = CurfewSettingsStore(defaults: defaults)
-        var timeSchedule = WeeklySchedule.standardNineToFive
-        for weekday in Weekday.allCases {
-            timeSchedule.rules[weekday] = DayRule(
-                isDayOff: false,
-                lockMinutes: 23 * 60,
-                unlockMinutes: 0,
-                mode: .time
-            )
-        }
         var settings = CurfewSettings.default
-        settings.schedule = timeSchedule
+        settings.schedule = Self.everyDay(mode: .time)
         settings.hasCompletedInitialSetup = true
         store.save(settings)
         store.saveAutomaticScheduleConsent(true)
@@ -80,17 +85,7 @@ struct TickPerformanceTests {
         model.tick()
         #expect(spy.eventsCallCount == baseline)
 
-        var hoursSchedule = WeeklySchedule.standardNineToFive
-        for weekday in Weekday.allCases {
-            hoursSchedule.rules[weekday] = DayRule(
-                isDayOff: false,
-                lockMinutes: 23 * 60,
-                unlockMinutes: 0,
-                mode: .hours,
-                hoursLimitMinutes: 8 * 60
-            )
-        }
-        model.settings.schedule = hoursSchedule
+        model.settings.schedule = Self.everyDay(mode: .hours)
 
         model.tick()
         model.tick()
