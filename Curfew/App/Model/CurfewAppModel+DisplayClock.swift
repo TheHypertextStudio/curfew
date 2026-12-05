@@ -123,6 +123,7 @@ extension CurfewAppModel {
         }
 
         adoptExternalScheduleIfNeeded()
+        compensateForMovedWallClock()
         applyPendingScheduleIfNeeded(now: currentTime)
 
         resetPersistentWeeklyBudgetsIfNeeded()
