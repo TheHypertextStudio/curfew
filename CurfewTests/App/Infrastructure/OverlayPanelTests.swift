@@ -59,6 +59,24 @@ struct OverlayPanelTests {
         #expect(window is OverlayPanel)
     }
 
+    /// Setting `isFloatingPanel` resets a panel to the floating level, which
+    /// leaves the menu bar, the Dock and other floating windows above the lock.
+    @Test("A configured overlay panel keeps its configured level")
+    func configuredPanelKeepsItsLevel() {
+        for configuration in [
+            OverlayCoordinator.lockoutWindowConfiguration,
+            OverlayCoordinator.warningWindowConfiguration
+        ] {
+            let panel = OverlayPanel.make(
+                frame: NSRect(x: 0, y: 0, width: 800, height: 600),
+                configuration: configuration
+            )
+            defer { panel.orderOut(nil) }
+            OverlayCoordinator().apply(configuration: configuration, to: panel)
+            #expect(panel.level == configuration.level)
+        }
+    }
+
     @Test("Lockout window level sits one step above the screenSaver window level")
     func lockoutLevelExceedsScreenSaver() {
         let screenSaverLevel = Int(CGWindowLevelForKey(.screenSaverWindow))
