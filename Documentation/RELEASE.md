@@ -686,7 +686,7 @@ derivation independently of the retained production secret.
 
 Write the notes in this order:
 
-1. The version heading, then the release date. Add the date when you tag.
+1. The version heading. Release notes carry no date.
 2. An intro that describes the whole update and names its most important changes.
    It should be enough for someone who reads nothing else.
 3. The changes, grouped by product area, one line each. Describe what people will
