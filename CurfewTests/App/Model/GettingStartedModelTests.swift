@@ -105,7 +105,7 @@ struct SetupHealthTests {
             .deletingLastPathComponent().deletingLastPathComponent()
         let surfaces = [
             "Curfew/ContentView.swift",
-            "Curfew/CurfewApp.swift",
+            "Curfew/UI/CurfewMenuBarLabel.swift",
             "Curfew/UI/Settings/SettingsEnforcementPanels.swift"
         ]
         for path in surfaces {
@@ -113,6 +113,10 @@ struct SetupHealthTests {
             #expect(!source.contains("model.enforcementHealth"), "\(path) shows raw health")
             #expect(source.contains("model.presentedEnforcementHealth"), "\(path)")
         }
+        let app = try String(
+            contentsOf: root.appendingPathComponent("Curfew/CurfewApp.swift"), encoding: .utf8
+        )
+        #expect(!app.contains("model.enforcementHealth"))
         let today = try String(
             contentsOf: root.appendingPathComponent("Curfew/UI/Destinations/TodayView.swift"),
             encoding: .utf8
