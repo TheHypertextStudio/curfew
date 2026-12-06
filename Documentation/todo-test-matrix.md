@@ -1000,6 +1000,15 @@ tests cannot read or mutate a user's App Group lockout record.
   - `MarketingCaptureTests/testCaptureOverlays()` captures early notices, the late timer, and the lockout during and after its fade in both appearances. Its attachment check accepts Retina scale while rejecting cropped captures.
   - `PresentationStateTests/uncroppedCapture()` keeps the screenshot scale check in the capture harness.
   - `WarningNotificationManagerTests/finalWarningPayload()` checks that T-0 has no separate banner.
+- `Make the warning notice something the person can act on.`
+  - `WarningNoticeInteractionTests/expiredNoticeIsNotLive()` and `noticeLeavesBeforeZero()` keep a run-out countdown off screen and finish the leave animation at zero.
+  - `WarningNoticeInteractionTests/noticeCountsToTheRealDeadline()` counts to an override's re-lock instead of the passed schedule lock.
+  - `WarningNoticeInteractionTests/earlyNoticesAutoDismiss()` covers the 20-second early notice and the staying late notices.
+  - `WarningNoticeInteractionTests/earlyNoticeOffersBoth()`, `closingNoticeOffersCallItADay()`, `finalMinuteOffersNothing()` and `nothingOfferedMeansNoRow()` cover the actions per stage.
+  - `WarningNoticeInteractionTests/closeButtonStates()` and `closeButtonIsConcentric()` cover the close button's hover, press and corner placement.
+  - `WarningNoticeInteractionTests/actionButtonsStandOffThePanel()` keeps the buttons visible under Reduce Transparency.
+  - `WarningNoticeInteractionTests/noticeWindowIsInteractive()` covers first click and key focus without activation.
+  - `LockSnapshotTests/testRenderWarningNotices()` and `testRenderWarningNoticeHover()` render each stage and the hover state.
 
 ## 3. Lockout Experience
 
@@ -2920,7 +2929,7 @@ The website acceptance suite follows the homepage, release archive, and download
   - `RestSaverChoiceTests` (every branch, the option's visibility, a saver starting during a launch)
   - `RestSaverLauncherTests` (running engine untouched, selected saver without receipt, Curfew's saver stopped without receipt)
   - `LockScreenTests/"The selected saver is read from the screen saver preferences"`, `/"Start the screen saver is offered only when a handoff is allowed"`
-- `Snapshots: just snapshot writes curfew-lock-night, -close-out, -lead-in, -override-typing, -override-cooling, -override-ready and curfew-notice-{30,15,5,1}-{light,dark}` (`LockSnapshotTests`).
+- `Snapshots: just snapshot writes curfew-lock-night, -close-out, -lead-in, -override-typing, -override-cooling, -override-ready and curfew-notice-{30,15,5,1}-{light,dark} and curfew-notice-15-hover-dark` (`LockSnapshotTests`).
   - Not covered by unit tests: the real lock on hardware (focus, kiosk, arrival under a saver or after display sleep, the leaving fade), Liquid Glass rendering (snapshots use the Reduce Transparency alternative), and the saver's full-screen receipt.
 - `The close-out and the override composer keep keyboard focus after the arrival.`
   - `LockTransitionTests/"The lock's words follow the sky's frames only while the arrival plays"`
