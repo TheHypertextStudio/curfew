@@ -96,6 +96,8 @@ private struct HorizonGlassSurface<S: Shape>: ViewModifier {
 /// capsules.
 struct HorizonGlassButtonStyle: PrimitiveButtonStyle {
     var prominent = false
+    /// The menu card's smaller control.
+    var compact = false
     @Environment(\.horizonPalette) private var palette
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
@@ -124,8 +126,8 @@ struct HorizonGlassButtonStyle: PrimitiveButtonStyle {
             }
         }
         .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .sundownFont(.button, size: 15)
+        .controlSize(compact ? .regular : .large)
+        .sundownFont(.button, size: compact ? 13 : 15)
         .overlay {
             if look.drawsOutline {
                 Capsule().stroke(HorizonGlassLook.outline, lineWidth: 1)
@@ -143,5 +145,10 @@ extension PrimitiveButtonStyle where Self == HorizonGlassButtonStyle {
     /// The one primary glass action, tinted ember.
     static var horizonGlassProminent: HorizonGlassButtonStyle {
         HorizonGlassButtonStyle(prominent: true)
+    }
+
+    /// The primary glass action at the menu card's size.
+    static var horizonGlassProminentCompact: HorizonGlassButtonStyle {
+        HorizonGlassButtonStyle(prominent: true, compact: true)
     }
 }

@@ -129,14 +129,8 @@ final class OverlayCoordinator {
             switch state.phase {
             case .warning:
                 showWarningWindows(opacity: state.warningStage.overlayOpacity)
-                noticeCoordinator.update(
-                    stage: state.warningStage,
-                    curfew: state.lockDate,
-                    minutesRemaining: state.minutesRemaining,
-                    voice: model.voice,
-                    palette: model.horizonPalette,
-                    pinnedNow: model.isDemoSession ? model.currentTime : nil
-                )
+                noticeCoordinator.bind(to: model)
+                noticeCoordinator.update(model.warningNoticeRequest)
             default:
                 noticeCoordinator.reset()
                 hideWarningWindows()

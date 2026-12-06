@@ -64,30 +64,59 @@ struct HoldToConfirmTimer: Equatable {
 /// `holdingLabel` during the hold, and confirms at `duration`. Space or Return
 /// held while focused does the same; VoiceOver's default action confirms
 /// immediately. Confirmation gives sensory feedback.
+extension EnvironmentValues {
+    /// Hold and glass buttons stretch to the width they are offered, so a
+    /// pair splits a column evenly and a single action spans it.
+    @Entry var horizonButtonFillsWidth = false
+}
+
 struct HoldToConfirmButton: View {
+    /// The window's full-size capsule, or the menu card's compact one.
+    enum Size {
+        case regular
+        case compact
+
+        var fontSize: CGFloat {
+            self == .regular ? 15 : 13
+        }
+
+        var padding: EdgeInsets {
+            self == .regular
+                ? EdgeInsets(
+                    top: CurfewSpacing.medium, leading: CurfewSpacing.large,
+                    bottom: CurfewSpacing.medium, trailing: CurfewSpacing.large
+                )
+                : EdgeInsets(top: 7, leading: 8, bottom: 7, trailing: 8)
+        }
+    }
+
     var label: String
     var holdingLabel: String
     var symbol: HorizonSymbol?
     var duration: TimeInterval = 1.1
     var prominent = false
+    var size = Size.regular
     var action: () -> Void
 
     @State private var timer: HoldToConfirmTimer
     @State private var confirmations = 0
     @FocusState private var isFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.horizonButtonFillsWidth) private var fillsWidth
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
     init(
         _ label: String, holdingLabel: String, symbol: HorizonSymbol? = nil,
-        duration: TimeInterval = 1.1, prominent: Bool = false, action: @escaping () -> Void
+        duration: TimeInterval = 1.1, prominent: Bool = false, size: Size = .regular,
+        action: @escaping () -> Void
     ) {
         self.label = label
         self.holdingLabel = holdingLabel
         self.symbol = symbol
         self.duration = duration
         self.prominent = prominent
+        self.size = size
         self.action = action
         _timer = State(initialValue: HoldToConfirmTimer(duration: duration))
     }
@@ -108,6 +137,10 @@ struct HoldToConfirmButton: View {
                 .onEnded { _ in end() }
         )
         .focusable(isEnabled)
+        // In the menu bar menu the button is the first focusable view, so the
+        // system ring would draw around it the moment the menu opens. The
+        // fill and label change already show a keyboard hold.
+        .focusEffectDisabled()
         .focused($isFocused)
         .onKeyPress(keys: [.space, .return], phases: [.down, .up]) { press in
             if press.phase == .up {
@@ -140,16 +173,17 @@ struct HoldToConfirmButton: View {
     }
 
     private func content(progress: Double) -> some View {
-        HStack(spacing: CurfewSpacing.small) {
+        HStack(spacing: size == .regular ? CurfewSpacing.small : 6) {
             if let symbol {
                 symbol.image
             }
             Text(timer.isHolding ? holdingLabel : label)
+                .lineLimit(1)
                 .contentTransition(.opacity)
         }
-        .sundownFont(.button, size: 15)
-        .padding(.horizontal, CurfewSpacing.large)
-        .padding(.vertical, CurfewSpacing.medium)
+        .sundownFont(.button, size: size.fontSize)
+        .frame(maxWidth: fillsWidth ? .infinity : nil)
+        .padding(size.padding)
         .background(alignment: .leading) {
             GeometryReader { proxy in
                 Capsule()

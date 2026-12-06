@@ -79,14 +79,22 @@
             let directory = try DestinationSnapshotTests.snapshotsDirectory()
             let curfew = Self.at(18, 0)
             for (stage, minutes) in [
-                (WarningStage.thirtyMinutes, 30), (.fifteenMinutes, 15), (.fiveMinutes, 5), (
-                    .oneMinute,
-                    1
-                )
+                (WarningStage.thirtyMinutes, 30), (.fifteenMinutes, 15), (.fiveMinutes, 5),
+                (.oneMinute, 1)
             ] {
                 let state = WarningNoticeState()
                 state.stage = stage
                 state.curfew = curfew
+                state.actions = WarningNoticeContent.actions(
+                    for: stage,
+                    presentation: TodayPresentation.resolve(TodaySituation(
+                        setupComplete: true, enforcing: true, phase: .warning,
+                        warningStage: stage, minutesRemaining: minutes, upcomingCurfew: curfew,
+                        unlockDate: nil, overrideEnds: nil,
+                        canRequestExtension: minutes >= 15,
+                        extensionsRemaining: 2, canCallItADay: true
+                    ))
+                )
                 let now = curfew.addingTimeInterval(-Double(minutes) * 60 + 1)
                 for (appearance, backdrop) in [
                     (NSAppearance.Name.aqua, Color(white: 0.93)),
@@ -96,19 +104,52 @@
                         backdrop
                         WarningNoticeView(state: state, now: now)
                             .environment(\.colorScheme, .dark)
-                            .frame(
-                                width: WarningNoticeCoordinator.size.width,
-                                height: WarningNoticeCoordinator.size.height
-                            )
+                            .frame(width: WarningNoticeCoordinator.size.width)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(CurfewSpacing.xLarge)
                     }
                     let suffix = appearance == .darkAqua ? "dark" : "light"
                     try render(
-                        notice, named: "notice-\(minutes)-\(suffix)", width: 480, height: 200,
+                        notice, named: "notice-\(minutes)-\(suffix)", width: 480, height: 240,
                         appearance: appearance, to: directory
                     )
                 }
             }
+        }
+
+        /// The fifteen-minute notice with the pointer over it: the panel
+        /// lifts a step and the close button brightens.
+        func testRenderWarningNoticeHover() throws {
+            let directory = try DestinationSnapshotTests.snapshotsDirectory()
+            let curfew = Self.at(18, 0)
+            let state = WarningNoticeState()
+            state.stage = .fifteenMinutes
+            state.curfew = curfew
+            state.actions = WarningNoticeContent.actions(
+                for: .fifteenMinutes,
+                presentation: TodayPresentation.resolve(TodaySituation(
+                    setupComplete: true, enforcing: true, phase: .warning,
+                    warningStage: .fifteenMinutes, minutesRemaining: 15, upcomingCurfew: curfew,
+                    unlockDate: nil, overrideEnds: nil, canRequestExtension: true,
+                    extensionsRemaining: 2, canCallItADay: true
+                ))
+            )
+            let notice = ZStack(alignment: .topTrailing) {
+                Color(white: 0.12)
+                WarningNoticeView(state: state, now: curfew.addingTimeInterval(-14 * 60 - 59))
+                    .environment(\.colorScheme, .dark)
+                    .environment(\.warningNoticeShowsHover, true)
+                    .frame(width: WarningNoticeCoordinator.size.width)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(CurfewSpacing.xLarge)
+            }
+            try render(
+                notice,
+                named: "notice-15-hover-dark",
+                width: 480,
+                height: 240,
+                to: directory
+            )
         }
 
         private func render(
