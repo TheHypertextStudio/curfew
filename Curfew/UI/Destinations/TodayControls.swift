@@ -9,9 +9,11 @@ struct TodayActions: View {
     var voice: VoicePack
     var holdDuration: TimeInterval
     var stacked: Bool
+    var size = HoldToConfirmButton.Size.regular
     var onTurnOn: () -> Void
     var onMoreTime: () -> Void
     var onCallItADay: () -> Void
+    @Environment(\.horizonButtonFillsWidth) private var fillsWidth
 
     var body: some View {
         // No shared glass container: inside one, the ember tint of "Call it a
@@ -20,18 +22,21 @@ struct TodayActions: View {
         Group {
             let layout = stacked
                 ? AnyLayout(VStackLayout(spacing: CurfewSpacing.small))
-                : AnyLayout(HStackLayout(spacing: CurfewSpacing.medium))
+                : AnyLayout(HStackLayout(
+                    spacing: size == .compact ? CurfewSpacing.small : CurfewSpacing.medium
+                ))
             layout {
                 if let moreTime = presentation.moreTime {
                     MoreTimeButton(
                         moreTime: moreTime, voice: voice, holdDuration: holdDuration,
-                        action: onMoreTime
+                        size: size, action: onMoreTime
                     )
                 }
                 if presentation.callsItADay {
                     HoldToConfirmButton(
                         voice.callItADay, holdingLabel: voice.keepHolding, symbol: .curfew,
-                        duration: holdDuration, prominent: true, action: onCallItADay
+                        duration: holdDuration, prominent: true, size: size,
+                        action: onCallItADay
                     )
                     .accessibilityHint("Locks this Mac now, until the scheduled unlock.")
                 }
@@ -40,11 +45,13 @@ struct TodayActions: View {
                         // The system glass style sets its own label weight;
                         // name the button role so it matches the hold buttons.
                         Text(voice.turnOn)
-                            .sundownFont(.button, size: 15)
-                            .padding(.horizontal, CurfewSpacing.small)
-                            .padding(.vertical, CurfewSpacing.small)
+                            .sundownFont(.button, size: size.fontSize)
+                            .frame(maxWidth: fillsWidth ? .infinity : nil)
+                            .padding(.horizontal, size == .regular ? CurfewSpacing.small : 0)
+                            .padding(.vertical, size == .regular ? CurfewSpacing.small : 0)
                     }
-                    .buttonStyle(.horizonGlassProminent)
+                    .buttonStyle(size == .regular ? .horizonGlassProminent :
+                        .horizonGlassProminentCompact)
                 }
             }
         }
@@ -60,6 +67,7 @@ struct MoreTimeButton: View {
     var moreTime: TodayPresentation.MoreTime
     var voice: VoicePack
     var holdDuration: TimeInterval
+    var size = HoldToConfirmButton.Size.regular
     var action: () -> Void
     @State private var justAdded = false
 
@@ -69,7 +77,7 @@ struct MoreTimeButton: View {
             HoldToConfirmButton(
                 justAdded ? voice.added : voice.moreTime(minutes: 15),
                 holdingLabel: voice.holdingWithRemaining(left),
-                symbol: .moreTime, duration: holdDuration
+                symbol: .moreTime, duration: holdDuration, size: size
             ) {
                 action()
                 justAdded = true
@@ -83,7 +91,7 @@ struct MoreTimeButton: View {
         case .exhausted:
             HoldToConfirmButton(
                 voice.noExtensionsLeft, holdingLabel: voice.noExtensionsLeft,
-                symbol: .moreTime, duration: holdDuration
+                symbol: .moreTime, duration: holdDuration, size: size
             ) {}
                 .disabled(true)
         }

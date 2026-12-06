@@ -112,7 +112,12 @@ extension CurfewAppModel {
     /// Everything Today and the menu bar popover show, resolved from the
     /// model in one place.
     var todayPresentation: TodayPresentation {
-        TodayPresentation.resolve(TodaySituation(
+        TodayPresentation.resolve(todaySituation, voice: voice)
+    }
+
+    /// The facts ``todayPresentation`` resolves.
+    var todaySituation: TodaySituation {
+        TodaySituation(
             setupComplete: settings.hasCompletedInitialSetup,
             enforcing: isEnforcementRunning,
             phase: state.phase,
@@ -124,7 +129,7 @@ extension CurfewAppModel {
             canRequestExtension: state.canRequestExtension,
             extensionsRemaining: extensionsRemaining,
             canCallItADay: canCallItADay
-        ), voice: voice)
+        )
     }
 
     /// The schedule the user is currently editing. Returns the pending

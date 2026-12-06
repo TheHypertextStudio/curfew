@@ -19,7 +19,8 @@ struct OverlayWindowConfiguration: Equatable {
     /// windows pass through clicks; the lockout window captures them.
     var ignoresMouseEvents: Bool
 
-    /// Ensures the overlay appears on all Spaces and in full-screen mode.
+    /// Keeps the overlay over full-screen apps. Overlays never join every
+    /// Space; each Space gets its own window (see ``SpaceWindows``).
     var collectionBehavior: NSWindow.CollectionBehavior
 
     /// Always `false` for overlays — they must stay full-screen.
@@ -60,7 +61,18 @@ final class OverlayCoordinator {
         #endif
     }
 
-    private var warningWindows: [ObjectIdentifier: NSWindow] = [:]
+    private var warningWindows = SpaceWindows<ObjectIdentifier, NSWindow>()
+    /// A Space the person has not visited during a warning or lock has no
+    /// window yet. The tick would add one within a second; these add it as
+    /// soon as the slide lands.
+    private lazy var warningSpaces = ActiveSpaceObserver { [weak self] in
+        self?.warningSpaceChanged()
+    }
+
+    private lazy var lockoutSpaces = ActiveSpaceObserver { [weak self] in
+        self?.lockoutSpaceChanged()
+    }
+
     private let warningOverlayState = WarningOverlayState()
     private let lockoutWindows = RestWindowStore()
     private let noticeCoordinator = WarningNoticeCoordinator()
@@ -128,23 +140,18 @@ final class OverlayCoordinator {
             hideLockoutWindows()
             switch state.phase {
             case .warning:
-                let secondsRemaining = WarningNoticeContent.secondsRemaining(
-                    lockDate: state.lockDate,
-                    minutesRemaining: state.minutesRemaining,
-                    now: model.currentTime
-                )
-                showWarningWindows(stage: state.warningStage, secondsRemaining: secondsRemaining)
-                noticeCoordinator.update(
+                warningOverlayState.curfew = model.upcomingCurfew
+                warningOverlayState.pinnedNow = model.isDemoSession ? model.currentTime : nil
+                showWarningWindows(
                     stage: state.warningStage,
-                    curfew: state.lockDate,
-                    minutesRemaining: state.minutesRemaining,
-                    voice: model.voice,
-                    palette: model.horizonPalette,
-                    pinnedNow: model.isDemoSession ? model.currentTime : nil,
-                    canRequestExtension: state.canRequestExtension && model.extensionsRemaining > 0,
-                    extensionRequestTitle: model.extensionRequestTitle,
-                    onRequestExtension: { [weak model] in model?.confirmExtensionRequest() }
+                    secondsRemaining: WarningNoticeContent.secondsRemaining(
+                        lockDate: state.lockDate,
+                        minutesRemaining: state.minutesRemaining,
+                        now: model.currentTime
+                    )
                 )
+                noticeCoordinator.bind(to: model)
+                noticeCoordinator.update(model.warningNoticeRequest)
             default:
                 noticeCoordinator.reset()
                 hideWarningWindows()
@@ -171,47 +178,65 @@ final class OverlayCoordinator {
     }
 
     private func showWarningWindows(stage: WarningStage, secondsRemaining: Int) {
-        let shouldShow = stage.vignetteEdgeOpacity > 0
-            || stage.showsEntryShimmer
-            || stage.showsFinalBorder
-        guard shouldShow else {
+        guard ImmersiveWarningOverlayPolicy.isVisible(stage: stage) else {
             hideWarningWindows()
             return
         }
 
         if warningOverlayState.stage != stage, stage.showsEntryShimmer {
+            warningOverlayState.entryStartedAt = Date()
             warningOverlayState.entryGeneration += 1
         }
         warningOverlayState.stage = stage
         warningOverlayState.secondsRemaining = secondsRemaining
+        warningSpaces.start()
         let screens = NSScreen.screens
         let connected = Set(screens.map(ObjectIdentifier.init))
-        for key in warningWindows.keys where !connected.contains(key) {
-            if let stale = warningWindows.removeValue(forKey: key) {
-                OverlayWindowReconciler.tearDownWindow(stale)
-            }
+        for stale in warningWindows.removeDisplays(except: connected) {
+            OverlayWindowReconciler.tearDownWindow(stale)
         }
         for screen in screens {
             let key = ObjectIdentifier(screen)
-            if let window = warningWindows[key] {
-                if window.frame != screen.frame {
-                    window.setFrame(screen.frame, display: true)
-                }
-                continue
+            for window in warningWindows.windows(for: key) where window.frame != screen.frame {
+                window.setFrame(screen.frame, display: true)
             }
-
-            let window = OverlayPanel.make(
-                frame: screen.frame,
-                configuration: Self.warningWindowConfiguration,
-                screen: screen
-            )
-            apply(configuration: Self.warningWindowConfiguration, to: window)
-            window.contentView = NSHostingView(
-                rootView: ImmersiveWarningOverlayView(state: warningOverlayState)
-            )
-            window.orderFrontRegardless()
-            warningWindows[key] = window
+            _ = warningWindows.windowOnActiveSpace(for: key) { makeWarningWindow(on: screen) }
         }
+    }
+
+    /// The overlay for the Space the person is on. It fades in briefly because
+    /// it can arrive after a Space switch has landed.
+    private func makeWarningWindow(on screen: NSScreen) -> NSWindow {
+        let window = OverlayPanel.make(
+            frame: screen.frame,
+            configuration: Self.warningWindowConfiguration,
+            screen: screen
+        )
+        apply(configuration: Self.warningWindowConfiguration, to: window)
+        window.contentView = NSHostingView(
+            rootView: ImmersiveWarningOverlayView(state: warningOverlayState)
+        )
+        window.alphaValue = 0
+        window.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.2
+            window.animator().alphaValue = 1
+        }
+        return window
+    }
+
+    private func warningSpaceChanged() {
+        guard !warningWindows.isEmpty else { return }
+        showWarningWindows(
+            stage: warningOverlayState.stage,
+            secondsRemaining: warningOverlayState.secondsRemaining
+        )
+        noticeCoordinator.activeSpaceChanged()
+    }
+
+    private func lockoutSpaceChanged() {
+        guard let model = lockoutModel, !lockoutWindows.windows.isEmpty else { return }
+        showLockoutWindows(model: model)
     }
 
     private func showLockoutWindows(model: CurfewAppModel, message _: String = "") {
@@ -229,15 +254,12 @@ final class OverlayCoordinator {
             )
             window.delegate = restVisibilityObserver
             apply(configuration: Self.lockoutWindowConfiguration, to: window)
-            let presentation = restDisplayStates[display.id] ?? RestDisplayPresentation()
-            restDisplayStates[display.id] = presentation
-            _ = restLifecycle.handle(.hidden, for: display.id)
-            presentation.isVisible = false
             window.contentView = OverlayWindowReconciler.makeRestContentView(
-                model: model, display: presentation, scene: scene
+                model: model, display: restPresentation(for: display.id), scene: scene
             )
             return window
         }
+        lockoutSpaces.start()
         for window in lockoutWindows.windows.values where !window.isVisible {
             window.makeKeyAndOrderFront(nil)
         }
@@ -267,12 +289,12 @@ final class OverlayCoordinator {
     }
 
     private func hideWarningWindows() {
-        for window in warningWindows.values {
+        for window in warningWindows.removeAll() {
             OverlayWindowReconciler.tearDownWindow(window)
         }
-        warningWindows.removeAll()
         warningOverlayState.stage = .none
         warningOverlayState.secondsRemaining = 0
+        warningSpaces.stop()
     }
 
     /// The lock's shared scene. A new lock starts from the sky the person was
@@ -311,28 +333,24 @@ final class OverlayCoordinator {
         lockScene = nil
         restDisplayStates.removeAll()
         restLifecycle = RestDisplayLifecycle()
-    }
-
-    func apply(configuration: OverlayWindowConfiguration, to window: NSWindow) {
-        let coversScreen = !configuration.ignoresMouseEvents
-        window.isReleasedWhenClosed = false
-        window.setAccessibilityModal(coversScreen)
-        window.isOpaque = coversScreen
-        window.backgroundColor = coversScreen ? .black : .clear
-        if coversScreen {
-            window.appearance = NSAppearance(named: .darkAqua)
-        }
-        window.hasShadow = false
-        window.level = configuration.level
-        window.ignoresMouseEvents = configuration.ignoresMouseEvents
-        window.collectionBehavior = configuration.collectionBehavior
-        window.isMovable = configuration.isMovable
-        window.hidesOnDeactivate = configuration.hidesOnDeactivate
-        window.canHide = configuration.canHide
+        lockoutSpaces.stop()
     }
 }
 
 extension OverlayCoordinator {
+    /// The display's shared presentation. Only the display's first window
+    /// waits to be seen; a window made later for another Space joins the lock
+    /// already showing instead of replaying its reveal on every Space.
+    private func restPresentation(for id: CGDirectDisplayID) -> RestDisplayPresentation {
+        if let presentation = restDisplayStates[id] {
+            return presentation
+        }
+        let presentation = RestDisplayPresentation()
+        restDisplayStates[id] = presentation
+        _ = restLifecycle.handle(.hidden, for: id)
+        return presentation
+    }
+
     func restDisplaysHidden() {
         restIsSleeping = true
         restHiddenAt = ProcessInfo.processInfo.systemUptime
@@ -370,16 +388,5 @@ extension OverlayCoordinator {
             }
             restDisplayStates[id]?.isVisible = restLifecycle.isVisible(for: id)
         }
-    }
-}
-
-extension OverlayCoordinator {
-    /// The warning phase's screen dim. Neutral black, so the screen gets
-    /// darker as the lock approaches without taking on a color cast; the
-    /// notice carries the urgency color. Reduce Transparency bumps the alpha.
-    static func warningDim(opacity: Double, reduceTransparency: Bool) -> Color {
-        reduceTransparency
-            ? Color.black.opacity(min(0.9, max(0.2, opacity + 0.30)))
-            : Color.black.opacity(opacity)
     }
 }
