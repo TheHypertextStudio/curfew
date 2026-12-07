@@ -201,6 +201,11 @@ public struct CurfewSettings: Codable, Equatable {
     /// third-party full-screen applications.
     public var fullScreenLockoutMode: FullScreenLockoutMode
 
+    /// Local-only preference governing whether Curfew plays a subtle fallback
+    /// chime during the last five minutes when macOS notifications are
+    /// disabled. Defaults to `true` so missed banners still reach the user.
+    public var warningFallbackSoundEnabled: Bool
+
     private enum CodingKeys: String, CodingKey {
         case schedule
         case pendingScheduleChange
@@ -223,6 +228,7 @@ public struct CurfewSettings: Codable, Equatable {
         case accountSync
         case aiConsentPolicyRawValue
         case fullScreenLockoutMode
+        case warningFallbackSoundEnabled
     }
 
     /// Memberwise initialiser. `warningIntervals` is normalised on
@@ -251,7 +257,8 @@ public struct CurfewSettings: Codable, Equatable {
         statusReporting: DeviceStatusReportingPolicy = .default,
         accountSync: AccountSyncConfiguration = .accountFree,
         aiConsentPolicyRawValue: String = "queue",
-        fullScreenLockoutMode: FullScreenLockoutMode = .coverAndRecover
+        fullScreenLockoutMode: FullScreenLockoutMode = .coverAndRecover,
+        warningFallbackSoundEnabled: Bool = true
     ) {
         self.schedule = schedule
         self.pendingScheduleChange = pendingScheduleChange
@@ -274,6 +281,7 @@ public struct CurfewSettings: Codable, Equatable {
         self.accountSync = accountSync
         self.aiConsentPolicyRawValue = aiConsentPolicyRawValue
         self.fullScreenLockoutMode = fullScreenLockoutMode
+        self.warningFallbackSoundEnabled = warningFallbackSoundEnabled
     }
 
     /// Custom decoder so pre-existing persisted settings (v0.1 payloads
@@ -354,6 +362,10 @@ public struct CurfewSettings: Codable, Equatable {
             FullScreenLockoutMode.self,
             forKey: .fullScreenLockoutMode
         ) ?? .coverAndRecover
+        self.warningFallbackSoundEnabled = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .warningFallbackSoundEnabled
+        ) ?? true
     }
 
     /// Encodes to JSON. `warningIntervals` is normalised before encoding so
@@ -382,6 +394,10 @@ public struct CurfewSettings: Codable, Equatable {
         try container.encode(accountSync, forKey: .accountSync)
         try container.encode(aiConsentPolicyRawValue, forKey: .aiConsentPolicyRawValue)
         try container.encode(fullScreenLockoutMode, forKey: .fullScreenLockoutMode)
+        try container.encode(
+            warningFallbackSoundEnabled,
+            forKey: .warningFallbackSoundEnabled
+        )
     }
 
     /// Factory defaults for a fresh install: 22:00–06:00 weekday proposal, 3 × 15 min
