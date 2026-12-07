@@ -119,8 +119,12 @@ struct SettingsWarningPanel: View {
         _showsWarningTimes = State(initialValue: expandedDetails)
     }
 
+    private static let fallbackChimeDetail =
+        "Sounds a soft chime in the last five minutes if macOS blocks warning banners."
+
     var body: some View {
-        SettingsGroup("Warnings") {
+        @Bindable var model = model
+        return SettingsGroup("Warnings") {
             DisclosureGroup(isExpanded: $showsWarningTimes) {
                 warningControls
                     .padding(.top, 4)
@@ -130,6 +134,11 @@ struct SettingsWarningPanel: View {
                     detail: SettingsCopy.warningSummary(model.settings.warningIntervals)
                 )
             }
+            SettingsToggleRow(
+                title: "Play chime when notifications are off",
+                detail: Self.fallbackChimeDetail,
+                isOn: $model.settings.warningFallbackSoundEnabled
+            )
         }
     }
 
