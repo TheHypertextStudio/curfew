@@ -90,18 +90,11 @@ struct RestScreenSettingsView: View {
                 .accessibilityIdentifier("rest-palette-\(palette.rawValue)")
             }
             backgroundRows
-            Toggle(isOn: themeBinding(\.staticBackground)) {
-                Text("Keep the sky still")
-                Text("On the rest screen. Reduce Motion always keeps it still.")
-            }
-            .toggleStyle(.switch)
-            .accessibilityIdentifier("rest-static-background")
+            Toggle("Keep the sky still", isOn: themeBinding(\.staticBackground))
+                .toggleStyle(.switch)
+                .accessibilityIdentifier("rest-static-background")
         } header: {
             Text("Sky")
-        } footer: {
-            Text("The sky is the same on Today, the lock, Sunrise and the screen saver.")
-                .font(CurfewTypography.body(12))
-                .foregroundStyle(CurfewTheme.mutedInk)
         }
     }
 
@@ -118,8 +111,6 @@ struct RestScreenSettingsView: View {
             Text("Behind the lock")
             if let imageError {
                 Text(imageError).foregroundStyle(CurfewTheme.warning)
-            } else if background != .atmosphere {
-                Text("Today and Sunrise keep the sky.")
             }
         }
         .pickerStyle(.menu)
@@ -164,7 +155,6 @@ struct RestScreenSettingsView: View {
                 ))
             } label: {
                 Text("Style")
-                Text("On the lock, the screen saver and Sunrise.")
             }
             Picker(selection: Binding(
                 get: { model.restAppearance.clockPosition },
@@ -178,7 +168,6 @@ struct RestScreenSettingsView: View {
                 }
             } label: {
                 Text("Position")
-                Text("In the screen saver. The lock keeps the clock centered.")
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("rest-clock-position")

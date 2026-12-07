@@ -247,17 +247,47 @@ Account rejection copy now distinguishes expired sign-in, explicit server access
 
 Final recovery-copy review: Today’s off state describes following the local schedule without promising that independent remote controls cannot lock the Mac. Uninstall failure uses the product action as its heading, with specific diagnostics retained. Unavailable remote locks offer Get Curfew using the shared production website origin rather than a duplicated URL. `PresentationStateTests.offAndRecoveryCopy` failed first; the unavailable-feature screenshot asserts its website action. Enforcement, uninstall order, and account behavior are unchanged.
 
-### Menu-bar contrast and actual popover coverage
+### Menu-bar contrast and actual menu coverage
 
-The menu-bar popover carries Today's countdown over the same sky, then the rows
-“Open Curfew,” “Settings” and “Quit Curfew”; setup is reviewed from Settings, not
-the popover. The status item exposes its current status to accessibility.
-These changes do not alter enforcement or extension behavior.
+The status item opens a real `NSMenu`. Its first item hosts the status card:
+Today's sky as the top of the menu itself, flush with the menu's edges under the
+menu's own corners, with no inner card or inset. The countdown and its line, the
+one thing (a check circle on the text edge, or the “What is today for?” field)
+and the actions spanning the text column in equal halves all start on the same
+16-point edge as the native titles below. Every outer edge and every gap between
+groups measures 16 points glyph to glyph; the countdown and its line sit 8
+points apart as one group. The card draws the sky's colour and bands for the
+hour without the sun or moon, because the card has no open sky for them and at
+some hour each would land on the text or an action. The menu's 4-point padding
+above its first item is turned off through AppKit's `_setHasPadding:onEdge:`,
+checked with `responds(to:)`; on a system without it the menu keeps that strip
+of material above the sky. The native items “Open Curfew”, “Settings…” (⌘,) and, after a
+separator, “Quit Curfew” (⌘Q) are drawn, highlighted and navigated by the
+system. Quit and its separator are dropped while a lock withholds Quit; the menu
+is rebuilt each time it opens. Setup is reviewed from Settings, not the menu.
+The status item exposes its current status to accessibility. These changes do
+not alter enforcement or extension behavior.
 
-Remote UI checks open the actual status item and assert its identified 340-point
-popover before capture. Light/dark captures cover ready, missing permission,
-interrupted keyboard protection, and helper verification failure. The popover has
-one fixed width, so workspace minimum/default resizing does not apply. No desktop
+This replaces the `MenuBarExtra(.window)` popover, which painted an opaque canvas
+over the system material, an 88-point empty ground band, and plain-button rows
+in the brand font that had no highlight or shortcuts. The hold button no longer
+draws a focus ring at rest (`.focusEffectDisabled()`), and controls in the card
+draw in their active state because a menu's window is never key.
+
+Self-narrating copy is removed across the app: lines that restated a control's
+label or explained what off or on means (“Nothing locks until you turn it back
+on.”, “When it's off, this Mac unlocks straight to the desktop.”, the sky and
+clock scope notes in Rest screen settings, the limit and question-group
+footnotes, the About tagline). Off Today and the menu say “Curfew is off.” over
+“Turn on Curfew” and nothing else. `LiteralCopyTests.noSelfNarration` keeps
+these lines out. Errors, permission reasons, privacy facts and warnings shown
+before an action that locks the Mac are kept.
+
+Remote UI checks open the actual status item and assert the identified 336-point
+card and the native items before capture. Light/dark captures cover ready, missing permission,
+interrupted keyboard protection, and helper verification failure. The menu has
+one fixed width, so workspace minimum/default resizing does not apply. Rollback
+is a revert of the change, which restores the `MenuBarExtra` scene. No desktop
 or replacement view is accepted. Local app launches and UI checks remain disabled.
 
 An explicit off-plus-warning fixture keeps the scheduled extension flag true while

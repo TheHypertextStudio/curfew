@@ -62,7 +62,7 @@ struct CurfewHelperStatus: Equatable {
     let sentence: String
     let action: Action?
 
-    static let readySentence = "The Curfew helper keeps curfew in place, even if Curfew quits."
+    static let readySentence = "The Curfew helper is connected."
     static let lockedSuffix = " You can fix this once curfew lifts."
 
     init(_ inputs: Inputs) {

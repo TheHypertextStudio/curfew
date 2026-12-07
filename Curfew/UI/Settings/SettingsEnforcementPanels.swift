@@ -49,19 +49,12 @@ struct SettingsExtensionsPanel: View {
     var body: some View {
         @Bindable var model = model
         return SettingsGroup("More time and overrides", footer: LimitSurfaceCopy.groupFooter) {
-            limitRow(
-                .extensionCount, title: "More time per week",
-                detail: "Each one pushes curfew back.", range: 0 ... 10
-            )
+            limitRow(.extensionCount, title: "More time per week", range: 0 ... 10)
             limitRow(.extensionMinutes, title: "Length of more time", range: 5 ... 60, step: 5)
-            limitRow(
-                .overrideCount, title: "Overrides per week",
-                detail: "Each one gets you back in after the lock.", range: 0 ... 10
-            )
+            limitRow(.overrideCount, title: "Overrides per week", range: 0 ... 10)
             limitRow(.overrideMinutes, title: "Length of an override", range: 15 ... 60, step: 5)
             SettingsPickerRow(
                 title: "Week starts on",
-                detail: "More time and overrides refill on this day.",
                 selection: $model.settings.resetWeekday,
                 segmented: true
             ) {

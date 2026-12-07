@@ -56,7 +56,7 @@ struct TodayPresentation: Equatable {
     static func resolve(_ situation: TodaySituation, voice: VoicePack = .standard)
         -> TodayPresentation {
         guard situation.setupComplete, situation.enforcing else {
-            return statement(voice.curfewOff, line: voice.curfewOffDetail, turnOn: true)
+            return statement(voice.curfewOff, line: nil, turnOn: true)
         }
         if situation.phase == .locked {
             let line = situation.unlockDate.map { voice.unlocksAt($0) }

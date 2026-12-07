@@ -177,9 +177,10 @@
                     unlockDate: Self.at(7, 0, nextDay: true)
                 )
                 try render(
-                    ContentView().environment(model)
+                    MenuStatusCard().environment(model)
                         .transaction { $0.disablesAnimations = true },
-                    named: String(format: "today-popover-%02d%02d", hour, minute), width: 340,
+                    named: String(format: "today-popover-%02d%02d", hour, minute),
+                    width: MenuStatusCard.menuWidth,
                     to: directory
                 )
             }
@@ -209,9 +210,9 @@
             for appearance in [NSAppearance.Name.aqua, .darkAqua] {
                 let suffix = appearance == .aqua ? "light" : "dark"
                 try render(
-                    ContentView().environment(model)
+                    MenuStatusCard().environment(model)
                         .transaction { $0.disablesAnimations = true },
-                    named: "today-popover-\(suffix)", width: 340,
+                    named: "today-popover-\(suffix)", width: MenuStatusCard.menuWidth,
                     appearance: appearance, to: directory
                 )
             }
@@ -223,9 +224,10 @@
                 unlockDate: Self.at(7, 0, nextDay: true)
             )
             try render(
-                ContentView().environment(model)
+                MenuStatusCard().environment(model)
                     .transaction { $0.disablesAnimations = true },
-                named: "today-popover-last-half-hour", width: 340, to: directory
+                named: "today-popover-last-half-hour", width: MenuStatusCard.menuWidth,
+                to: directory
             )
         }
     }

@@ -39,12 +39,9 @@ struct SunriseSettingsView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Preview of Sunrise")
                 .accessibilityIdentifier("sunrise-preview")
-            Toggle(isOn: sunriseEnabled) {
-                Text("Show Sunrise each morning")
-                Text("When it's off, this Mac unlocks straight to the desktop.")
-            }
-            .toggleStyle(.switch)
-            .accessibilityIdentifier("sunrise-enabled")
+            Toggle("Show Sunrise each morning", isOn: sunriseEnabled)
+                .toggleStyle(.switch)
+                .accessibilityIdentifier("sunrise-enabled")
             LabeledContent {
                 Button("Preview Sunrise") { SunrisePreviewWindow.show(model: model) }
                     .accessibilityIdentifier("sunrise-preview-button")

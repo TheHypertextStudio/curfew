@@ -40,7 +40,6 @@ struct SettingsSetupPanel: View {
             SettingsGroup("Setup") {
                 SettingsActionRow(
                     title: "Setup isn't finished",
-                    detail: "Finish setup and Curfew starts keeping your schedule.",
                     actionTitle: nil
                 )
             }

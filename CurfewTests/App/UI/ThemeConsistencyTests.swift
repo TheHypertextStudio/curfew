@@ -362,17 +362,29 @@ private struct AccentComponents: Decodable {
 }
 
 extension ThemeConsistencyTests {
-    @Test("The menu bar draws the live glyph and its popover reads without a scrim")
+    @Test("The menu bar draws the live glyph and its menu is native under the status card")
     func menuBarContrastAndAccess() throws {
         let root = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
             .deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-        let content = try String(contentsOf: root.appendingPathComponent(
-            "Curfew/ContentView.swift"
-        ), encoding: .utf8)
-        #expect(!content.contains("textScrim"))
-        #expect(content.contains("curfew-menu-popover"))
-        #expect(content.contains("if model.allowsQuit"))
+        func source(_ path: String) throws -> String {
+            try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+        }
+        let card = try source("Curfew/UI/MenuStatusCard.swift")
+        #expect(!card.contains("textScrim"))
+        #expect(card.contains("curfew-menu-status"))
+        // The system menu material shows through: no painted canvas and no
+        // hand-drawn command rows imitating menu items.
+        #expect(!card.contains("CurfewTheme.canvas"))
+        #expect(!card.contains(".buttonStyle(.plain)"))
+        let app = try source("Curfew/CurfewApp.swift")
+        #expect(!app.contains("MenuBarExtra"))
+        let controller = try source("Curfew/App/Infrastructure/CurfewStatusMenuController.swift")
+        #expect(controller.contains("NSStatusBar.system.statusItem"))
+        #expect(controller.contains("entries(allowsQuit: model.allowsQuit)"))
+        // The hold button keeps keyboard focus but never shows a resting ring.
+        let hold = try source("Curfew/UI/Horizon/HoldToConfirm.swift")
+        #expect(hold.contains(".focusEffectDisabled()"))
 
         let label = try String(contentsOf: root.appendingPathComponent(
             "Curfew/UI/CurfewMenuBarLabel.swift"

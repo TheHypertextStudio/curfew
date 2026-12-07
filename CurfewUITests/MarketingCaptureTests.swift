@@ -76,9 +76,7 @@ final class MarketingCaptureTests: XCTestCase {
                     }
                     if scenario == "this-week" {
                         app.buttons["journal-edit-prompts"].firstMatch.click()
-                        let gates = "Curfew asks at Sunrise and again at curfew. "
-                            + "You can skip either."
-                        XCTAssertTrue(app.staticTexts[gates].waitForExistence(timeout: 3))
+                        XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 3))
                         attach(window, name: "prompts-\(appearance)-\(size)")
                         scrollToBottom(window)
                         attach(window, name: "prompts-bottom-\(appearance)-\(size)")

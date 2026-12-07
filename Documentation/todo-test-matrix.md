@@ -35,7 +35,7 @@
 
 ## Today and the menu bar
 
-Today and the menu bar popover read one resolved `TodayPresentation`; every string comes from the model's active `VoicePack`. Call it a day begins the lock by writing the same `LockoutDeadlineRecord` a scheduled lock writes and arming the helper with it. `MenuBarPresentationModelTests` was observed failing on the old status strings and the past curfew shown during an override before the change.
+Today and the menu bar status card read one resolved `TodayPresentation`; every string comes from the model's active `VoicePack`. Call it a day begins the lock by writing the same `LockoutDeadlineRecord` a scheduled lock writes and arming the helper with it. `MenuBarPresentationModelTests` was observed failing on the old status strings and the past curfew shown during an override before the change.
 
 | Behavior                                                                                                                                                       | Contract coverage                                                                   | Additional acceptance                                                                                            |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -46,7 +46,7 @@ Today and the menu bar popover read one resolved `TodayPresentation`; every stri
 | Call it a day records the stop, writes the durable deadline until the scheduled unlock, locks, raises the evening close-out and stays locked on later ticks    | `TodayBehaviorTests/callItADayLocksDurably`                                         | Lock arrival, helper arming and a relaunch mid-lock on a signed build                                            |
 | One thing saves through the morning log, ticks and unticks                                                                                                     | `TodayBehaviorTests/oneThing`                                                       | None                                                                                                             |
 | Text over the sky keeps 3:1 (numerals) and 4.5:1 (line, button labels) all day; soft shade only where needed, rendered coverage measured                       | `TodaySkyLegibilityTests`                                                           | Native contrast audit `testWorkspaceHasReadableAccessibleControlsWithoutRestCoveringIt`; real glass over the sky |
-| Visual review of Today and the popover                                                                                                                         | `DestinationSnapshotTests/testRenderTodayStates`, `testRenderTodayWindowAndPopover` | Captures use the Reduce Transparency look because system glass does not draw headless                            |
+| Visual review of Today and the menu bar status card                                                                                                            | `DestinationSnapshotTests/testRenderTodayStates`, `testRenderTodayWindowAndPopover` | Captures use the Reduce Transparency look because system glass does not draw headless                            |
 
 ## Theme and voice
 
@@ -2201,7 +2201,13 @@ Account rejection copy now distinguishes expired sign-in, explicit server access
 Final recovery-copy review: Today’s off state describes following the local schedule without promising that independent remote controls cannot lock the Mac. Uninstall failure uses the product action as its heading, with specific diagnostics retained. Unavailable remote locks offer Get Curfew using the shared production website origin rather than a duplicated URL. `PresentationStateTests.offAndRecoveryCopy` failed first; the unavailable-feature screenshot asserts its website action. Enforcement, uninstall order, and account behavior are unchanged.
 
 | Menu-bar contrast and setup state | `ThemeConsistencyTests.menuBarContrastAndAccess`, `CurfewUITests.testMenuBarPopoverOpensActualView` | Hostless regression fails first; remote interaction opens the real status item. |
-| Menu-bar visual state coverage | `MarketingCaptureTests.testCaptureMenuBar` | Ready, permission missing, keyboard interrupted, verification failure; both appearances; fixed-width popover and complete screenshot geometry asserted. |
+| Menu-bar visual state coverage | `MarketingCaptureTests.testCaptureMenuBar` | Ready, permission missing, keyboard interrupted, verification failure; both appearances; the 336-point status card, the native “Open Curfew” and “Settings…” items, and complete screenshot geometry asserted. |
+| The menu bar menu is a native `NSMenu`: the status card first, then “Open Curfew”, “Settings…” (⌘,), a separator and “Quit Curfew” (⌘Q); Quit and its separator go while a lock withholds Quit | `StatusMenuTests` | — |
+| The status card's sky is flush with the menu (full width, the menu's own top corners), its text shares the native titles' leading edge, every block starts on that edge, the actions span the text column, and the sky draws no sun or moon | `MenuStatusCardLayoutTests` | Real-glass hover states need a signed build |
+| The menu keeps no padding above the status card, so the sky meets its top edge | `StatusMenuTests/noTopPadding` | Depends on AppKit's `_setHasPadding:onEdge:`; checked with `responds(to:)` |
+| No screen narrates what its own controls and states already say; off Today has no explanatory line | `LiteralCopyTests/noSelfNarration`, `LiteralCopyTests/offTodayCopy` | — |
+| The card's countdown, line, one thing and actions stay legible over the sky through the day in every palette | `TodaySkyLegibilityTests/todayTextIsLegible` (tallest menu bar status card surface) | — |
+| The status item is AppKit, the card draws no canvas or plain-button rows, and the hold button draws no resting focus ring | `ThemeConsistencyTests/menuBarContrastAndAccess` | — |
 
 | Off plus scheduled warning | `PresentationStateTests.menuOffExtension`, `CurfewUITests.testOffMenuDoesNotOfferAnExtensionDuringScheduledWarning`, `MarketingCaptureTests.testCaptureMenuBar` | Menu hides the grant action while disarmed, even when the schedule offers it; both appearances captured remotely. |
 

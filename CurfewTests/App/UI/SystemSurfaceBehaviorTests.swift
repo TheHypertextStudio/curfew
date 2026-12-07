@@ -64,7 +64,7 @@ struct PrivilegedHelperStatusCopyTests {
         )
         #expect(
             PrivilegedHelperStatusCopy.loginItemDescription(for: .enabled)
-                == "Curfew opens automatically at login."
+                == "On."
         )
         #expect(
             PrivilegedHelperStatusCopy.loginItemDescription(for: .notRegistered)
