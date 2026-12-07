@@ -224,6 +224,12 @@ struct CurfewButtonFeedback: Equatable {
 struct CurfewPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Label size; Settings rows use 13 to match their text.
+    let size: CGFloat
+
+    init(size: CGFloat = 14) {
+        self.size = size
+    }
 
     /// Pressed state dims opacity and scales slightly for tactile feel.
     func makeBody(configuration: Configuration) -> some View {
@@ -231,7 +237,7 @@ struct CurfewPrimaryButtonStyle: ButtonStyle {
             isEnabled: isEnabled, isPressed: configuration.isPressed, reduceMotion: reduceMotion
         )
         return configuration.label
-            .font(CurfewTypography.bodyEmphasis(14))
+            .font(CurfewTypography.bodyEmphasis(size))
             .padding(.horizontal, CurfewSpacing.large)
             .padding(.vertical, CurfewSpacing.small)
             .background(
@@ -254,6 +260,12 @@ struct CurfewPrimaryButtonStyle: ButtonStyle {
 struct CurfewSecondaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Label size; Settings rows use 13 to match their text.
+    let size: CGFloat
+
+    init(size: CGFloat = 14) {
+        self.size = size
+    }
 
     /// Same press-state treatment as the primary button for consistency.
     func makeBody(configuration: Configuration) -> some View {
@@ -261,7 +273,7 @@ struct CurfewSecondaryButtonStyle: ButtonStyle {
             isEnabled: isEnabled, isPressed: configuration.isPressed, reduceMotion: reduceMotion
         )
         return configuration.label
-            .font(CurfewTypography.bodyEmphasis(14))
+            .font(CurfewTypography.bodyEmphasis(size))
             .padding(.horizontal, CurfewSpacing.large)
             .padding(.vertical, CurfewSpacing.small)
             .background(

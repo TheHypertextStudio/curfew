@@ -42,31 +42,17 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
+        NavigationSplitView {
             sidebar
+        } detail: {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(selection.title)
-                        .accessibilityIdentifier("settings-page-title")
-                        .font(CurfewTypography.title(26))
-                        .accessibilityAddTraits(.isHeader)
-                    if selection == .general {
-                        Spacer()
-                        Button {
-                            model.showGettingStarted()
-                        } label: {
-                            if model.settings.hasCompletedInitialSetup {
-                                Text("Review setup…")
-                            } else {
-                                Text("Continue setup…")
-                            }
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 22)
-                .padding(.bottom, 4)
+                Text(selection.title)
+                    .accessibilityIdentifier("settings-page-title")
+                    .font(CurfewTypography.title(26))
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.horizontal, CurfewSpacing.xLarge)
+                    .padding(.top, CurfewSpacing.xSmall)
+                    .padding(.bottom, CurfewSpacing.xSmall)
                 Form {
                     page
                 }
@@ -75,11 +61,16 @@ struct SettingsView: View {
                 .id(selection)
                 .accessibilityIdentifier("settings-page-\(selection.id)")
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(CurfewTheme.canvas)
         }
+        .navigationSplitViewStyle(.balanced)
+        // One title, the page's own. The window keeps its name for the Window
+        // menu and Mission Control, but the bar does not draw it across the
+        // sidebar.
+        .toolbar(removing: .title)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .tint(CurfewTheme.accent)
-        .background(CurfewTheme.canvas)
         .background {
             SettingsWindowReader { window in
                 accountEnrollment.presentationWindow = window
@@ -138,53 +129,84 @@ struct SettingsView: View {
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Settings")
-                .font(CurfewTypography.title(18))
-                .padding(.horizontal, 24)
-                .padding(.top, 20)
-            List(selection: Binding<SettingsSection?>(
-                get: { selection },
-                set: {
-                    if let section = $0 {
-                        selection = section
-                    }
-                }
-            )) {
-                ForEach(SettingsSection.sidebarGroups, id: \.self) { group in
-                    Section {
-                        navigationGroup(group)
-                    }
+        List(selection: Binding<SettingsSection?>(
+            get: { selection },
+            set: {
+                if let section = $0 {
+                    selection = section
                 }
             }
-            .listStyle(.sidebar)
-            .scrollContentBackground(.hidden)
+        )) {
+            ForEach(SettingsSection.sidebarGroups, id: \.self) { group in
+                Section {
+                    navigationGroup(group)
+                }
+            }
         }
-        .frame(width: 204)
-        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        // The same opaque sidebar the main window uses off Today; a style
+        // background already runs under the toolbar.
         .background(CurfewTheme.canvasStrong)
+        .navigationSplitViewColumnWidth(min: 200, ideal: 216, max: 260)
+        // Settings has too few pages to be worth hiding the list; the toggle
+        // only works when applied to the sidebar column itself.
+        .toolbar(removing: .sidebarToggle)
     }
 
     private func navigationGroup(_ sections: [SettingsSection]) -> some View {
         ForEach(sections) { section in
-            Label(section.title, systemImage: section.icon)
-                .font(CurfewTypography.bodyEmphasis(13))
-                .tag(section)
-                .accessibilityIdentifier("settings-category-\(section.id)")
+            Label {
+                Text(section.title)
+                    .font(CurfewTypography.body(13))
+            } icon: {
+                SettingsTile(systemImage: section.icon, tint: section.tileTint)
+            }
+            .tag(section)
+            .accessibilityIdentifier("settings-category-\(section.id)")
         }
+    }
+
+    /// Protection lists what needs the person first, with the most urgent
+    /// fix as the page's one primary button.
+    @ViewBuilder
+    private var protectionPage: some View {
+        let protection = ProtectionPage(.init(
+            setupFinished: model.settings.hasCompletedInitialSetup,
+            helper: helperStatus.tone,
+            helperHasAction: helperStatus.action != nil,
+            shortcuts: SettingsEnforcementHealthPanel.shortcuts(model.presentedEnforcementHealth)
+        ))
+        ProtectionVerdictCard(
+            verdict: protection.verdict,
+            reviewSetup: protection.offersReview ? { model.showGettingStarted() } : nil
+        )
+        ForEach(protection.order, id: \.self) { item in
+            switch item {
+            case .setup:
+                SettingsSetupPanel(prominent: protection.prominent == .setup)
+            case .helper:
+                SettingsCurfewHelperPanel(
+                    model: model,
+                    restart: model.backgroundServiceManager,
+                    runtimePersistenceError: model.runtimePersistenceError,
+                    prominent: protection.prominent == .helper
+                )
+            case .shortcuts:
+                SettingsEnforcementHealthPanel(prominent: protection.prominent == .shortcuts)
+            }
+        }
+    }
+
+    private var helperStatus: CurfewHelperStatus {
+        CurfewHelperStatus(model: model, restart: model.backgroundServiceManager)
     }
 
     @ViewBuilder
     private var page: some View {
         switch selection {
         case .general:
-            SettingsEnforcementHealthPanel()
-            SettingsCurfewHelperPanel(
-                model: model,
-                restart: model.backgroundServiceManager,
-                runtimePersistenceError: model.runtimePersistenceError
-            )
-            SettingsSetupPanel()
+            protectionPage
         case .enforcement:
             SettingsExtensionsPanel()
             SettingsWarningPanel(expandedDetails: expandedDetails)

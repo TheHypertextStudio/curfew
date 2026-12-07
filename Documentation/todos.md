@@ -2334,3 +2334,8 @@ Rollback: revert the full-screen coverage commit; persisted settings decode with
       `EnforcementEffects` behind `AppContainer`, switch single-screen views to
       required initializer parameters, and wire CLI/daemon binaries through per-process
       `ToolContext` structs.
+- [x] Bring Settings in line with the main window: a `NavigationSplitView`
+      with no drawn window title, Sundown-tinted sidebar icon tiles, and a
+      Protection page that opens with a verdict card, lists what needs the
+      person first, keeps each fix on its own row, and gives the most urgent
+      fix the primary button. See `Documentation/settings-ui.md`.

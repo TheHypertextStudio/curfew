@@ -8,7 +8,7 @@ Settings uses ten categories: Protection, Warnings and limits, Rest screen, Pres
 
 The previous Enforcement tab placed permission health, extension budgets, warning intervals, camera consent, shutdown, and process lists in one long scroll view. Users had to search unrelated controls to change one setting. A sidebar keeps the categories visible while each page displays only its own controls.
 
-Protection keeps Review setup or Continue setup in its fixed page heading. Two minimum-window UI regressions exposed a clipped setup action below helper and permission guidance at 760×520; the action now stays visible while the settings form scrolls. Incomplete setup still has its explanation in the form.
+Protection opens with a verdict card: one tile and one sentence that say whether curfew will hold tonight. `ProtectionPage` decides the card's sentence, the order of the groups and which row's button is the page's one primary button. Rows that need the person come first, in the order setup, Curfew helper, shortcut blocking, and the most urgent row's fix uses the filled ember button. While setup is unfinished it is the first group, with "Continue setup…" on its own row. Once setup is finished the Setup group goes away and "Review setup…" sits on the verdict card. Two minimum-window UI regressions showed that a setup button at the bottom of the form falls below the window at 760×520, so the review button stays at the top of the page. Each group's header names the subject and its row title states the state ("On", "Needs attention", "Not finished"). The card's tile is a night sky when nothing needs the person and dusk when something does.
 
 Less common warning controls, process lists, integration setup, and camera data details expand on request. Permission state, camera consent facts, shutdown limits, and the consequences of declared work remain visible. Collapsing the entire previous page would reduce its height but would leave unrelated settings mixed together, so the layout uses separate destinations.
 
@@ -30,7 +30,7 @@ flowchart LR
 
 ## Rows, help text and footers
 
-Panes build every group from the components in `SettingsControls.swift`, so no pane lays out help text by hand. `SettingsGroup(_ title:footer:)` is a box with an optional footer for text about the whole group. Rows are `SettingsToggleRow`, `SettingsValueRow`, `SettingsPickerRow` and `SettingsActionRow`, built on `SettingsRow`; each takes a `detail` line shown under its label and a `tone` (`.secondary` or `.warning`), and the control aligns with the label's first line. Status attaches as a row's `detail`. A warning with an action is one `SettingsActionRow` with `tone: .warning`; a `nil` `actionTitle` leaves a status row. Disclosure labels use `SettingsRowLabel`. Dividers separate controls only, and groups do not mix icon-led rows with plain ones.
+Panes build every group from the components in `SettingsControls.swift`, so no pane lays out help text by hand. `SettingsGroup(_ title:footer:)` is a box with an optional footer for text about the whole group. Rows are `SettingsToggleRow`, `SettingsValueRow`, `SettingsPickerRow` and `SettingsActionRow`, built on `SettingsRow`; each takes a `detail` line shown under its label and a `tone` (`.secondary` or `.warning`), and the control aligns with the label's first line. Status attaches as a row's `detail`. A warning with an action is one `SettingsActionRow` with `tone: .warning`; a `nil` `actionTitle` leaves a status row. A warning detail carries a small triangle because the warning hue sits close to the ember accent. `prominent: true` gives the one most urgent fix on a page the filled ember button, and row buttons use 13 point labels to match row text. Disclosure labels use `SettingsRowLabel`. Dividers separate controls only, and groups do not mix icon-led rows with plain ones.
 
 ## The Curfew helper
 
@@ -63,8 +63,23 @@ Five focused Settings UI tests pass after repairing the generated runner’s inv
 ## Theme tokens
 
 Settings follows the system appearance on the paper and ink tokens with ember
-as the only accent. Panels use the 20 point panel radius and controls the
-8 point control radius (`CurfewRadius`); spacing uses the steps 4, 8, 12, 16,
-24, 40 and 64 (`CurfewSpacing`), with 24 between panels. The system sidebar
-is Liquid Glass on its own; Curfew no longer lays an extra material under it.
+as the only accent for controls. Panels use the 20 point panel radius and
+controls the 8 point control radius (`CurfewRadius`); spacing uses the steps
+4, 8, 12, 16, 24, 40 and 64 (`CurfewSpacing`), with 24 between panels.
 
+## Window and sidebar
+
+Settings is a `NavigationSplitView`, like the main window. The window keeps its
+title for the Window menu and Mission Control but does not draw it, so the
+traffic lights sit on the sidebar and the page title is the only title. The
+sidebar toggle is removed on the sidebar column, and the sidebar uses the same
+opaque `canvasStrong` surface the main window uses off Today.
+
+Each sidebar icon is a white glyph on a small coloured tile, as in System
+Settings. The tile colours (`SettingsSection.tileTint`) are stops from the
+Sundown sky in `HorizonPalette.standard`: ember for Protection, dusk coral for
+Warnings and limits, night indigo for Rest screen, a deepened sunrise orange,
+last-hour violet for Presence, plum for Shutdown, day blues for Protected work
+and Account, rose for Integrations and warm grey for Advanced and About. The
+tiles carry the brand in Settings while the rows stay plain native controls.
+Sidebar labels use regular weight because the system bolds the selected row.

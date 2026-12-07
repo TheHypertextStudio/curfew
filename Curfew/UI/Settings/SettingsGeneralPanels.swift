@@ -31,18 +31,23 @@ struct SettingsAdvancedPanel: View {
     }
 }
 
-/// Reminder shown in Settings while initial setup is unfinished.
+/// The first thing to do while setup is unfinished. Once setup is finished
+/// the way back is the verdict card's "Review setup…" button instead.
 struct SettingsSetupPanel: View {
     @Environment(CurfewAppModel.self) private var model
+    var prominent = false
 
     var body: some View {
-        if !model.settings.hasCompletedInitialSetup {
-            SettingsGroup("Setup") {
-                SettingsActionRow(
-                    title: "Setup isn't finished",
-                    detail: "Finish setup and Curfew starts keeping your schedule.",
-                    actionTitle: nil
-                )
+        SettingsGroup("Setup") {
+            SettingsActionRow(
+                title: "Not finished",
+                detail: "Choose your hours and let Curfew lock this Mac.",
+                tone: .warning,
+                actionTitle: "Continue setup…",
+                identifier: "settings-setup-action",
+                prominent: prominent
+            ) {
+                model.showGettingStarted()
             }
         }
     }

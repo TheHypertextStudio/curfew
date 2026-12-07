@@ -164,8 +164,8 @@ final class CurfewUITests: XCTestCase {
         let app = launchFixture("settings", state: "ready")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(
             format: "label CONTAINS %@ OR value CONTAINS %@",
-            "Keyboard shortcut blocking is available",
-            "Keyboard shortcut blocking is available"
+            "Curfew can block shortcuts during lockout.",
+            "Curfew can block shortcuts during lockout."
         ))
         .firstMatch.waitForExistence(timeout: 3))
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(

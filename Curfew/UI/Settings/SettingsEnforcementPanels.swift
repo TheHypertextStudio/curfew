@@ -11,30 +11,43 @@ import SwiftUI
 /// guarded against the test host inside the model.
 struct SettingsEnforcementHealthPanel: View {
     @Environment(CurfewAppModel.self) private var model
+    var prominent = false
+
+    /// How the Protection page shows this row; helper-caused outages are
+    /// stated once, in the Curfew helper row.
+    static func shortcuts(_ health: EnforcementHealth) -> ProtectionPage.Shortcuts {
+        if health.isFullyActive {
+            return .active
+        }
+        return health.offersAccessibilityRemediation ? .needsFix : .hidden
+    }
 
     var body: some View {
         let health = model.presentedEnforcementHealth
-        if health.isFullyActive {
-            SettingsGroup("Accessibility") {
+        switch Self.shortcuts(health) {
+        case .active:
+            SettingsGroup("Shortcut blocking") {
                 SettingsActionRow(
-                    title: health.settingsStatusTitle,
+                    title: "On",
                     detail: EnforcementHealth.activeSettingsDetail,
                     actionTitle: nil
                 )
             }
-        } else if health.offersAccessibilityRemediation {
-            SettingsGroup("Accessibility") {
+        case .needsFix:
+            SettingsGroup("Shortcut blocking") {
                 SettingsActionRow(
-                    title: health.settingsStatusTitle,
+                    title: "Needs attention",
                     detail: health.bannerDetail,
                     tone: .warning,
-                    actionTitle: "Restore shortcut blocking"
+                    actionTitle: "Restore shortcut blocking",
+                    prominent: prominent
                 ) {
                     model.requestAccessibilityAccess()
                 }
             }
+        case .hidden:
+            EmptyView()
         }
-        // Helper problems are stated once, in the Curfew helper row below.
     }
 }
 

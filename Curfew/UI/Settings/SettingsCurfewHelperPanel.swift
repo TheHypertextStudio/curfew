@@ -136,20 +136,12 @@ struct CurfewHelperStatus: Equatable {
     }
 }
 
-/// One row group for everything that keeps curfew in place while the app
-/// is closed, replacing the separate recovery, protection and login rows.
-struct SettingsCurfewHelperPanel: View {
-    let model: CurfewAppModel
-    let restart: BackgroundServiceManager
-    let runtimePersistenceError: String?
-    @State private var showsDetails = false
-
-    private var helper: PrivilegedHelperManager {
-        model.privilegedHelperManager
-    }
-
-    private var status: CurfewHelperStatus {
-        CurfewHelperStatus(.init(
+@MainActor
+extension CurfewHelperStatus {
+    /// The helper's status as the live app sees it.
+    init(model: CurfewAppModel, restart: BackgroundServiceManager) {
+        let helper = model.privilegedHelperManager
+        self.init(.init(
             restartAvailable: restart.isAvailable,
             restartStatus: restart.status,
             restartHealthy: restart.isRecoveryHealthy,
@@ -166,6 +158,26 @@ struct SettingsCurfewHelperPanel: View {
                 model.settings.accountSync.enrollment != nil
         ))
     }
+}
+
+/// One row group for everything that keeps curfew in place while the app
+/// is closed, replacing the separate recovery, protection and login rows.
+struct SettingsCurfewHelperPanel: View {
+    let model: CurfewAppModel
+    let restart: BackgroundServiceManager
+    let runtimePersistenceError: String?
+    @State private var showsDetails = false
+
+    private var helper: PrivilegedHelperManager {
+        model.privilegedHelperManager
+    }
+
+    /// Whether this row's button is the page's primary action.
+    var prominent = false
+
+    private var status: CurfewHelperStatus {
+        CurfewHelperStatus(model: model, restart: restart)
+    }
 
     var body: some View {
         let status = status
@@ -176,7 +188,8 @@ struct SettingsCurfewHelperPanel: View {
                 detail: status.sentence,
                 tone: status.tone == .attention ? .warning : .secondary,
                 actionTitle: status.action?.title,
-                identifier: "curfew-helper-action"
+                identifier: "curfew-helper-action",
+                prominent: prominent
             ) {
                 if let action = status.action {
                     perform(action)
