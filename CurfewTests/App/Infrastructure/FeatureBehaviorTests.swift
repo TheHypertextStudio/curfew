@@ -127,7 +127,9 @@ struct OverlayWindowConfigurationTests {
         #expect(configuration.styleMask == [.borderless, .nonactivatingPanel])
         #expect(configuration.level == OverlayCoordinator.lockoutWindowLevel)
         #expect(!configuration.ignoresMouseEvents)
-        #expect(configuration.collectionBehavior
+        // A window on every Space is hidden for the whole Space slide, which
+        // uncovered the desktop under the lock mid-swipe.
+        #expect(!configuration.collectionBehavior
             .contains(NSWindow.CollectionBehavior.canJoinAllSpaces))
         #expect(configuration.collectionBehavior
             .contains(NSWindow.CollectionBehavior.fullScreenAuxiliary))
@@ -135,6 +137,16 @@ struct OverlayWindowConfigurationTests {
         #expect(configuration.collectionBehavior.contains(NSWindow.CollectionBehavior.ignoresCycle))
         #expect(!configuration.isMovable)
         #expect(!configuration.canHide)
+    }
+
+    @Test("The morning screen keeps one window per Space like the lock it replaces")
+    func daybreakWindowConfiguration() {
+        let configuration = OverlayCoordinator.daybreakWindowConfiguration
+        #expect(configuration.level == OverlayCoordinator.lockoutWindowLevel)
+        #expect(!configuration.collectionBehavior
+            .contains(NSWindow.CollectionBehavior.canJoinAllSpaces))
+        #expect(configuration.collectionBehavior
+            .contains(NSWindow.CollectionBehavior.fullScreenAuxiliary))
     }
 
     @Test("Applying the lockout configuration keeps the window visible when the app is hidden")

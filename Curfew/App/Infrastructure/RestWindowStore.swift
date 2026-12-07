@@ -15,8 +15,10 @@ struct RestDisplay: Equatable {
     }
 }
 
-/// Owns native windows for exactly the attached displays. Reconciliation never
-/// replaces a live content view, preserving SwiftUI state and text focus.
+/// Owns native windows for exactly the attached displays, one per display on
+/// each Space the person has visited during the lock (see ``SpaceWindows``).
+/// Reconciliation never replaces a live content view, preserving SwiftUI state
+/// and text focus.
 ///
 /// Leaving fades every window to the desktop before ordering it out. A lock
 /// that returns during the fade gets fresh windows; the departing ones finish
@@ -26,12 +28,38 @@ final class RestWindowStore {
     /// Fades `window` out over `duration` seconds, then calls `completion`.
     typealias Fade = @MainActor (NSWindow, TimeInterval, @escaping @MainActor () -> Void) -> Void
 
-    private(set) var windows: [CGDirectDisplayID: NSWindow] = [:]
+    private var spaces: SpaceWindows<CGDirectDisplayID, NSWindow>
     private var departing: [ObjectIdentifier: NSWindow] = [:]
     private let fade: Fade
+    private let isOnActiveSpace: (NSWindow) -> Bool
 
-    init(fade: @escaping Fade = RestWindowStore.animateAlpha) {
+    /// A window that is not on screen yet counts as on the active Space,
+    /// because ordering it in puts it there. That keeps a freshly made window
+    /// from being made again before the coordinator shows it.
+    init(
+        fade: @escaping Fade = RestWindowStore.animateAlpha,
+        isOnActiveSpace: @escaping (NSWindow) -> Bool = { !$0.isVisible || $0.isOnActiveSpace }
+    ) {
         self.fade = fade
+        self.isOnActiveSpace = isOnActiveSpace
+        self.spaces = SpaceWindows(isOnActiveSpace: isOnActiveSpace)
+    }
+
+    /// Each display's window on the Space the person is on. A display whose
+    /// current Space has no window yet reports its newest one, which reads as
+    /// off the active Space, so the coverage monitor still sees the gap.
+    var windows: [CGDirectDisplayID: NSWindow] {
+        var current: [CGDirectDisplayID: NSWindow] = [:]
+        for id in spaces.keys {
+            let windows = spaces.windows(for: id)
+            current[id] = windows.first(where: isOnActiveSpace) ?? windows.last
+        }
+        return current
+    }
+
+    /// Every Space's windows.
+    var allWindows: [NSWindow] {
+        spaces.all
     }
 
     var departingCount: Int {
@@ -52,9 +80,7 @@ final class RestWindowStore {
 
     /// Fades every window to the desktop, then orders it out.
     func leave(duration: TimeInterval) {
-        let leaving = windows.values
-        windows.removeAll()
-        for window in leaving {
+        for window in spaces.removeAll() {
             let key = ObjectIdentifier(window)
             departing[key] = window
             // The lock has been released; the fading scene must not hold input.
@@ -67,26 +93,24 @@ final class RestWindowStore {
         }
     }
 
+    /// Fits every window to its display and gives each display a window on
+    /// the Space the person is on. `makeWindow` runs only for a display whose
+    /// current Space has none yet.
     func reconcile(displays: [RestDisplay], makeWindow: (RestDisplay) -> NSWindow) {
-        let connected = Set(displays.map(\.id))
-        for id in windows.keys where !connected.contains(id) {
-            windows.removeValue(forKey: id)?.orderOut(nil)
+        for window in spaces.removeDisplays(except: Set(displays.map(\.id))) {
+            window.orderOut(nil)
         }
         for display in displays {
-            if let window = windows[display.id] {
-                if window.frame != display.frame {
-                    window.setFrame(display.frame, display: true)
-                }
-            } else {
-                windows[display.id] = makeWindow(display)
+            for window in spaces.windows(for: display.id) where window.frame != display.frame {
+                window.setFrame(display.frame, display: true)
             }
+            _ = spaces.windowOnActiveSpace(for: display.id) { makeWindow(display) }
         }
     }
 
     func removeAll() {
-        for window in windows.values {
+        for window in spaces.removeAll() {
             window.orderOut(nil)
         }
-        windows.removeAll()
     }
 }
