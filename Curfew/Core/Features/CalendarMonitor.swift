@@ -37,6 +37,7 @@ final class CalendarMonitor {
 
     private let source: CalendarEventSource
     private let authorization: (@Sendable () -> EKAuthorizationStatus)?
+    private let notificationCenter: NotificationCenter
     @ObservationIgnored private var refreshTimer: Timer?
     private var activationObserver: AnyCancellable?
     @ObservationIgnored private var permissionRequest: Task<Void, Never>?
@@ -49,10 +50,12 @@ final class CalendarMonitor {
     /// on the main actor via the instance methods.
     nonisolated init(
         source: CalendarEventSource = SystemCalendarEventSource(),
-        authorization: (@Sendable () -> EKAuthorizationStatus)? = nil
+        authorization: (@Sendable () -> EKAuthorizationStatus)? = nil,
+        notificationCenter: NotificationCenter = .default
     ) {
         self.source = source
         self.authorization = authorization
+        self.notificationCenter = notificationCenter
     }
 
     deinit {
@@ -70,7 +73,7 @@ final class CalendarMonitor {
             isMonitoring = true
             sessionID = UUID()
             scheduleRefresh()
-            activationObserver = NotificationCenter.default.publisher(
+            activationObserver = notificationCenter.publisher(
                 for: NSApplication.didBecomeActiveNotification
             ).sink { [weak self] _ in
                 self?.sync()

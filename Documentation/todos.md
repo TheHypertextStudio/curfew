@@ -726,7 +726,7 @@ Status legend: `[ ]` todo, `[-]` in progress, `[x]` done
 
 ## 9. Calendar Integration (Pro)
 
-- [x] Add EventKit permission flow (`CalendarMonitor.requestAccessAndSync()`).
+- [x] Add EventKit permission flow (`CalendarMonitor.requestAccessAndSync()`), injecting `NotificationCenter` so tests isolate activation notifications from the shared test host.
 - [x] Fetch today's non-all-day events, expose `todayEvents`, `hasCurrentEvent`, `nextEvent`.
 - [x] Refresh every 5 minutes.
 - [x] Gate behind `featureFlags.calendarEnabled` + `licenseGate.isProUnlocked`.
@@ -2078,6 +2078,8 @@ asserts its own screen and state before attaching an image.
   deployment alongside the installer and feed.
 - [x] Write the 0.0.23 notes and document the structure for release notes in
       `RELEASE.md`. Add the release date before tagging.
+- [x] Write the 0.0.25 notes covering Sunrise wake-at-unlock, warning visibility
+      and clock-jump stability, and bundle-replacement recovery.
 
 ## Current-main background recovery integration
 

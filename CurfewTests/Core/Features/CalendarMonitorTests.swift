@@ -1,3 +1,4 @@
+import AppKit
 @testable import Curfew
 import CurfewKit
 import EventKit
@@ -10,7 +11,7 @@ struct CalendarMonitorTests {
     func revokedDuringFetchDiscardsEvents() {
         let source = CalendarSourceFake(status: .fullAccess)
         source.onRead = { source.authorizationStatus = .denied }
-        let monitor = CalendarMonitor(source: source)
+        let monitor = CalendarMonitor(source: source, notificationCenter: NotificationCenter())
         defer { monitor.stop() }
         monitor.requestAccessAndSync()
         #expect(source.readCount == 1)
@@ -23,7 +24,7 @@ struct CalendarMonitorTests {
     @Test("An old permission reply cannot change a restarted monitoring session")
     func oldReplyCannotResumeRestartedSession() async throws {
         let source = CalendarSourceFake(status: .notDetermined)
-        let monitor = CalendarMonitor(source: source)
+        let monitor = CalendarMonitor(source: source, notificationCenter: NotificationCenter())
         defer { monitor.stop() }
         monitor.requestAccessAndSync()
         await source.waitUntilRequested()
@@ -33,6 +34,10 @@ struct CalendarMonitorTests {
         await source.waitUntilRequested(count: 2)
         let newReply = try #require(source.pendingReply)
         source.authorizationStatus = .fullAccess
+        NotificationCenter.default.post(
+            name: NSApplication.didBecomeActiveNotification,
+            object: nil
+        )
         oldReply.resume(returning: true)
         await source.waitUntilReplyReturned()
         #expect(source.readCount == 0)
@@ -46,7 +51,7 @@ struct CalendarMonitorTests {
     @Test("Write-only access never permits calendar reads")
     func writeOnlyDoesNotReadEvents() {
         let source = CalendarSourceFake(status: .writeOnly)
-        let monitor = CalendarMonitor(source: source)
+        let monitor = CalendarMonitor(source: source, notificationCenter: NotificationCenter())
         defer { monitor.stop() }
         monitor.requestAccessAndSync()
         #expect(source.readCount == 0)
@@ -56,7 +61,7 @@ struct CalendarMonitorTests {
     @Test("Revocation clears cached meetings and blocks the next read")
     func revokedAccessClearsEvents() {
         let source = CalendarSourceFake(status: .fullAccess)
-        let monitor = CalendarMonitor(source: source)
+        let monitor = CalendarMonitor(source: source, notificationCenter: NotificationCenter())
         defer { monitor.stop() }
         monitor.requestAccessAndSync()
         #expect(monitor.todayEvents.count == 2)
@@ -75,7 +80,7 @@ struct CalendarMonitorTests {
     @Test("Stopping the feature clears cached meetings")
     func stopClearsEvents() {
         let source = CalendarSourceFake(status: .fullAccess)
-        let monitor = CalendarMonitor(source: source)
+        let monitor = CalendarMonitor(source: source, notificationCenter: NotificationCenter())
         monitor.requestAccessAndSync()
         monitor.stop()
         #expect(monitor.todayEvents.isEmpty)
@@ -86,7 +91,7 @@ struct CalendarMonitorTests {
     @Test("A permission reply after stop cannot restart calendar reads")
     func permissionReplyAfterStopIsIgnored() async throws {
         let source = CalendarSourceFake(status: .notDetermined)
-        let monitor = CalendarMonitor(source: source)
+        let monitor = CalendarMonitor(source: source, notificationCenter: NotificationCenter())
         monitor.requestAccessAndSync()
         await source.waitUntilRequested()
         monitor.stop()
@@ -101,7 +106,7 @@ struct CalendarMonitorTests {
     @Test("Denied permission replies never read events")
     func deniedReplyDoesNotReadEvents() async throws {
         let source = CalendarSourceFake(status: .notDetermined)
-        let monitor = CalendarMonitor(source: source)
+        let monitor = CalendarMonitor(source: source, notificationCenter: NotificationCenter())
         defer { monitor.stop() }
         monitor.requestAccessAndSync()
         await source.waitUntilRequested()
