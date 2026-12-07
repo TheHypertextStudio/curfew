@@ -2346,6 +2346,7 @@ changes; rollback restores the prior landing release and docs commit.
 
 ## 20. Plus activation and purchase restoration
 
+- `CalendarMonitorTests` isolates activation syncs via an injected `NotificationCenter` while posting `NSApplication.didBecomeActiveNotification` on `NotificationCenter.default` in `oldReplyCannotResumeRestartedSession`, ensuring stale permission replies and shared test-host activations cannot trigger unexpected calendar reads.
 - `Subscription expiry publishes eligibility and reconciles Plus modules without a key mutation.`
   - `LicenseExpiryTests`: real signed keys with an injected local clock verify
     the exact deadline, observable state, one callback, unchanged persisted
@@ -2671,7 +2672,7 @@ flows and the public updater path require their own acceptance.
 | Missing or wrong-version notes prevent output creation                                                                                        | `scripts/publication.test.mjs` rejects incomplete notes before publication writes                                    |
 | Live acceptance accepts the expected same-origin hosting redirect and rejects unexpected destinations, missing or wrong-version updater notes | `scripts/publication.test.mjs` exercises customer-facing responses; actual deployed-page inspection remains required |
 
-The 0.0.23 notes need no new test. The candidate preflight in `release-candidate.test.mjs` covers the version heading, and the structure in `RELEASE.md` is checked in review.
+The 0.0.23 and 0.0.25 notes need no new test. The candidate preflight in `release-candidate.test.mjs` covers the version heading, and the structure in `RELEASE.md` is checked in review.
 
 ## Current-main background recovery integration
 
