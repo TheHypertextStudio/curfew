@@ -76,7 +76,9 @@ struct OverlayWindowConfigurationTests {
         let configuration = WarningNoticeCoordinator.windowConfiguration
         #expect(configuration.level == NSWindow.Level.screenSaver)
         #expect(!configuration.ignoresMouseEvents)
-        #expect(configuration.collectionBehavior
+        // A window on every Space is hidden for the whole Space slide; one
+        // window per Space slides in with the Space's content.
+        #expect(!configuration.collectionBehavior
             .contains(NSWindow.CollectionBehavior.canJoinAllSpaces))
         #expect(configuration.collectionBehavior
             .contains(NSWindow.CollectionBehavior.fullScreenAuxiliary))
@@ -88,7 +90,7 @@ struct OverlayWindowConfigurationTests {
         #expect(configuration.styleMask == [.borderless, .nonactivatingPanel])
         #expect(configuration.level == NSWindow.Level.screenSaver)
         #expect(configuration.ignoresMouseEvents)
-        #expect(configuration.collectionBehavior
+        #expect(!configuration.collectionBehavior
             .contains(NSWindow.CollectionBehavior.canJoinAllSpaces))
         #expect(configuration.collectionBehavior
             .contains(NSWindow.CollectionBehavior.fullScreenAuxiliary))
@@ -96,12 +98,14 @@ struct OverlayWindowConfigurationTests {
         #expect(configuration.collectionBehavior.contains(NSWindow.CollectionBehavior.ignoresCycle))
     }
 
-    @Test("The warning dim darkens the screen without a color cast")
-    func warningDimIsNeutral() {
-        #expect(OverlayCoordinator.warningDim(opacity: 0.25, reduceTransparency: false) ==
-            Color.black.opacity(0.25))
-        #expect(OverlayCoordinator.warningDim(opacity: 0.25, reduceTransparency: true) ==
-            Color.black.opacity(0.55))
+    @Test("The warning dim closes in from the edges as dusk gathers, with no color cast")
+    func warningDimIsAVignette() {
+        #expect(WarningDim.edgeOpacity(dusk: 0) == 0)
+        #expect(WarningDim.centerOpacity(dusk: 0) == 0)
+        #expect(WarningDim.centerOpacity(dusk: 1) < WarningDim.edgeOpacity(dusk: 1))
+        #expect(WarningDim.edgeOpacity(dusk: 0.5) < WarningDim.edgeOpacity(dusk: 1))
+        #expect(WarningDim.flatOpacity(dusk: 1) >= WarningDim.edgeOpacity(dusk: 1))
+        #expect(WarningDim.flatOpacity(dusk: 0) == 0)
     }
 
     @Test("Notice windows appear without animation and cast their own shadow")
@@ -113,7 +117,7 @@ struct OverlayWindowConfigurationTests {
         defer { window.orderOut(nil) }
         #expect(window.animationBehavior == .none)
         #expect(window.hasShadow)
-        #expect(window.collectionBehavior.contains(.canJoinAllSpaces))
+        #expect(!window.collectionBehavior.contains(.canJoinAllSpaces))
         #expect(window.collectionBehavior.contains(.stationary))
     }
 

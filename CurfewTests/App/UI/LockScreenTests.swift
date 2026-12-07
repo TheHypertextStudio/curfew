@@ -3,6 +3,7 @@ import AppKit
 import CurfewAtmosphere
 @testable import CurfewKit
 import Foundation
+import SwiftUI
 import Testing
 
 /// The lock's words, the arrival and leaving timeline, the override composer
@@ -181,7 +182,7 @@ struct LockScreenTests {
     func warningPayloads() throws {
         let thirty = try #require(WarningNotificationManager.payload(for: .thirtyMinutes))
         #expect(thirty.title == "30 minutes to curfew")
-        #expect(thirty.body == "Finish what you can. Note where the rest stands.")
+        #expect(thirty.body == "Start wrapping up.")
         let one = try #require(WarningNotificationManager.payload(for: .oneMinute))
         #expect(one.title == "1 minute to curfew")
         #expect(one.body == "Save now. This Mac is about to lock.")
@@ -198,39 +199,60 @@ struct LockScreenTests {
         #expect(WarningNotificationManager.distractionPayload().title == "Still with it?")
     }
 
-    @Test("The notice counts down in minutes and seconds and reads as time to curfew")
+    @Test("The notice counts in minutes until the final minute, then in seconds")
     func noticeCountdown() {
-        #expect(WarningNoticeContent.countdown(secondsRemaining: 299) == "4:59")
-        #expect(WarningNoticeContent.countdown(secondsRemaining: 1800) == "30:00")
+        #expect(WarningNoticeContent.countdown(secondsRemaining: 1800) == "30 min")
+        #expect(WarningNoticeContent.countdown(secondsRemaining: 299) == "5 min")
+        #expect(WarningNoticeContent.countdown(secondsRemaining: 61) == "2 min")
+        #expect(WarningNoticeContent.countdown(secondsRemaining: 60) == "1:00")
+        #expect(WarningNoticeContent.countdown(secondsRemaining: 42) == "0:42")
         #expect(WarningNoticeContent.countdown(secondsRemaining: -4) == "0:00")
         #expect(WarningNoticeContent
             .spokenCountdown(secondsRemaining: 100) == "2 minutes to curfew")
     }
 
-    @Test("The notice says what its countdown counts to, so 15:02 never reads as a time of day")
+    @Test("The countdown reads as time left, in one plain word")
     func noticeCountdownLabel() {
-        let curfew = now.addingTimeInterval(900)
-        #expect(WarningNoticeContent.countdownLabel(curfew: curfew, voice: voice) ==
-            voice.untilCurfew(curfew))
-        #expect(WarningNoticeContent.countdownLabel(curfew: nil, voice: voice) == "until curfew")
+        #expect(WarningNoticeContent.countdownLabel == "left")
     }
 
-    @Test("The notice's tone steps up with urgency: steady, then closing, then final")
-    func noticeTone() {
-        #expect(WarningNoticeTone(.thirtyMinutes) == .steady)
-        #expect(WarningNoticeTone(.fifteenMinutes) == .steady)
-        #expect(WarningNoticeTone(.fiveMinutes) == .closing)
-        #expect(WarningNoticeTone(.twoMinutes) == .closing)
-        #expect(WarningNoticeTone(.oneMinute) == .final)
-        #expect(WarningNoticeTone.steady.accent == nil)
-        #expect(WarningNoticeTone.closing.accent != nil)
-        #expect(WarningNoticeTone.final.accent == nil)
-        #expect(WarningNoticeTone.closing.invertedFill == nil)
-        // The final minute inverts the panel: warm white with night ink. Loud
-        // by contrast, not by an error color.
-        #expect(WarningNoticeTone.final.invertedFill == SundownPalette.warmWhite)
-        #expect(WarningNoticeTone.final.text == SundownPalette.nightSky)
-        #expect(WarningNoticeTone.steady.text == SundownPalette.warmWhite)
+    @Test("Dusk gathers over the last five minutes without a single jump")
+    func duskIsContinuous() {
+        #expect(WarningDusk.progress(secondsRemaining: 1800) == 0)
+        #expect(WarningDusk.progress(secondsRemaining: 300) == 0)
+        #expect(WarningDusk.progress(secondsRemaining: 0) == 1)
+        #expect(WarningDusk.progress(secondsRemaining: -5) == 1)
+        var previous = WarningDusk.progress(secondsRemaining: 301)
+        for second in stride(from: 300, through: 0, by: -1) {
+            let progress = WarningDusk.progress(secondsRemaining: TimeInterval(second))
+            #expect(progress >= previous)
+            #expect(progress - previous < 0.01, "jumped at \(second)s")
+            previous = progress
+        }
+    }
+
+    @Test("The notice deepens from dusk into the lock's night, darker every step")
+    func noticeDeepensIntoNight() {
+        let palette = HorizonPalette.standard
+        let environment = EnvironmentValues()
+        func rgb(_ color: Color) -> [Float] {
+            let resolved = color.resolve(in: environment)
+            return [resolved.red, resolved.green, resolved.blue]
+        }
+        func close(_ lhs: [Float], _ rhs: [Float]) -> Bool {
+            zip(lhs, rhs).allSatisfy { abs($0 - $1) < 0.02 }
+        }
+        func luminance(_ dusk: Double) -> Float {
+            let color = rgb(WarningNoticeView.panelFill(dusk: dusk, palette: palette))
+            return 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2]
+        }
+        let plum = palette.dusk[2]
+        let start = [Float(plum.red), Float(plum.green), Float(plum.blue)]
+        let night = rgb(HorizonGlassLook.solidFill(palette))
+        #expect(close(rgb(WarningNoticeView.panelFill(dusk: 0, palette: palette)), start))
+        #expect(close(rgb(WarningNoticeView.panelFill(dusk: 1, palette: palette)), night))
+        let steps = stride(from: 0.0, through: 1.0, by: 0.05).map(luminance)
+        #expect(zip(steps, steps.dropFirst()).allSatisfy { $1 <= $0 })
     }
 
     @Test("Early notices can be dismissed; the last five minutes stay")

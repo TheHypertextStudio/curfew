@@ -61,18 +61,22 @@ enum WarningNoticeLifetime {
 
 /// The notice's words: the countdown to curfew and the stage line.
 enum WarningNoticeContent {
-    /// Minutes and seconds to curfew, "4:59".
+    /// The time to curfew: whole minutes, rounded up, until the final
+    /// minute, then minutes and seconds. A seconds count ticking in the
+    /// corner of the screen for half an hour pulls the eye every second.
     static func countdown(secondsRemaining: Int) -> String {
         let seconds = max(0, secondsRemaining)
-        return String(format: "%d:%02d", seconds / 60, seconds % 60)
+        guard seconds > 60 else {
+            return String(format: "%d:%02d", seconds / 60, seconds % 60)
+        }
+        let minutes = (seconds + 59) / 60
+        return Duration.seconds(minutes * 60)
+            .formatted(.units(allowed: [.minutes], width: .abbreviated))
     }
 
-    /// What the countdown counts to, beside it: "until curfew at 10:30 PM".
-    /// Without it a countdown such as "15:02" reads as a time of day.
-    static func countdownLabel(curfew: Date?, voice: VoicePack = .standard) -> String {
-        guard let curfew else { return "until curfew" }
-        return voice.untilCurfew(curfew)
-    }
+    /// The word beside the countdown: "30 min left", "0:42 left". The
+    /// sunset symbol already says what it counts to.
+    static let countdownLabel = "left"
 
     /// The countdown as VoiceOver reads it, "2 minutes to curfew".
     static func spokenCountdown(secondsRemaining: Int, voice: VoicePack = .standard) -> String {
@@ -96,54 +100,16 @@ enum WarningNoticeContent {
     }
 }
 
-/// How loudly the notice speaks. Color is reserved for the stages that need
-/// it: the early notices stay neutral, the last five minutes take a yellow
-/// accent, and the final minute inverts the panel to warm white with night
-/// ink: loud by contrast, never by an error color.
-enum WarningNoticeTone: Equatable {
-    case steady
-    case closing
-    case final
+/// How far night has come over the last five minutes: 0 until then, 1 at
+/// curfew. Everything that warns by color or darkness reads this one value,
+/// so nothing changes in a step at a warning stage.
+enum WarningDusk {
+    static let span: TimeInterval = 5 * 60
 
-    init(_ stage: WarningStage) {
-        switch stage {
-        case .fiveMinutes, .twoMinutes: self = .closing
-        case .oneMinute, .lockout: self = .final
-        case .none, .thirtyMinutes, .fifteenMinutes: self = .steady
-        }
-    }
-
-    /// The color of the symbol and countdown; nil keeps the panel's text color.
-    var accent: Color? {
-        switch self {
-        case .steady: nil
-        case .closing: Color(nsColor: .systemYellow)
-        case .final: nil
-        }
-    }
-
-    /// The panel's text color: warm white on night, night ink when inverted.
-    var text: Color {
-        invertedFill == nil ? SundownPalette.warmWhite : SundownPalette.nightSky
-    }
-
-    /// Supporting text, a step quieter than ``text``.
-    var supportingText: Color {
-        text.opacity(invertedFill == nil ? 0.82 : 0.72)
-    }
-
-    /// The inverted panel is near the color of a light desktop, so it needs
-    /// a firm night-ink edge to stay louder than the yellow stage there.
-    var borderOpacity: Double {
-        invertedFill == nil ? 0.12 : 0.55
-    }
-
-    /// The light fill that replaces the night panel in the final minute.
-    var invertedFill: Color? {
-        switch self {
-        case .final: SundownPalette.warmWhite
-        case .steady, .closing: nil
-        }
+    /// Eased in, so the change is slow at first and gathers toward the lock.
+    static func progress(secondsRemaining: TimeInterval) -> Double {
+        let linear = 1 - min(max(secondsRemaining / span, 0), 1)
+        return linear * linear
     }
 }
 

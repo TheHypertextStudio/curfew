@@ -15,6 +15,11 @@ enum SundownPalette {
     /// Supporting text on opaque night panels and dark reflection inputs.
     static let supportingText = warmWhite.opacity(0.82)
 
+    /// A stop from the active sky palette as a SwiftUI colour.
+    static func sky(_ rgb: HorizonRGB) -> Color {
+        Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
+    }
+
     /// Dark reflection inputs preserve text contrast even over the brightest sky.
     static func inputSurface(usesSolidPanels: Bool) -> Color {
         usesSolidPanels ? .black : .black.opacity(0.72)

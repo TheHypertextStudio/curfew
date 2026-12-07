@@ -31,7 +31,7 @@ final class CurfewUITests: XCTestCase {
         let app = launchFixture("early-warning")
         let dismiss = app.buttons["warning-dismiss"]
         XCTAssertTrue(dismiss.waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["Finish what you can. Note where the rest stands."].exists)
+        XCTAssertTrue(app.staticTexts["Start wrapping up."].exists)
         dismiss.click()
         XCTAssertFalse(dismiss.waitForExistence(timeout: 2))
     }
