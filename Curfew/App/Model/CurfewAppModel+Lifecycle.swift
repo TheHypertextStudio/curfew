@@ -107,6 +107,15 @@ extension CurfewAppModel {
             now: currentTime,
             alreadyFiredElsewhere: warningStagesFiredToday
         )
+        let warningSecondsRemaining = state.lockDate.map {
+            max(0, Int($0.timeIntervalSince(currentTime).rounded(.up)))
+        } ?? max(0, state.minutesRemaining) * 60
+        warningSoundPlayer.update(
+            enabled: settings.warningFallbackSoundEnabled,
+            stage: state.warningStage,
+            secondsRemaining: warningSecondsRemaining,
+            now: currentTime
+        )
         recordWarningStageFiringIfNeeded()
         applyEnforcementEffects()
         checkCalendarCurfewOverlap()

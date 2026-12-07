@@ -251,3 +251,52 @@ struct WarningSoundPlayerTests {
         }
     }
 }
+
+struct WarningSoundWiringTests {
+    @Test("CurfewAppModel.tick forwards fallback sound updates when notifications are denied")
+    @MainActor
+    func modelTickForwardsFallbackSoundUpdates() async throws {
+        var played: [WarningSoundCue] = []
+        let player = SystemWarningSoundPlayer(
+            authorizationProvider: { false },
+            playSound: { played.append($0) }
+        )
+        await player.refreshAuthorization()
+
+        let suite = "studio.hypertext.curfew.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+        let store = CurfewSettingsStore(defaults: defaults)
+        var settings = store.load()
+        settings.hasCompletedInitialSetup = true
+        settings.warningFallbackSoundEnabled = true
+        for day in Weekday.allCases {
+            settings.schedule.rules[day] = DayRule(
+                isDayOff: false,
+                lockMinutes: 18 * 60,
+                unlockMinutes: 7 * 60
+            )
+        }
+        store.save(settings)
+
+        let calendar = Calendar.current
+        let warningNow = try #require(calendar.date(
+            bySettingHour: 17,
+            minute: 55,
+            second: 30,
+            of: Date()
+        ))
+        let model = CurfewAppModel(
+            settingsStore: store,
+            appRouter: AppRouterSpy(),
+            flavor: .production,
+            activityRecorder: NullActivityRecording(),
+            warningSoundPlayer: player,
+            lockoutDeadlineStore: .ephemeralForTesting(),
+            accessibilityAuthorization: FakeAccessibilityAuthorization(trusted: true),
+            enforcementClock: { warningNow }
+        )
+        model.tick()
+        #expect(played == [.fiveMinutes])
+    }
+}

@@ -150,6 +150,10 @@ final class CurfewAppModel: NSObject {
     /// back via `onSnoozeRequested`.
     let notificationManager: any WarningNotificationManaging
 
+    /// Plays a subtle fallback chime late in the warning window when macOS
+    /// notification banners are suppressed.
+    let warningSoundPlayer: any WarningSoundPlaying
+
     /// Manages the dim / warning / lockout overlay NSWindows across displays.
     let overlayCoordinator: OverlayCoordinator
 
@@ -357,6 +361,7 @@ final class CurfewAppModel: NSObject {
         activityRecorder: any ActivityRecording,
         reflectionState: ReflectionRuntimeState? = nil,
         notificationManager: (any WarningNotificationManaging)? = nil,
+        warningSoundPlayer: (any WarningSoundPlaying)? = nil,
         mcpRequestMonitor: MCPRequestMonitor? = nil,
         mcpRequestQueueStore: MCPRequestQueueStore? = nil,
         licenseGate: LicenseGate? = nil,
@@ -402,6 +407,13 @@ final class CurfewAppModel: NSObject {
             self.notificationManager = NoOpWarningNotificationManager()
         } else {
             self.notificationManager = WarningNotificationManager()
+        }
+        if let warningSoundPlayer {
+            self.warningSoundPlayer = warningSoundPlayer
+        } else if RuntimeEnvironment.isUnitTestHost {
+            self.warningSoundPlayer = NoOpWarningSoundPlayer()
+        } else {
+            self.warningSoundPlayer = SystemWarningSoundPlayer()
         }
         self.overlayCoordinator = OverlayCoordinator()
         self.lockoutKeyInterceptor = keyboardShield ?? Self

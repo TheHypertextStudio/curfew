@@ -61,7 +61,7 @@ final class OverlayCoordinator {
     }
 
     private var warningWindows: [ObjectIdentifier: NSWindow] = [:]
-    private let warningTint = WarningTintState()
+    private let warningOverlayState = WarningOverlayState()
     private let lockoutWindows = RestWindowStore()
     private let noticeCoordinator = WarningNoticeCoordinator()
     /// The scene every lock window shares, from the lock's first window until
@@ -128,14 +128,20 @@ final class OverlayCoordinator {
             hideLockoutWindows()
             switch state.phase {
             case .warning:
-                showWarningWindows(opacity: state.warningStage.overlayOpacity)
+                let secondsRemaining = state.lockDate.map {
+                    max(0, Int($0.timeIntervalSince(model.currentTime).rounded(.up)))
+                } ?? max(0, state.minutesRemaining) * 60
+                showWarningWindows(stage: state.warningStage, secondsRemaining: secondsRemaining)
                 noticeCoordinator.update(
                     stage: state.warningStage,
                     curfew: state.lockDate,
                     minutesRemaining: state.minutesRemaining,
                     voice: model.voice,
                     palette: model.horizonPalette,
-                    pinnedNow: model.isDemoSession ? model.currentTime : nil
+                    pinnedNow: model.isDemoSession ? model.currentTime : nil,
+                    canRequestExtension: state.canRequestExtension && model.extensionsRemaining > 0,
+                    extensionRequestTitle: model.extensionRequestTitle,
+                    onRequestExtension: { [weak model] in model?.confirmExtensionRequest() }
                 )
             default:
                 noticeCoordinator.reset()
@@ -162,13 +168,20 @@ final class OverlayCoordinator {
         lockoutFocus.reassert()
     }
 
-    private func showWarningWindows(opacity: Double) {
-        guard opacity > 0 else {
+    private func showWarningWindows(stage: WarningStage, secondsRemaining: Int) {
+        let shouldShow = stage.vignetteEdgeOpacity > 0
+            || stage.showsEntryShimmer
+            || stage.showsFinalBorder
+        guard shouldShow else {
             hideWarningWindows()
             return
         }
 
-        warningTint.opacity = opacity
+        if warningOverlayState.stage != stage, stage.showsEntryShimmer {
+            warningOverlayState.entryGeneration += 1
+        }
+        warningOverlayState.stage = stage
+        warningOverlayState.secondsRemaining = secondsRemaining
         let screens = NSScreen.screens
         let connected = Set(screens.map(ObjectIdentifier.init))
         for key in warningWindows.keys where !connected.contains(key) {
@@ -191,7 +204,9 @@ final class OverlayCoordinator {
                 screen: screen
             )
             apply(configuration: Self.warningWindowConfiguration, to: window)
-            window.contentView = NSHostingView(rootView: WarningOverlayView(tint: warningTint))
+            window.contentView = NSHostingView(
+                rootView: ImmersiveWarningOverlayView(state: warningOverlayState)
+            )
             window.orderFrontRegardless()
             warningWindows[key] = window
         }
@@ -254,6 +269,8 @@ final class OverlayCoordinator {
             OverlayWindowReconciler.tearDownWindow(window)
         }
         warningWindows.removeAll()
+        warningOverlayState.stage = .none
+        warningOverlayState.secondsRemaining = 0
     }
 
     /// The lock's shared scene. A new lock starts from the sky the person was
@@ -351,35 +368,6 @@ extension OverlayCoordinator {
             }
             restDisplayStates[id]?.isVisible = restLifecycle.isVisible(for: id)
         }
-    }
-}
-
-/// The warning tint's opacity, observed by windows that are built once.
-@Observable
-@MainActor
-final class WarningTintState {
-    var opacity = 0.0
-}
-
-/// Translucent dim shown during the warning phase. Opacity ramps with
-/// the warning stage (see `WarningStage.overlayOpacity`) so the dim
-/// deepens as the lock approaches.
-private struct WarningOverlayView: View {
-    let tint: WarningTintState
-
-    private var opacity: Double {
-        tint.opacity
-    }
-
-    /// Respects the system "Reduce transparency" accessibility setting by
-    /// bumping the black dim's alpha (see ``OverlayCoordinator/warningDim``).
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    /// SwiftUI body — solid or tinted fill ignoring safe area so the
-    /// overlay covers the menu bar and Dock zones too.
-    var body: some View {
-        OverlayCoordinator.warningDim(opacity: opacity, reduceTransparency: reduceTransparency)
-            .ignoresSafeArea()
     }
 }
 

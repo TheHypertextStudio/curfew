@@ -12,7 +12,7 @@ All warning, morning daybreak, and lockout overlays use `OverlayPanel`, a border
 
 Curfew retains its `.regular` activation policy instead of toggling between `.regular` and `.accessory` at runtime. Toggling activation policy hides and shows the Dock icon, which confuses users and third-party window managers such as AltTab, Aerospace, and yabai. When lockout engages, `LockoutFocusController` orders out Curfew's visible ordinary windows (`hideOrdinaryWindows`) before activating Curfew with `NSApp.activate()`, and restores them on unlock so activation does not switch Spaces when `AppleSpacesSwitchOnActivate` is on.
 
-`LockoutShortcutPolicy` now leaves `Ctrl+Option+Arrow` untouched for VoiceOver while blocking `Ctrl+Arrow`, `Ctrl+Cmd+F`, and `Fn+F`. Users can also configure `FullScreenLockoutMode` locally in Settings → Limits (`SettingsFullScreenLockoutPanel`) to choose between automatic recovery (`coverAndRecover`, the default), overlay-only coverage (`coverOnly`), or immediate graceful exit (`exitFullScreen`).
+`LockoutShortcutPolicy` now leaves `Ctrl+Option+Arrow` untouched for VoiceOver while blocking `Ctrl+Arrow`, `Ctrl+Cmd+F`, `Fn+F`, and trackpad Space-swipe gestures (`NSEvent.EventType.gesture`, raw event type 29) without tapping pointer motion. Users can also configure `FullScreenLockoutMode` locally in Settings → Limits (`SettingsFullScreenLockoutPanel`) to choose between automatic recovery (`coverAndRecover`, the default), overlay-only coverage (`coverOnly`), or immediate graceful exit (`exitFullScreen`).
 
 We rejected moving the lockout window into a separate `LSUIElement` XPC helper app because splitting the close-out editor and override composer across IPC adds state drift risk. We would revisit a separate helper process only if real-Mac acceptance on macOS 27 shows WindowServer blocking `.regular`-owned `NSPanel` instances from covering native full-screen Spaces even after ordinary windows are ordered out.
 
@@ -22,10 +22,10 @@ System notifications stay light and gentle early while visual and audio cues esc
 
 | Stage | System notification | On-screen cue | Audio |
 | --- | --- | --- | --- |
-| `T-30`, `T-15` | `.active` banner (with `willPresent` enabled) | Dismissible corner glass notice on all Spaces plus 2 s top-edge shimmer | None |
-| `T-5` | `.timeSensitive` banner | Non-dismissible corner notice with inline extension control plus static Horizon dusk perimeter vignette | Subtle dusk chime if notifications are suppressed |
-| `T-2`, `T-1` | `.timeSensitive` banner | Deeper perimeter vignette (solid border under Reduce Transparency) | Subtle dusk chime if notifications are suppressed |
-| Final 60 s / 10 s | None | Seconds countdown emphasis plus layer-opacity edge pulse in final 10 s (static under Reduce Motion) | Subtle chime at `T-10s` if suppressed |
+| `T-30`, `T-15` | `.active` banner (with `willPresent` enabled) | Dismissible corner opaque notice on all Spaces with inline extension button plus 2 s neutral top-edge shimmer (static under Reduce Motion) | None |
+| `T-5` | `.timeSensitive` banner | Non-dismissible corner notice plus neutral black radial perimeter vignette (solid border under Reduce Transparency) | Subtle dusk chime if notifications are suppressed and enabled in Settings |
+| `T-2`, `T-1` | `.timeSensitive` banner | Deeper neutral radial vignette plus crisp final-minute border (solid high-contrast border under Reduce Transparency) | Subtle dusk chime if notifications are suppressed and enabled in Settings |
+| Final 60 s / 10 s | None | Seconds countdown emphasis plus GPU-composited border opacity breath in final 10 s (static under Reduce Motion) | Subtle chime at `T-10s` if suppressed and enabled in Settings |
 
 ## Coverage verification and recovery
 
@@ -61,6 +61,6 @@ The lock hides its content when a display sleep begins and shows it on the displ
 
 Each change in coverage writes a `lockout.coverage_changed` line to the [audit log](audit-log.md), which includes the app that was in the way. While lockout is enforced, `CurfewAppModel` also polls `IsSecureEventInputEnabled()` via `SecureInputProbing`, surfaces `.degradedSecureInput` in `EnforcementHealth` when another app holds Secure Keyboard Entry, and logs `lockout.secure_input_detected` once per rising edge without offering a spurious Accessibility prompt. `curfew-daemon` does not read coverage, so a Space animation can never cause a shutdown.
 
-`FullScreenLockoutTests` puts TextEdit in full screen on the isolated CI Mac and checks that the real lock covers it. Split View, several displays with separate Spaces, Secure Keyboard Entry, and VoiceOver still need a check on a signed build. The immersive Horizon dusk vignette, warning fallback sound, and production time-sensitive notification entitlement are not built yet.
+`FullScreenLockoutTests` puts TextEdit in full screen on the isolated CI Mac and checks that the real lock covers it. The neutral black peripheral warning vignette, full-screen Space notice re-attachment with inline extension control, local-only fallback chime toggle, and trackpad Space-swipe blocking are covered in the unit suite and headless snapshot captures. Split View, several displays with separate Spaces, Secure Keyboard Entry, Focus/DND banners, and VoiceOver navigation still require verification on a signed build, alongside adding the production time-sensitive notification entitlement.
 
 Rollback removes `OverlayPanel`, `LockoutCoverageMonitor`, `LockoutCoveragePolicy`, and `fullScreenLockoutMode` while leaving persisted settings readable because `CurfewSettings` decodes the field with `decodeIfPresent` defaulting to `.coverAndRecover`.
