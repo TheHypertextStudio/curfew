@@ -60,7 +60,8 @@ final class OverlayCoordinator {
         #endif
     }
 
-    private var warningWindows: [ObjectIdentifier: NSWindow] = [:]
+    private var warningWindows = SpaceWindows<ObjectIdentifier, NSWindow>()
+    private var spaceObserver: NSObjectProtocol?
     private let warningTint = WarningTintState()
     private let lockoutWindows = RestWindowStore()
     private let noticeCoordinator = WarningNoticeCoordinator()
@@ -128,7 +129,9 @@ final class OverlayCoordinator {
             hideLockoutWindows()
             switch state.phase {
             case .warning:
-                showWarningWindows(opacity: state.warningStage.overlayOpacity)
+                warningTint.curfew = model.upcomingCurfew
+                warningTint.pinnedNow = model.isDemoSession ? model.currentTime : nil
+                showWarningWindows(dims: state.warningStage.overlayOpacity > 0)
                 noticeCoordinator.bind(to: model)
                 noticeCoordinator.update(model.warningNoticeRequest)
             default:
@@ -156,38 +159,63 @@ final class OverlayCoordinator {
         lockoutFocus.reassert()
     }
 
-    private func showWarningWindows(opacity: Double) {
-        guard opacity > 0 else {
+    private func showWarningWindows(dims: Bool) {
+        guard dims else {
             hideWarningWindows()
             return
         }
 
-        warningTint.opacity = opacity
+        observeSpaceChanges()
         let screens = NSScreen.screens
         let connected = Set(screens.map(ObjectIdentifier.init))
-        for key in warningWindows.keys where !connected.contains(key) {
-            if let stale = warningWindows.removeValue(forKey: key) {
-                OverlayWindowReconciler.tearDownWindow(stale)
-            }
+        for stale in warningWindows.removeDisplays(except: connected) {
+            OverlayWindowReconciler.tearDownWindow(stale)
         }
         for screen in screens {
             let key = ObjectIdentifier(screen)
-            if let window = warningWindows[key] {
-                if window.frame != screen.frame {
-                    window.setFrame(screen.frame, display: true)
-                }
-                continue
+            for window in warningWindows.windows(for: key) where window.frame != screen.frame {
+                window.setFrame(screen.frame, display: true)
             }
+            _ = warningWindows.windowOnActiveSpace(for: key) { makeWarningWindow(on: screen) }
+        }
+    }
 
-            let window = OverlayPanel.make(
-                frame: screen.frame,
-                configuration: Self.warningWindowConfiguration,
-                screen: screen
-            )
-            apply(configuration: Self.warningWindowConfiguration, to: window)
-            window.contentView = NSHostingView(rootView: WarningOverlayView(tint: warningTint))
-            window.orderFrontRegardless()
-            warningWindows[key] = window
+    /// The dim for the Space the person is on. It fades in briefly because
+    /// it can arrive after a Space switch has landed.
+    private func makeWarningWindow(on screen: NSScreen) -> NSWindow {
+        let window = OverlayPanel.make(
+            frame: screen.frame,
+            configuration: Self.warningWindowConfiguration,
+            screen: screen
+        )
+        apply(configuration: Self.warningWindowConfiguration, to: window)
+        window.contentView = NSHostingView(rootView: WarningDimView(tint: warningTint))
+        window.alphaValue = 0
+        window.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.2
+            window.animator().alphaValue = 1
+        }
+        return window
+    }
+
+    private func activeSpaceChanged() {
+        guard !warningWindows.isEmpty else { return }
+        showWarningWindows(dims: true)
+        noticeCoordinator.activeSpaceChanged()
+    }
+
+    /// A Space the person has not visited during this warning has no dim or
+    /// notice yet. The tick would add them within a second; the Space
+    /// change adds them as soon as the slide lands.
+    private func observeSpaceChanges() {
+        guard spaceObserver == nil else { return }
+        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.activeSpaceChanged()
+            }
         }
     }
 
@@ -244,10 +272,13 @@ final class OverlayCoordinator {
     }
 
     private func hideWarningWindows() {
-        for window in warningWindows.values {
+        for window in warningWindows.removeAll() {
             OverlayWindowReconciler.tearDownWindow(window)
         }
-        warningWindows.removeAll()
+        if let spaceObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver)
+            self.spaceObserver = nil
+        }
     }
 
     /// The lock's shared scene. A new lock starts from the sky the person was
@@ -345,45 +376,5 @@ extension OverlayCoordinator {
             }
             restDisplayStates[id]?.isVisible = restLifecycle.isVisible(for: id)
         }
-    }
-}
-
-/// The warning tint's opacity, observed by windows that are built once.
-@Observable
-@MainActor
-final class WarningTintState {
-    var opacity = 0.0
-}
-
-/// Translucent dim shown during the warning phase. Opacity ramps with
-/// the warning stage (see `WarningStage.overlayOpacity`) so the dim
-/// deepens as the lock approaches.
-private struct WarningOverlayView: View {
-    let tint: WarningTintState
-
-    private var opacity: Double {
-        tint.opacity
-    }
-
-    /// Respects the system "Reduce transparency" accessibility setting by
-    /// bumping the black dim's alpha (see ``OverlayCoordinator/warningDim``).
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    /// SwiftUI body — solid or tinted fill ignoring safe area so the
-    /// overlay covers the menu bar and Dock zones too.
-    var body: some View {
-        OverlayCoordinator.warningDim(opacity: opacity, reduceTransparency: reduceTransparency)
-            .ignoresSafeArea()
-    }
-}
-
-extension OverlayCoordinator {
-    /// The warning phase's screen dim. Neutral black, so the screen gets
-    /// darker as the lock approaches without taking on a color cast; the
-    /// notice carries the urgency color. Reduce Transparency bumps the alpha.
-    static func warningDim(opacity: Double, reduceTransparency: Bool) -> Color {
-        reduceTransparency
-            ? Color.black.opacity(min(0.9, max(0.2, opacity + 0.30)))
-            : Color.black.opacity(opacity)
     }
 }

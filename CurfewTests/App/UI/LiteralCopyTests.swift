@@ -64,7 +64,7 @@ struct LiteralCopyTests {
     func notificationsDescribeLockout() throws {
         let fifteen = try #require(WarningNotificationManager.payload(for: .fifteenMinutes))
         #expect(fifteen.title == "15 minutes to curfew")
-        #expect(fifteen.body == "Finish what you're in. Don't start anything new.")
+        #expect(fifteen.body == "Finish this task. Don't start another.")
         #expect(WarningNotificationManager.payload(for: .lockout) == nil)
         #expect(WarningNotificationManager.distractionPayload().body
             ==

@@ -78,10 +78,11 @@
         func testRenderWarningNotices() throws {
             let directory = try DestinationSnapshotTests.snapshotsDirectory()
             let curfew = Self.at(18, 0)
-            for (stage, minutes) in [
-                (WarningStage.thirtyMinutes, 30), (.fifteenMinutes, 15), (.fiveMinutes, 5),
-                (.oneMinute, 1)
-            ] {
+            let stages: [(WarningStage, Int)] = [
+                (.thirtyMinutes, 30), (.fifteenMinutes, 15), (.fiveMinutes, 5),
+                (.twoMinutes, 2), (.oneMinute, 1)
+            ]
+            for (stage, minutes) in stages {
                 let state = WarningNoticeState()
                 state.stage = stage
                 state.curfew = curfew

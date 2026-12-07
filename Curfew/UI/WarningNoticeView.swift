@@ -3,16 +3,19 @@ import CurfewKit
 import SwiftUI
 
 extension EnvironmentValues {
-    /// Draws the notice as if the pointer were over it and its close button,
-    /// so snapshots can show the hover state without a pointer.
+    /// Draws the notice as if the pointer were over it, so snapshots can
+    /// show the hover state without a pointer.
     @Entry var warningNoticeShowsHover = false
 }
 
-/// The notice: the sunset symbol, the countdown with what it counts to, the
-/// stage line, and what the person can do about it. The panel is opaque
-/// rather than glass: glass re-samples whatever is behind the window, which
-/// flashes the previous desktop during a Space switch. The countdown updates
-/// itself each second; the window never rebuilds.
+/// The notice: the sunset symbol, the time to curfew with what it counts
+/// to, the stage line, and what the person can do about it. Over the last
+/// five minutes the panel follows the sky as the sun sets, from the
+/// palette's dusk plum through violet into the lock's night, darkening with
+/// the screen's dim a little each second, so it never changes color in a
+/// step and ends in the color of the lock that replaces it. The panel is
+/// opaque rather than glass: glass re-samples whatever is behind the
+/// window, which flashes the previous desktop during a Space switch.
 ///
 /// Clicking the panel opens Curfew, as clicking a notification opens its
 /// app. Pointing at it, or working in it from the keyboard, holds an early
@@ -23,35 +26,49 @@ struct WarningNoticeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.controlActiveState) private var activeState
-    @State private var pointerIsOver = false
     @Environment(\.warningNoticeShowsHover) private var showsHover
-
-    private var isHovered: Bool {
-        pointerIsOver || showsHover
-    }
+    @State private var pointerIsOver = false
 
     /// The countdown's line height. The symbol centers on it, so the two
     /// share one optical line.
     private static let headerLine: CGFloat = 36
 
-    /// The close button's inset from the top and trailing edges. With its
-    /// radius this equals the panel's corner radius, so the button is
-    /// concentric with the corner and the gap around it is even.
-    static let closeInset = CurfewSpacing.small
+    /// The system close button's drawn size in a small glass circle.
+    static let closeDiameter: CGFloat = 17
+
+    /// The close button's inset from the top and trailing edges, so the
+    /// button is concentric with the panel's corner and the gap around it is
+    /// even. Concentricity wins over the spacing scale here.
+    static let closeInset = CurfewRadius.panel - closeDiameter / 2
+
+    private static let text = SundownPalette.warmWhite
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let date = now ?? state.pinnedNow ?? context.date
-            let seconds = state.curfew.map { Int($0.timeIntervalSince(date).rounded(.up)) } ?? 0
-            content(seconds: seconds)
+            let remaining = state.curfew.map { $0.timeIntervalSince(date) } ?? 0
+            content(
+                seconds: Int(remaining.rounded(.up)),
+                dusk: WarningDusk.progress(secondsRemaining: remaining)
+            )
         }
         .onChange(of: isAttended) { _, attended in
             state.onAttentionChange(attended)
         }
     }
 
-    private var isAttended: Bool {
-        isHovered || activeState == .key
+    /// The panel's color at `dusk`. It walks the palette's own dusk sky
+    /// downward, plum then violet, into the solid night the lock's panels
+    /// use. A straight mix of plum and navy passes through a dull gray;
+    /// neighbouring sky stops are close enough to blend cleanly.
+    static func panelFill(dusk: Double, palette: HorizonPalette) -> Color {
+        let sky = palette.dusk.count > 2 ? [palette.dusk[2], palette.dusk[1]] : []
+        let night = HorizonGlassLook.solidFill(palette)
+        let stops = sky.map(SundownPalette.sky) + [night]
+        guard stops.count > 1 else { return night }
+        let position = min(max(dusk, 0), 1) * Double(stops.count - 1)
+        let index = min(Int(position), stops.count - 2)
+        return stops[index].mix(with: stops[index + 1], by: position - Double(index))
     }
 
     /// The panel is the solid glass stand-in, so a plain glass button on it
@@ -65,6 +82,14 @@ struct WarningNoticeView: View {
         return raised
     }
 
+    private var isHovered: Bool {
+        pointerIsOver || showsHover
+    }
+
+    private var isAttended: Bool {
+        isHovered || activeState == .key
+    }
+
     private var isDismissible: Bool {
         WarningNoticeVisibility.isDismissible(state.stage)
     }
@@ -72,19 +97,14 @@ struct WarningNoticeView: View {
     /// How far the button reaches past the panel's 16 pt padding, plus the
     /// 8 pt gap between related items on one line.
     private var closeClearance: CGFloat {
-        let reach = Self.closeInset + NoticeCloseButtonStyle.diameter - CurfewSpacing.large
+        let reach = Self.closeInset + Self.closeDiameter - CurfewSpacing.large
         return reach + CurfewSpacing.small
     }
 
-    private var tone: WarningNoticeTone {
-        WarningNoticeTone(state.stage)
-    }
-
-    private func content(seconds: Int) -> some View {
+    private func content(seconds: Int, dusk: Double) -> some View {
         HStack(alignment: .top, spacing: CurfewSpacing.medium) {
             HorizonSymbol.curfew.image
                 .font(.system(size: 22, weight: .medium))
-                .foregroundStyle(tone.accent ?? tone.text)
                 .frame(height: Self.headerLine)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: CurfewSpacing.xSmall) {
@@ -95,7 +115,6 @@ struct WarningNoticeView: View {
                 if let line = state.voice.stageLine(state.stage) {
                     Text(line)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(tone.text)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -110,22 +129,22 @@ struct WarningNoticeView: View {
                     // apart: the in-panel row gap.
                     .padding(.top, CurfewSpacing.small)
                     .environment(\.horizonPalette, Self.raised(state.palette))
+                    .help("Press and hold")
                 }
             }
         }
-        .foregroundStyle(tone.text)
+        .foregroundStyle(Self.text)
         .padding(CurfewSpacing.large)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background { panel }
+        .background { panel(dusk: dusk) }
         .overlay(alignment: .topTrailing) {
             if isDismissible {
-                closeButton.padding(Self.closeInset)
+                Self.closeButton(action: state.onDismiss).padding(Self.closeInset)
             }
         }
         .contentShape(panelShape)
         .onTapGesture(perform: state.onOpen)
         .onHover { pointerIsOver = $0 }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: tone)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: isHovered)
         .environment(\.horizonPalette, state.palette)
         .accessibilityElement(children: .contain)
@@ -133,15 +152,14 @@ struct WarningNoticeView: View {
         .accessibilityIdentifier("early-warning-notice")
     }
 
-    private var closeButton: some View {
-        Button(action: state.onDismiss) {
-            Image(systemName: "xmark")
-        }
-        .buttonStyle(NoticeCloseButtonStyle(ink: tone.text))
-        .keyboardShortcut(.cancelAction)
-        .help("Dismiss")
-        .accessibilityLabel("Dismiss")
-        .accessibilityIdentifier("warning-dismiss")
+    static func closeButton(action: @escaping () -> Void) -> some View {
+        Button(role: .close, action: action)
+            .labelStyle(.iconOnly)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .controlSize(.small)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityIdentifier("warning-dismiss")
     }
 
     private func countdownRow(seconds: Int) -> some View {
@@ -149,32 +167,25 @@ struct WarningNoticeView: View {
             Text(WarningNoticeContent.countdown(secondsRemaining: seconds))
                 .font(.system(size: 30, weight: .semibold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(tone.accent ?? tone.text)
                 .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
                 .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: seconds)
                 .accessibilityLabel(WarningNoticeContent.spokenCountdown(secondsRemaining: seconds))
                 .accessibilityIdentifier("warning-countdown")
-            Text(WarningNoticeContent.countdownLabel(curfew: state.curfew, voice: state.voice))
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(tone.supportingText)
+            Text(WarningNoticeContent.countdownLabel)
+                .font(.system(size: 17, weight: .regular, design: .rounded))
+                .foregroundStyle(Self.text.opacity(0.82))
                 .lineLimit(1)
                 .accessibilityHidden(true)
         }
     }
 
-    /// Pointing at the panel lifts it a step toward its text color: the
-    /// fill lightens and the edge firms, as a notification banner does.
-    private var panel: some View {
+    /// Pointing at the panel firms its edge; the fill belongs to the dusk.
+    private func panel(dusk: Double) -> some View {
         panelShape
-            .fill(panelFill)
+            .fill(Self.panelFill(dusk: dusk, palette: state.palette))
+            .animation(.linear(duration: 1), value: dusk)
             .overlay {
-                panelShape.fill(tone.text.opacity(isHovered ? 0.04 : 0))
-            }
-            .overlay {
-                panelShape.strokeBorder(
-                    tone.text.opacity(borderOpacity),
-                    lineWidth: tone.invertedFill == nil ? 1 : 1.5
-                )
+                panelShape.strokeBorder(Self.text.opacity(borderOpacity), lineWidth: 1)
             }
     }
 
@@ -182,71 +193,10 @@ struct WarningNoticeView: View {
         if contrast == .increased {
             return 0.7
         }
-        return tone.borderOpacity + (isHovered ? 0.12 : 0)
+        return isHovered ? 0.28 : 0.12
     }
 
     private var panelShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
-    }
-
-    private var panelFill: Color {
-        tone.invertedFill ?? HorizonGlassLook.solidFill(state.palette)
-    }
-}
-
-/// The notice's close button: a small round button that brightens under the
-/// pointer, dims and shrinks a little while pressed, and shows the system
-/// focus ring from the keyboard.
-struct NoticeCloseButtonStyle: ButtonStyle {
-    var ink: Color
-
-    static let diameter: CGFloat = 24
-
-    static func fillOpacity(isHovered: Bool, isPressed: Bool) -> Double {
-        if isPressed {
-            return 0.30
-        }
-        return isHovered ? 0.20 : 0.10
-    }
-
-    static func scale(isPressed: Bool) -> CGFloat {
-        isPressed ? 0.9 : 1
-    }
-
-    func makeBody(configuration: Configuration) -> some View {
-        CloseBody(configuration: configuration, ink: ink)
-    }
-
-    private struct CloseBody: View {
-        let configuration: Configuration
-        let ink: Color
-        @State private var pointerIsOver = false
-        @Environment(\.warningNoticeShowsHover) private var showsHover
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-        private var isHovered: Bool {
-            pointerIsOver || showsHover
-        }
-
-        var body: some View {
-            configuration.label
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(ink.opacity(isHovered || configuration.isPressed ? 1 : 0.78))
-                .frame(width: diameter, height: diameter)
-                .background(
-                    ink.opacity(fillOpacity(
-                        isHovered: isHovered, isPressed: configuration.isPressed
-                    )),
-                    in: Circle()
-                )
-                .scaleEffect(reduceMotion ? 1 : scale(isPressed: configuration.isPressed))
-                .contentShape(Circle())
-                .onHover { pointerIsOver = $0 }
-                .pointerStyle(.link)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
-                .animation(
-                    reduceMotion ? nil : .easeOut(duration: 0.08), value: configuration.isPressed
-                )
-        }
     }
 }

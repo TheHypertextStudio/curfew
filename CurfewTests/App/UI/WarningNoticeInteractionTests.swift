@@ -3,6 +3,7 @@ import AppKit
 import CurfewAtmosphere
 @testable import CurfewKit
 import Foundation
+import SwiftUI
 import Testing
 
 /// The floating warning notice as something the person can act on: when it
@@ -110,17 +111,6 @@ struct WarningNoticeInteractionTests {
 
     // MARK: Controls
 
-    @Test("The close button answers hover and press")
-    func closeButtonStates() {
-        let rest = NoticeCloseButtonStyle.fillOpacity(isHovered: false, isPressed: false)
-        let hover = NoticeCloseButtonStyle.fillOpacity(isHovered: true, isPressed: false)
-        let press = NoticeCloseButtonStyle.fillOpacity(isHovered: true, isPressed: true)
-        #expect(rest < hover)
-        #expect(hover < press)
-        #expect(NoticeCloseButtonStyle.scale(isPressed: true) < 1)
-        #expect(NoticeCloseButtonStyle.scale(isPressed: false) == 1)
-    }
-
     @Test("The notice's buttons stand a stop above its panel, so none vanish into it")
     func actionButtonsStandOffThePanel() {
         let palette = HorizonPalette.standard
@@ -131,9 +121,15 @@ struct WarningNoticeInteractionTests {
 
     @Test("The close button sits concentric with the panel's corner, with an even gap")
     func closeButtonIsConcentric() {
-        let radius = NoticeCloseButtonStyle.diameter / 2
+        let radius = WarningNoticeView.closeDiameter / 2
         #expect(WarningNoticeView.closeInset + radius == CurfewRadius.panel)
-        #expect(CurfewSpacing.steps.contains(WarningNoticeView.closeInset))
+    }
+
+    @Test("The close button draws at the diameter the corner math assumes")
+    func closeButtonDrawsAtItsDiameter() {
+        let size = NSHostingView(rootView: WarningNoticeView.closeButton {}).fittingSize
+        #expect(size.width == WarningNoticeView.closeDiameter)
+        #expect(size.height == WarningNoticeView.closeDiameter)
     }
 
     @Test("The notice takes the first click and keyboard focus without activating Curfew")

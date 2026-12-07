@@ -25,15 +25,16 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     }
 }
 
-/// Presents the warning notice on every display without activating Curfew or
-/// stealing focus from the person's current full-screen task.
+/// Presents the warning notice on every display and every Space the person
+/// visits, without activating Curfew or stealing focus from the person's
+/// current full-screen task.
 @MainActor
 final class WarningNoticeCoordinator {
     static let windowConfiguration = OverlayWindowConfiguration(
         styleMask: [.borderless, .nonactivatingPanel],
         level: .screenSaver,
         ignoresMouseEvents: false,
-        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary],
+        collectionBehavior: [.fullScreenAuxiliary, .stationary],
         isMovable: false,
         hidesOnDeactivate: false
     )
@@ -43,7 +44,8 @@ final class WarningNoticeCoordinator {
     /// How far the notice slides as it arrives and leaves.
     static let travel: CGFloat = 8
 
-    private var windows: [ObjectIdentifier: NSPanel] = [:]
+    private var windows = SpaceWindows<ObjectIdentifier, NSPanel>()
+    private var lastRequest: WarningNoticeRequest?
     private var visibility = WarningNoticeVisibility()
     private let state = WarningNoticeState()
     private var presentedStage: WarningStage?
@@ -91,28 +93,30 @@ final class WarningNoticeCoordinator {
             return
         }
         state.apply(request)
+        lastRequest = request
         let isNewStage = presentedStage != request.stage
 
         let screens = NSScreen.screens
         let connected = Set(screens.map(ObjectIdentifier.init))
-        for key in windows.keys where !connected.contains(key) {
-            windows.removeValue(forKey: key)?.orderOut(nil)
+        for stale in windows.removeDisplays(except: connected) {
+            stale.orderOut(nil)
         }
         for screen in screens {
             let key = ObjectIdentifier(screen)
-            if let window = windows[key] {
+            for window in windows.windows(for: key) {
                 let frame = noticeFrame(for: screen, window: window)
                 if window.frame != frame {
                     window.animator().setFrame(frame, display: true)
                 }
-                if isNewStage {
-                    window.orderFrontRegardless()
-                }
-                continue
             }
-            let window = Self.makeWindow(frame: .zero, screen: screen, state: state)
-            windows[key] = window
-            present(window, at: noticeFrame(for: screen, window: window))
+            let placed = windows.windowOnActiveSpace(for: key) {
+                let window = Self.makeWindow(frame: .zero, screen: screen, state: state)
+                present(window, at: noticeFrame(for: screen, window: window))
+                return window
+            }
+            if isNewStage, !placed.isNew {
+                placed.window.orderFrontRegardless()
+            }
         }
 
         if isNewStage {
@@ -122,6 +126,12 @@ final class WarningNoticeCoordinator {
         if let curfew = request.curfew, curfew != scheduledCurfew {
             scheduleExpiry(curfew: curfew, pinned: request.pinnedNow != nil)
         }
+    }
+
+    /// Puts the notice on a Space the person just arrived on, if it is up.
+    func activeSpaceChanged() {
+        guard !windows.isEmpty, let lastRequest else { return }
+        update(lastRequest)
     }
 
     func reset() {
@@ -140,17 +150,16 @@ final class WarningNoticeCoordinator {
         scheduledCurfew = nil
         presentedStage = nil
         isAttended = false
-        let leaving = Array(windows.values)
-        windows.removeAll()
-        for window in leaving {
+        lastRequest = nil
+        for window in windows.removeAll() {
             leave(window)
         }
     }
 
-    /// One display's notice window. It joins every Space and stays put
-    /// during a Space switch; the system never animates it (the coordinator
-    /// fades it in itself), and its panel is opaque, so nothing behind it is
-    /// re-sampled mid-transition.
+    /// One display's notice window on one Space, so it slides in with the
+    /// Space during a switch (see ``SpaceWindows``). The system never
+    /// animates it (the coordinator fades it in itself), and its panel is
+    /// opaque, so nothing behind it is re-sampled mid-transition.
     static func makeWindow(frame: CGRect, screen: NSScreen?, state: WarningNoticeState) -> NSPanel {
         let window = WarningNoticePanel(
             contentRect: frame,
