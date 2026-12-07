@@ -241,10 +241,6 @@ public struct VoicePack: Equatable, Sendable, Identifiable {
         "Curfew is off."
     }
 
-    public var curfewOffDetail: String {
-        "Nothing locks until you turn it back on."
-    }
-
     public var noCurfewToday: String {
         "No curfew today."
     }
@@ -431,7 +427,7 @@ public struct VoicePack: Equatable, Sendable, Identifiable {
     /// Every line that takes no argument, for rule checks.
     public var everyFixedLine: [String] {
         [
-            untilCurfewPrefix, callItADay, added, noExtensionsLeft, curfewOff, curfewOffDetail,
+            untilCurfewPrefix, callItADay, added, noExtensionsLeft, curfewOff,
             noCurfewToday, turnOn, keepHolding, menuCurfewOff, menuNoCurfew, menuLocked,
             thirtyMinuteLine, fifteenMinuteLine, fiveMinuteLine, lastMinuteLine, presenceTitle,
             presenceBody, lockedHeadline, overrideEntry, overrideQuestion, overrideHolding,

@@ -6,8 +6,8 @@ This module contains app entry and shell-level SwiftUI surfaces.
 
 | File | Responsibility | Key Details |
 | --- | --- | --- |
-| `CurfewApp.swift` | App entry and scene composition | Defines launch policy (`CurfewLaunchBehavior`), startup orchestration (`AppCoordinator`), and scenes (`WindowGroup`, `MenuBarExtra`, `Settings`). |
-| `ContentView.swift` | Shell views for app and menu bar | Defines `ContentView` (menu popover), `MainWindowView`, `MainWorkspaceSection`, and main section detail views. |
+| `CurfewApp.swift` | App entry and scene composition | Defines launch policy (`CurfewLaunchBehavior`), startup orchestration (`AppCoordinator`), and scenes (`WindowGroup`, `Settings`); installs the `CurfewStatusMenuController` status item after launch. |
+| `ContentView.swift` | Shell views for app and menu bar | Defines `MainWindowView`, `MainWorkspaceSection`, and main section detail views. |
 
 ## Launch Behavior
 

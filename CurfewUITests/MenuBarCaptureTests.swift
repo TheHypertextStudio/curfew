@@ -1,8 +1,10 @@
 import XCTest
 
-/// Opens the real status-item popover; never substitutes a workspace or desktop image.
+/// Opens the real status-item menu; never substitutes a workspace or desktop image.
 @MainActor
 private enum MenuBarCapture {
+    /// Clicks the status item and returns the status card at the top of the
+    /// menu, after checking the native items under it.
     static func open(_ app: XCUIApplication) -> XCUIElement {
         let identified = app.descendants(matching: .any)
             .matching(identifier: "curfew-status-item").firstMatch
@@ -12,15 +14,21 @@ private enum MenuBarCapture {
         let item = identified.waitForExistence(timeout: 5) ? identified : labeled
         XCTAssertTrue(item.waitForExistence(timeout: 5), app.debugDescription)
         item.click()
-        let popover = app.descendants(matching: .any)
-            .matching(identifier: "curfew-menu-popover").firstMatch
-        XCTAssertTrue(popover.waitForExistence(timeout: 5), app.debugDescription)
-        // ContentView.width: the popover's square 340-point sky.
-        XCTAssertEqual(popover.frame.width, 340, accuracy: 2)
-        XCTAssertGreaterThan(popover.frame.height, 150)
-        XCTAssertTrue(popover.buttons["Open Curfew"].exists)
-        XCTAssertTrue(popover.buttons["Settings"].exists)
-        return popover
+        let card = app.descendants(matching: .any)
+            .matching(identifier: "curfew-menu-status").firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), app.debugDescription)
+        // MenuStatusCard.menuWidth: the sky spans the whole menu.
+        XCTAssertEqual(card.frame.width, 336, accuracy: 2)
+        XCTAssertGreaterThan(card.frame.height, 150)
+        XCTAssertTrue(app.menuItems["Open Curfew"].exists)
+        XCTAssertTrue(app.menuItems["Settings\u{2026}"].exists)
+        return card
+    }
+
+    /// The whole open menu, card and native items, for captures.
+    static func menu(around card: XCUIElement, in app: XCUIApplication) -> XCUIElement {
+        let menu = app.menus.containing(.any, identifier: "curfew-menu-status").firstMatch
+        return menu.exists ? menu : card
     }
 
     /// With Curfew off, the popover says so, offers to turn it back on, and
@@ -89,7 +97,10 @@ extension MarketingCaptureTests {
                 default:
                     XCTAssertFalse(popover.buttons["Restore blocking"].exists)
                 }
-                attach(popover, name: "menu-bar-\(state)-\(appearance)")
+                attach(
+                    MenuBarCapture.menu(around: popover, in: app),
+                    name: "menu-bar-\(state)-\(appearance)"
+                )
                 app.terminate()
             }
         }

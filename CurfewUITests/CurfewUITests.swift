@@ -120,7 +120,7 @@ final class CurfewUITests: XCTestCase {
     @MainActor
     func testOffStateDoesNotPromiseAnActiveLock() {
         let app = launchFixture("overview")
-        let off = "Nothing locks until you turn it back on."
+        let off = "Curfew is off."
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(
             format: "label CONTAINS %@ OR value CONTAINS %@", off, off
         )).firstMatch.waitForExistence(timeout: 5), app.debugDescription)

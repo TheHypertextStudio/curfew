@@ -39,7 +39,7 @@ enum PrivilegedHelperStatusCopy {
 
     static func loginItemDescription(for status: SMAppService.Status) -> String {
         switch status {
-        case .enabled: "Curfew opens automatically at login."
+        case .enabled: "On."
         case .requiresApproval: "Approval needed in System Settings."
         case .notRegistered, .notFound: "Not registered."
         @unknown default: "Unknown status."

@@ -16,7 +16,23 @@ struct TodaySkyLegibilityTests {
     private struct Surface {
         var name: String
         var size: CGSize
-        var metrics: TodayMetrics
+        var regions: TodayTextRegions
+        /// The sky the surface draws for a moment of the day.
+        var sky: (HorizonFrame) -> HorizonFrame = { $0 }
+
+        init(name: String, size: CGSize, metrics: TodayMetrics) {
+            self.init(name: name, size: size, regions: metrics.textRegions(in: size))
+        }
+
+        init(
+            name: String, size: CGSize, regions: TodayTextRegions,
+            sky: @escaping (HorizonFrame) -> HorizonFrame = { $0 }
+        ) {
+            self.name = name
+            self.size = size
+            self.regions = regions
+            self.sky = sky
+        }
     }
 
     private static let surfaces = [
@@ -33,9 +49,12 @@ struct TodaySkyLegibilityTests {
             metrics: .window(CGSize(width: 1440, height: 900))
         ),
         Surface(
-            name: "menu bar popover",
-            size: CGSize(width: ContentView.width, height: ContentView.skyHeight),
-            metrics: .popover
+            name: "tallest menu bar status card",
+            size: MenuStatusCard.skySize(forCardHeight: MenuStatusCard.tallestCardHeight),
+            regions: MenuStatusCard.textRegions(in: MenuStatusCard.skySize(
+                forCardHeight: MenuStatusCard.tallestCardHeight
+            )),
+            sky: MenuStatusCard.sky(for:)
         )
     ]
 
@@ -106,8 +125,8 @@ struct TodaySkyLegibilityTests {
     )
     func todayTextIsLegible(palette: HorizonPalette) {
         for surface in Self.surfaces {
-            let regions = surface.metrics.textRegions(in: surface.size)
-            for (index, frame) in day().enumerated() {
+            let regions = surface.regions
+            for (index, frame) in day().map(surface.sky).enumerated() {
                 let hush = TodaySkyLegibility.hush(
                     for: frame, size: surface.size, regions: regions, palette: palette
                 )
@@ -125,6 +144,11 @@ struct TodaySkyLegibilityTests {
                 #expect(
                     lowest(regions.actions) >= TodaySkyLegibility.textRatio, "actions \(moment)"
                 )
+                if let oneThing = regions.oneThing {
+                    #expect(
+                        lowest(oneThing) >= TodaySkyLegibility.textRatio, "one thing \(moment)"
+                    )
+                }
             }
         }
     }
@@ -132,7 +156,7 @@ struct TodaySkyLegibilityTests {
     @Test("The sky is left alone where it already passes, and the bright day is quieted")
     func hushOnlyWhereNeeded() {
         let surface = Self.surfaces[0]
-        let regions = surface.metrics.textRegions(in: surface.size)
+        let regions = surface.regions
         // An hour after curfew the sky is dark enough on its own.
         let night = TodaySkyLegibility.hush(
             for: Self.frame(minute: 720), size: surface.size, regions: regions
@@ -147,7 +171,7 @@ struct TodaySkyLegibilityTests {
     @Test("The sun's own falloff is never quieted, so its rings stay round")
     func sunKeepsItsRings() {
         let surface = Self.surfaces[0]
-        let regions = surface.metrics.textRegions(in: surface.size)
+        let regions = surface.regions
         let aspect = surface.size.width / surface.size.height
         // Mid-morning, when the sun passes closest to the countdown.
         let frame = Self.frame(minute: 150)

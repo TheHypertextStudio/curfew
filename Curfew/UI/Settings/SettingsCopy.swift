@@ -37,13 +37,10 @@ enum SettingsDeveloperDetail {
 /// evening questions are asked at curfew.
 enum ReflectionPromptsCopy {
     static let gatesTitle = "Questions"
-    static let gatesSubtitle = "Curfew asks at Sunrise and again at curfew. You can skip either."
     static let askAtSunrise = "Ask at Sunrise"
     static let askAtCurfew = "Ask at curfew"
     static let sunriseTitle = "Sunrise questions"
-    static let sunriseSubtitle = "Asked before the day starts."
     static let curfewTitle = "Curfew questions"
-    static let curfewSubtitle = "Asked when this Mac locks."
     static let defaultsTitle = "Default questions"
     static let defaultsSubtitle = "Start over with the questions Curfew comes with."
     static let restoreButton = "Restore defaults…"

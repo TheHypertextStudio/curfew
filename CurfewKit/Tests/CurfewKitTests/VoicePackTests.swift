@@ -102,7 +102,6 @@ struct VoicePackTests {
         #expect(voice.added == "Added")
         #expect(voice.noExtensionsLeft == "No extensions left")
         #expect(voice.curfewOff == "Curfew is off.")
-        #expect(voice.curfewOffDetail == "Nothing locks until you turn it back on.")
         #expect(voice.uninstallWhileLocked == "Uninstall is available once curfew lifts.")
     }
 

@@ -31,7 +31,7 @@ enum GettingStartedCopy {
     static let useSchedule = "Use this schedule"
     /// The small link that keeps the explicit "no automatic schedule" choice.
     static let noScheduleYet = "No schedule yet"
-    static let noScheduleYetHint = "Nothing locks on a schedule. You can set a curfew later."
+    static let noScheduleYetHint = "Skips the schedule. Set a curfew any time in Schedule."
 
     static let notificationsTitle = "Notifications"
     static let notificationsReason = "So you hear about curfew 30, 15, 5 and 1 minute ahead."
@@ -113,7 +113,7 @@ enum GettingStartedCopy {
     /// locale formatter; never a hard-coded 24-hour string.
     static func readyLine(curfew: Date?, now: Date, calendar: Calendar = .current) -> String {
         guard let curfew else {
-            return "Nothing locks on a schedule. Set a curfew any time in Schedule."
+            return "No curfew is set."
         }
         let time = curfew.formatted(date: .omitted, time: .shortened)
         if calendar.isDate(curfew, inSameDayAs: now) {

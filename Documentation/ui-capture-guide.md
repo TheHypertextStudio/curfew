@@ -218,10 +218,12 @@ Account consistency captures add `account-offline`, `account-sign-in-required`, 
 Additional account cases `account-update-failed` and `account-helper-hidden` verify that local failures do not claim removed access, and unavailable features do not direct users to hidden controls. Both appearances and window sizes are captured remotely.
 
 Menu-bar captures use `testCaptureMenuBar` on the isolated runner. They click the
-accessible native status item, require `curfew-menu-popover`, “Open Curfew” and
-“Settings,” and check the fixed 340-point width (`ContentView.width`, the square
-sky) before attachment. The status item's accessibility
-value is the same live status shown in the popover. Never substitute a desktop
+accessible native status item (`curfew-status-item`), require the hosted status
+card `curfew-menu-status` and the native menu items “Open Curfew” and
+“Settings…”, and check the card's 336-point width (`MenuStatusCard.menuWidth`)
+before attachment. The attachment is the whole system menu, card and native rows
+together. The status item's accessibility value is the same live status shown
+in the card. Never substitute a desktop
 capture or a separately hosted copy of the view. The shared scrim change is
 presentation-only and can be reverted without changing stored settings or services.
 

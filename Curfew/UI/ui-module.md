@@ -14,4 +14,5 @@ This module contains shared visual primitives plus settings and lockout views.
 
 - Views render state from `CurfewAppModel`.
 - Policy calculations stay in `Curfew/Core`.
-- Main app shell views (`ContentView`, `MainWindowView`) are in `Curfew/ContentView.swift`.
+- Main app shell views (`MainWindowView`, `MainWorkspaceSection`) are in `Curfew/ContentView.swift`.
+- The menu bar menu's status card is `MenuStatusCard` with its one-thing row `MenuOneThingRow`; `CurfewStatusMenuController` (`App/Infrastructure`) hosts it as the first item of a native `NSMenu`.
