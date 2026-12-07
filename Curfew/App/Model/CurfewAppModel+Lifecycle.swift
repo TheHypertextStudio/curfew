@@ -101,6 +101,7 @@ extension CurfewAppModel {
         )
         recordDayEndedByLockIfNeeded()
         reconcileOverrideComposerState(previousPhase: previousPhase)
+        pruneUnavailableMCPRequests()
         notificationManager.voice = voice
         notificationManager.update(
             stage: state.warningStage,

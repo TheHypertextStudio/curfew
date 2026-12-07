@@ -10,6 +10,23 @@ import OSLog
 extension CurfewAppModel {
     // MARK: - MCP consent
 
+    /// Requests older than this window are from a prior session and are
+    /// denied automatically rather than surfacing stale consent sheets.
+    private static let mcpRequestMaxAge: TimeInterval = 3600
+
+    /// Builds the consent sheet presentation for `request` from current model
+    /// state so the UI and policy checks share one availability rule.
+    func consentPresentation(for request: MCPPendingRequest) -> ConsentPresentation {
+        ConsentPresentation(
+            request: request,
+            schedule: settings.schedule,
+            extensionMinutes: settings.extensionDurationMinutes,
+            canRequestExtension: state.canRequestExtension,
+            extensionsRemaining: extensionsRemaining,
+            pendingScheduleChange: settings.pendingScheduleChange
+        )
+    }
+
     /// Invoked by `MCPRequestMonitor` when new pending requests arrive.
     /// Applies auto-approve or auto-deny based on `aiConsentPolicy`; queues
     /// the rest in `pendingMCPRequests` for the consent sheet.
@@ -39,11 +56,19 @@ extension CurfewAppModel {
                 continue
             }
             let policy = effectiveConsentPolicy(for: request)
+            if policy == .deny {
+                denyMCPRequestByPolicy(request, reason: "Consent policy set to deny all.")
+                continue
+            }
+            if let unavailableReason = mcpUnavailabilityReason(for: request, at: currentTime) {
+                denyMCPRequestByPolicy(request, reason: unavailableReason)
+                continue
+            }
             switch policy {
             case .autoApprove:
                 autoApproveMCPRequest(request)
             case .deny:
-                denyMCPRequestByPolicy(request, reason: "Consent policy set to deny all.")
+                break
             case .queue:
                 if !pendingMCPRequests.contains(where: { $0.id == request.id }) {
                     pendingMCPRequests.append(request)
@@ -51,6 +76,28 @@ extension CurfewAppModel {
                 }
             }
         }
+    }
+
+    /// Denies any queued MCP requests that have expired or are no longer
+    /// approvable so the consent sheet never presents a disabled Approve button.
+    func pruneUnavailableMCPRequests() {
+        guard !pendingMCPRequests.isEmpty else { return }
+        for request in pendingMCPRequests {
+            if let reason = mcpUnavailabilityReason(for: request, at: currentTime) {
+                denyMCPRequestByPolicy(request, reason: reason)
+            }
+        }
+    }
+
+    private func mcpUnavailabilityReason(
+        for request: MCPPendingRequest,
+        at now: Date
+    ) -> String? {
+        if now.timeIntervalSince(request.requestedAt) > Self.mcpRequestMaxAge {
+            return "Request expired."
+        }
+        let presentation = consentPresentation(for: request)
+        return presentation.canApprove ? nil : presentation.detail
     }
 
     /// Returns the effective policy for `request` after applying signature
