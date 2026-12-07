@@ -188,6 +188,7 @@ struct SettingsView: View {
         case .enforcement:
             SettingsExtensionsPanel()
             SettingsWarningPanel(expandedDetails: expandedDetails)
+            SettingsFullScreenLockoutPanel()
         case .restScreen:
             RestScreenSettingsView()
         case .sunrise: SunriseSettingsView()

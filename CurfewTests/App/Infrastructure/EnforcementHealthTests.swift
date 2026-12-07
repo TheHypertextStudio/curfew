@@ -161,5 +161,52 @@ struct EnforcementHealthTests {
         #expect(EnforcementHealth.active.offersAccessibilityRemediation == false)
         #expect(EnforcementHealth.degradedNoAccessibility.offersAccessibilityRemediation)
         #expect(EnforcementHealth.degradedTapDown.offersAccessibilityRemediation)
+        #expect(EnforcementHealth.degradedSecureInput.offersAccessibilityRemediation == false)
+    }
+
+    @Test("Secure Keyboard Entry degrades health during lockout only and keeps priority order")
+    func secureInputHealthAndPrecedence() {
+        let locked = EnforcementHealth.resolve(
+            isAccessibilityTrusted: true,
+            tapExpectedActive: true,
+            tapIsActive: true,
+            isSecureInputEnabled: true
+        )
+        #expect(locked == .degradedSecureInput)
+        #expect(locked.bannerTitle?.isEmpty == false)
+        #expect(locked.bannerDetail?.isEmpty == false)
+        #expect(locked.compactPopoverMessage?.isEmpty == false)
+        #expect(locked.menuBarBadgeSymbol == "exclamationmark.triangle.fill")
+        #expect(!locked.offersAccessibilityRemediation)
+
+        let unlocked = EnforcementHealth.resolve(
+            isAccessibilityTrusted: true,
+            tapExpectedActive: false,
+            tapIsActive: false,
+            isSecureInputEnabled: true
+        )
+        #expect(unlocked == .active)
+
+        let untrusted = EnforcementHealth.resolve(
+            isAccessibilityTrusted: false,
+            tapExpectedActive: true,
+            tapIsActive: true,
+            isSecureInputEnabled: true
+        )
+        #expect(untrusted == .degradedNoAccessibility)
+
+        let tapDown = EnforcementHealth.resolve(
+            isAccessibilityTrusted: true,
+            tapExpectedActive: true,
+            tapIsActive: false,
+            isSecureInputEnabled: true
+        )
+        #expect(tapDown == .degradedTapDown)
+    }
+
+    @Test("Secure Keyboard Entry audit event keeps stable wire token")
+    func secureInputAuditEventToken() {
+        #expect(AuditEventType.lockoutSecureInputDetected
+            .rawValue == "lockout.secure_input_detected")
     }
 }

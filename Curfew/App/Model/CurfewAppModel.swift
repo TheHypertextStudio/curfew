@@ -216,6 +216,9 @@ final class CurfewAppModel: NSObject {
     /// headless CI); inject ``FakeAccessibilityAuthorization``.
     let accessibilityAuthorization: AccessibilityAuthorizing
 
+    /// Seam over `IsSecureEventInputEnabled()`, polled only while locked.
+    let secureInputProbe: any SecureInputProbing
+
     /// Cross-device awareness, started with CloudKit sync when Pro is unlocked.
     /// Lazy; `@ObservationIgnored` since `@Observable` cannot wrap `lazy`.
     @ObservationIgnored lazy var deviceRegistry: DeviceRegistry = .init(idleWatcher: idleWatcher)
@@ -368,6 +371,7 @@ final class CurfewAppModel: NSObject {
         accessibilityAuthorization: AccessibilityAuthorizing? = nil,
         browserNativeRuntime: BrowserNativeRuntime? = nil,
         keyboardShield: (any KeyboardShieldControlling)? = nil,
+        secureInputProbe: (any SecureInputProbing)? = nil,
         observedStatusPublisher: CurfewObservedStatusPublisher? = nil,
         runtimeStateStore: EnforcementRuntimeStateStore = EnforcementRuntimeStateStore(),
         runtimeNow: Date = Date(),
@@ -437,6 +441,11 @@ final class CurfewAppModel: NSObject {
         self
             .accessibilityAuthorization = accessibilityAuthorization ??
             SystemAccessibilityAuthorization()
+        self.secureInputProbe = secureInputProbe ?? (
+            RuntimeEnvironment.isUnitTestHost
+                ? StubSecureInputProbe(enabled: false)
+                : CarbonSecureInputProbe()
+        )
 
         let (loadedSettings, error) = Self.loadSchedule(settingsStore, queue)
         self.settings = loadedSettings

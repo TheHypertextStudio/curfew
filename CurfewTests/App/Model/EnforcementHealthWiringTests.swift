@@ -227,6 +227,40 @@ struct EnforcementHealthWiringTests {
         #expect(fake.promptForTrustCallCount == 0)
     }
 
+    @Test("Secure Keyboard Entry degrades lockout health and logs once per rising edge")
+    func secureInputDegradesAndAuditsRisingEdge() throws {
+        let writer = try AuditTestSupport.makeWriter(label: "secure-input")
+        var secureEnabled = true
+        let probe = ClosureSecureInputProbe { secureEnabled }
+        let model = makeModel(
+            authorization: FakeAccessibilityAuthorization(trusted: true),
+            secureInputProbe: probe
+        )
+        model.auditLogOverride = AuditLog(stream: .app, writer: writer)
+        model.tapLivenessOverride = { true }
+        model.state = .locked(lockDate: Date(), unlockDate: Date().addingTimeInterval(3600))
+
+        model.pollAndUpdateEnforcementHealth()
+        #expect(model.enforcementHealth == .degradedSecureInput)
+
+        // Second poll while still enabled does not write a duplicate audit line.
+        model.pollAndUpdateEnforcementHealth()
+
+        secureEnabled = false
+        model.pollAndUpdateEnforcementHealth()
+        #expect(model.enforcementHealth == .active)
+
+        secureEnabled = true
+        model.pollAndUpdateEnforcementHealth()
+        #expect(model.enforcementHealth == .degradedSecureInput)
+
+        let records = AuditTestSupport.records(in: writer.activeFileURL)
+        let secureEvents = records.filter {
+            ($0["event"] as? String) == AuditEventType.lockoutSecureInputDetected.rawValue
+        }
+        #expect(secureEvents.count == 2)
+    }
+
     // MARK: - Helpers
 
     /// Builds a `CurfewAppModel` wired to a ``FakeAccessibilityAuthorization``
@@ -242,7 +276,8 @@ struct EnforcementHealthWiringTests {
     /// can keep a reference to assert prompt-call counts after construction.
     private func makeModel(
         authorization: FakeAccessibilityAuthorization,
-        keyboardShield: (any KeyboardShieldControlling)? = nil
+        keyboardShield: (any KeyboardShieldControlling)? = nil,
+        secureInputProbe: (any SecureInputProbing)? = nil
     ) -> CurfewAppModel {
         let suite = "studio.hypertext.curfew.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite) ?? .standard
@@ -254,7 +289,8 @@ struct EnforcementHealthWiringTests {
             activityRecorder: NullActivityRecording(),
             lockoutDeadlineStore: .ephemeralForTesting(),
             accessibilityAuthorization: authorization,
-            keyboardShield: keyboardShield
+            keyboardShield: keyboardShield,
+            secureInputProbe: secureInputProbe
         )
     }
 }

@@ -141,6 +141,10 @@ public enum AuditEventType: String, Codable, Equatable, CaseIterable, Sendable {
     /// it was not covering.
     case lockoutCoverageChanged = "lockout.coverage_changed"
 
+    /// Secure Keyboard Entry was active during lockout, pausing shortcut
+    /// blocking while another app holds input focus.
+    case lockoutSecureInputDetected = "lockout.secure_input_detected"
+
     /// Athena returned a destination decision that Curfew accepted for the
     /// still-current browser work session. The detail is deliberately limited
     /// to `hostname`, `decision`, and `scopeKind`.

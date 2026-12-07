@@ -203,6 +203,7 @@ file: it says keyboard shortcut blocking was unavailable during lockout.
 | `lockout.started`                   | —                                                            | everything from `enforcement.phase_changed`, plus `durableDeadlineActive`                                                                                                                                                                          |
 | `lockout.ended`                     | —                                                            | everything from `enforcement.phase_changed`, plus `reason`: `schedule`, `override`, or `day_off`                                                                                                                                                   |
 | `lockout.coverage_changed` | `covered` / `uncovered` / `reattaching` / `moving_app` / `sleeping_displays` | `uncoveredDisplays`, and `app` (bundle identifier, or `unknown`) when Curfew asks an app to leave full screen |
+| `lockout.secure_input_detected` | — | `phase` (`locked`); emitted once per rising edge while Secure Keyboard Entry pauses shortcut blocking |
 | `browser.destination_reviewed`      | —                                                            | `hostname`, `decision` (`grant`/`challenge`/`deny`), `scopeKind` (`origin`/`path_prefix`/`none`)                                                                                                                                                   |
 
 `lockout.coverage_changed` says whether the lock was what the person saw. A
