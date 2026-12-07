@@ -27,12 +27,14 @@ extension OverlayCoordinator {
 
     /// Window configuration for the full-screen lockout overlay. Sits one
     /// level above `.screenSaver` to beat borderless full-screen players while
-    /// capturing mouse events.
+    /// capturing mouse events. Like the warning, each window belongs to one
+    /// Space (see ``RestWindowStore``): a window on every Space is hidden for
+    /// the whole Space slide, which uncovered the desktop mid-swipe.
     static let lockoutWindowConfiguration = OverlayWindowConfiguration(
         styleMask: [.borderless, .nonactivatingPanel],
         level: lockoutWindowLevel,
         ignoresMouseEvents: false,
-        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle],
+        collectionBehavior: [.fullScreenAuxiliary, .stationary, .ignoresCycle],
         isMovable: false,
         hidesOnDeactivate: false
     )
@@ -40,12 +42,13 @@ extension OverlayCoordinator {
     /// Window configuration for the full-screen morning (sunrise) reflection
     /// overlay. Same commanding presence as the lockout so it owns the screen
     /// the moment it appears, but it is *not* paired with the key interceptor
-    /// — the user can dismiss it (Start / Skip) at any time.
+    /// — the user can dismiss it (Start / Skip) at any time. It shares the
+    /// lock's windows, so it keeps one per Space too.
     static let daybreakWindowConfiguration = OverlayWindowConfiguration(
         styleMask: [.borderless, .nonactivatingPanel],
         level: lockoutWindowLevel,
         ignoresMouseEvents: false,
-        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle],
+        collectionBehavior: [.fullScreenAuxiliary, .stationary, .ignoresCycle],
         isMovable: false,
         hidesOnDeactivate: false
     )

@@ -37,6 +37,92 @@ struct OverlayContinuityTests {
         #expect(windows.windows[1]?.contentView === host)
     }
 
+    /// Stands in for WindowServer's Space assignment, which tests cannot change.
+    private final class Spaces {
+        var active = 1
+        private var spaceByWindow: [ObjectIdentifier: Int] = [:]
+
+        func place(_ window: NSWindow) -> NSWindow {
+            spaceByWindow[ObjectIdentifier(window)] = active
+            return window
+        }
+
+        func isOnActiveSpace(_ window: NSWindow) -> Bool {
+            spaceByWindow[ObjectIdentifier(window)] == active
+        }
+    }
+
+    @Test("Arriving on a Space the lock has not covered yet gives the display a window there")
+    func addsAWindowOnANewSpace() throws {
+        let spaces = Spaces()
+        let windows = RestWindowStore(isOnActiveSpace: spaces.isOnActiveSpace)
+        let display = RestDisplay(id: 1, frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        let make = { spaces.place(makeWindow($0)) }
+        windows.reconcile(displays: [display], makeWindow: make)
+        let first = try #require(windows.windows[1])
+
+        spaces.active = 2
+        windows.reconcile(displays: [display], makeWindow: make)
+        let second = try #require(windows.windows[1])
+        #expect(second !== first)
+        #expect(spaces.isOnActiveSpace(second))
+        #expect(windows.allWindows.count == 2)
+    }
+
+    @Test("Returning to a Space shows its own lock window and keeps its SwiftUI host")
+    func reusesTheSpacesWindow() throws {
+        let spaces = Spaces()
+        let windows = RestWindowStore(isOnActiveSpace: spaces.isOnActiveSpace)
+        let display = RestDisplay(id: 1, frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        let make = { spaces.place(makeWindow($0)) }
+        windows.reconcile(displays: [display], makeWindow: make)
+        let first = try #require(windows.windows[1])
+        let host = try #require(first.contentView)
+        spaces.active = 2
+        windows.reconcile(displays: [display], makeWindow: make)
+
+        spaces.active = 1
+        windows.reconcile(displays: [display], makeWindow: make)
+        #expect(windows.windows[1] === first)
+        #expect(windows.windows[1]?.contentView === host)
+        #expect(windows.allWindows.count == 2)
+    }
+
+    @Test("Releasing the lock fades out every Space's window")
+    func leavesEverySpace() {
+        let spaces = Spaces()
+        var fading: [NSWindow] = []
+        let windows = RestWindowStore(
+            fade: { window, _, _ in fading.append(window) },
+            isOnActiveSpace: spaces.isOnActiveSpace
+        )
+        let display = RestDisplay(id: 1, frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        let make = { spaces.place(makeWindow($0)) }
+        windows.reconcile(displays: [display], makeWindow: make)
+        spaces.active = 2
+        windows.reconcile(displays: [display], makeWindow: make)
+
+        windows.leave(duration: 1)
+        #expect(fading.count == 2)
+        #expect(windows.allWindows.isEmpty)
+        #expect(windows.departingCount == 2)
+    }
+
+    @Test("A disconnected display gives up its window on every Space")
+    func removesEverySpaceOfADisconnectedDisplay() {
+        let spaces = Spaces()
+        let windows = RestWindowStore(isOnActiveSpace: spaces.isOnActiveSpace)
+        let display = RestDisplay(id: 1, frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        let make = { spaces.place(makeWindow($0)) }
+        windows.reconcile(displays: [display], makeWindow: make)
+        spaces.active = 2
+        windows.reconcile(displays: [display], makeWindow: make)
+
+        windows.reconcile(displays: [], makeWindow: make)
+        #expect(windows.allWindows.isEmpty)
+        #expect(windows.windows.isEmpty)
+    }
+
     private func makeWindow(_ display: RestDisplay) -> NSWindow {
         let window = NSWindow(
             contentRect: display.frame,
