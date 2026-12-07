@@ -15,12 +15,9 @@ struct WarningNoticeVisibility {
 
     func shouldShow(_ stage: WarningStage) -> Bool {
         switch stage {
-        case .thirtyMinutes, .fifteenMinutes:
-            stage != dismissedStage
-        case .fiveMinutes, .twoMinutes, .oneMinute:
-            true
-        case .none, .lockout:
-            false
+        case .thirtyMinutes, .fifteenMinutes: stage != dismissedStage
+        case .fiveMinutes, .twoMinutes, .oneMinute: true
+        case .none, .lockout: false
         }
     }
 
@@ -59,9 +56,7 @@ enum WarningNoticeContent {
 /// accent, and the final minute inverts the panel to warm white with night
 /// ink: loud by contrast, never by an error color.
 enum WarningNoticeTone: Equatable {
-    case steady
-    case closing
-    case final
+    case steady, closing, final
 
     init(_ stage: WarningStage) {
         switch stage {
@@ -73,11 +68,7 @@ enum WarningNoticeTone: Equatable {
 
     /// The color of the symbol and countdown; nil keeps the panel's text color.
     var accent: Color? {
-        switch self {
-        case .steady: nil
-        case .closing: Color(nsColor: .systemYellow)
-        case .final: nil
-        }
+        self == .closing ? Color(nsColor: .systemYellow) : nil
     }
 
     /// The panel's text color: warm white on night, night ink when inverted.
@@ -98,10 +89,7 @@ enum WarningNoticeTone: Equatable {
 
     /// The light fill that replaces the night panel in the final minute.
     var invertedFill: Color? {
-        switch self {
-        case .final: SundownPalette.warmWhite
-        case .steady, .closing: nil
-        }
+        self == .final ? SundownPalette.warmWhite : nil
     }
 }
 
@@ -119,7 +107,12 @@ final class WarningNoticeState {
     var voice = VoicePack.standard
     /// The palette its solid panel takes under Reduce Transparency.
     var palette = HorizonPalette.standard
+    /// Whether an inline extension button is permitted for the current stage.
+    var canRequestExtension = false
+    /// Label for the inline extension button when available.
+    var extensionRequestTitle = ""
     @ObservationIgnored var onDismiss: () -> Void = {}
+    @ObservationIgnored var onRequestExtension: () -> Void = {}
 }
 
 /// Presents the warning notice on every display without activating Curfew or
@@ -130,7 +123,7 @@ final class WarningNoticeCoordinator {
         styleMask: [.borderless, .nonactivatingPanel],
         level: .screenSaver,
         ignoresMouseEvents: false,
-        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary],
+        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle],
         isMovable: false,
         hidesOnDeactivate: false
     )
@@ -140,17 +133,37 @@ final class WarningNoticeCoordinator {
     private var windows: [ObjectIdentifier: NSPanel] = [:]
     private var visibility = WarningNoticeVisibility()
     private let state = WarningNoticeState()
+    private nonisolated(unsafe) let notificationCenter: NotificationCenter
+    private nonisolated(unsafe) var spaceObserver: NSObjectProtocol?
+    private let isOnActiveSpace: (NSPanel) -> Bool
+    private let reattachWindow: (NSPanel) -> Void
 
-    init() {
+    init(
+        notificationCenter: NotificationCenter = NSWorkspace.shared.notificationCenter,
+        isOnActiveSpace: @escaping (NSPanel) -> Bool = { $0.isOnActiveSpace },
+        reattachWindow: @escaping (NSPanel)
+            -> Void = { $0.orderOut(nil); $0.orderFrontRegardless() }
+    ) {
+        self.notificationCenter = notificationCenter
+        self.isOnActiveSpace = isOnActiveSpace
+        self.reattachWindow = reattachWindow
         state.onDismiss = { [weak self] in
             guard let self else { return }
             dismiss(stage: state.stage)
         }
     }
 
+    deinit {
+        if let spaceObserver {
+            notificationCenter.removeObserver(spaceObserver)
+        }
+    }
+
     func update(
         stage: WarningStage, curfew: Date?, minutesRemaining: Int, voice: VoicePack = .standard,
-        palette: HorizonPalette = .standard, pinnedNow: Date? = nil
+        palette: HorizonPalette = .standard, pinnedNow: Date? = nil,
+        canRequestExtension: Bool = false, extensionRequestTitle: String = "",
+        onRequestExtension: (() -> Void)? = nil
     ) {
         guard visibility.shouldShow(stage) else {
             hide()
@@ -160,36 +173,19 @@ final class WarningNoticeCoordinator {
         state.stage = stage
         state.curfew = curfew
         state.fallbackSeconds = max(0, minutesRemaining) * 60
-        if state.pinnedNow != pinnedNow {
-            state.pinnedNow = pinnedNow
-        }
-        if state.voice != voice {
-            state.voice = voice
-        }
-        if state.palette != palette {
-            state.palette = palette
-        }
+        assign(&state.pinnedNow, pinnedNow)
+        assign(&state.voice, voice)
+        assign(&state.palette, palette)
+        assign(&state.canRequestExtension, canRequestExtension)
+        assign(&state.extensionRequestTitle, extensionRequestTitle)
+        state.onRequestExtension = onRequestExtension ?? {}
+        registerSpaceObserverIfNeeded()
+        reconcileWindows(stageChanged: stageChanged)
+    }
 
-        let screens = NSScreen.screens
-        let connected = Set(screens.map(ObjectIdentifier.init))
-        for key in windows.keys where !connected.contains(key) {
-            windows.removeValue(forKey: key)?.orderOut(nil)
-        }
-        for screen in screens {
-            let key = ObjectIdentifier(screen)
-            let frame = noticeFrame(for: screen)
-            if let window = windows[key] {
-                if window.frame != frame {
-                    window.setFrame(frame, display: true)
-                }
-                if stageChanged || !window.isVisible {
-                    window.orderFrontRegardless()
-                }
-                continue
-            }
-            let window = Self.makeWindow(frame: frame, screen: screen, state: state)
-            window.orderFrontRegardless()
-            windows[key] = window
+    private func assign<Value: Equatable>(_ target: inout Value, _ value: Value) {
+        if target != value {
+            target = value
         }
     }
 
@@ -199,11 +195,23 @@ final class WarningNoticeCoordinator {
     }
 
     func hide() {
+        if let spaceObserver {
+            notificationCenter.removeObserver(spaceObserver)
+            self.spaceObserver = nil
+        }
         for window in windows.values {
             window.orderOut(nil)
         }
         windows.removeAll()
         state.stage = .none
+    }
+
+    /// Re-orders any visible notice panel that macOS left on another Space.
+    func reattachVisibleNotices(isOnActiveSpace overrideCheck: ((NSPanel) -> Bool)? = nil) {
+        let check = overrideCheck ?? isOnActiveSpace
+        for window in windows.values where !check(window) {
+            reattachWindow(window)
+        }
     }
 
     /// One display's notice window. It joins every Space and stays put
@@ -232,19 +240,62 @@ final class WarningNoticeCoordinator {
         return window
     }
 
+    /// Computes the top-right notice frame anchored to `screenFrame` so
+    /// desktop and full-screen Spaces keep consistent clearance below the menu
+    /// bar or display notch.
+    static func noticeFrame(
+        for screenFrame: CGRect, visibleFrame: CGRect, safeAreaTopInset: CGFloat
+    ) -> CGRect {
+        let margin = CurfewSpacing.xLarge
+        let menuBarInset = max(24.0, screenFrame.maxY - visibleFrame.maxY, safeAreaTopInset)
+        return CGRect(
+            x: screenFrame.maxX - Self.size.width - margin,
+            y: screenFrame.maxY - menuBarInset - Self.size.height - margin,
+            width: Self.size.width, height: Self.size.height
+        )
+    }
+
+    private func registerSpaceObserverIfNeeded() {
+        guard spaceObserver == nil else { return }
+        spaceObserver = notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reattachVisibleNotices() }
+        }
+    }
+
+    private func reconcileWindows(stageChanged: Bool) {
+        let screens = NSScreen.screens
+        let connected = Set(screens.map(ObjectIdentifier.init))
+        for key in windows.keys where !connected.contains(key) {
+            windows.removeValue(forKey: key)?.orderOut(nil)
+        }
+        for screen in screens {
+            let key = ObjectIdentifier(screen)
+            let frame = Self.noticeFrame(
+                for: screen.frame, visibleFrame: screen.visibleFrame,
+                safeAreaTopInset: screen.safeAreaInsets.top
+            )
+            if let window = windows[key] {
+                if window.frame != frame {
+                    window.setFrame(frame, display: true)
+                }
+                if stageChanged || !window.isVisible {
+                    window.orderFrontRegardless()
+                }
+                continue
+            }
+            let window = Self.makeWindow(frame: frame, screen: screen, state: state)
+            window.orderFrontRegardless()
+            windows[key] = window
+        }
+    }
+
     private func dismiss(stage: WarningStage) {
         visibility.dismiss(stage)
         hide()
-    }
-
-    private func noticeFrame(for screen: NSScreen) -> CGRect {
-        let margin = CurfewSpacing.xLarge
-        return CGRect(
-            x: screen.visibleFrame.maxX - Self.size.width - margin,
-            y: screen.visibleFrame.maxY - Self.size.height - margin,
-            width: Self.size.width,
-            height: Self.size.height
-        )
     }
 }
 
@@ -259,6 +310,12 @@ struct WarningNoticeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether the inline extension button appears alongside Dismiss.
+    static func showsInlineExtension(for state: WarningNoticeState) -> Bool {
+        WarningNoticeVisibility.isDismissible(state.stage)
+            && state.canRequestExtension && !state.extensionRequestTitle.isEmpty
+    }
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let date = now ?? state.pinnedNow ?? context.date
@@ -268,42 +325,32 @@ struct WarningNoticeView: View {
         }
     }
 
-    private var tone: WarningNoticeTone {
-        WarningNoticeTone(state.stage)
-    }
-
     private func content(seconds: Int) -> some View {
-        HStack(alignment: .center, spacing: CurfewSpacing.medium) {
-            HorizonSymbol.curfew.image
-                .font(.system(size: 22, weight: .medium))
-                .foregroundStyle(tone.accent ?? tone.text)
-                .accessibilityHidden(true)
+        let tone = WarningNoticeTone(state.stage)
+        let shape = RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
+        let fill = tone.invertedFill ?? HorizonGlassLook.solidFill(state.palette)
+        return HStack(alignment: .center, spacing: CurfewSpacing.medium) {
+            HorizonSymbol.curfew.image.font(.system(size: 22, weight: .medium))
+                .foregroundStyle(tone.accent ?? tone.text).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: CurfewSpacing.xSmall) {
-                countdownRow(seconds: seconds)
+                countdownRow(seconds: seconds, tone: tone)
                 if let line = state.voice.stageLine(state.stage) {
-                    Text(line)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(tone.text)
-                        .lineLimit(2)
+                    Text(line).font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(tone.text).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if WarningNoticeVisibility.isDismissible(state.stage) {
-                Button("Dismiss", action: state.onDismiss)
-                    .buttonStyle(.bordered)
-                    .controlSize(.regular)
-                    .keyboardShortcut(.cancelAction)
-                    .accessibilityIdentifier("warning-dismiss")
+                trailingActions
             }
         }
         .foregroundStyle(tone.text)
-        .padding(.horizontal, CurfewSpacing.large)
-        .padding(.vertical, CurfewSpacing.medium)
+        .padding(.horizontal, CurfewSpacing.large).padding(.vertical, CurfewSpacing.medium)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(panelFill, in: panelShape)
+        .background(fill, in: shape)
         .overlay {
-            panelShape.strokeBorder(
+            shape.strokeBorder(
                 tone.text.opacity(contrast == .increased ? 0.7 : tone.borderOpacity),
                 lineWidth: tone.invertedFill == nil ? 1 : 1.5
             )
@@ -314,7 +361,7 @@ struct WarningNoticeView: View {
         .accessibilityIdentifier("early-warning-notice")
     }
 
-    private func countdownRow(seconds: Int) -> some View {
+    private func countdownRow(seconds: Int, tone: WarningNoticeTone) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: CurfewSpacing.small) {
             Text(WarningNoticeContent.countdown(secondsRemaining: seconds))
                 .font(.system(size: 30, weight: .semibold, design: .rounded))
@@ -327,16 +374,22 @@ struct WarningNoticeView: View {
             Text(WarningNoticeContent.countdownLabel(curfew: state.curfew, voice: state.voice))
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(tone.supportingText)
-                .lineLimit(1)
+                .lineLimit(1).minimumScaleFactor(0.85).allowsTightening(true)
                 .accessibilityHidden(true)
         }
     }
 
-    private var panelShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
-    }
-
-    private var panelFill: Color {
-        tone.invertedFill ?? HorizonGlassLook.solidFill(state.palette)
+    private var trailingActions: some View {
+        let showsExtension = Self.showsInlineExtension(for: state)
+        return VStack(alignment: .trailing, spacing: CurfewSpacing.xSmall) {
+            if showsExtension {
+                Button(state.extensionRequestTitle, action: state.onRequestExtension)
+                    .buttonStyle(.bordered).controlSize(.small).lineLimit(1)
+                    .accessibilityIdentifier("warning-extend")
+            }
+            Button("Dismiss", action: state.onDismiss)
+                .buttonStyle(.bordered).controlSize(showsExtension ? .small : .regular)
+                .keyboardShortcut(.cancelAction).accessibilityIdentifier("warning-dismiss")
+        }
     }
 }
