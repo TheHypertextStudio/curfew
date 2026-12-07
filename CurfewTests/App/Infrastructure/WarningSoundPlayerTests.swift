@@ -299,4 +299,32 @@ struct WarningSoundWiringTests {
         model.tick()
         #expect(played == [.fiveMinutes])
     }
+
+    @Test("Clamped seconds helper and CurfewAppModel.tick do not overflow on Int.max minutes")
+    @MainActor
+    func secondsHelperAndTickDoNotOverflowWhenMinutesIsIntMax() {
+        #expect(
+            WarningNoticeContent.secondsRemaining(
+                lockDate: nil, minutesRemaining: .max, now: Date()
+            ) == 86400
+        )
+
+        let suite = "studio.hypertext.curfew.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+        let model = CurfewAppModel(
+            settingsStore: CurfewSettingsStore(defaults: defaults),
+            appRouter: AppRouterSpy(),
+            flavor: .production,
+            activityRecorder: NullActivityRecording(),
+            warningSoundPlayer: NoOpWarningSoundPlayer(),
+            lockoutDeadlineStore: .ephemeralForTesting(),
+            accessibilityAuthorization: FakeAccessibilityAuthorization(trusted: true)
+        )
+        model.state = CurfewEvaluation(
+            phase: .locked, warningStage: .lockout, minutesRemaining: .max,
+            canRequestExtension: false, lockDate: nil, unlockDate: nil
+        )
+        model.tick()
+    }
 }
