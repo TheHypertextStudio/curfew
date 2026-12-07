@@ -64,10 +64,19 @@ struct SettingsRowLabel: View {
                 .foregroundStyle(CurfewTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let detail {
-                Text(detail)
-                    .font(CurfewTypography.body(12))
-                    .foregroundStyle(tone == .warning ? CurfewTheme.warning : CurfewTheme.mutedInk)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    // The warning hue sits close to the accent, so a problem
+                    // also gets a shape that does not depend on colour.
+                    if tone == .warning {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                            .accessibilityLabel(Text("Warning"))
+                    }
+                    Text(detail)
+                        .font(CurfewTypography.body(12))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(tone == .warning ? CurfewTheme.warning : CurfewTheme.mutedInk)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -200,36 +209,50 @@ struct SettingsToggleRow: View {
 
 /// A row whose control is a button. With `tone: .warning` it is the one row a
 /// problem gets: the message and the way forward together. A `nil` action
-/// title leaves a status row with nothing to press.
+/// title leaves a status row with nothing to press. `prominent` marks the one
+/// button on a page that fixes the most urgent problem.
 struct SettingsActionRow: View {
     let title: String
     var detail: String?
     var tone: SettingsDetailTone = .secondary
     let actionTitle: String?
     var identifier: String?
+    var prominent = false
     let action: () -> Void
 
     init(
         title: String, detail: String? = nil, tone: SettingsDetailTone = .secondary,
-        actionTitle: String?, identifier: String? = nil, action: @escaping () -> Void = {}
+        actionTitle: String?, identifier: String? = nil, prominent: Bool = false,
+        action: @escaping () -> Void = {}
     ) {
         self.title = title
         self.detail = detail
         self.tone = tone
         self.actionTitle = actionTitle
         self.identifier = identifier
+        self.prominent = prominent
         self.action = action
     }
 
     var body: some View {
         SettingsRow(title: title, detail: detail, tone: tone) {
             if let actionTitle {
-                Button(actionTitle, action: action)
-                    .buttonStyle(CurfewSecondaryButtonStyle())
-                    .accessibilityIdentifier(identifier ?? actionTitle)
+                Group {
+                    if prominent {
+                        Button(actionTitle, action: action)
+                            .buttonStyle(CurfewPrimaryButtonStyle(size: Self.buttonSize))
+                    } else {
+                        Button(actionTitle, action: action)
+                            .buttonStyle(CurfewSecondaryButtonStyle(size: Self.buttonSize))
+                    }
+                }
+                .accessibilityIdentifier(identifier ?? actionTitle)
             }
         }
     }
+
+    /// Row buttons match the 13 pt row text instead of the 14 pt page buttons.
+    static let buttonSize: CGFloat = 13
 }
 
 /// A row whose control is a menu or segmented picker.

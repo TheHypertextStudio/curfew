@@ -44,6 +44,45 @@ import CurfewKit
             )
         }
 
+        /// Protection with setup unfinished, with setup done, and with
+        /// Accessibility revoked, in both appearances.
+        func testRenderProtectionStates() throws {
+            let directory = try Self.snapshotsDirectory()
+            let suite = "CurfewProtectionSnapshot-\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let store = CurfewSettingsStore(defaults: defaults)
+            store.save(DemoFixture.demoSettings())
+            let trust = FakeAccessibilityAuthorization(trusted: true)
+            let model = CurfewAppModel(
+                settingsStore: store,
+                appRouter: AppRouterSpy(),
+                activityRecorder: NullActivityRecording(),
+                lockoutDeadlineStore: .ephemeralForTesting(),
+                accessibilityAuthorization: trust
+            )
+            model.refreshAccessibilityTrust()
+            func renderProtection(_ name: String) throws {
+                for (suffix, appearance) in [
+                    ("light", NSAppearance.Name.aqua),
+                    ("dark", .darkAqua)
+                ] {
+                    try renderHosted(
+                        SettingsView(initialSection: .general).environment(model),
+                        named: "settings-protection-\(name)-\(suffix)", width: 860, height: 620,
+                        appearance: appearance, to: directory
+                    )
+                }
+            }
+            model.settings.hasCompletedInitialSetup = false
+            try renderProtection("unfinished")
+            model.settings.hasCompletedInitialSetup = true
+            try renderProtection("finished")
+            trust.trusted = false
+            model.refreshAccessibilityTrust()
+            try renderProtection("accessibility")
+        }
+
         func testRenderSettingsDetailsAndDarkAppearance() throws {
             let directory = try Self.snapshotsDirectory()
             let model = Self.demoModel()
