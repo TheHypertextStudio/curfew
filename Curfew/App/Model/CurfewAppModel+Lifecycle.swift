@@ -107,9 +107,11 @@ extension CurfewAppModel {
             now: currentTime,
             alreadyFiredElsewhere: warningStagesFiredToday
         )
-        let warningSecondsRemaining = state.lockDate.map {
-            max(0, Int($0.timeIntervalSince(currentTime).rounded(.up)))
-        } ?? max(0, state.minutesRemaining) * 60
+        let warningSecondsRemaining = WarningNoticeContent.secondsRemaining(
+            lockDate: state.lockDate,
+            minutesRemaining: state.minutesRemaining,
+            now: currentTime
+        )
         warningSoundPlayer.update(
             enabled: settings.warningFallbackSoundEnabled,
             stage: state.warningStage,

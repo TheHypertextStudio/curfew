@@ -128,9 +128,11 @@ final class OverlayCoordinator {
             hideLockoutWindows()
             switch state.phase {
             case .warning:
-                let secondsRemaining = state.lockDate.map {
-                    max(0, Int($0.timeIntervalSince(model.currentTime).rounded(.up)))
-                } ?? max(0, state.minutesRemaining) * 60
+                let secondsRemaining = WarningNoticeContent.secondsRemaining(
+                    lockDate: state.lockDate,
+                    minutesRemaining: state.minutesRemaining,
+                    now: model.currentTime
+                )
                 showWarningWindows(stage: state.warningStage, secondsRemaining: secondsRemaining)
                 noticeCoordinator.update(
                     stage: state.warningStage,
