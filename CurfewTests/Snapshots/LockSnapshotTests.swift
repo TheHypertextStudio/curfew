@@ -87,6 +87,8 @@
                 let state = WarningNoticeState()
                 state.stage = stage
                 state.curfew = curfew
+                state.canRequestExtension = WarningNoticeVisibility.isDismissible(stage)
+                state.extensionRequestTitle = "15 more minutes"
                 let now = curfew.addingTimeInterval(-Double(minutes) * 60 + 1)
                 for (appearance, backdrop) in [
                     (NSAppearance.Name.aqua, Color(white: 0.93)),
@@ -111,13 +113,65 @@
             }
         }
 
+        private struct WarningOverlaySnapshotCase {
+            let name: String
+            let stage: WarningStage
+            let secondsRemaining: Int
+            let reduceTransparency: Bool
+        }
+
+        func testRenderWarningOverlays() throws {
+            let directory = try DestinationSnapshotTests.snapshotsDirectory()
+            let cases = [
+                WarningOverlaySnapshotCase(
+                    name: "warning-5", stage: .fiveMinutes, secondsRemaining: 290,
+                    reduceTransparency: false
+                ),
+                WarningOverlaySnapshotCase(
+                    name: "warning-2", stage: .twoMinutes, secondsRemaining: 110,
+                    reduceTransparency: false
+                ),
+                WarningOverlaySnapshotCase(
+                    name: "warning-1", stage: .oneMinute, secondsRemaining: 45,
+                    reduceTransparency: false
+                ),
+                WarningOverlaySnapshotCase(
+                    name: "warning-10s", stage: .oneMinute, secondsRemaining: 8,
+                    reduceTransparency: false
+                ),
+                WarningOverlaySnapshotCase(
+                    name: "warning-reduce-transparency", stage: .oneMinute, secondsRemaining: 45,
+                    reduceTransparency: true
+                )
+            ]
+            for item in cases {
+                let state = WarningOverlayState()
+                state.stage = item.stage
+                state.secondsRemaining = item.secondsRemaining
+                let overlay = ZStack {
+                    Color(white: 0.90)
+                    VStack(alignment: .leading, spacing: 16) {
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color.white)
+                            .frame(width: 900, height: 520)
+                    }
+                    ImmersiveWarningOverlayView(state: state)
+                }
+                try render(
+                    overlay, named: item.name, reduceTransparency: item.reduceTransparency,
+                    to: directory
+                )
+            }
+        }
+
         private func render(
             _ view: some View, named name: String, width: CGFloat = 1440, height: CGFloat = 900,
-            appearance: NSAppearance.Name = .darkAqua, to directory: URL
+            appearance: NSAppearance.Name = .darkAqua, reduceTransparency: Bool = true,
+            to directory: URL
         ) throws {
             let host = NSHostingView(rootView: view
                 .environment(\.horizonSkyRendering, .reference)
-                .environment(\._accessibilityReduceTransparency, true)
+                .environment(\._accessibilityReduceTransparency, reduceTransparency)
                 .transaction { $0.disablesAnimations = true }
                 .frame(width: width, height: height))
             let frame = NSRect(x: 0, y: 0, width: width, height: height)

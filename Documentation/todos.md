@@ -2286,7 +2286,7 @@ Design: [full-screen lockout and warnings](fullscreen-lockout-and-warnings.md), 
 - [x] Show warnings while Curfew is the front app, and mark the last five minutes time-sensitive.
 - [x] Add `IsSecureEventInputEnabled()` health polling (`EnforcementHealth.degradedSecureInput`, rising-edge `lockout.secure_input_detected` audit events), expose `FullScreenLockoutMode` in Settings → Limits, and hide ordinary Curfew windows during lockout in `LockoutFocusController`.
 - [ ] Add the time-sensitive notification entitlement to the production profile. Without it macOS delivers those warnings as ordinary ones, and Focus can hold them.
-- [ ] Add immersive Horizon dusk warning visuals and optional fallback chimes.
+- [x] Add immersive Horizon dusk warning visuals, full-screen Space notice re-attachment with inline extension, optional fallback chimes, and trackpad Space-swipe gesture blocking.
 - [ ] Verify the signed build on real hardware across native full-screen, Split View, multi-monitor separate Spaces, Secure Keyboard Entry, Focus/DND warnings, VoiceOver navigation, and work/a11y HUD coexistence.
 
 Rollback: revert the full-screen coverage commit; persisted settings decode with `decodeIfPresent` defaulting to `.coverAndRecover`.

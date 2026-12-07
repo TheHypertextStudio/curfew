@@ -2941,8 +2941,12 @@ All 96 XCTest cases and 1,012 Swift Testing cases in `CurfewTests`, all 140 test
 - `OverlayPanelTests` also verifies that a configured panel keeps its configured window level.
 - `FullScreenLockoutTests` (UI, isolated CI Mac) verifies that the real lock covers TextEdit in full screen and stays in front after a return to TextEdit.
 - `LockoutShortcutPolicyTests` verifies `Ctrl+Cmd+F` and `Fn+F` full-screen toggles are blocked while `Ctrl+Option+Arrow` VoiceOver navigation passes through.
+- `LockoutGesturePolicyTests` verifies trackpad Space-swipe gestures (`NSEvent.EventType.gesture`, raw event type 29) are included in `LockoutKeyInterceptor.lockoutEventMask` and dropped while `scrollWheel`, pointer motion, and clicks stay untouched.
+- `WarningNoticeCoordinatorTests` verifies `.ignoresCycle`, notch-safe `screenFrame` notice anchoring, active-Space notification re-attachment and cleanup on `hide()`, and inline extension button visibility on dismissible stages.
+- `ImmersiveWarningOverlayTests` verifies monotonic `WarningStage` vignette opacities, `T-30`/`T-15` entry shimmer eligibility, final-10 s border pulse and Reduce Motion/Transparency behavior, plus 1440×900 warning renders (`LockSnapshotTests.testRenderWarningOverlays` and inline extension notices in `testRenderWarningNotices`).
+- `WarningSoundPlayerTests` verifies backward-compatible `warningFallbackSoundEnabled` persistence, per-day `WarningSoundPolicy` cue emission when notifications are denied, `SystemWarningSoundPlayer` suppression when authorized or disabled, and `CurfewAppModel.tick()` forwarding.
 - A Debug build on a real Mac covered another app's full-screen Space at level 1001 and stayed in front after that app was activated twice. When the app then drew a window above the lock, Curfew moved it out of full screen and put the display to sleep within about five seconds.
-- Not yet automated or verified: a cancelled display sleep, Split View, several displays with separate Spaces, Secure Keyboard Entry, time-sensitive notifications, immersive warning visuals, and signed-build hardware acceptance.
+- Not yet automated or verified: a cancelled display sleep, Split View, several displays with separate Spaces, Secure Keyboard Entry, production time-sensitive notification entitlement, and signed-build hardware acceptance.
 
 ## Curfew and Sunrise reliability
 
