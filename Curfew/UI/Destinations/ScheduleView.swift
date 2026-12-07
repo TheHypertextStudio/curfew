@@ -83,10 +83,7 @@ struct ScheduleContent: View {
 
     private var automaticScheduleOffPanel: some View {
         CurfewPanel {
-            CurfewSectionTitle(
-                title: ScheduleSurfaceCopy.scheduleOffTitle,
-                subtitle: ScheduleSurfaceCopy.scheduleOffBody
-            )
+            CurfewSectionTitle(title: ScheduleSurfaceCopy.scheduleOffTitle)
             if model.state.phase == .locked, let unlock = model.state.unlockDate {
                 Text(ScheduleSurfaceCopy.lockedUntil(
                     unlock.formatted(date: .omitted, time: .shortened)

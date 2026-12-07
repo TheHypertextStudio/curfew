@@ -19,10 +19,7 @@ struct ReflectionPromptsView: View {
 
     var body: some View {
         Form {
-            SettingsGroup(
-                ReflectionPromptsCopy.gatesTitle,
-                footer: ReflectionPromptsCopy.gatesSubtitle
-            ) {
+            SettingsGroup(ReflectionPromptsCopy.gatesTitle) {
                 SettingsToggleRow(
                     title: ReflectionPromptsCopy.askAtSunrise,
                     isOn: gateEnabledBinding(for: .morning)
@@ -34,13 +31,11 @@ struct ReflectionPromptsView: View {
             }
             promptsGroup(
                 for: .morning,
-                title: ReflectionPromptsCopy.sunriseTitle,
-                footer: ReflectionPromptsCopy.sunriseSubtitle
+                title: ReflectionPromptsCopy.sunriseTitle
             )
             promptsGroup(
                 for: .evening,
-                title: ReflectionPromptsCopy.curfewTitle,
-                footer: ReflectionPromptsCopy.curfewSubtitle
+                title: ReflectionPromptsCopy.curfewTitle
             )
             if model.featureFlags.mcpServerEnabled {
                 SettingsGroup {
@@ -84,11 +79,10 @@ struct ReflectionPromptsView: View {
 
     private func promptsGroup(
         for gate: ReflectionGate,
-        title: String,
-        footer: String
+        title: String
     ) -> some View {
         let prompts = model.reflectionConfiguration.prompts(for: gate)
-        return SettingsGroup(title, footer: footer) {
+        return SettingsGroup(title) {
             ForEach(Array(prompts.enumerated()), id: \.element.id) { index, prompt in
                 promptRow(for: gate, prompt: prompt, index: index, total: prompts.count)
             }

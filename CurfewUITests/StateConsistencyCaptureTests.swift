@@ -121,7 +121,7 @@ extension MarketingCaptureTests {
         )).firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 8))
         if state == "today-off-locked" {
-            assertText("Curfew is off. Nothing locks until you turn it back on.", in: app)
+            assertText("Curfew is off.", in: app)
             XCTAssertTrue(app.buttons["Turn on Curfew"].exists, app.debugDescription)
             // Off wins over the schedule's lock: nothing claims "Unlocks at".
             XCTAssertFalse(app.staticTexts.matching(NSPredicate(

@@ -196,6 +196,18 @@ struct CurfewApp: App {
         #endif
     }
 
+    /// The menu bar item and its menu, kept for the life of the process.
+    /// Static because the `appDelegate` an `App` initializer can reach is not
+    /// always the instance AppKit keeps; a controller stored there is freed
+    /// and takes the status item with it.
+    @MainActor private static var statusMenu: CurfewStatusMenuController?
+
+    /// Unit-test hosts show no menu bar item.
+    private static func installStatusMenu(model: CurfewAppModel) {
+        guard presentation.showsMenuBarItem, statusMenu == nil else { return }
+        statusMenu = CurfewStatusMenuController(model: model)
+    }
+
     private static let presentation = CurfewLaunchBehavior.presentation(
         hostsUnitTests: RuntimeEnvironment.hostsUnitTests
     )
@@ -234,6 +246,7 @@ struct CurfewApp: App {
                     // the system — this pin is scoped to the demo fixture.
                     NSApplication.shared.appearance = NSAppearance(named: demoAppearance)
                     model.applyDemoScenario(scenario)
+                    Self.installStatusMenu(model: model)
                 }
                 return
             }
@@ -249,6 +262,7 @@ struct CurfewApp: App {
         let delegate = appDelegate
         DispatchQueue.main.async {
             delegate.model = model
+            Self.installStatusMenu(model: model)
             model.configureRestExperience()
             AppCoordinator().handleInitialLaunch(
                 model: model,
@@ -303,18 +317,6 @@ struct CurfewApp: App {
             }
         }
 
-        MenuBarExtra(isInserted: .constant(Self.presentation.showsMenuBarItem)) {
-            ContentView()
-                .preferredColorScheme(Self.demoColorScheme)
-                .environment(model)
-                .curfewTheme(model)
-                .onOpenURL { _ = model.handleIncomingURL($0) }
-        } label: {
-            CurfewMenuBarLabel(model: model)
-                .appWindowRouting(using: model.appRouter)
-        }
-        .menuBarExtraStyle(.window)
-
         Settings {
             SettingsView(accountEnrollment: accountEnrollment.controller)
                 .preferredColorScheme(Self.demoColorScheme)
@@ -349,12 +351,21 @@ struct CurfewApp: App {
 
 private struct MainWorkspaceCommands: Commands {
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.openSettings) private var openSettings
     @FocusedBinding(\.workspaceSection) private var focusedSection
     let delegate: AppDelegate
     let model: CurfewAppModel
 
     var body: some Commands {
         delegate.openMainWindow = { openWindow(id: MainWorkspaceSection.windowID) }
+        // The app's commands exist from launch even when no window ever opens,
+        // so they, not a window, hand the router SwiftUI's scene actions. The
+        // AppKit menu bar menu routes through it.
+        model.appRouter.registerWindowActions(
+            open: { openWindow(id: $0) }, dismiss: { dismissWindow(id: $0) }
+        )
+        model.appRouter.registerSettingsOpener { openSettings() }
         return Group {
             CommandGroup(after: .windowArrangement) {
                 Button("Open Curfew") { openWindow(id: MainWorkspaceSection.windowID) }

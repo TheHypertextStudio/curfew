@@ -329,7 +329,7 @@ struct GettingStartedCopyTests {
         #expect(GettingStartedCopy.readyLine(curfew: later, now: now, calendar: calendar)
             == "Curfew locks \(weekday) at \(time).")
         #expect(GettingStartedCopy.readyLine(curfew: nil, now: now, calendar: calendar)
-            == "Nothing locks on a schedule. Set a curfew any time in Schedule.")
+            == "No curfew is set.")
     }
 
     @Test("Setup copy follows the launch words")

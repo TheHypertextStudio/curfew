@@ -10,10 +10,12 @@ struct HorizonUnitRegion: Equatable {
 }
 
 /// Where Today's text sits over the sky, in the scene's unit frame: the
-/// numerals (or a statement), the line under them and the actions.
+/// numerals (or a statement), the line under them, the one thing where it
+/// sits in the sky, and the actions.
 struct TodayTextRegions: Equatable {
     var numerals: HorizonUnitRegion
     var line: HorizonUnitRegion
+    var oneThing: HorizonUnitRegion?
     var actions: HorizonUnitRegion
 
     /// Each region with the contrast its text needs.
@@ -21,13 +23,14 @@ struct TodayTextRegions: Equatable {
         [
             (numerals, TodaySkyLegibility.largeTextRatio),
             (line, TodaySkyLegibility.textRatio),
+            oneThing.map { ($0, TodaySkyLegibility.textRatio) },
             (actions, TodaySkyLegibility.textRatio)
-        ]
+        ].compactMap(\.self)
     }
 
-    /// The smallest rectangle holding all three.
+    /// The smallest rectangle holding all of them.
     var block: HorizonUnitRegion {
-        let all = [numerals, line, actions]
+        let all = [numerals, line, actions] + [oneThing].compactMap(\.self)
         return HorizonUnitRegion(
             minX: all.map(\.minX).min() ?? 0, maxX: all.map(\.maxX).max() ?? 1,
             minY: all.map(\.minY).min() ?? 0, maxY: all.map(\.maxY).max() ?? 1
@@ -70,6 +73,7 @@ extension TodayMetrics {
                 bottom: numeralsBottom
             ),
             line: region(width: min(width - 32, 420), top: lineTop, bottom: lineBottom),
+            oneThing: nil,
             actions: region(width: min(width - 32, 360), top: actionsTop, bottom: actionsBottom)
         )
     }
@@ -257,10 +261,20 @@ extension HorizonSkyView {
         today frame: HorizonFrame, isDayRunning: Bool, palette: HorizonPalette,
         metrics: @escaping (CGSize) -> TodayMetrics
     ) {
+        self.init(
+            today: frame, isDayRunning: isDayRunning, palette: palette,
+            regions: { metrics($0).textRegions(in: $0) }
+        )
+    }
+
+    /// The sky behind text laid out in `regions`, quieted the same way.
+    init(
+        today frame: HorizonFrame, isDayRunning: Bool, palette: HorizonPalette,
+        regions: @escaping (CGSize) -> TodayTextRegions
+    ) {
         self.init(frame: frame, isDayRunning: isDayRunning) { size in
             TodaySkyLegibility.hush(
-                for: frame, size: size, regions: metrics(size).textRegions(in: size),
-                palette: palette
+                for: frame, size: size, regions: regions(size), palette: palette
             )
         }
     }

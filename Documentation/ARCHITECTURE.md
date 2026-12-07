@@ -72,7 +72,8 @@ Curfew.app
 │   └── PrivilegedHelperManager   SMAppService registration for the root daemon
 │
 ├── Curfew/UI/            SwiftUI views
-│   ├── ContentView               NavigationSplitView: Overview / Configuration / Setup
+│   ├── ContentView               Main workspace window shell
+│   ├── MenuStatusCard            Status card hosted at the top of the native menu bar menu
 │   ├── SettingsView              tabbed: true → Settings window; false → sidebar pane
 │   ├── Settings/                 Standalone Settings panel views and copy helpers
 │   ├── LockoutOverlayView        Full-screen dim + extend + override UI

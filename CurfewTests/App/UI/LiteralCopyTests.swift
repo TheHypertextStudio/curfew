@@ -19,7 +19,9 @@ struct LiteralCopyTests {
             extensionsRemaining: 2, canCallItADay: false
         ))
         #expect(off.headline == .statement("Curfew is off."))
-        #expect(off.line == "Nothing locks until you turn it back on.")
+        // "Curfew is off." and "Turn on Curfew" already say it; no line
+        // explains what off means.
+        #expect(off.line == nil)
         #expect(off.offersTurnOn)
         #expect(off.moreTime == nil)
         #expect(!off.callsItADay)
@@ -128,5 +130,46 @@ struct LiteralCopyTests {
         let gate = ProtectedWorkDeferral()
         #expect(gate.statusLine(now: now, decision: .deferred(until: now.addingTimeInterval(300)))
             == "Protected work is running. Shutdown is delayed for up to 5 more min.")
+    }
+
+    /// A line under a control that restates its label, or explains what off
+    /// or on means, is the interface narrating itself. None of these return.
+    @Test("No screen narrates what its own controls and states already say")
+    func noSelfNarration() throws {
+        let root = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let sources = try FileManager.default
+            .subpathsOfDirectory(atPath: root.appendingPathComponent("Curfew").path)
+            .filter { $0.hasSuffix(".swift") }
+            .map { try String(
+                contentsOf: root.appendingPathComponent("Curfew/\($0)"),
+                encoding: .utf8
+            ) }
+            .joined()
+        let narration = [
+            "Nothing locks until you turn it back on.",
+            "Nothing locks on a schedule.",
+            "Nothing locks on its own until",
+            "When it's off, this Mac unlocks straight to the desktop.",
+            "The sky is the same on Today, the lock, Sunrise and the screen saver.",
+            "Today and Sunrise keep the sky.",
+            "On the lock, the screen saver and Sunrise.",
+            "The lock keeps the clock centered.",
+            "Reduce Motion always keeps it still.",
+            "Each one pushes curfew back.",
+            "Each one gets you back in after the lock.",
+            "More time and overrides refill on this day.",
+            "Locks this Mac when the workday ends.",
+            "Curfew opens automatically at login.",
+            "Finish setup and Curfew starts keeping your schedule.",
+            "Asked before the day starts.",
+            "Asked when this Mac locks.",
+            "Curfew asks at Sunrise and again at curfew.",
+            "The Curfew helper keeps curfew in place, even if Curfew quits."
+        ]
+        for line in narration {
+            #expect(!sources.contains(line), "\(line)")
+        }
     }
 }

@@ -13,9 +13,6 @@ struct SettingsAboutPanel: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Curfew").font(.title2.bold())
                     Text(Self.versionString).foregroundStyle(CurfewTheme.mutedInk)
-                    Text("Locks this Mac when the workday ends.")
-                        .font(CurfewTypography.body(12))
-                        .foregroundStyle(CurfewTheme.mutedInk)
                 }
             }
         }

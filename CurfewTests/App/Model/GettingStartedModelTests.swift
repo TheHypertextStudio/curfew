@@ -104,7 +104,7 @@ struct SetupHealthTests {
             .deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let surfaces = [
-            "Curfew/ContentView.swift",
+            "Curfew/UI/MenuStatusCard.swift",
             "Curfew/UI/CurfewMenuBarLabel.swift",
             "Curfew/UI/Settings/SettingsEnforcementPanels.swift"
         ]

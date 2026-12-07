@@ -73,9 +73,8 @@ struct ReflectionPromptsCopyTests {
     @Test("Question editor names Sunrise and curfew, not work sessions or lockout")
     func vocabulary() {
         let all = [
-            ReflectionPromptsCopy.gatesSubtitle, ReflectionPromptsCopy.sunriseTitle,
-            ReflectionPromptsCopy.sunriseSubtitle, ReflectionPromptsCopy.curfewTitle,
-            ReflectionPromptsCopy.curfewSubtitle
+            ReflectionPromptsCopy.gatesTitle, ReflectionPromptsCopy.sunriseTitle,
+            ReflectionPromptsCopy.curfewTitle
         ]
         for line in all {
             #expect(!line.lowercased().contains("lockout"), "\(line)")
