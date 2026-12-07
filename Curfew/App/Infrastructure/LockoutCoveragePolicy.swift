@@ -83,7 +83,8 @@ enum CoverageVerificationBudget {
         "SecurityAgent",
         "CoreServicesUIAgent",
         "VoiceOver",
-        "UniversalAccessAuthWarn"
+        "UniversalAccessAuthWarn",
+        "AutomationModeUI"
     ]
 
     static let systemBundleIdentifiers: Set<String> = [
@@ -96,7 +97,8 @@ enum CoverageVerificationBudget {
         "com.apple.SecurityAgent",
         "com.apple.CoreServicesUIAgent",
         "com.apple.VoiceOver",
-        "com.apple.UniversalAccessAuthWarn"
+        "com.apple.UniversalAccessAuthWarn",
+        "com.apple.dt.AutomationModeUI"
     ]
 
     static func isAllowlisted(ownerName: String, bundleIdentifier: String?) -> Bool {

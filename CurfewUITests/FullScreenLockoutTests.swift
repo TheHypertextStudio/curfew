@@ -9,7 +9,14 @@ final class FullScreenLockoutTests: XCTestCase {
         let owner: String
         let bounds: CGRect
         let layer: Int
+        let alpha: Double
     }
+
+    private static let ignoredOwners: Set<String> = [
+        "Window Server",
+        "WindowServer",
+        "AutomationModeUI"
+    ]
 
     @MainActor
     func testLockCoversAnotherAppsFullScreenSpace() {
@@ -77,7 +84,8 @@ final class FullScreenLockoutTests: XCTestCase {
     private func frontLargeWindow() -> ScreenWindow? {
         let display = CGDisplayBounds(CGMainDisplayID())
         return onScreenWindows().first { window in
-            window.layer >= 0 && window.owner != "Window Server"
+            window.layer >= 0 && window.alpha >= 0.1
+                && !Self.ignoredOwners.contains(window.owner)
                 && window.bounds.contains(display)
         }
     }
@@ -91,7 +99,8 @@ final class FullScreenLockoutTests: XCTestCase {
             return ScreenWindow(
                 owner: entry[kCGWindowOwnerName as String] as? String ?? "",
                 bounds: frame,
-                layer: (entry[kCGWindowLayer as String] as? NSNumber)?.intValue ?? 0
+                layer: (entry[kCGWindowLayer as String] as? NSNumber)?.intValue ?? 0,
+                alpha: (entry[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1
             )
         }
     }

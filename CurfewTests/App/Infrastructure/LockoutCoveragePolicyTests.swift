@@ -140,6 +140,10 @@ struct LockoutCoverageRecoveryTests {
         var evaluator = LockoutCoverageEvaluator()
         let allowed = [
             Coverage.window(ownerName: "VoiceOver", bundleIdentifier: "com.apple.VoiceOver"),
+            Coverage.window(
+                ownerName: "AutomationModeUI",
+                bundleIdentifier: "com.apple.dt.AutomationModeUI"
+            ),
             Coverage.window(ownerName: "SecurityAgent", bundleIdentifier: nil),
             Coverage.window(ownerName: "loginwindow", bundleIdentifier: "com.apple.loginwindow"),
             Coverage.window(ownerName: "Window Server", bundleIdentifier: nil),
