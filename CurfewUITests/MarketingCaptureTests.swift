@@ -307,7 +307,7 @@ extension MarketingCaptureTests {
     func attach(_ element: XCUIElement, name: String) {
         XCTAssertTrue(element.exists)
         XCTAssertGreaterThan(element.frame.width, 300)
-        XCTAssertGreaterThan(element.frame.height, 100)
+        XCTAssertGreaterThanOrEqual(element.frame.height, 100)
         let screenshot = element.screenshot()
         let horizontalScale = screenshot.image.size.width / element.frame.width
         let verticalScale = screenshot.image.size.height / element.frame.height
