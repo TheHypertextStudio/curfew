@@ -68,6 +68,25 @@ enum LockoutShortcutPolicy {
     }
 }
 
+/// Pure-function policy for deciding whether a raw `CGEventType` represents a
+/// system trackpad gesture that should be swallowed while lockout is active.
+///
+/// Kept separate from `LockoutKeyInterceptor` so it is unit-testable without a
+/// live CoreGraphics tap. AppKit's `NSEvent.EventType.gesture` maps to raw
+/// CoreGraphics event type `29`, which carries multi-finger Space and Mission
+/// Control swipe gestures while leaving normal scroll wheel (`22`), pointer
+/// movement, and mouse clicks untouched.
+enum LockoutGesturePolicy {
+    /// Raw CoreGraphics event type matching `NSEvent.EventType.gesture`.
+    static let gestureEventTypeRawValue: UInt32 = 29
+
+    /// Returns `true` iff `rawValue` is a trackpad gesture event (`29`) that
+    /// could switch Spaces or invoke Mission Control during lockout.
+    static func shouldBlockEventType(_ rawValue: UInt32) -> Bool {
+        rawValue == gestureEventTypeRawValue
+    }
+}
+
 /// Mutable heap box holding the live tap port, handed to the C event-tap
 /// callback through its `userInfo` pointer.
 ///
@@ -224,11 +243,22 @@ final class LockoutKeyInterceptor: KeyboardShieldControlling {
 
     // MARK: - Tap lifecycle
 
+    /// Bitmask of `CGEventType` values requested by the session event tap.
+    ///
+    /// Includes keyboard events (`keyDown`, `flagsChanged`) and trackpad
+    /// gesture events (`LockoutGesturePolicy.gestureEventTypeRawValue`) while
+    /// explicitly excluding `.mouseMoved` and `.scrollWheel` to avoid unnecessary
+    /// main-run-loop wakeups or scroll interference.
+    static var lockoutEventMask: CGEventMask {
+        (CGEventMask(1) << CGEventType.keyDown.rawValue)
+            | (CGEventMask(1) << CGEventType.flagsChanged.rawValue)
+            | (CGEventMask(1) << LockoutGesturePolicy.gestureEventTypeRawValue)
+    }
+
     /// Creates the session tap, adds it to the main run loop, enables it, and
     /// wires up the callback's port box. No-ops if creation fails.
     private func installTap() {
         guard authorization.isTrusted() else { return }
-        let mask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.flagsChanged.rawValue)
         let box = TapPortBox()
         let boxPointer = Unmanaged.passRetained(box)
 
@@ -237,7 +267,7 @@ final class LockoutKeyInterceptor: KeyboardShieldControlling {
                 tap: .cgSessionEventTap,
                 place: .headInsertEventTap,
                 options: .defaultTap,
-                eventsOfInterest: CGEventMask(mask),
+                eventsOfInterest: Self.lockoutEventMask,
                 callback: Self.eventCallback,
                 userInfo: boxPointer.toOpaque()
             )
@@ -283,6 +313,10 @@ final class LockoutKeyInterceptor: KeyboardShieldControlling {
                     CGEvent.tapEnable(tap: tap, enable: true)
                 }
             }
+            return nil
+        }
+
+        if LockoutGesturePolicy.shouldBlockEventType(type.rawValue) {
             return nil
         }
 
