@@ -63,9 +63,9 @@ extension MarketingCaptureTests {
             ), "Technical details must be expanded before capture: \(details.debugDescription)")
         }
         let text = [
-            "ready": "Keyboard shortcut blocking is available",
-            "accessibility-denied": "Keyboard shortcut blocking is unavailable",
-            "tap-down": "Keyboard shortcut blocking was interrupted",
+            "ready": "Curfew can block shortcuts during lockout.",
+            "accessibility-denied": "Curfew needs Accessibility access",
+            "tap-down": "Curfew is no longer blocking bypass shortcuts",
             // The Curfew helper row states each helper problem once.
             "helper-approval": "allow the Curfew helper in Login Items",
             "helper-unauthorized": "This Mac doesn't trust the Curfew helper right now.",

@@ -57,6 +57,21 @@ enum SundownPalette {
         blue: HorizonPalette.standard.night[1].blue
     )
 
+    // MARK: - Settings tiles
+
+    /// A sky stop as a SwiftUI colour, for tiles drawn from `HorizonPalette`.
+    static func sky(_ rgb: HorizonRGB) -> Color {
+        Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
+    }
+
+    /// Settings sidebar tile fills that are not a sky stop as authored.
+    enum Tile {
+        /// The last hour's orange, deepened so a white glyph reads on it.
+        static let sunrise = Color(red: 0.86, green: 0.47, blue: 0.16)
+        /// Warm grey for the housekeeping pages.
+        static let neutral = Color(red: 0.50, green: 0.47, blue: 0.45)
+    }
+
     // MARK: - Time card
 
     /// The year time card's fixed colours. The card draws in these in either
