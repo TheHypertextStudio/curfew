@@ -993,8 +993,8 @@ tests cannot read or mutate a user's App Group lockout record.
   - `OverlayWindowConfigurationTests/warningWindowConfiguration()`
   - `OverlayWindowConfigurationTests/timerWindowConfiguration()`
   - `WarningNoticeVisibilityTests/dismissalAppliesOnlyToTheCurrentStage()`
-  - `LockScreenTests/noticeCountdownLabel()` and `LockScreenTests/noticeTone()` cover the countdown label and the urgency colors.
-  - `OverlayWindowConfigurationTests/warningDimIsNeutral()` and `OverlayWindowConfigurationTests/noticeWindowIsStill()` cover the neutral dim and the non-animating notice window.
+  - `LockScreenTests/noticeCountdown()` and `LockScreenTests/noticeCountdownLabel()` cover whole minutes until the final minute, then seconds, and the "left" label.
+  - `OverlayWindowConfigurationTests/warningDimIsAVignette()` and `OverlayWindowConfigurationTests/noticeWindowIsStill()` cover the edge-weighted dim and the non-animating notice window.
   - `CurfewUITests/testEarlyWarningCanBeDismissedWithoutStoppingWork()`
   - `CurfewUITests/testWarningAndLockoutPresentation()`
   - `MarketingCaptureTests/testCaptureOverlays()` captures early notices, the late timer, and the lockout during and after its fade in both appearances. Its attachment check accepts Retina scale while rejecting cropped captures.
@@ -1005,10 +1005,20 @@ tests cannot read or mutate a user's App Group lockout record.
   - `WarningNoticeInteractionTests/noticeCountsToTheRealDeadline()` counts to an override's re-lock instead of the passed schedule lock.
   - `WarningNoticeInteractionTests/earlyNoticesAutoDismiss()` covers the 20-second early notice and the staying late notices.
   - `WarningNoticeInteractionTests/earlyNoticeOffersBoth()`, `closingNoticeOffersCallItADay()`, `finalMinuteOffersNothing()` and `nothingOfferedMeansNoRow()` cover the actions per stage.
-  - `WarningNoticeInteractionTests/closeButtonStates()` and `closeButtonIsConcentric()` cover the close button's hover, press and corner placement.
+  - `WarningNoticeInteractionTests/closeButtonIsConcentric()` and `closeButtonDrawsAtItsDiameter()` keep the system glass close button concentric with the panel's corner at its real drawn size.
   - `WarningNoticeInteractionTests/actionButtonsStandOffThePanel()` keeps the buttons visible under Reduce Transparency.
   - `WarningNoticeInteractionTests/noticeWindowIsInteractive()` covers first click and key focus without activation.
-  - `LockSnapshotTests/testRenderWarningNotices()` and `testRenderWarningNoticeHover()` render each stage and the hover state.
+  - `LockSnapshotTests/testRenderWarningNotices()` and `testRenderWarningNoticeHover()` render the 30, 15, 5, 2 and 1 minute notices and the hover state.
+- `Let the curfew warning darken gradually.`
+  - `LockScreenTests/duskIsContinuous()` keeps every one-second step of the dusk below 1% over the last five minutes.
+  - `LockScreenTests/noticeDeepensIntoNight()` starts the panel at the palette's dusk plum, ends it at the lock's night, and keeps every step darker than the one before.
+  - `VoicePackTests/stageLines()`, `TodayBehaviorTests/warningLines()`, `LockScreenTests/warningPayloads()` and `LiteralCopyTests` pin the plain Firm warning lines.
+  - `OverlayWindowConfigurationTests/warningDimIsAVignette()` keeps the dim heavier at the edges than at the center.
+  - `WarningNoticeInteractionTests/closeButtonDrawsAtItsDiameter()` covers the system glass close button's size.
+- `Keep the curfew warning on screen while switching Spaces.`
+  - `SpaceWindowsTests/makesAWindowForTheActiveSpace()`, `reusesTheSpacesWindow()`, `eachSpaceKeepsItsWindow()` and `removesDisconnectedDisplays()` cover one window per display per Space.
+  - `OverlayWindowConfigurationTests/warningWindowConfiguration()`, `earlyNoticeWindowConfiguration()` and `noticeWindowIsStill()` keep the dim and notice windows off "every Space", which macOS hides during a Space slide.
+  - The slide itself has no automated test: it needs a real Space switch. It was checked by screen recordings of a Space switch with the demo warning up.
 
 ## 3. Lockout Experience
 

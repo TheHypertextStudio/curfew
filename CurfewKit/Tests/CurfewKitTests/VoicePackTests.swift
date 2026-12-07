@@ -37,11 +37,11 @@ struct VoicePackTests {
     @Test("Warning stage lines follow the voice table")
     func stageLines() {
         #expect(voice
-            .stageLine(.thirtyMinutes) == "Finish what you can. Note where the rest stands.")
+            .stageLine(.thirtyMinutes) == "Start wrapping up.")
         #expect(voice
-            .stageLine(.fifteenMinutes) == "Finish what you're in. Don't start anything new.")
-        #expect(voice.stageLine(.fiveMinutes) == "Save everything.")
-        #expect(voice.stageLine(.twoMinutes) == "Save everything.")
+            .stageLine(.fifteenMinutes) == "Finish this task. Don't start another.")
+        #expect(voice.stageLine(.fiveMinutes) == "Save all your work.")
+        #expect(voice.stageLine(.twoMinutes) == "Save all your work.")
         #expect(voice.stageLine(.oneMinute) == "Save now. This Mac is about to lock.")
         #expect(voice.stageLine(.none) == nil)
         #expect(voice.stageLine(.lockout) == nil)

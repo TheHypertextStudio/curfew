@@ -14,11 +14,13 @@ extension OverlayCoordinator {
 
     /// Window configuration for the translucent dim overlay shown during the
     /// warning phase. Mouse events pass through so normal interaction continues.
+    /// Each window belongs to one Space (see ``SpaceWindows``), so a Space
+    /// switch slides it in with the Space instead of hiding it mid-slide.
     static let warningWindowConfiguration = OverlayWindowConfiguration(
         styleMask: [.borderless, .nonactivatingPanel],
         level: .screenSaver,
         ignoresMouseEvents: true,
-        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle],
+        collectionBehavior: [.fullScreenAuxiliary, .stationary, .ignoresCycle],
         isMovable: false,
         hidesOnDeactivate: false
     )

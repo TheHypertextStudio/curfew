@@ -70,9 +70,9 @@ public struct VoicePack: Equatable, Sendable, Identifiable {
         id: "default",
         name: "Firm",
         summary: "Short and certain.",
-        thirtyMinuteLine: "Finish what you can. Note where the rest stands.",
-        fifteenMinuteLine: "Finish what you're in. Don't start anything new.",
-        fiveMinuteLine: "Save everything.",
+        thirtyMinuteLine: "Start wrapping up.",
+        fifteenMinuteLine: "Finish this task. Don't start another.",
+        fiveMinuteLine: "Save all your work.",
         lastMinuteLine: "Save now. This Mac is about to lock.",
         presenceTitle: "Still with it?",
         presenceBody: "You're at this Mac but haven't touched it in a while. "
