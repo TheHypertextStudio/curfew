@@ -62,8 +62,8 @@ struct AIConsentPolicyTests {
         let model = makeModel()
         model.aiConsentPolicy = .queue
         let request = MCPPendingRequest(
-            tool: .requestExtension,
-            argumentsJSON: #"{"reason":"finish up"}"#
+            tool: .setSchedule,
+            argumentsJSON: #"{"weekday":"monday","lock_time":"18:00"}"#
         )
 
         model.handleNewMCPRequests([request])
@@ -78,8 +78,8 @@ struct AIConsentPolicyTests {
         let model = makeModel()
         model.aiConsentPolicy = .queue
         let request = MCPPendingRequest(
-            tool: .requestExtension,
-            argumentsJSON: #"{"reason":"finish up"}"#
+            tool: .setSchedule,
+            argumentsJSON: #"{"weekday":"monday","lock_time":"18:00"}"#
         )
 
         let countBefore = model.pendingMCPRequests.count
@@ -98,8 +98,8 @@ struct AIConsentPolicyTests {
         let model = makeModel()
         model.aiConsentPolicy = .queue
         let request = MCPPendingRequest(
-            tool: .requestExtension,
-            argumentsJSON: #"{"reason":"test"}"#
+            tool: .setSchedule,
+            argumentsJSON: #"{"weekday":"monday","lock_time":"18:00"}"#
         )
 
         model.handleNewMCPRequests([request])
@@ -109,13 +109,75 @@ struct AIConsentPolicyTests {
         #expect(!model.pendingMCPRequests.contains { $0.id == request.id })
     }
 
+    @Test("handleNewMCPRequests denies unapprovable extension requests without queueing")
+    func unapprovableExtensionIsNotQueued() {
+        let model = makeModel()
+        model.aiConsentPolicy = .queue
+        model.state = CurfewEvaluation(
+            phase: .locked,
+            warningStage: .none,
+            minutesRemaining: 0,
+            canRequestExtension: false,
+            lockDate: nil,
+            unlockDate: nil,
+            trigger: .time
+        )
+        let request = MCPPendingRequest(
+            tool: .requestExtension,
+            argumentsJSON: #"{"reason":"finish up"}"#
+        )
+
+        model.handleNewMCPRequests([request])
+        #expect(!model.pendingMCPRequests.contains { $0.id == request.id })
+    }
+
+    @Test("handleNewMCPRequests denies expired requests without queueing")
+    func expiredRequestIsNotQueued() {
+        let model = makeModel()
+        model.aiConsentPolicy = .queue
+        let request = MCPPendingRequest(
+            tool: .setSchedule,
+            argumentsJSON: #"{"weekday":"monday","lock_time":"18:00"}"#,
+            requestedAt: Date().addingTimeInterval(-7200)
+        )
+
+        model.handleNewMCPRequests([request])
+        #expect(!model.pendingMCPRequests.contains { $0.id == request.id })
+    }
+
+    @Test("pruneUnavailableMCPRequests removes extension requests once the window closes")
+    func pruneUnavailableRemovesClosedExtension() {
+        let model = makeModel()
+        model.aiConsentPolicy = .queue
+        model.state = CurfewEvaluation(
+            phase: .warning,
+            warningStage: .fifteenMinutes,
+            minutesRemaining: 15,
+            canRequestExtension: true,
+            lockDate: nil,
+            unlockDate: nil,
+            trigger: .time
+        )
+        let request = MCPPendingRequest(
+            tool: .requestExtension,
+            argumentsJSON: #"{"reason":"finish up"}"#
+        )
+
+        model.handleNewMCPRequests([request])
+        #expect(model.pendingMCPRequests.contains { $0.id == request.id })
+
+        model.state.canRequestExtension = false
+        model.pruneUnavailableMCPRequests()
+        #expect(!model.pendingMCPRequests.contains { $0.id == request.id })
+    }
+
     @Test("handleNewMCPRequests discards all under .deny policy")
     func denyPolicyDiscards() {
         let model = makeModel()
         model.aiConsentPolicy = .deny
         let request = MCPPendingRequest(
-            tool: .requestExtension,
-            argumentsJSON: #"{"reason":"finish up"}"#
+            tool: .setSchedule,
+            argumentsJSON: #"{"weekday":"monday","lock_time":"18:00"}"#
         )
 
         model.handleNewMCPRequests([request])

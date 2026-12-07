@@ -95,6 +95,7 @@ extension CurfewAppModel {
             at: currentTime
         )
         reconcileOverrideComposerState(previousPhase: previousPhase)
+        pruneUnavailableMCPRequests()
         notificationManager.update(
             stage: state.warningStage,
             now: currentTime,
