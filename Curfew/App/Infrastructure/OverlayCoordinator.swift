@@ -19,7 +19,8 @@ struct OverlayWindowConfiguration: Equatable {
     /// windows pass through clicks; the lockout window captures them.
     var ignoresMouseEvents: Bool
 
-    /// Ensures the overlay appears on all Spaces and in full-screen mode.
+    /// Keeps the overlay over full-screen apps. Overlays never join every
+    /// Space; each Space gets its own window (see ``SpaceWindows``).
     var collectionBehavior: NSWindow.CollectionBehavior
 
     /// Always `false` for overlays — they must stay full-screen.
@@ -61,7 +62,17 @@ final class OverlayCoordinator {
     }
 
     private var warningWindows = SpaceWindows<ObjectIdentifier, NSWindow>()
-    private var spaceObserver: NSObjectProtocol?
+    /// A Space the person has not visited during a warning or lock has no
+    /// window yet. The tick would add one within a second; these add it as
+    /// soon as the slide lands.
+    private lazy var warningSpaces = ActiveSpaceObserver { [weak self] in
+        self?.warningSpaceChanged()
+    }
+
+    private lazy var lockoutSpaces = ActiveSpaceObserver { [weak self] in
+        self?.lockoutSpaceChanged()
+    }
+
     private let warningTint = WarningTintState()
     private let lockoutWindows = RestWindowStore()
     private let noticeCoordinator = WarningNoticeCoordinator()
@@ -165,7 +176,7 @@ final class OverlayCoordinator {
             return
         }
 
-        observeSpaceChanges()
+        warningSpaces.start()
         let screens = NSScreen.screens
         let connected = Set(screens.map(ObjectIdentifier.init))
         for stale in warningWindows.removeDisplays(except: connected) {
@@ -199,24 +210,15 @@ final class OverlayCoordinator {
         return window
     }
 
-    private func activeSpaceChanged() {
+    private func warningSpaceChanged() {
         guard !warningWindows.isEmpty else { return }
         showWarningWindows(dims: true)
         noticeCoordinator.activeSpaceChanged()
     }
 
-    /// A Space the person has not visited during this warning has no dim or
-    /// notice yet. The tick would add them within a second; the Space
-    /// change adds them as soon as the slide lands.
-    private func observeSpaceChanges() {
-        guard spaceObserver == nil else { return }
-        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.activeSpaceChanged()
-            }
-        }
+    private func lockoutSpaceChanged() {
+        guard let model = lockoutModel, !lockoutWindows.windows.isEmpty else { return }
+        showLockoutWindows(model: model)
     }
 
     private func showLockoutWindows(model: CurfewAppModel, message _: String = "") {
@@ -234,15 +236,12 @@ final class OverlayCoordinator {
             )
             window.delegate = restVisibilityObserver
             apply(configuration: Self.lockoutWindowConfiguration, to: window)
-            let presentation = restDisplayStates[display.id] ?? RestDisplayPresentation()
-            restDisplayStates[display.id] = presentation
-            _ = restLifecycle.handle(.hidden, for: display.id)
-            presentation.isVisible = false
             window.contentView = OverlayWindowReconciler.makeRestContentView(
-                model: model, display: presentation, scene: scene
+                model: model, display: restPresentation(for: display.id), scene: scene
             )
             return window
         }
+        lockoutSpaces.start()
         for window in lockoutWindows.windows.values where !window.isVisible {
             window.makeKeyAndOrderFront(nil)
         }
@@ -275,10 +274,7 @@ final class OverlayCoordinator {
         for window in warningWindows.removeAll() {
             OverlayWindowReconciler.tearDownWindow(window)
         }
-        if let spaceObserver {
-            NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver)
-            self.spaceObserver = nil
-        }
+        warningSpaces.stop()
     }
 
     /// The lock's shared scene. A new lock starts from the sky the person was
@@ -317,6 +313,7 @@ final class OverlayCoordinator {
         lockScene = nil
         restDisplayStates.removeAll()
         restLifecycle = RestDisplayLifecycle()
+        lockoutSpaces.stop()
     }
 
     func apply(configuration: OverlayWindowConfiguration, to window: NSWindow) {
@@ -339,6 +336,19 @@ final class OverlayCoordinator {
 }
 
 extension OverlayCoordinator {
+    /// The display's shared presentation. Only the display's first window
+    /// waits to be seen; a window made later for another Space joins the lock
+    /// already showing instead of replaying its reveal on every Space.
+    private func restPresentation(for id: CGDirectDisplayID) -> RestDisplayPresentation {
+        if let presentation = restDisplayStates[id] {
+            return presentation
+        }
+        let presentation = RestDisplayPresentation()
+        restDisplayStates[id] = presentation
+        _ = restLifecycle.handle(.hidden, for: id)
+        return presentation
+    }
+
     func restDisplaysHidden() {
         restIsSleeping = true
         restHiddenAt = ProcessInfo.processInfo.systemUptime

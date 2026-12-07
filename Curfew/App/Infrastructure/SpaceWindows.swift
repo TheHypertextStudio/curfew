@@ -25,6 +25,10 @@ struct SpaceWindows<Key: Hashable, Window: AnyObject> {
         byDisplay.isEmpty
     }
 
+    var keys: [Key] {
+        Array(byDisplay.keys)
+    }
+
     func windows(for key: Key) -> [Window] {
         byDisplay[key] ?? []
     }
@@ -57,5 +61,31 @@ struct SpaceWindows<Key: Hashable, Window: AnyObject> {
 extension SpaceWindows where Window: NSWindow {
     init() {
         self.init { $0.isOnActiveSpace }
+    }
+}
+
+/// Calls `onChange` after each switch of the active Space while started.
+@MainActor
+final class ActiveSpaceObserver {
+    private let onChange: @MainActor () -> Void
+    private var token: NSObjectProtocol?
+
+    init(onChange: @escaping @MainActor () -> Void) {
+        self.onChange = onChange
+    }
+
+    func start() {
+        guard token == nil else { return }
+        token = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.onChange() }
+        }
+    }
+
+    func stop() {
+        guard let token else { return }
+        NSWorkspace.shared.notificationCenter.removeObserver(token)
+        self.token = nil
     }
 }
