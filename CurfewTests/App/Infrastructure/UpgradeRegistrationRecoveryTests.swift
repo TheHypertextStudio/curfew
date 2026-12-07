@@ -15,10 +15,15 @@ struct UpgradeRegistrationRecoveryTests {
         let heartbeat = FileManager.default.temporaryDirectory
             .appendingPathComponent("daemon-alive-\(UUID().uuidString)")
         try Data("alive".utf8).write(to: heartbeat)
+        let heartbeatModifiedAt = try #require(
+            FileManager.default.attributesOfItem(atPath: heartbeat.path)[.modificationDate]
+                as? Date
+        )
         let helper = PrivilegedHelperManager(
             daemonService: service,
             loginItemService: StubAppService(status: .notRegistered),
             daemonHeartbeatURL: heartbeat,
+            now: { heartbeatModifiedAt },
             daemonRPC: RecoveringDaemonRPC(daemon: service)
         )
         helper.refreshStatus()
