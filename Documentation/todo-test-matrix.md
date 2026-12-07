@@ -2935,7 +2935,7 @@ All 96 XCTest cases and 1,012 Swift Testing cases in `CurfewTests`, all 140 test
 - `FullScreenSettingsPresentationTests` verifies distinct, sentence-cased Settings titles and descriptions for `FullScreenLockoutMode`, alongside Settings category snapshots (`DestinationSnapshotTests/testRenderSettingsCategories`, `testRenderSettingsDetailsAndDarkAppearance`).
 - `EnforcementHealthTests` and `EnforcementHealthWiringTests` verify `.degradedSecureInput` precedence, non-Accessibility remediation state, `lockout.secure_input_detected` wire token, and rising-edge audit logging on `CurfewAppModel`.
 - `LockoutFocusControllerTests` verifies hiding ordinary windows before activation on `engage()` and restoring them on `release()`.
-- `LockoutCoveragePolicyTests` verifies audit timing, immediate audits after a change, no audits while displays sleep, the system and assistive allowlist, the 35% threshold, the order and timing of recovery steps, and each `FullScreenLockoutMode`.
+- `LockoutCoveragePolicyTests` verifies audit timing, immediate audits after a change, no audits while displays sleep, the system and assistive allowlist (including `AutomationModeUI`), the 35% threshold, the order and timing of recovery steps, and each `FullScreenLockoutMode`.
 - `LockoutCoverageMonitorTests` verifies recovery without ticks, Space-change notifications, stopping after recovery, standing down for the password screen and screen saver, cancelling scheduled recovery on release, and reading the window list.
 - `OverlayPanelTests` also verifies that a configured panel keeps its configured window level.
 - `FullScreenLockoutTests` (UI, isolated CI Mac) verifies that the real lock covers TextEdit in full screen and stays in front after a return to TextEdit.
