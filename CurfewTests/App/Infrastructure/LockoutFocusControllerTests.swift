@@ -9,8 +9,11 @@ import Testing
 @MainActor
 struct LockoutFocusControllerTests {
     private final class SystemSpy {
+        var events: [String] = []
         var activations = 0
         var unhides = 0
+        var hiddenOrdinaryCount = 0
+        var restoredOrdinaryCount = 0
         var options: NSApplication.PresentationOptions = [.autoHideDock]
         var optionWrites: [NSApplication.PresentationOptions] = []
     }
@@ -24,11 +27,22 @@ struct LockoutFocusControllerTests {
         LockoutFocusController(
             center: center,
             system: LockoutFocusController.System(
-                activate: { spy.activations += 1 },
+                activate: {
+                    spy.activations += 1
+                    spy.events.append("activate")
+                },
                 unhide: { spy.unhides += 1 },
                 presentationOptions: { spy.options },
                 setPresentationOptions: { spy.options = $0
                     spy.optionWrites.append($0)
+                },
+                hideOrdinaryWindows: {
+                    spy.hiddenOrdinaryCount += 1
+                    spy.events.append("hideOrdinary")
+                },
+                restoreOrdinaryWindows: {
+                    spy.restoredOrdinaryCount += 1
+                    spy.events.append("restoreOrdinary")
                 }
             ),
             holdsFocus: holdsFocus,
@@ -36,13 +50,15 @@ struct LockoutFocusControllerTests {
         )
     }
 
-    @Test("Showing lockout activates Curfew and applies kiosk presentation once")
+    @Test("Showing lockout hides ordinary windows before activating and applies kiosk once")
     func engageActivatesAndAppliesKiosk() {
         let spy = SystemSpy()
         let controller = makeController(spy: spy, center: NotificationCenter())
         controller.engage()
         controller.engage()
         #expect(spy.activations == 1)
+        #expect(spy.hiddenOrdinaryCount == 1)
+        #expect(spy.events == ["hideOrdinary", "activate"])
         #expect(spy.options == LockoutFocusController.kioskOptions)
         #expect(spy.options.contains(.disableProcessSwitching))
         #expect(spy.options.contains(.disableHideApplication))
@@ -107,7 +123,7 @@ struct LockoutFocusControllerTests {
         #expect(reconciles == 1)
     }
 
-    @Test("Releasing restores the prior presentation and stops reacting")
+    @Test("Releasing restores ordinary windows, prior presentation, and stops reacting")
     func releaseRestores() {
         let spy = SystemSpy()
         let center = NotificationCenter()
@@ -115,6 +131,7 @@ struct LockoutFocusControllerTests {
         let controller = makeController(spy: spy, center: center) { reconciles += 1 }
         controller.engage()
         controller.release()
+        #expect(spy.restoredOrdinaryCount == 1)
         #expect(spy.options == [.autoHideDock])
         center.post(name: NSApplication.didResignActiveNotification, object: nil)
         center.post(name: NSApplication.didHideNotification, object: nil)
@@ -123,6 +140,7 @@ struct LockoutFocusControllerTests {
         #expect(spy.unhides == 0)
         #expect(reconciles == 0)
         controller.release()
+        #expect(spy.restoredOrdinaryCount == 1)
         #expect(spy.optionWrites.count == 2)
     }
 }

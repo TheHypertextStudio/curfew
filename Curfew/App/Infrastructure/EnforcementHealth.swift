@@ -30,6 +30,10 @@ enum EnforcementHealth: Equatable {
     /// its event tap is down — keystrokes are no longer being intercepted.
     case degradedTapDown
 
+    /// Secure Keyboard Entry is active in another application during lockout,
+    /// so macOS is withholding keystrokes from the event tap.
+    case degradedSecureInput
+
     case degradedHelperUnavailable
     case degradedHelperUnauthorized
     case degradedHelperStale
@@ -49,19 +53,25 @@ enum EnforcementHealth: Equatable {
     ///   - tapExpectedActive: Whether the event tap is supposed to be running
     ///     right now (typically `true` only during an active lockout).
     ///   - tapIsActive: Whether the event tap is actually enabled.
+    ///   - isSecureInputEnabled: Whether macOS Secure Keyboard Entry is active.
     /// - Returns: ``degradedNoAccessibility`` when trust is missing, otherwise
-    ///   ``degradedTapDown`` when an expected tap is down, otherwise ``active``.
+    ///   ``degradedTapDown`` when an expected tap is down, otherwise
+    ///   ``degradedSecureInput`` when locked with Secure Keyboard Entry active,
+    ///   otherwise ``active``.
     ///   An idle tap that is not expected to be running is healthy.
     static func resolve(
         isAccessibilityTrusted: Bool,
         tapExpectedActive: Bool,
         tapIsActive: Bool,
+        isSecureInputEnabled: Bool = false,
         helperAvailability: PrivilegedEnforcementAvailability = .notRequired
     ) -> EnforcementHealth {
         if !isAccessibilityTrusted {
             .degradedNoAccessibility
         } else if tapExpectedActive, !tapIsActive {
             .degradedTapDown
+        } else if tapExpectedActive, isSecureInputEnabled {
+            .degradedSecureInput
         } else {
             switch helperAvailability {
             case .notRequired, .ready:
@@ -88,6 +98,8 @@ enum EnforcementHealth: Equatable {
             Self.noAccessibilityBannerTitle
         case .degradedTapDown:
             Self.tapDownBannerTitle
+        case .degradedSecureInput:
+            Self.secureInputBannerTitle
         case .degradedHelperUnauthorized:
             "Can't verify Curfew"
         case .degradedHelperUnavailable, .degradedHelperStale, .degradedHelperRegistration:
@@ -105,6 +117,8 @@ enum EnforcementHealth: Equatable {
             Self.noAccessibilityBannerDetail
         case .degradedTapDown:
             Self.tapDownBannerDetail
+        case .degradedSecureInput:
+            Self.secureInputBannerDetail
         case .degradedHelperUnavailable:
             "The Curfew helper isn't connected. Set it up in Settings, under Protection."
         case .degradedHelperUnauthorized:
@@ -123,7 +137,7 @@ enum EnforcementHealth: Equatable {
         switch self {
         case .active:
             nil
-        case .degradedNoAccessibility, .degradedTapDown,
+        case .degradedNoAccessibility, .degradedTapDown, .degradedSecureInput,
              .degradedHelperUnavailable, .degradedHelperUnauthorized,
              .degradedHelperStale, .degradedHelperRegistration:
             Self.degradedBadgeSymbol
@@ -142,6 +156,8 @@ enum EnforcementHealth: Equatable {
             "Accessibility access needed to block shortcuts during lockout."
         case .degradedTapDown:
             "Keyboard shortcut blocking was interrupted. Choose Restore shortcut blocking to retry."
+        case .degradedSecureInput:
+            "Secure Keyboard Entry is pausing shortcut blocking in another app."
         case .degradedHelperUnavailable:
             "The Curfew helper isn't connected. Set it up in Settings."
         case .degradedHelperUnauthorized:
@@ -164,6 +180,8 @@ enum EnforcementHealth: Equatable {
             Self.noAccessibilityBannerTitle
         case .degradedTapDown:
             Self.tapDownBannerTitle
+        case .degradedSecureInput:
+            Self.secureInputBannerTitle
         case .degradedHelperUnauthorized:
             "Can't verify Curfew"
         case .degradedHelperUnavailable, .degradedHelperStale, .degradedHelperRegistration:
@@ -202,6 +220,15 @@ enum EnforcementHealth: Equatable {
         "Curfew is no longer blocking bypass shortcuts. Choose Restore shortcut blocking "
             + "to retry. If access was revoked, grant Accessibility access in System Settings "
             + "and return to Curfew."
+
+    /// Headline shown when Secure Keyboard Entry pauses shortcut blocking.
+    static let secureInputBannerTitle =
+        "Keyboard shortcut blocking is paused"
+
+    /// Remediation body shown when Secure Keyboard Entry is active during lockout.
+    static let secureInputBannerDetail =
+        "Another app has Secure Keyboard Entry on, so macOS is holding keystrokes "
+            + "from Curfew until that app loses focus."
 
     static let helperBannerTitle = "The Curfew helper needs attention"
 

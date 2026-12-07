@@ -1,14 +1,46 @@
 import AppKit
 
+@MainActor
+private final class OrdinaryWindowStash {
+    private struct WeakWindow {
+        weak var window: NSWindow?
+    }
+
+    private var hiddenWindows: [WeakWindow] = []
+
+    func hide() {
+        let candidates = NSApp.windows.filter {
+            $0.isVisible && $0.level == .normal && !($0 is OverlayPanel)
+        }
+        guard !candidates.isEmpty else { return }
+        var known = Set(hiddenWindows.compactMap { $0.window.map(ObjectIdentifier.init) })
+        for window in candidates {
+            let identifier = ObjectIdentifier(window)
+            if !known.contains(identifier) {
+                hiddenWindows.append(WeakWindow(window: window))
+                known.insert(identifier)
+            }
+            window.orderOut(nil)
+        }
+    }
+
+    func restore() {
+        for entry in hiddenWindows {
+            entry.window?.orderFront(nil)
+        }
+        hiddenWindows.removeAll()
+    }
+}
+
 /// Keeps keyboard focus on the lockout while it is enforced.
 ///
 /// The overlay covers every display, but covering is not owning input: without
 /// activation, keystrokes still reach the app behind it. While engaged, this
-/// activates Curfew, applies kiosk presentation options, takes focus back when
-/// Curfew resigns active or is hidden, and asks the overlay to cover a display
-/// the moment one is attached. It yields while the rest screensaver handoff
-/// owns the display. All AppKit effects are injected so tests never
-/// touch the running app.
+/// hides Curfew's ordinary windows, activates Curfew, applies kiosk
+/// presentation options, takes focus back when Curfew resigns active or is
+/// hidden, and asks the overlay to cover a display the moment one is attached.
+/// It yields while the rest screensaver handoff owns the display. All AppKit
+/// effects are injected so tests never touch the running app.
 @MainActor
 final class LockoutFocusController {
     struct System {
@@ -16,13 +48,18 @@ final class LockoutFocusController {
         var unhide: () -> Void
         var presentationOptions: () -> NSApplication.PresentationOptions
         var setPresentationOptions: (NSApplication.PresentationOptions) -> Void
+        var hideOrdinaryWindows: () -> Void = {}
+        var restoreOrdinaryWindows: () -> Void = {}
 
         static var live: System {
-            System(
-                activate: { NSApp.activate(ignoringOtherApps: true) },
+            let stash = OrdinaryWindowStash()
+            return System(
+                activate: { NSApp.activate() },
                 unhide: { NSApp.unhide(nil) },
                 presentationOptions: { NSApp.presentationOptions },
-                setPresentationOptions: { NSApp.presentationOptions = $0 }
+                setPresentationOptions: { NSApp.presentationOptions = $0 },
+                hideOrdinaryWindows: { stash.hide() },
+                restoreOrdinaryWindows: { stash.restore() }
             )
         }
     }
@@ -60,6 +97,7 @@ final class LockoutFocusController {
         guard !isEngaged else { return }
         isEngaged = true
         restoredOptions = system.presentationOptions()
+        system.hideOrdinaryWindows()
         system.activate()
         system.setPresentationOptions(Self.kioskOptions)
         observe(NSApplication.didResignActiveNotification) { $0.takeFocus() }
@@ -77,7 +115,8 @@ final class LockoutFocusController {
     }
 
     /// Called when the lockout is gone. Restores the presentation options that
-    /// were in effect before it engaged.
+    /// were in effect before it engaged and surfaces any ordinary windows that
+    /// were hidden when lockout started.
     func release() {
         guard isEngaged else { return }
         isEngaged = false
@@ -86,6 +125,7 @@ final class LockoutFocusController {
         }
         observers.removeAll()
         system.setPresentationOptions(restoredOptions)
+        system.restoreOrdinaryWindows()
     }
 
     /// Yields while the rest screensaver owns the display.

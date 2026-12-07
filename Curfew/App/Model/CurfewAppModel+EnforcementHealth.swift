@@ -102,11 +102,27 @@ extension CurfewAppModel {
         // exactly the silent degradation the badge must surface. Tests inject
         // ``tapLivenessOverride`` because the live tap cannot run headlessly.
         let tapIsActive = tapLivenessOverride?() ?? lockoutKeyInterceptor.isEnabled
+        let tapExpectedActive = isEnforcingLockout
+        let secureInputActive = tapExpectedActive && secureInputProbe.isSecureInputEnabled()
+        if secureInputActive {
+            if !runtimeState.wasSecureInputDetectedDuringLockout {
+                runtimeState.wasSecureInputDetectedDuringLockout = true
+                auditLog.emit(
+                    .lockoutSecureInputDetected,
+                    actor: .system,
+                    detail: ["phase": .string(AuditTokens.phase(state.phase))],
+                    at: currentTime
+                )
+            }
+        } else {
+            runtimeState.wasSecureInputDetectedDuringLockout = false
+        }
         setEnforcementHealth(
             EnforcementHealth.resolve(
                 isAccessibilityTrusted: trusted,
-                tapExpectedActive: isEnforcingLockout,
+                tapExpectedActive: tapExpectedActive,
                 tapIsActive: tapIsActive,
+                isSecureInputEnabled: secureInputActive,
                 helperAvailability: featureFlags.privilegedHelperEnabled
                     ? privilegedHelperManager.enforcementAvailability
                     : .notRequired

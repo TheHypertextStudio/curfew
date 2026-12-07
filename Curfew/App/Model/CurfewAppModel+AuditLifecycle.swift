@@ -204,6 +204,7 @@ extension CurfewAppModel {
         case .active: "active"
         case .degradedNoAccessibility: "degraded_no_accessibility"
         case .degradedTapDown: "degraded_tap_down"
+        case .degradedSecureInput: "degraded_secure_input"
         case .degradedHelperUnavailable: "degraded_helper_unavailable"
         case .degradedHelperUnauthorized: "degraded_helper_unauthorized"
         case .degradedHelperStale: "degraded_helper_stale"

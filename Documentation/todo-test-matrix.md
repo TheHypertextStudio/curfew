@@ -2933,6 +2933,9 @@ All 96 XCTest cases and 1,012 Swift Testing cases in `CurfewTests`, all 140 test
 - `OverlayPanelTests` verifies `OverlayPanel` inherits `NSPanel`, accepts key/main status (`becomesKeyOnlyIfNeeded` matching `ignoresMouseEvents`), leaves `constrainFrameRect(_:to:)` unconstrained across the menu bar and notch, powers `makeDaybreakWindow`, and places lockout panels one level above `.screenSaver`.
 - `OverlayWindowConfigurationTests` verifies warning, lockout, and daybreak configurations use `[.borderless, .nonactivatingPanel]` and `.ignoresCycle`.
 - `FullScreenLockoutModeTests` verifies `.coverAndRecover` default, legacy JSON decoding without `fullScreenLockoutMode`, and round-trip encoding for every mode.
+- `FullScreenSettingsPresentationTests` verifies distinct, sentence-cased Settings titles and descriptions for `FullScreenLockoutMode`, alongside Settings category snapshots (`DestinationSnapshotTests/testRenderSettingsCategories`, `testRenderSettingsDetailsAndDarkAppearance`).
+- `EnforcementHealthTests` and `EnforcementHealthWiringTests` verify `.degradedSecureInput` precedence, non-Accessibility remediation state, `lockout.secure_input_detected` wire token, and rising-edge audit logging on `CurfewAppModel`.
+- `LockoutFocusControllerTests` verifies hiding ordinary windows before activation on `engage()` and restoring them on `release()`.
 - `LockoutCoveragePolicyTests` verifies audit timing, immediate audits after a change, no audits while displays sleep, the system and assistive allowlist, the 35% threshold, the order and timing of recovery steps, and each `FullScreenLockoutMode`.
 - `LockoutCoverageMonitorTests` verifies recovery without ticks, Space-change notifications, stopping after recovery, standing down for the password screen and screen saver, cancelling scheduled recovery on release, and reading the window list.
 - `OverlayPanelTests` also verifies that a configured panel keeps its configured window level.

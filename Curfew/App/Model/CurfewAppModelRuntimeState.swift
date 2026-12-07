@@ -28,6 +28,7 @@ final class CurfewAppModelRuntimeState {
     @ObservationIgnored var cachedWeeklyReflections: [Reflection]?
     @ObservationIgnored var oneThingCache: (key: OneThingCacheKey, value: TodayOneThing?)?
     @ObservationIgnored var oneThingRevision = 0
+    @ObservationIgnored var wasSecureInputDetectedDuringLockout = false
 }
 
 /// Cached daily activity events keyed by day start and recorder write count.

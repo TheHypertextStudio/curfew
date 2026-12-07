@@ -33,6 +33,15 @@ struct SettingsEnforcementHealthPanel: View {
                     model.requestAccessibilityAccess()
                 }
             }
+        } else if health == .degradedSecureInput {
+            SettingsGroup("Accessibility") {
+                SettingsActionRow(
+                    title: health.settingsStatusTitle,
+                    detail: health.bannerDetail,
+                    tone: .warning,
+                    actionTitle: nil
+                )
+            }
         }
         // Helper problems are stated once, in the Curfew helper row below.
     }
@@ -238,6 +247,52 @@ struct SettingsShutdownPanel: View {
         guard !model.isDemoSession else { return }
         Task {
             shutdownPermission = await ShutdownAutomationPermission.request()
+        }
+    }
+}
+
+extension FullScreenLockoutMode {
+    /// Short menu label shown in Settings → Limits.
+    var settingsTitle: String {
+        switch self {
+        case .coverAndRecover:
+            "Cover and recover"
+        case .coverOnly:
+            "Cover only"
+        case .exitFullScreen:
+            "Exit full screen"
+        }
+    }
+
+    /// One-sentence explanation of how the selected mode handles full-screen apps.
+    var settingsDetail: String {
+        switch self {
+        case .coverAndRecover:
+            "Cover full-screen apps in place, then move stubborn apps out of full screen."
+        case .coverOnly:
+            "Place the lock over full-screen apps without moving or hiding them."
+        case .exitFullScreen:
+            "Ask full-screen apps to leave full screen as soon as curfew begins."
+        }
+    }
+}
+
+/// Lets the person choose how Curfew handles full-screen apps at curfew.
+struct SettingsFullScreenLockoutPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        return SettingsGroup("Full-screen apps") {
+            SettingsPickerRow(
+                title: "When an app is full screen",
+                detail: model.settings.fullScreenLockoutMode.settingsDetail,
+                selection: $model.settings.fullScreenLockoutMode
+            ) {
+                ForEach(FullScreenLockoutMode.allCases, id: \.self) { mode in
+                    Text(mode.settingsTitle).tag(mode)
+                }
+            }
         }
     }
 }
