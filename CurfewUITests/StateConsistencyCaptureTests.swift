@@ -139,7 +139,7 @@ extension MarketingCaptureTests {
                     app.buttons["Done"].waitForExistence(timeout: 5), app.debugDescription
                 )
                 assertText("You're set.", in: app)
-                assertText("Nothing locks on a schedule.", in: app)
+                assertText("No curfew is set.", in: app)
             }
             XCTAssertFalse(app.buttons["Use this schedule"].exists, app.debugDescription)
             XCTAssertFalse(app.buttons["Back"].exists, app.debugDescription)
