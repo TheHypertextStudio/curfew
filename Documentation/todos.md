@@ -2083,6 +2083,8 @@ asserts its own screen and state before attaching an image.
       updates and Homebrew keep waiting for activation evidence.
 - [ ] Automate the Homebrew tap bump. Its updater needs a manual dispatch, and a
       cross-repository token is the missing piece.
+- [x] Draft and seal the owner activation receipt with `activation-receipt.mjs`. The
+      script fills in the candidate identity and leaves every gate pending.
 - [x] Write the 0.0.25 notes covering Sunrise wake-at-unlock, warning visibility
       and clock-jump stability, and bundle-replacement recovery.
 

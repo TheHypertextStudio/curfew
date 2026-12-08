@@ -671,6 +671,18 @@ owner receipt. It must name the exact public predecessor that the owner reviewed
 The update path checks the live feed and the unchanged license and hosting
 inputs before writing. See [routine production updates](production-domain-promotion.md#update-an-existing-production-release).
 
+`scripts/activation-receipt.mjs` removes the bookkeeping from this step without
+supplying evidence. `draft <candidate-dir> <receipt-path> <operator>` copies
+`candidate.json` into a new receipt, reads `previousVersion` from the live feed, and
+sets all seven gates to `pending` with blank evidence. It refuses to replace an
+existing file. Fill each gate with what you observed, set `observedAt` to the time you
+finish, and run `seal <candidate-dir> <receipt-path>`. The seal applies the activation
+workflow's own checks (candidate identity, 60 minute freshness, every gate passed with
+evidence, an older `previousVersion`, and `main` still at the candidate commit). It
+then writes the canonical receipt, finds the successful website run for the commit, and
+prints the `gh secret set` and `gh workflow run activate-production.yml` commands with
+the digest filled in. It runs neither.
+
 Run the read-only gate:
 
 ```bash

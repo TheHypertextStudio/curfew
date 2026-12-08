@@ -2683,6 +2683,15 @@ flows and the public updater path require their own acceptance.
 | Release notes pages become Markdown, and unknown markup is refused                               | `scripts/publish-release.test.mjs` converts fixtures and every shipped page       |
 
 The first live run of `publish-release.yml` is the next tag. Until then the workflow has no hosted evidence.
+### Owner activation receipt
+
+| Behavior                                                                                      | Verification                                                     |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| A draft copies the candidate, names the live predecessor, and marks every gate `pending`       | `scripts/activation-receipt.test.mjs` (draft)                    |
+| A receipt cannot seal with a pending gate, blank evidence or a missing operator               | `scripts/activation-receipt.test.mjs` (unfilled and blank cases) |
+| A receipt for other bytes, older than 60 minutes, or behind a moved `main` is refused         | `scripts/activation-receipt.test.mjs` (refusal cases)            |
+| A valid receipt seals to the digest of its canonical JSON                                     | `scripts/activation-receipt.test.mjs` (seal)                     |
+| The predecessor comes from the live Sparkle feed                                              | `scripts/activation-receipt.test.mjs` (feed)                     |
 
 The 0.0.23 and 0.0.25 notes need no new test. The candidate preflight in `release-candidate.test.mjs` covers the version heading, and the structure in `RELEASE.md` is checked in review.
 
