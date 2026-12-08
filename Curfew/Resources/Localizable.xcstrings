@@ -1,372 +1,591 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-      "comment" : "Seed catalog for future localization. Swift strings used in SwiftUI Text and NSLocalizedString calls are auto-extracted by Xcode via STRING_CATALOG_GENERATE_SYMBOLS = YES (set in the Xcode project). This empty seed lets translators see the file exists; entries populate on next build."
+    "%@ — Curfew Pro" : {
+
     },
-    "%@. Start-of-work reflection." : {},
-    "%lld consecutive days with lockout" : {},
-    "A declared task delays application termination and shutdown. It does not unlock the screen or change the schedule. Curfew resumes shutdown after this limit even if the task is still running." : {},
-    "About" : {
-      "extractionState" : "manual",
+    "%@ h" : {
+
+    },
+    "%@: %lld of %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "About"
+            "state" : "new",
+            "value" : "%1$@: %2$lld of %3$lld"
           }
         }
       }
     },
-    "Accessibility" : {
-      "extractionState" : "manual",
+    "%@: no rating" : {
+
+    },
+    "%@. %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility"
+            "state" : "new",
+            "value" : "%1$@. %2$@"
           }
         }
       }
     },
-    "Account" : {
-      "extractionState" : "manual",
+    "%@. Start-of-work reflection." : {
+
+    },
+    "%lld" : {
+
+    },
+    "%lld min" : {
+
+    },
+    "%lld min before lockout" : {
+
+    },
+    "%lld consecutive days with lockout" : {
+
+    },
+    "%lld out of %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Account"
+            "state" : "new",
+            "value" : "%1$lld out of %2$lld"
           }
         }
       }
     },
-    "Additional delay" : {
-      "extractionState" : "manual",
+    "%lld pending AI request(s)" : {
+
+    },
+    "• %@" : {
+
+    },
+    "`curfew-mcp` is a stdio MCP server bundled with Curfew. Add it to Claude Desktop (or any MCP host) by pasting the config snippet below into your `claude_desktop_config.json` under `mcpServers`." : {
+
+    },
+    "→" : {
+
+    },
+    "9847" : {
+
+    },
+    "A declared task delays application termination and shutdown. It does not unlock the screen or change the schedule. Curfew resumes shutdown after this limit even if the task is still running." : {
+
+    },
+    "Answer your reflection questions, or skip them." : {
+
+    },
+    "A short written answer" : {
+
+    },
+    "Accessibility access granted" : {
+
+    },
+    "Accessibility access granted." : {
+
+    },
+    "Accessibility access required" : {
+
+    },
+    "Activate" : {
+
+    },
+    "Add a question, or remove this row." : {
+
+    },
+    "Add prompt" : {
+
+    },
+    "Add to Claude Desktop" : {
+
+    },
+    "AI Request" : {
+
+    },
+    "An AI assistant (via %@) is asking to change your Curfew enforcement." : {
+
+    },
+    "Answer type" : {
+
+    },
+    "Apply to all" : {
+
+    },
+    "Approve" : {
+
+    },
+    "Available in a future release." : {
+
+    },
+    "average %@" : {
+
+    },
+    "Back" : {
+
+    },
+    "Bundle identifiers, one per line" : {
+
+    },
+    "Buy Curfew Pro — $20" : {
+
+    },
+    "Curfew needs full Calendar access to read events. Open System Settings → Privacy & Security → Calendars." : {
+
+    },
+    "Calendar access granted. Events today: %lld." : {
+
+    },
+    "Check for Updates…" : {
+
+    },
+    "Reflect on your work" : {
+
+    },
+    "Commands that delay shutdown while running, one per line" : {
+
+    },
+    "Complete Setup and Enable Curfew" : {
+
+    },
+    "Copy Claude Desktop Config" : {
+
+    },
+    "Copy this week" : {
+
+    },
+    "Curfew" : {
+
+    },
+    "Curfew needs Accessibility access to block bypass shortcuts during lockout." : {
+
+    },
+    "Curfew Pro is not currently available." : {
+
+    },
+    "Curfew Recovery Key" : {
+
+    },
+    "Current extension limit: %lld per week" : {
+
+    },
+    "Current override limit: %lld per week" : {
+
+    },
+    "Day off" : {
+
+    },
+    "Deactivate License" : {
+
+    },
+    "Deny" : {
+
+    },
+    "Disable" : {
+
+    },
+    "Disabled" : {
+
+    },
+    "Enable" : {
+
+    },
+    "Enable auto shutdown" : {
+
+    },
+    "Enable MCP Control Plane" : {
+
+    },
+    "Enabled" : {
+
+    },
+    "Encrypted account sync is ready." : {
+
+    },
+    "End of work" : {
+
+    },
+    "End-of-work reflection" : {
+
+    },
+    "Export as JSON…" : {
+
+    },
+    "Export as Markdown…" : {
+
+    },
+    "Export CSV" : {
+
+    },
+    "Export or share this week's reflections" : {
+
+    },
+    "Export reflections" : {
+
+    },
+    "Expose MCP over localhost HTTP" : {
+
+    },
+    "Extension and override budgets refresh on this day each week." : {
+
+    },
+    "Extension duration: %lld min" : {
+
+    },
+    "Extensions per week: %lld" : {
+
+    },
+    "Finish Setup" : {
+
+    },
+    "Grant Access" : {
+
+    },
+    "Grant Calendar Access" : {
+
+    },
+    "Hold %llds to unlock for %lld min" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Additional delay"
+            "state" : "new",
+            "value" : "Hold %1$llds to unlock for %2$lld min"
           }
         }
       }
     },
-    "Additional delay: %lld min" : {},
-    "Advanced" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advanced"
-          }
-        }
-      }
+    "Delay shutdown for at most: %lld min" : {
+
     },
-    "Allow running work to finish within a time limit." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow running work to finish within a time limit."
-          }
-        }
-      }
+    "Delay shutdown while someone is logged in over the network" : {
+
     },
-    "Answer your reflection questions, or skip them." : {},
-    "Application bundle identifiers" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Application bundle identifiers"
-          }
-        }
-      }
+    "I saved the Recovery Key" : {
+
     },
-    "Applications Curfew skips before shutdown" : {},
-    "Applications and processes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Applications and processes"
-          }
-        }
-      }
+    "iCloud unavailable. Sign in to iCloud in System Settings to enable sync." : {
+
     },
-    "Automatic Shutdown" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatic Shutdown"
-          }
-        }
-      }
+    "Initial setup is complete." : {
+
     },
-    "Calendar access granted. Events today: %lld." : {},
-    "Camera data and privacy" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Camera data and privacy"
-          }
-        }
-      }
+    "Install…" : {
+
     },
-    "Camera frames stay on this Mac. Curfew does not save images or identify people." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Camera frames stay on this Mac. Curfew does not save images or identify people."
-          }
-        }
-      }
+    "Last synced" : {
+
     },
-    "Change warning times" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change warning times"
-          }
-        }
-      }
+    "LaunchDaemon" : {
+
     },
-    "Chrome and Docket" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chrome and Docket"
-          }
-        }
-      }
+    "Let AI assistants declare work in progress" : {
+
     },
-    "Command names, one per line" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Command names, one per line"
-          }
-        }
-      }
+    "Locked until %@" : {
+
     },
-    "Commands that delay shutdown" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commands that delay shutdown"
-          }
-        }
-      }
+    "Minimum %lld characters" : {
+
     },
-    "Commands that delay shutdown while running, one per line" : {},
-    "Configure Chrome blocking for active work in Docket." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configure Chrome blocking for active work in Docket."
-          }
-        }
-      }
+    "Mode" : {
+
     },
-    "Curfew delays shutdown while a listed command is running, up to the limit below. List commands that exit when their task finishes. A terminal or tmux server can keep running after a task ends, so listing either may delay every shutdown until the limit expires." : {},
-    "Curfew is set to enforce your schedule." : {},
-    "Curfew needs Accessibility access to block bypass shortcuts during lockout." : {},
-    "Curfew needs full Calendar access to read events. Open System Settings → Privacy & Security → Calendars." : {},
-    "Curfew skips the listed applications and processes when it requests termination before shutdown. A system shutdown still stops them." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Curfew skips the listed applications and processes when it requests termination before shutdown. A system shutdown still stops them."
-          }
-        }
-      }
+    "Mood" : {
+
     },
-    "Curfew skips these applications and processes when it requests application termination before shutdown. A system shutdown still stops them. To delay shutdown while work runs, use the settings below." : {},
-    "Curfew uses the camera to estimate whether someone is at your Mac. It cannot tell whether you're working." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Curfew uses the camera to estimate whether someone is at your Mac. It cannot tell whether you're working."
-          }
-        }
-      }
+    "Start of work" : {
+
     },
-    "Curfew won't block access until you turn it on." : {},
-    "Data access and shutdown requests" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Data access and shutdown requests"
-          }
-        }
-      }
+    "Start-of-work reflection" : {
+
     },
-    "Delay scheduled lockout." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delay scheduled lockout."
-          }
-        }
-      }
+    "Move Down" : {
+
     },
-    "Delay shutdown" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delay shutdown"
-          }
-        }
-      }
+    "Move Up" : {
+
     },
-    "Delay shutdown for at most: %lld min" : {},
-    "Delay shutdown for remote sessions" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delay shutdown for remote sessions"
-          }
-        }
-      }
+    "Next" : {
+
     },
-    "Delay shutdown while someone is logged in over the network" : {},
-    "Detect whether you're at your Mac." : {},
-    "Duration" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duration"
-          }
-        }
-      }
+    "Not now" : {
+
     },
-    "Encryption and account recovery" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encryption and account recovery"
-          }
-        }
-      }
+    "Additional delay: %lld min" : {
+
     },
-    "End of work" : {},
-    "End-of-work prompts" : {},
-    "End-of-work reflection" : {},
-    "Extensions duration" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Extensions duration"
-          }
-        }
-      }
+    "Remind me when I'm at my Mac but inactive." : {
+
     },
-    "Extensions per week" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Extensions per week"
-          }
-        }
-      }
+    "Open Accessibility Settings" : {
+
     },
-    "Final warning" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Final warning"
-          }
-        }
-      }
+    "Open Account" : {
+
     },
-    "First warning" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "First warning"
-          }
-        }
-      }
+    "Open at Login" : {
+
     },
-    "Fourth warning" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fourth warning"
-          }
-        }
-      }
+    "Open Camera Settings" : {
+
     },
-    "Integrations" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integrations"
-          }
-        }
-      }
+    "Open Integrations Settings" : {
+
     },
-    "Keyboard shortcut blocking is available" : {},
-    "Keyboard shortcut blocking is unavailable" : {},
-    "Keyboard shortcut blocking was interrupted" : {},
-    "List commands that exit when their task finishes. A terminal or tmux server may keep running and delay every shutdown until the limit expires." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "List commands that exit when their task finishes. A terminal or tmux server may keep running and delay every shutdown until the limit expires."
-          }
-        }
-      }
+    "Open Schedule Settings" : {
+
+    },
+    "Open Settings once here before continuing." : {
+
+    },
+    "Open Settings Window" : {
+
+    },
+    "Open System Settings" : {
+
+    },
+    "Opens a confirmation dialog before clearing local state." : {
+
+    },
+    "Override" : {
+
+    },
+    "Override duration: %lld min" : {
+
+    },
+    "Override events logged locally: %lld" : {
+
+    },
+    "Overrides by device" : {
+
+    },
+    "Overrides per week: %lld" : {
+
+    },
+    "Paste license key…" : {
+
+    },
+    "Paste the key from your purchase confirmation page or email." : {
+
+    },
+    "Policy" : {
+
+    },
+    "Port" : {
+
+    },
+    "Presence Settings" : {
+
+    },
+    "Preview" : {
+
+    },
+    "Pro — %@" : {
+
+    },
+    "Process names, one per line" : {
+
+    },
+    "Prompt options" : {
+
+    },
+    "Question" : {
+
+    },
+    "Rating" : {
+
+    },
+    "Rating scale, 1 to %lld" : {
+
+    },
+    "Ratings this week" : {
+
+    },
+    "Reason provided" : {
+
+    },
+    "Reflections" : {
+
+    },
+    "Registered in Claude Desktop" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Request type" : {
+
+    },
+    "Requested at" : {
+
+    },
+    "Restore default prompts" : {
+
+    },
+    "Restore encrypted account" : {
+
+    },
+    "Review" : {
+
+    },
+    "Right now: %@" : {
+
+    },
+    "Scale 1–%lld" : {
+
+    },
+    "Schedule change applied." : {
+
+    },
+    "Schedule settings opened" : {
+
+    },
+    "Set up reflection prompts" : {
+
+    },
+    "Share this week" : {
+
+    },
+    "Show Getting Started" : {
+
+    },
+    "Curfew delays shutdown while a listed command is running, up to the limit below. List commands that exit when their task finishes. A terminal or tmux server can keep running after a task ends, so listing either may delay every shutdown until the limit expires." : {
+
+    },
+    "Shutdown delay: %lld min" : {
+
+    },
+    "Curfew skips these applications and processes when it requests application termination before shutdown. A system shutdown still stops them. To delay shutdown while work runs, use the settings below." : {
+
+    },
+    "Sign in and enroll this Mac" : {
+
+    },
+    "Skip" : {
+
+    },
+    "Start from a preset" : {
+
+    },
+    "Sync failed: %@" : {
+
+    },
+    "Syncing…" : {
+
+    },
+    "Text" : {
+
+    },
+    "The Recovery Key stays on this Mac. Curfew sends only the encrypted envelope." : {
+
+    },
+    "Repeat at most every: %lld min" : {
+
+    },
+    "This Mac" : {
+
+    },
+    "This Mac uses end-to-end encrypted account sync." : {
+
+    },
+    "This Week" : {
+
+    },
+    "Today's Schedule" : {
+
+    },
+    "Trigger" : {
+
+    },
+    "Try account enrollment again" : {
+
+    },
+    "Turn Off Presence Detection" : {
+
+    },
+    "Uninstall" : {
+
+    },
+    "Uninstall Curfew…" : {
+
+    },
+    "Scheduled unlock: %@" : {
+
+    },
+    "until %@" : {
+
+    },
+    "until scheduled lockout at" : {
+
+    },
+    "Upgrade — $20" : {
+
+    },
+    "Use the camera to detect whether I'm at my Mac" : {
+
+    },
+    "View" : {
+
+    },
+    "Waiting for sign-in and 2FA…" : {
+
+    },
+    "Weekly reset day" : {
+
+    },
+    "What the camera does and doesn't do" : {
+
+    },
+    "Curfew is set to enforce your schedule." : {
+
+    },
+    "Curfew won't block access until you turn it on." : {
+
+    },
+    "Detect whether you're at your Mac." : {
+
+    },
+    "Schedule when Curfew blocks access to your Mac." : {
+
+    },
+    "What do you plan to work on today?" : {
+
+    },
+    "Save reflection" : {
+
+    },
+    "Lockout recorded" : {
+
+    },
+    "No lockout recorded" : {
+
+    },
+    "Keyboard shortcut blocking is unavailable" : {
+
+    },
+    "Keyboard shortcut blocking was interrupted" : {
+
+    },
+    "Keyboard shortcut blocking is available" : {
+
+    },
+    "Restore Shortcut Blocking" : {
+
+    },
+    "Restore Blocking" : {
+
+    },
+    "Applications Curfew skips before shutdown" : {
+
+    },
+    "Start-of-work prompts" : {
+
+    },
+    "End-of-work prompts" : {
+
+    },
+    "Shown when lockout starts." : {
+
     },
     "Lockout" : {
       "extractionState" : "manual",
@@ -375,74 +594,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lockout"
-          }
-        }
-      }
-    },
-    "Lockout recorded" : {},
-    "Maximum delay" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maximum delay"
-          }
-        }
-      }
-    },
-    "Maximum delay: %lld min" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maximum delay: %lld min"
-          }
-        }
-      }
-    },
-    "No lockout recorded" : {},
-    "Other integrations" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other integrations"
-          }
-        }
-      }
-    },
-    "Overrides duration" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overrides duration"
-          }
-        }
-      }
-    },
-    "Overrides per week" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overrides per week"
-          }
-        }
-      }
-    },
-    "Per week" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per week"
           }
         }
       }
@@ -458,6 +609,17 @@
         }
       }
     },
+    "Shutdown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shutdown"
+          }
+        }
+      }
+    },
     "Protected Work" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -469,43 +631,46 @@
         }
       }
     },
-    "Reflect on your work" : {},
-    "Remind me when I'm at my Mac but inactive." : {},
-    "Reminders" : {
+    "Account" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reminders"
+            "value" : "Account"
           }
         }
       }
     },
-    "Repeat at most every" : {
+    "Integrations" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Repeat at most every"
+            "value" : "Integrations"
           }
         }
       }
     },
-    "Repeat at most every: %lld min" : {},
-    "Restore Blocking" : {},
-    "Restore Shortcut Blocking" : {},
-    "Save reflection" : {},
-    "Schedule when Curfew blocks access to your Mac." : {},
-    "Scheduled unlock: %@" : {},
-    "Second warning" : {
+    "Advanced" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Second warning"
+            "value" : "Advanced"
+          }
+        }
+      }
+    },
+    "About" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
           }
         }
       }
@@ -521,25 +686,112 @@
         }
       }
     },
-    "Shown when lockout starts." : {},
-    "Shutdown" : {
+    "Accessibility" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shutdown"
+            "value" : "Accessibility"
           }
         }
       }
     },
-    "Shutdown delay" : {
+    "Automatic Shutdown" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shutdown delay"
+            "value" : "Automatic Shutdown"
+          }
+        }
+      }
+    },
+    "Change warning times" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change warning times"
+          }
+        }
+      }
+    },
+    "Warnings before lockout: %@ min" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warnings before lockout: %@ min"
+          }
+        }
+      }
+    },
+    "Delay shutdown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delay shutdown"
+          }
+        }
+      }
+    },
+    "Allow running work to finish within a time limit." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow running work to finish within a time limit."
+          }
+        }
+      }
+    },
+    "Delay shutdown for remote sessions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delay shutdown for remote sessions"
+          }
+        }
+      }
+    },
+    "Maximum delay: %lld min" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum delay: %lld min"
+          }
+        }
+      }
+    },
+    "Commands that delay shutdown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commands that delay shutdown"
+          }
+        }
+      }
+    },
+    "Command names, one per line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command names, one per line"
           }
         }
       }
@@ -555,62 +807,79 @@
         }
       }
     },
-    "Start of work" : {},
-    "Start-of-work prompts" : {},
-    "Start-of-work reflection" : {},
-    "Temporarily unlock during lockout." : {
+    "Applications and processes" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Temporarily unlock during lockout."
+            "value" : "Applications and processes"
           }
         }
       }
     },
-    "Third warning" : {
+    "Application bundle identifiers" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Third warning"
+            "value" : "Application bundle identifiers"
           }
         }
       }
     },
-    "Time before lockout" : {
+    "Camera data and privacy" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Time before lockout"
+            "value" : "Camera data and privacy"
           }
         }
       }
     },
-    "Waiting for sign-in and 2FA…" : {},
-    "Warnings before lockout: %@ min" : {
+    "Chrome and Docket" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Warnings before lockout: %@ min"
+            "value" : "Chrome and Docket"
           }
         }
       }
     },
-    "What do you plan to work on today?" : {},
-    "While enabled, local assistants can read your Curfew status, schedule, activity, and reflection text. They cannot end lockout or turn off Curfew." : {
+    "Other integrations" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "While enabled, local assistants can read your Curfew status, schedule, activity, and reflection text. They cannot end lockout or turn off Curfew."
+            "value" : "Other integrations"
+          }
+        }
+      }
+    },
+    "Encryption and account recovery" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encryption and account recovery"
+          }
+        }
+      }
+    },
+    "Camera frames stay on this Mac. Curfew does not save images or identify people." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera frames stay on this Mac. Curfew does not save images or identify people."
           }
         }
       }
@@ -626,7 +895,281 @@
         }
       }
     },
-    "until scheduled lockout at" : {}
+    "Curfew skips the listed applications and processes when it requests termination before shutdown. A system shutdown still stops them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curfew skips the listed applications and processes when it requests termination before shutdown. A system shutdown still stops them."
+          }
+        }
+      }
+    },
+    "List commands that exit when their task finishes. A terminal or tmux server may keep running and delay every shutdown until the limit expires." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List commands that exit when their task finishes. A terminal or tmux server may keep running and delay every shutdown until the limit expires."
+          }
+        }
+      }
+    },
+    "Per week" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per week"
+          }
+        }
+      }
+    },
+    "Duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duration"
+          }
+        }
+      }
+    },
+    "Delay scheduled lockout." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delay scheduled lockout."
+          }
+        }
+      }
+    },
+    "Temporarily unlock during lockout." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporarily unlock during lockout."
+          }
+        }
+      }
+    },
+    "Reminders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
+          }
+        }
+      }
+    },
+    "Additional delay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Additional delay"
+          }
+        }
+      }
+    },
+    "Repeat at most every" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeat at most every"
+          }
+        }
+      }
+    },
+    "Maximum delay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum delay"
+          }
+        }
+      }
+    },
+    "Shutdown delay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shutdown delay"
+          }
+        }
+      }
+    },
+    "Time before lockout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time before lockout"
+          }
+        }
+      }
+    },
+    "First warning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First warning"
+          }
+        }
+      }
+    },
+    "Second warning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Second warning"
+          }
+        }
+      }
+    },
+    "Third warning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Third warning"
+          }
+        }
+      }
+    },
+    "Fourth warning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fourth warning"
+          }
+        }
+      }
+    },
+    "Final warning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Final warning"
+          }
+        }
+      }
+    },
+    "Configure Chrome blocking for active work in Docket." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure Chrome blocking for active work in Docket."
+          }
+        }
+      }
+    },
+    "Data access and shutdown requests" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data access and shutdown requests"
+          }
+        }
+      }
+    },
+    "Curfew uses the camera to estimate whether someone is at your Mac. It cannot tell whether you're working." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curfew uses the camera to estimate whether someone is at your Mac. It cannot tell whether you're working."
+          }
+        }
+      }
+    },
+    "While enabled, local assistants can read your Curfew status, schedule, activity, and reflection text. They cannot end lockout or turn off Curfew." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While enabled, local assistants can read your Curfew status, schedule, activity, and reflection text. They cannot end lockout or turn off Curfew."
+          }
+        }
+      }
+    },
+    "Extensions per week" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensions per week"
+          }
+        }
+      }
+    },
+    "Extensions duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensions duration"
+          }
+        }
+      }
+    },
+    "Overrides per week" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overrides per week"
+          }
+        }
+      }
+    },
+    "Overrides duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overrides duration"
+          }
+        }
+      }
+    }
   },
   "version" : "1.0"
 }
