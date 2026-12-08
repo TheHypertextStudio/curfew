@@ -19,7 +19,9 @@ private enum MenuBarCapture {
         XCTAssertTrue(card.waitForExistence(timeout: 5), app.debugDescription)
         // MenuStatusCard.menuWidth: the sky spans the whole menu.
         XCTAssertEqual(card.frame.width, 336, accuracy: 2)
-        XCTAssertGreaterThan(card.frame.height, 150)
+        // The card's height follows its text (131 pt for a one-line statement),
+        // so only rule out a menu-bar-height placeholder standing in for it.
+        XCTAssertGreaterThan(card.frame.height, 100)
         XCTAssertTrue(app.menuItems["Open Curfew"].exists)
         XCTAssertTrue(app.menuItems["Settings\u{2026}"].exists)
         return card
