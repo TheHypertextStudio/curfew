@@ -119,8 +119,9 @@ extension CurfewUITests {
         let app = launchFixture("overview")
         let workspace = app.windows["main-workspace"]
         XCTAssertTrue(workspace.waitForExistence(timeout: 5))
-        // The glass button settles a moment after the window appears.
-        let turnOn = app.buttons["Turn on Curfew"]
+        // The glass button settles a moment after the window appears. Ask the
+        // workspace, since the closed status menu keeps its own unhittable copy.
+        let turnOn = workspace.buttons["Turn on Curfew"]
         XCTAssertTrue(turnOn.waitForExistence(timeout: 5), app.debugDescription)
         let hittable = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "isHittable == true"), object: turnOn
