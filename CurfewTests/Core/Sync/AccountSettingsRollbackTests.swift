@@ -54,6 +54,49 @@ extension NativeAccountSyncTransportTests {
         XCTAssertTrue(failed, "A signed older record must not roll settings back")
     }
 
+    func testRelaunchedTransportStillRejectsAnOlderSignedRecord() async throws {
+        let fixture = try makeFixture(accessToken: "resource-bound-access-token")
+        let keys = try XCTUnwrap(AccountDeviceKeyStore(secretStore: fixture.secrets)
+            .load(deviceID: fixture.deviceID))
+        let recordID = try XCTUnwrap(UUID(uuidString: "018f4f45-cafe-7f00-9a82-e47805fb4d36"))
+        let records = try [2, 1].map { version in
+            try JSONEncoder().encode([AccountRecordCrypto().seal(
+                ScheduleFixture(lockTime: version == 2 ? "22:00" : "23:00"),
+                namespace: .accountSettings, recordID: recordID,
+                version: version, writerCounter: version, writerDeviceID: fixture.deviceID,
+                keyEpoch: 1, updatedAt: Date(timeIntervalSince1970: 1_800_000_000), keys: keys
+            )])
+        }
+        let peers = try JSONEncoder().encode([CurfewProtocols.AccountDeviceEnrollment(
+            deviceID: fixture.deviceID.uuidString.lowercased(),
+            encryptionPublicKeyJwk: generatedKey(keys.encryptionPublicKey),
+            enrolledAt: "2026-08-10T14:00:00Z", keyEpoch: 1, protocolVersion: "0.0",
+            signingPublicKeyJwk: generatedKey(keys.signingPublicKey)
+        )])
+        let reads = NativeTransportEventRecorder()
+        NativeTransportURLProtocol.handler = { request in
+            if request.httpMethod == "GET", request.url?.path == "/sync/records" {
+                reads.append("record")
+                return (200, reads.values.count == 1 ? records[0] : records[1])
+            }
+            if request.httpMethod == "GET", request.url?.path == "/sync/devices" {
+                return (200, peers)
+            }
+            return try Self.pollingResponse(for: request)
+        }
+        defer { NativeTransportURLProtocol.handler = nil }
+        let first = makeTransport(secrets: fixture.secrets)
+        await first.pollOnce(deviceID: fixture.deviceID)
+        first.disconnect()
+        let relaunched = makeTransport(secrets: fixture.secrets)
+        var failed = false
+        relaunched.onOffline = { failed = true }
+
+        await relaunched.pollOnce(deviceID: fixture.deviceID)
+
+        XCTAssertTrue(failed, "A relaunch must not forget the accepted settings version")
+    }
+
     private func generatedKey(
         _ key: Curfew.AccountPublicKeyJWK
     ) -> CurfewProtocols.AccountPublicKeyJWK {

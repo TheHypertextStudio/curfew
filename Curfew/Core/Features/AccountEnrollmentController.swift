@@ -13,6 +13,8 @@ final class AccountEnrollmentController {
     private(set) var requiresReauthorization = false
     private(set) var canReauthorizeSavedEnrollment = true
     var browserSignInURL: URL?
+    /// Lets the SSH enrollment print the sign-in link it cannot open itself.
+    @ObservationIgnored var authorizationURLObserver: (@MainActor (URL) -> Void)?
 
     let secretStore: any AccountSecretStoring
     private let oauth: any AccountOAuthEnrolling
@@ -23,15 +25,21 @@ final class AccountEnrollmentController {
     @ObservationIgnored private var activeSignInTask: Task<AccountOAuthGrant, any Error>?
     @ObservationIgnored var signInCancellationRequested = false
     @ObservationIgnored weak var presentationWindow: NSWindow?
+    /// Held across a whole account connection so the app and an SSH
+    /// enrollment on this Mac cannot write the same enrollment at once.
+    @ObservationIgnored var transactionLock: AccountEnrollmentProcessLock?
+    @ObservationIgnored let transactionLockTestURL: URL?
 
     init(
         secretStore: any AccountSecretStoring = KeychainAccountSecretStore(),
         oauth: (any AccountOAuthEnrolling)? = nil,
         devices: (any AccountDeviceEnrolling)? = nil,
         remoteCommandEnrollmentStore: RemoteCommandEnrollmentStore? = nil,
-        authorizationLinkClipboard: (any AccountAuthorizationLinkCopying)? = nil
+        authorizationLinkClipboard: (any AccountAuthorizationLinkCopying)? = nil,
+        transactionLockTestURL: URL? = nil
     ) {
         self.secretStore = secretStore
+        self.transactionLockTestURL = transactionLockTestURL
         self.oauth = oauth ?? AccountOAuthEnrollmentService(secretStore: secretStore)
         self.devices = devices ?? NativeAccountDeviceEnrollmentService(secretStore: secretStore)
         self.pending = AccountEnrollmentPendingStore(secretStore: secretStore)
@@ -76,7 +84,9 @@ final class AccountEnrollmentController {
 
     @discardableResult
     func reconnectEnrolledMac(_ enrollment: CurfewKit.AccountDeviceEnrollment) async -> Bool {
-        await AccountReadyReauthorization.reconnect(enrollment, using: self)
+        guard acquireEnrollmentLock() else { return false }
+        defer { releaseEnrollmentLockIfFinished() }
+        return await AccountReadyReauthorization.reconnect(enrollment, using: self)
     }
 
     func signIn() async {
@@ -84,6 +94,8 @@ final class AccountEnrollmentController {
             await reconnectEnrolledMac(enrollment)
             return
         }
+        guard acquireEnrollmentLock() else { return }
+        defer { releaseEnrollmentLockIfFinished() }
         if case .finishDeviceConnection = state {
             await resumeAuthorizedConnection()
             return
@@ -173,6 +185,7 @@ final class AccountEnrollmentController {
         }
         let authorizationURLHandler: @MainActor (URL) -> Void = { [weak self] authorizationURL in
             self?.browserSignInURL = authorizationURL
+            self?.authorizationURLObserver?(authorizationURL)
         }
         let authentication = Task {
             if let expectedAccountUserID {
@@ -221,35 +234,29 @@ final class AccountEnrollmentController {
     }
 
     func finishDeviceRegistration() async {
-        guard !isFinishingEnrollment,
-              case .finishDeviceRegistration(let key, let enrollment) = state else { return }
-        isFinishingEnrollment = true
-        enrollmentRetryError = nil
-        defer { isFinishingEnrollment = false }
-        do {
-            try await apply(devices.resumeDeviceRegistration(
-                recoveryKey: key,
-                enrollment: enrollment
-            ))
-        } catch AccountOAuthTokenRefreshError.rejected,
-              AccountOAuthTokenRefreshError.missingCredentials {
-            requireSavedEnrollmentReauthorization()
-        } catch {
-            enrollmentRetryError = AccountEnrollmentFailureCopy.retryConnection
+        guard case .finishDeviceRegistration(let key, let enrollment) = state else { return }
+        await resumeEnrollment {
+            try await $0.resumeDeviceRegistration(recoveryKey: key, enrollment: enrollment)
         }
     }
 
     func finishRecoverySetup() async {
-        guard !isFinishingEnrollment,
-              case .finishRecoverySetup(let key, let enrollment) = state else { return }
+        guard case .finishRecoverySetup(let key, let enrollment) = state else { return }
+        await resumeEnrollment {
+            try await $0.resumeRecoverySetup(recoveryKey: key, enrollment: enrollment)
+        }
+    }
+
+    private func resumeEnrollment(
+        _ step: (any AccountDeviceEnrolling) async throws -> NativeAccountEnrollmentState
+    ) async {
+        guard !isFinishingEnrollment, acquireEnrollmentLock() else { return }
+        defer { releaseEnrollmentLockIfFinished() }
         isFinishingEnrollment = true
         enrollmentRetryError = nil
         defer { isFinishingEnrollment = false }
         do {
-            try await apply(devices.resumeRecoverySetup(
-                recoveryKey: key,
-                enrollment: enrollment
-            ))
+            try await apply(step(devices))
         } catch AccountOAuthTokenRefreshError.rejected,
               AccountOAuthTokenRefreshError.missingCredentials {
             requireSavedEnrollmentReauthorization()
@@ -261,12 +268,14 @@ final class AccountEnrollmentController {
 
 extension AccountEnrollmentController {
     func reauthorizeSavedEnrollment() async {
-        guard requiresReauthorization, canReauthorizeSavedEnrollment else { return }
+        guard requiresReauthorization, canReauthorizeSavedEnrollment,
+              acquireEnrollmentLock() else { return }
+        defer { releaseEnrollmentLockIfFinished() }
         let savedState = state
         guard let step = SavedEnrollmentReauthorizationStep(state: savedState) else { return }
         let expectedAccountUserID: String
         do {
-            expectedAccountUserID = try accountUserID(for: step)
+            expectedAccountUserID = try pending.expectedAccountUserID(for: step)
         } catch AccountOAuthEnrollmentError.invalidResponse {
             canReauthorizeSavedEnrollment = false
             enrollmentRetryError = AccountEnrollmentFailureCopy.unanchoredCheckpoint
@@ -302,21 +311,6 @@ extension AccountEnrollmentController {
         }
     }
 
-    private func accountUserID(for step: SavedEnrollmentReauthorizationStep) throws -> String {
-        switch step {
-        case .deviceRegistration, .recoverySetup:
-            guard let checkpoint = try pending.loadRecoverySetup() else {
-                throw AccountOAuthEnrollmentError.invalidResponse
-            }
-            return try checkpoint.expectedAccountUserID()
-        case .existingKeyRecovery:
-            guard let checkpoint = try pending.loadExistingKeyRecovery() else {
-                throw AccountOAuthEnrollmentError.invalidResponse
-            }
-            return try checkpoint.expectedAccountUserID()
-        }
-    }
-
     private func apply(_ outcome: NativeAccountEnrollmentState) throws {
         switch outcome {
         case .finishDeviceRegistration(let key, let enrollment):
@@ -336,7 +330,9 @@ extension AccountEnrollmentController {
 
     func restore(recoveryKey: String) async {
         guard case .enterRecoveryKey(let enrollment) = state,
-              !requiresReauthorization else { return }
+              !requiresReauthorization,
+              acquireEnrollmentLock() else { return }
+        defer { releaseEnrollmentLockIfFinished() }
         enrollmentRetryError = nil
         do {
             let restored = try await devices.restore(
@@ -358,7 +354,9 @@ extension AccountEnrollmentController {
 
     func acknowledgeSavedRecoveryKey() async -> CurfewKit.AccountDeviceEnrollment? {
         guard !isFinishingEnrollment,
-              case .saveRecoveryKey(let key, let enrollment) = state else { return nil }
+              case .saveRecoveryKey(let key, let enrollment) = state,
+              acquireEnrollmentLock() else { return nil }
+        defer { releaseEnrollmentLockIfFinished() }
         isFinishingEnrollment = true
         enrollmentRetryError = nil
         defer { isFinishingEnrollment = false }

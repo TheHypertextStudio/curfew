@@ -32,6 +32,13 @@ Before accepting an account settings record, the reader checks the enrolled
 writer's public key and verifies the record signature. An unknown or revoked
 writer cannot supply settings. An authenticated poll alone still does not
 confirm that the app decrypted or applied a record.
+After the signature check, the reader decrypts the record and decodes it as
+`AccountScheduleV1` from curfew-protocols 0.0.16, with the schema's pattern,
+range, and unknown-key rules checked on top of the generated type. It rejects an older record version, or a different
+record that reuses an accepted version, using a Keychain ledger that survives
+relaunch. The newest accepted schedule enters the same queue as a local edit,
+so the cooldown and lockout rules apply. Any failure marks the settings channel
+unhealthy. This Mac does not yet publish its own edits.
 The reader preserves the timestamp text from the signed record for signature
 and authenticated-data verification. It does not round a fractional timestamp
 before checking either value.

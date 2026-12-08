@@ -110,7 +110,7 @@ final class NativeAccountDeviceEnrollmentService {
                 prepared.localEnrollment
             )
         }
-        return try prepareRecoveryKeyConfirmation(recoverySetupCheckpoint(
+        return try await prepareRecoveryKeyConfirmation(recoverySetupCheckpoint(
             recoveryKey: prepared.bootstrap.recoveryKey,
             enrollment: prepared.localEnrollment
         ))
@@ -139,6 +139,9 @@ final class NativeAccountDeviceEnrollmentService {
             recoveryKey: recoveryKey,
             enrollment: enrollment
         )
+        if checkpoint.receiptData != nil, checkpoint.needsRecoveryLookup == true {
+            return try await prepareRecoveryKeyConfirmation(checkpoint)
+        }
         guard checkpoint.receiptData == nil,
               let keys = try keyStore.load(deviceID: enrollment.deviceID)
         else { throw AccountOAuthEnrollmentError.invalidResponse }
@@ -175,7 +178,7 @@ final class NativeAccountDeviceEnrollmentService {
             return try await self.submitEnrollment(request, accessToken: accessToken)
         }
         try pending.saveRegistrationReceipt(receiptData)
-        return try prepareRecoveryKeyConfirmation(
+        return try await prepareRecoveryKeyConfirmation(
             recoverySetupCheckpoint(recoveryKey: recoveryKey, enrollment: enrollment)
         )
     }
@@ -338,11 +341,33 @@ final class NativeAccountDeviceEnrollmentService {
 private extension NativeAccountDeviceEnrollmentService {
     func prepareRecoveryKeyConfirmation(
         _ checkpoint: AccountRecoverySetupCheckpoint
-    ) throws -> NativeAccountEnrollmentState {
+    ) async throws -> NativeAccountEnrollmentState {
         guard let receiptData = checkpoint.receiptData else {
             throw AccountOAuthEnrollmentError.invalidResponse
         }
         try remoteCommandFinalizer.install(receiptData: receiptData)
+        guard let keys = try keyStore.load(deviceID: checkpoint.enrollment.deviceID) else {
+            throw AccountOAuthEnrollmentError.invalidResponse
+        }
+        let matches: Bool
+        do {
+            matches = try await withRefreshingAccessToken { accessToken in
+                try await self.storedRecoveryEnvelopeMatches(
+                    checkpoint.recoveryEnvelope,
+                    deviceID: checkpoint.enrollment.deviceID,
+                    accessToken: accessToken,
+                    signingPrivateKey: keys.signingPrivateKey
+                )
+            }
+        } catch NativeAccountSyncError.rejected(404) {
+            try pending.markRecoveryLookupComplete()
+            return .saveRecoveryKey(checkpoint.recoveryKey, checkpoint.enrollment)
+        }
+        if !matches {
+            try pending.saveExistingKeyRecovery(from: checkpoint)
+            return .enterRecoveryKey(checkpoint.enrollment)
+        }
+        try pending.markRecoveryLookupComplete()
         return .saveRecoveryKey(checkpoint.recoveryKey, checkpoint.enrollment)
     }
 

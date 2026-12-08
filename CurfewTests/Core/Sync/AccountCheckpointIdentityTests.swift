@@ -125,6 +125,7 @@ final class AccountCheckpointIdentityTests: XCTestCase {
             userID: "original-account"
         ).jsonData()
         try pending.saveRegistrationReceipt(receipt)
+        try pending.markRecoveryLookupComplete()
 
         try pending.save(enrollment: enrollment, recoveryKey: "recovery-key")
 

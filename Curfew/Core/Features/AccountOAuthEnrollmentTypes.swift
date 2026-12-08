@@ -26,17 +26,25 @@ enum AccountOAuthEnrollmentError: Error {
 @MainActor
 final class AccountOAuthAuthenticationGate {
     private var isActive = false
+    /// Spans processes, so a browser sign-in from Settings and one from an SSH
+    /// enrollment cannot run at the same time.
+    private var processLock: AccountEnrollmentProcessLock?
 
     func begin() throws {
         guard !isActive else {
             accountOAuthLogger.error("OAuth browser session already active")
             throw AccountOAuthEnrollmentError.authenticationInProgress
         }
+        processLock = try AccountEnrollmentProcessLock(
+            name: ".account-oauth.lock",
+            testOverride: "CURFEW_TEST_OAUTH_LOCK_PATH"
+        )
         isActive = true
     }
 
     func finish() {
         isActive = false
+        processLock = nil
     }
 }
 

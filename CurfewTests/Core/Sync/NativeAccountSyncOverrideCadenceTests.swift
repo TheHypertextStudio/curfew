@@ -227,7 +227,7 @@ final class NativeAccountSyncOverrideCadenceTests: XCTestCase {
                 let body = #"{"coordinatorNonce":"AAAAAAAAAAAAAAAAAAAAAA","# +
                     #""expiresAt":"2026-09-05T08:35:00Z","keyEpoch":1}"#
                 return (200, Data(body.utf8))
-            case ("GET", "/sync/devices"):
+            case ("GET", "/sync/devices"), ("GET", "/sync/records"):
                 return (200, Data("[]".utf8))
             case ("GET", "/sync/wake/status"),
                  ("GET", "/sync/remote-overrides/active"):
@@ -258,7 +258,7 @@ private extension NativeAccountSyncOverrideCadenceTests {
                 let body = #"{"coordinatorNonce":"AAAAAAAAAAAAAAAAAAAAAA","# +
                     #""expiresAt":"2026-09-05T08:35:00Z","keyEpoch":1}"#
                 return (200, Data(body.utf8))
-            case ("GET", "/sync/devices"):
+            case ("GET", "/sync/devices"), ("GET", "/sync/records"):
                 return (200, Data("[]".utf8))
             case ("GET", "/sync/remote-overrides/active"):
                 if events.values.contains("wake-requested") {

@@ -24,6 +24,7 @@ final class AccountOAuthEnrollmentService: NSObject {
     private let endpoints: CurfewServiceEndpoints
     private let callbackRouter: any AccountOAuthCallbackRouting
     private let browserSessionFactory: AccountOAuthBrowserSessionFactory
+    private let allowsHeadlessSignIn: Bool
     private let authenticationGate = AccountOAuthAuthenticationGate()
     private let presentationContext = AccountOAuthPresentationContext()
     private var browserSession: ASWebAuthenticationSession?
@@ -37,6 +38,7 @@ final class AccountOAuthEnrollmentService: NSObject {
         session: URLSession? = nil,
         endpoints: CurfewServiceEndpoints = .current,
         callbackRouter: (any AccountOAuthCallbackRouting)? = nil,
+        allowsHeadlessSignIn: Bool = false,
         browserSessionFactory: @escaping AccountOAuthBrowserSessionFactory = {
             ASWebAuthenticationSession(url: $0, callback: $1, completionHandler: $2)
         }
@@ -44,6 +46,7 @@ final class AccountOAuthEnrollmentService: NSObject {
         self.secretStore = secretStore
         self.endpoints = endpoints
         self.callbackRouter = callbackRouter ?? AccountOAuthCallbackRouter.shared
+        self.allowsHeadlessSignIn = allowsHeadlessSignIn
         self.browserSessionFactory = browserSessionFactory
         self.ownsSession = session == nil
         self.session = session ?? URLSession(
@@ -92,7 +95,9 @@ final class AccountOAuthEnrollmentService: NSObject {
         cancellationRequested = false
         try Task.checkCancellation()
         presentationContext.settingsWindow = presentationWindow
-        try presentationContext.prepareForPresentation()
+        if presentationWindow != nil || !allowsHeadlessSignIn {
+            try presentationContext.prepareForPresentation()
+        }
         defer { presentationContext.finishPresentation() }
         let clientID = AccountOAuthOfficialClient.clientID
         let request = try AccountOAuthEnrollmentRequest.create(
@@ -102,7 +107,7 @@ final class AccountOAuthEnrollmentService: NSObject {
             endpoints: endpoints
         )
         authorizationURLHandler(request.authorizationURL)
-        let callback = try await authenticate(request)
+        let callback = try await authenticate(request, headless: presentationWindow == nil)
         let code = try AccountOAuthCallback.authorizationCode(
             from: callback,
             expectedState: request.state,
@@ -191,7 +196,10 @@ final class AccountOAuthEnrollmentService: NSObject {
 }
 
 private extension AccountOAuthEnrollmentService {
-    func authenticate(_ request: AccountOAuthEnrollmentRequest) async throws -> URL {
+    func authenticate(
+        _ request: AccountOAuthEnrollmentRequest,
+        headless: Bool
+    ) async throws -> URL {
         accountOAuthLogger.info("OAuth browser session requested")
         let attempt = UUID()
         return try await withCheckedThrowingContinuation { continuation in
@@ -207,6 +215,9 @@ private extension AccountOAuthEnrollmentService {
                 }
             } catch {
                 finishAuthentication(with: .failure(error))
+                return
+            }
+            if headless {
                 return
             }
             let browserSession = browserSessionFactory(

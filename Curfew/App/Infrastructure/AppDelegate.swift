@@ -1,6 +1,7 @@
 import AppKit
 import CurfewKit
 import Foundation
+import OSLog
 
 /// AppKit application delegate for Curfew.
 ///
@@ -36,6 +37,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             forName: NSWorkspace.willPowerOffNotification, object: nil, queue: nil
         ) { [weak self] _ in
             self?.powerOffObserved = true
+        }
+        // `curfew --ssh-enroll` runs as a separate process. Its notification
+        // carries nothing; the Keychain marker is the only authority.
+        headlessEnrollmentObserver = DistributedNotificationCenter.default().addObserver(
+            forName: .headlessAccountEnrollmentReady, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.adoptHeadlessEnrollmentIfReady() }
+        }
+    }
+
+    /// Adopts an enrollment that `curfew --ssh-enroll` finished while this app
+    /// was running, then consumes its marker.
+    private func adoptHeadlessEnrollmentIfReady() {
+        guard let model else { return }
+        let pending = AccountEnrollmentPendingStore(secretStore: secretStore)
+        do {
+            guard let enrollment = try pending.pendingHeadlessAdoption(
+                current: model.settings.accountSync.enrollment
+            ) else { return }
+            model.settings.accountSync.enrollment = enrollment
+            try pending.clearHeadlessActivation(enrollment)
+        } catch {
+            accountOAuthLogger.error(
+                "Could not adopt SSH enrollment: \(error.localizedDescription, privacy: .public)"
+            )
         }
     }
 
@@ -85,13 +111,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private let callbackRouter: any AccountOAuthCallbackRouting
+    private let secretStore: any AccountSecretStoring
+    private var headlessEnrollmentObserver: NSObjectProtocol?
 
     override convenience init() {
-        self.init(callbackRouter: AccountOAuthCallbackRouter.shared)
+        self.init(
+            callbackRouter: AccountOAuthCallbackRouter.shared,
+            secretStore: KeychainAccountSecretStore()
+        )
     }
 
-    init(callbackRouter: any AccountOAuthCallbackRouting) {
+    convenience init(callbackRouter: some AccountOAuthCallbackRouting) {
+        self.init(callbackRouter: callbackRouter, secretStore: KeychainAccountSecretStore())
+    }
+
+    convenience init(callbackRouter: some AccountOAuthCallbackRouting & AccountSecretStoring) {
+        self.init(callbackRouter: callbackRouter, secretStore: callbackRouter)
+    }
+
+    init(callbackRouter: any AccountOAuthCallbackRouting, secretStore: any AccountSecretStoring) {
         self.callbackRouter = callbackRouter
+        self.secretStore = secretStore
         super.init()
     }
 
@@ -129,6 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
         #endif
+        adoptHeadlessEnrollmentIfReady()
         model?.backgroundServiceManager.refreshStatus()
         model?.reassertEnforcementIfNeeded()
         // Re-poll Accessibility trust immediately on return, so granting access
