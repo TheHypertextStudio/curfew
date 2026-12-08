@@ -26,6 +26,8 @@ struct AccountSyncTransportCallbacks {
     let onRemoteOverride: (AccountRemoteOverride?) -> Void
     let onRemoteCommandResult: (RemoteCommandResult) -> Void
     let onFailure: (String) -> Void
+    /// A verified, decrypted, and validated account schedule.
+    var onRemoteSchedule: (WeeklySchedule) -> Void = { _ in }
 }
 
 @MainActor
@@ -49,6 +51,7 @@ final class AccountSyncEngine {
     @ObservationIgnored var onSynchronizedReceived: ((Date) -> Void)?
     @ObservationIgnored var onRemoteOverrideReceived: ((AccountRemoteOverride?) -> Void)?
     @ObservationIgnored var onRemoteCommandResultReceived: ((RemoteCommandResult) -> Void)?
+    @ObservationIgnored var onRemoteScheduleReceived: ((WeeklySchedule) -> Void)?
 
     private let transport: any AccountSyncTransporting
     @ObservationIgnored private var hasPendingEncryptedChanges = false
@@ -115,6 +118,10 @@ final class AccountSyncEngine {
                 onFailure: { [weak self] reason in
                     guard let self, lifecycleGeneration == generation else { return }
                     rejectAuthentication(reason)
+                },
+                onRemoteSchedule: { [weak self] schedule in
+                    guard let self, lifecycleGeneration == generation else { return }
+                    receiveAuthenticatedRemoteSchedule(schedule)
                 }
             )
         )
@@ -169,6 +176,11 @@ final class AccountSyncEngine {
     func receiveAuthenticatedRemoteOverride(_ override: AccountRemoteOverride?) {
         guard isActive else { return }
         onRemoteOverrideReceived?(override)
+    }
+
+    func receiveAuthenticatedRemoteSchedule(_ schedule: WeeklySchedule) {
+        guard isActive else { return }
+        onRemoteScheduleReceived?(schedule)
     }
 
     func receiveRemoteCommandResult(_ result: RemoteCommandResult) {

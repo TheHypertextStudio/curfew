@@ -187,7 +187,7 @@ extension NativeAccountSyncTransportTests {
             switch (request.httpMethod, path) {
             case ("POST", "/sync/device-proof/challenge"):
                 return Self.challengeResponse()
-            case ("GET", "/sync/devices"):
+            case ("GET", "/sync/devices"), ("GET", "/sync/records"):
                 return (200, Data("[]".utf8))
             case ("GET", "/sync/wake/status"):
                 return (500, Data())

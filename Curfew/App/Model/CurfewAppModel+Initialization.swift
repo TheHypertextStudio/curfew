@@ -93,6 +93,16 @@ extension CurfewAppModel {
         accountSyncEngine.onRemoteCommandResultReceived = { [weak self] result in
             self?.acceptRemoteCommandResult(result)
         }
+        // Another Mac's schedule takes the same cooldown and lockout path as
+        // a local edit, so sync can never loosen enforcement sooner.
+        accountSyncEngine.onRemoteScheduleReceived = { [weak self] schedule in
+            guard let self, schedule != settings.schedule else { return }
+            // A sync poll lands between ticks, and after sleep the last tick
+            // can be hours old. Stamping the request with that stale time
+            // would shorten the cooldown, so read the clock first.
+            currentTime = enforcementClock()
+            queueScheduleUpdate(schedule, requestedBy: .app)
+        }
     }
 
     /// Merges a remote settings payload with the live local copy, deferring

@@ -9,7 +9,7 @@ let curfewProtocolsDependency: Package.Dependency = if let localPath =
 } else {
     .package(
         url: "https://github.com/TheHypertextStudio/curfew-protocols.git",
-        exact: "0.0.13"
+        exact: "0.0.16"
     )
 }
 
@@ -46,9 +46,12 @@ let package = Package(
             from: "1.3.0"
         ),
         // Versioned wire-format contract shared with curfew-sync (the
-        // Cloudflare coordinator). The Swift face of
-        // Swift package face of the same exact 0.0.13 contract published as
-        // @thehypertextstudio/curfew-protocols through GitHub Packages. The
+        // Cloudflare coordinator). This is the Swift face of the exact 0.0.16
+        // contract published as @thehypertextstudio/curfew-protocols through
+        // GitHub Packages. The coordinator still pins 0.0.13; 0.0.16 adds
+        // `AccountScheduleV1`, which travels only inside encrypted records the
+        // coordinator stores opaquely, so the app must not send any other
+        // shape newer than 0.0.13 until curfew-sync moves. The
         // bridge and curfew-mcp targets below consume its generated Codable
         // types; wire shapes are never duplicated locally.
         curfewProtocolsDependency

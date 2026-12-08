@@ -449,6 +449,18 @@ struct AccountRecordCrypto {
         accountRootKey: Data,
         signingPublicKey: AccountPublicKeyJWK
     ) throws -> Value {
+        try JSONDecoder.curfew.decode(type, from: openPlaintext(
+            record, accountRootKey: accountRootKey, signingPublicKey: signingPublicKey
+        ))
+    }
+
+    /// Verifies and decrypts a record without decoding it, for readers that
+    /// must inspect the exact JSON before trusting it.
+    func openPlaintext(
+        _ record: AccountEncryptedRecord,
+        accountRootKey: Data,
+        signingPublicKey: AccountPublicKeyJWK
+    ) throws -> Data {
         guard record.cipherSuite == "AES-256-GCM",
               record.signatureAlgorithm == "ES256-P1363-SHA256",
               let publicKey = signingPublicKey.signingPublicKey,
@@ -481,12 +493,11 @@ struct AccountRecordCrypto {
             ciphertext: combined.dropLast(16),
             tag: combined.suffix(16)
         )
-        let plaintext = try AES.GCM.open(
+        return try AES.GCM.open(
             box,
             using: namespaceKey(accountRootKey, record.namespace, record.keyEpoch),
             authenticating: aad
         )
-        return try JSONDecoder.curfew.decode(type, from: plaintext)
     }
 
     private func signatureInput(_ record: AccountEncryptedRecord) throws -> Data {

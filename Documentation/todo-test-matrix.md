@@ -505,6 +505,21 @@ behavior is unchanged. Local checks do not prove deployed policies, mailbox
 operation, account notice delivery, or production retention sweeps. Rollback
 restores the prior publication while retaining the archive and accrued rights.
 
+## Connect a Mac over SSH
+
+- `HeadlessAccountOAuthTests/testSignInWithoutWindowProvidesAuthorizationURL`
+- `HeadlessAccountOAuthTests/testOrdinarySignInWithoutWindowFailsBeforeOfferingURL`
+- `AccountOAuthProcessLockTests/testAnotherProcessBlocksSignInAndCrashReleasesTheLock`
+- `AccountOAuthProcessLockTests/testLockRefusesSymlink`
+- `AccountOAuthProcessLockTests/testLockRefusesDirectoryOwnedByAnotherUser`
+- `AccountOAuthProcessLockTests/testLockRefusesWorldWritableDirectory`
+- `AccountOAuthProcessLockTests/testSeparateAuthenticationSessionsAreSingleFlight`
+- `AccountCheckpointIdentityTests/testClearingEnrollmentAlsoClearsPendingHeadlessActivation`
+- `AccountCheckpointIdentityTests/testInterruptedActivationIsRetainedUntilEnrollmentIsCleared`
+- `AccountCheckpointIdentityTests/testReadyEnrollmentDiscardsActivationForAnotherIdentity`
+- `HeadlessEnrollmentAdoptionTests/testForgedNotificationCannotAdoptAnotherIdentity`
+- `HeadlessEnrollmentAdoptionTests/testInterruptedCleanupConsumesMarkerWithoutReplacingAnEnrolledDevice`
+
 ## Cross-browser account callback
 
 `AccountOAuthHandoffTests` exercises the native custom-scheme continuation's
@@ -2990,6 +3005,20 @@ account status poll must not count as a settings-sync acknowledgement.
   distinguishes a coordinator poll from synchronized settings.
 - `AccountEncryptedRecordWireTests` covers protocol encoding and canonical
   signatures, and `NativeAccountSyncTransportTests` covers record retrieval.
+- `NativeAccountSyncTransportTests/testFirstAccountPullQueuesRemoteScheduleWithoutReplacingDeviceIdentity`
+  queues a pulled schedule through the local cooldown and keeps the device's
+  enrollment.
+- `AccountSchedulePayloadTests` decodes the curfew-protocols 0.0.16 shared
+  vectors: the `account-schedule-v1` payload with time, hours, and combined
+  days, the rejected `account-schedule-unknown-exception` payload, and the
+  signed `accountScheduleRecord` with a fractional timestamp. It also rejects
+  out-of-contract hours limits, times, modes, and unknown keys.
+- `NativeAccountSyncTransportTests/testSignedRecordWithInvalidScheduleIsRejected`
+  and `testSignedScheduleWithUnknownPropertyIsRejected` fail closed on a
+  validly signed but malformed schedule.
+- `NativeAccountSyncTransportTests/testOlderSignedRecordCannotRollBackAcceptedSettingsVersion`
+  and `testRelaunchedTransportStillRejectsAnOlderSignedRecord` reject rollback
+  within a session and after a relaunch.
 
 These tests describe work in progress. They do not establish a signed release,
 successful account enrollment, or convergence on either Mac.

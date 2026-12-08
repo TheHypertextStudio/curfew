@@ -73,6 +73,23 @@ connection. For a locally configured assistant, also follow the
 Open **Devices** to review your connected Macs. Add a Mac from Curfew's
 **Settings → Account** on that Mac.
 
+### Connect a Mac over SSH
+
+You can connect a Mac you reach only over SSH, such as a desktop with no screen
+attached. Sign in to that Mac over SSH and run:
+
+```bash
+/Applications/Curfew.app/Contents/MacOS/Curfew --ssh-enroll
+```
+
+Curfew prints a sign-in link. Open it on another computer and approve the
+connection. At the final **Open Curfew** button, copy the button's link address
+instead of opening it, and paste that link into the SSH session. Curfew then
+finishes the connection in the terminal, including saving or entering your
+Recovery Key. The command needs an interactive terminal, and only one
+connection can run on a Mac at a time, so close Curfew's **Settings → Account**
+sign-in on that Mac first.
+
 ## Download account data
 
 In **Account & security → Account data**, choose **Download account data**.

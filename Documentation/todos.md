@@ -368,6 +368,31 @@ The October 23, 2026 rebase resolved ten restore conflicts, then incorporated th
       communications before relying on revised Terms for existing users. Verify
       the legal mailbox and deployed routes separately from local site checks.
 
+## Connect a Mac over SSH (2026-12-08)
+
+- [x] Let a Mac reachable only over SSH join an account with
+      `Curfew --ssh-enroll`. A dedicated entry point routes the flag to a
+      terminal enrollment that prints the sign-in URL, accepts the pasted
+      `Open Curfew` callback, and walks registration, recovery-key save or
+      entry, and reauthorization through the same `AccountEnrollmentController`
+      the Settings page uses. A per-user process lock (`.account-oauth.lock`
+      and the enrollment transaction lock) keeps the app and a terminal
+      enrollment from writing the same enrollment at once; the lock refuses
+      symlinks, foreign-owned and world-writable directories, and releases on
+      crash. Sign-in without a window fails before offering a URL unless the
+      caller opted into headless sign-in. No wire format, entitlement or
+      account data shape changed.
+- [x] Let the running app adopt a finished SSH enrollment. The terminal
+      enrollment leaves a Keychain marker and posts a distributed
+      notification; the app checks the marker on that notification and on
+      every activation. It adopts only a marker that names this Mac's own ready
+      enrollment and discards any other, so a forged marker or notification
+      cannot swap in a different identity. A marker never replaces an
+      enrollment the app already uses, and the app consumes it once both agree.
+- [ ] Prove one signed-build SSH enrollment on a display-less Mac reaches the
+      account and reports online. Rollback is the prior signed app; the flag
+      is inert there.
+
 ## Cross-browser account callback (2026-10-13)
 
 - [x] Accept a user-clicked `account-oauth/callback` continuation using the
@@ -2351,6 +2376,23 @@ Rollback: revert the full-screen coverage commit; persisted settings decode with
   Pull before publishing, preserve device-local settings, and apply remote
   schedule changes through the local cooldown policy. Verify a real two-Mac
   exchange rather than treating an account status poll as synchronization.
+  The pull side is done: each poll reads `account_settings` records, verifies
+  the enrolled writer's signature, decrypts, and validates a strict schedule
+  body (all seven days, fixed-time mode, no unknown keys). Any failure marks
+  the settings channel unhealthy and applies nothing. A Keychain ledger keeps
+  the newest accepted version per record across relaunches and rejects an
+  older version or a different record reusing an accepted version. The newest
+  accepted schedule goes through `queueScheduleUpdate`, so a looser schedule
+  waits out the 24-hour cooldown and never applies during a lockout.
+  The app consumes `AccountScheduleV1` from curfew-protocols 0.0.16 through
+  its generated Codable type, plus the schema rules Codable cannot express
+  (`schemaVersion` 1, no unknown keys, `HH:MM` times, a 1–1440 hours limit, an
+  empty exception). Time, hours, and combined days all map onto `DayRule`,
+  including a retained hours limit and the reserved exception. The coordinator
+  stays on 0.0.13 and stores the record opaquely, so the bump adds no new
+  plaintext shape on the wire. Publishing local edits is still to do.
+  Rollback: revert the reader and the 0.0.16 pin; the ledger key is ignored by
+  older builds.
 - [ ] Define and implement account-wide budget accounting. Per-device counters
       and eventual synchronization alone cannot prevent two offline Macs from
       spending the same remaining grant. The account needs an explicit reservation
