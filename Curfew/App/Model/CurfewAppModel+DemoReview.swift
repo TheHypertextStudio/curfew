@@ -34,7 +34,9 @@
                         .rejectAuthentication(AccountSyncRejectionReason.signInRequired)
                 case .accountUpdateFailed:
                     accountSyncEngine.reject("Rejected stale or invalid wake state.")
-                default: accountSyncEngine.markSynchronized(at: currentTime)
+                default:
+                    accountSyncEngine.markSynchronized(at: currentTime)
+                    accountSyncEngine.markEncryptedSettingsRead(at: currentTime)
                 }
             case .menuOffWarning:
                 state = CurfewEvaluation(

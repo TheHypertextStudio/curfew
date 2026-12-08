@@ -28,6 +28,8 @@ struct AccountSyncTransportCallbacks {
     let onFailure: (String) -> Void
     /// A verified, decrypted, and validated account schedule.
     var onRemoteSchedule: (WeeklySchedule) -> Void = { _ in }
+    /// Every account settings record was read and accepted.
+    var onEncryptedSettingsRead: (Date) -> Void = { _ in }
 }
 
 @MainActor
@@ -55,6 +57,11 @@ final class AccountSyncEngine {
 
     private let transport: any AccountSyncTransporting
     @ObservationIgnored private var hasPendingEncryptedChanges = false
+    /// A coordinator poll proves only the connection. Settings count as
+    /// synchronized once a settings read in the same healthy stretch also
+    /// verified, decrypted, and accepted the account's encrypted records.
+    @ObservationIgnored private var connectionConfirmed = false
+    @ObservationIgnored private var encryptedSettingsConfirmed = false
     @ObservationIgnored private var lifecycleGeneration = 0
     @ObservationIgnored private var requiresAuthentication = false
 
@@ -91,6 +98,7 @@ final class AccountSyncEngine {
         lifecycleGeneration += 1
         let generation = lifecycleGeneration
         isActive = true
+        clearConfirmations()
         syncStatus = .connecting
         transport.connect(
             deviceID: enrollment.deviceID,
@@ -122,6 +130,10 @@ final class AccountSyncEngine {
                 onRemoteSchedule: { [weak self] schedule in
                     guard let self, lifecycleGeneration == generation else { return }
                     receiveAuthenticatedRemoteSchedule(schedule)
+                },
+                onEncryptedSettingsRead: { [weak self] date in
+                    guard let self, lifecycleGeneration == generation else { return }
+                    markEncryptedSettingsRead(at: date)
                 }
             )
         )
@@ -134,6 +146,7 @@ final class AccountSyncEngine {
         }
         isActive = false
         hasPendingEncryptedChanges = false
+        clearConfirmations()
         requiresAuthentication = false
         syncStatus = .accountFree
     }
@@ -190,18 +203,43 @@ final class AccountSyncEngine {
 
     func markSynchronized(at date: Date) {
         guard isActive else { return }
-        syncStatus = .pendingEncryption
+        connectionConfirmed = true
+        syncStatus = confirmedStatus(at: date)
         onSynchronizedReceived?(date)
+    }
+
+    /// Called after a settings poll read, verified, decrypted, and validated
+    /// every account settings record, including when there are none yet. A
+    /// failed or rejected read never calls this.
+    func markEncryptedSettingsRead(at date: Date) {
+        guard isActive else { return }
+        encryptedSettingsConfirmed = true
+        guard connectionConfirmed else { return }
+        syncStatus = confirmedStatus(at: date)
     }
 
     func markOffline() {
         guard isActive else { return }
+        clearConfirmations()
         syncStatus = .offline
     }
 
     func reject(_ reason: String) {
         guard isActive else { return }
+        clearConfirmations()
         syncStatus = .rejected(reason)
+    }
+
+    /// Local edits are not published yet, so an unpublished change keeps the
+    /// account honest about waiting even after a successful read.
+    private func confirmedStatus(at date: Date) -> AccountSyncStatus {
+        encryptedSettingsConfirmed && !hasPendingEncryptedChanges
+            ? .synchronized(date) : .pendingEncryption
+    }
+
+    private func clearConfirmations() {
+        connectionConfirmed = false
+        encryptedSettingsConfirmed = false
     }
 
     /// Only credential and coordinator-authorization failures terminate the
@@ -212,6 +250,7 @@ final class AccountSyncEngine {
         lifecycleGeneration += 1
         isActive = false
         requiresAuthentication = true
+        clearConfirmations()
         syncStatus = .rejected(reason)
         transport.disconnect()
     }
