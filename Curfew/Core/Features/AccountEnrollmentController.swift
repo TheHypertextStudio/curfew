@@ -12,6 +12,7 @@ final class AccountEnrollmentController: ObservableObject {
     @Published private(set) var requiresReauthorization = false
     @Published private(set) var canReauthorizeSavedEnrollment = true
     @Published var browserSignInURL: URL?
+    var authorizationURLObserver: (@MainActor (URL) -> Void)?
 
     let secretStore: any AccountSecretStoring
     private let oauth: any AccountOAuthEnrolling
@@ -22,15 +23,55 @@ final class AccountEnrollmentController: ObservableObject {
     private var activeSignInTask: Task<AccountOAuthGrant, any Error>?
     var signInCancellationRequested = false
     weak var presentationWindow: NSWindow?
+    var transactionLock: AccountEnrollmentProcessLock?
+    private let transactionLockTestURL: URL?
+
+    func acquireEnrollmentLock() -> Bool {
+        if transactionLock != nil { return true }
+        do {
+            transactionLock = try AccountEnrollmentProcessLock(
+                name: ".account-enrollment.lock",
+                testURL: transactionLockTestURL
+            )
+            return true
+        } catch AccountOAuthEnrollmentError.authenticationInProgress {
+            return reportEnrollmentLockFailure(
+                "Another account connection is in progress. Finish it before trying again."
+            )
+        } catch {
+            return reportEnrollmentLockFailure(
+                "Curfew cannot access account connection storage. Check this Mac and try again."
+            )
+        }
+    }
+
+    private func reportEnrollmentLockFailure(_ message: String) -> Bool {
+        switch state {
+        case .accountFree, .failed: state = .failed(message)
+        default: enrollmentRetryError = message
+        }
+        return false
+    }
+
+    func releaseEnrollmentLockIfFinished() {
+        switch state {
+        case .accountFree, .failed, .storageUnavailable, .ready:
+            transactionLock = nil
+        default:
+            break
+        }
+    }
 
     init(
         secretStore: any AccountSecretStoring = KeychainAccountSecretStore(),
         oauth: (any AccountOAuthEnrolling)? = nil,
         devices: (any AccountDeviceEnrolling)? = nil,
         remoteCommandEnrollmentStore: RemoteCommandEnrollmentStore? = nil,
-        authorizationLinkClipboard: (any AccountAuthorizationLinkCopying)? = nil
+        authorizationLinkClipboard: (any AccountAuthorizationLinkCopying)? = nil,
+        transactionLockTestURL: URL? = nil
     ) {
         self.secretStore = secretStore
+        self.transactionLockTestURL = transactionLockTestURL
         self.oauth = oauth ?? AccountOAuthEnrollmentService(secretStore: secretStore)
         self.devices = devices ?? NativeAccountDeviceEnrollmentService(secretStore: secretStore)
         self.pending = AccountEnrollmentPendingStore(secretStore: secretStore)
@@ -78,6 +119,8 @@ final class AccountEnrollmentController: ObservableObject {
             await reconnectEnrolledMac(enrollment)
             return
         }
+        guard acquireEnrollmentLock() else { return }
+        defer { releaseEnrollmentLockIfFinished() }
         if case .finishDeviceConnection = state {
             await resumeAuthorizedConnection()
             return
@@ -166,6 +209,7 @@ final class AccountEnrollmentController: ObservableObject {
         }
         let authorizationURLHandler: @MainActor (URL) -> Void = { [weak self] authorizationURL in
             self?.browserSignInURL = authorizationURL
+            self?.authorizationURLObserver?(authorizationURL)
         }
         let authentication = Task {
             if let expectedAccountUserID {
@@ -216,6 +260,8 @@ final class AccountEnrollmentController: ObservableObject {
     func finishDeviceRegistration() async {
         guard !isFinishingEnrollment,
               case .finishDeviceRegistration(let key, let enrollment) = state else { return }
+        guard acquireEnrollmentLock() else { return }
+        defer { releaseEnrollmentLockIfFinished() }
         isFinishingEnrollment = true
         enrollmentRetryError = nil
         defer { isFinishingEnrollment = false }
@@ -235,6 +281,8 @@ final class AccountEnrollmentController: ObservableObject {
     func finishRecoverySetup() async {
         guard !isFinishingEnrollment,
               case .finishRecoverySetup(let key, let enrollment) = state else { return }
+        guard acquireEnrollmentLock() else { return }
+        defer { releaseEnrollmentLockIfFinished() }
         isFinishingEnrollment = true
         enrollmentRetryError = nil
         defer { isFinishingEnrollment = false }
@@ -255,6 +303,8 @@ final class AccountEnrollmentController: ObservableObject {
 extension AccountEnrollmentController {
     func reauthorizeSavedEnrollment() async {
         guard requiresReauthorization, canReauthorizeSavedEnrollment else { return }
+        guard acquireEnrollmentLock() else { return }
+        defer { releaseEnrollmentLockIfFinished() }
         let savedState = state
         guard let step = SavedEnrollmentReauthorizationStep(state: savedState) else { return }
         let expectedAccountUserID: String
@@ -330,6 +380,8 @@ extension AccountEnrollmentController {
     func restore(recoveryKey: String) async {
         guard case .enterRecoveryKey(let enrollment) = state,
               !requiresReauthorization else { return }
+        guard acquireEnrollmentLock() else { return }
+        defer { releaseEnrollmentLockIfFinished() }
         enrollmentRetryError = nil
         do {
             let restored = try await devices.restore(
@@ -352,6 +404,8 @@ extension AccountEnrollmentController {
     func acknowledgeSavedRecoveryKey() async -> CurfewKit.AccountDeviceEnrollment? {
         guard !isFinishingEnrollment,
               case .saveRecoveryKey(let key, let enrollment) = state else { return nil }
+        guard acquireEnrollmentLock() else { return nil }
+        defer { releaseEnrollmentLockIfFinished() }
         isFinishingEnrollment = true
         enrollmentRetryError = nil
         defer { isFinishingEnrollment = false }

@@ -111,7 +111,6 @@ enum CurfewLaunchBehavior {
 /// SwiftUI app entry point. Composes the three scenes users interact
 /// with (main window, menu-bar extra, Settings) and hangs the launch
 /// coordinator off `init` so enforcement arms before the first frame.
-@main
 struct CurfewApp: App {
     /// The central app-state object; injected into every scene.
     @State private var model: CurfewAppModel

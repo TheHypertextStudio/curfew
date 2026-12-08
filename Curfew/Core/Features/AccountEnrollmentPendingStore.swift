@@ -4,6 +4,7 @@ import Foundation
 
 final class AccountEnrollmentPendingStore {
     private static let readyKey = "pending-account-enrollment-ready"
+    private static let headlessActivationKey = "headless-account-activation"
     private static let authorizedConnectionKey = "pending-account-authorized-connection"
     private static let existingKeyRecoveryKey = "pending-account-existing-key-recovery"
     private let secretStore: any AccountSecretStoring
@@ -116,7 +117,8 @@ final class AccountEnrollmentPendingStore {
             oauthState: oauthState,
             pkceChallenge: pkceChallenge,
             accountUserID: accountUserID,
-            receiptData: nil
+            receiptData: nil,
+            needsRecoveryLookup: true
         ))
     }
 
@@ -128,10 +130,18 @@ final class AccountEnrollmentPendingStore {
     }
 
     func markRecoveryKeySaved() throws {
-        guard let checkpoint = try loadRecoverySetup(), checkpoint.receiptData != nil else {
+        guard let checkpoint = try loadRecoverySetup(), checkpoint.receiptData != nil,
+              checkpoint.needsRecoveryLookup != true else {
             throw AccountOAuthEnrollmentError.invalidResponse
         }
         try save(checkpoint.updating(recoveryKeySaved: true))
+    }
+
+    func markRecoveryLookupComplete() throws {
+        guard let checkpoint = try loadRecoverySetup(), checkpoint.receiptData != nil else {
+            throw AccountOAuthEnrollmentError.invalidResponse
+        }
+        try save(checkpoint.updating(needsRecoveryLookup: false))
     }
 
     func saveExistingKeyRecovery(from checkpoint: AccountRecoverySetupCheckpoint) throws {
@@ -164,11 +174,39 @@ final class AccountEnrollmentPendingStore {
     /// roll a server-complete enrollment back into recovery setup.
     func markReady(_ enrollment: CurfewKit.AccountDeviceEnrollment) throws {
         try secretStore.save(JSONEncoder().encode(enrollment), for: Self.readyKey)
+        if let marker = try secretStore.data(for: Self.headlessActivationKey),
+           (try? JSONDecoder().decode(CurfewKit.AccountDeviceEnrollment.self, from: marker))
+           != enrollment {
+            try secretStore.delete(Self.headlessActivationKey)
+        }
         try secretStore.delete("pending-account-enrollment")
         try secretStore.delete("pending-recovery-key")
         try secretStore.delete("pending-recovery-setup")
         try secretStore.delete(Self.existingKeyRecoveryKey)
         try clearAuthorizedConnection()
+    }
+
+    func markHeadlessActivation(_ enrollment: CurfewKit.AccountDeviceEnrollment) throws {
+        guard try load() == .ready(enrollment) else {
+            throw AccountOAuthEnrollmentError.invalidResponse
+        }
+        try secretStore.save(JSONEncoder().encode(enrollment), for: Self.headlessActivationKey)
+    }
+
+    func headlessActivation() throws -> CurfewKit.AccountDeviceEnrollment? {
+        guard let data = try secretStore.data(for: Self.headlessActivationKey) else { return nil }
+        let enrollment = try JSONDecoder().decode(
+            CurfewKit.AccountDeviceEnrollment.self, from: data
+        )
+        guard try load() == .ready(enrollment) else {
+            throw AccountOAuthEnrollmentError.invalidResponse
+        }
+        return enrollment
+    }
+
+    func clearHeadlessActivation(_ enrollment: CurfewKit.AccountDeviceEnrollment) throws {
+        guard try headlessActivation() == enrollment else { return }
+        try secretStore.delete(Self.headlessActivationKey)
     }
 
     private func save(_ checkpoint: AccountRecoverySetupCheckpoint) throws {
@@ -192,7 +230,7 @@ final class AccountEnrollmentPendingStore {
             return .enterRecoveryKey(checkpoint.enrollment)
         }
         if let checkpoint = try loadRecoverySetup() {
-            if checkpoint.receiptData == nil {
+            if checkpoint.receiptData == nil || checkpoint.needsRecoveryLookup == true {
                 return .finishDeviceRegistration(checkpoint.recoveryKey, checkpoint.enrollment)
             }
             return checkpoint.recoveryKeySaved == true
@@ -218,6 +256,7 @@ final class AccountEnrollmentPendingStore {
     }
 
     func clear() throws {
+        try secretStore.delete(Self.headlessActivationKey)
         try secretStore.delete(Self.readyKey)
         try secretStore.delete("pending-account-enrollment")
         try secretStore.delete("pending-recovery-key")
@@ -262,6 +301,7 @@ struct AccountRecoverySetupCheckpoint: Codable {
     let accountUserID: String?
     let receiptData: Data?
     let recoveryKeySaved: Bool?
+    let needsRecoveryLookup: Bool?
 
     init(
         enrollment: CurfewKit.AccountDeviceEnrollment,
@@ -271,7 +311,8 @@ struct AccountRecoverySetupCheckpoint: Codable {
         pkceChallenge: String,
         accountUserID: String? = nil,
         receiptData: Data?,
-        recoveryKeySaved: Bool? = false
+        recoveryKeySaved: Bool? = false,
+        needsRecoveryLookup: Bool? = nil
     ) {
         self.enrollment = enrollment
         self.recoveryKey = recoveryKey
@@ -281,11 +322,13 @@ struct AccountRecoverySetupCheckpoint: Codable {
         self.accountUserID = accountUserID
         self.receiptData = receiptData
         self.recoveryKeySaved = recoveryKeySaved
+        self.needsRecoveryLookup = needsRecoveryLookup
     }
 
     func updating(
         receiptData: Data? = nil,
-        recoveryKeySaved: Bool? = nil
+        recoveryKeySaved: Bool? = nil,
+        needsRecoveryLookup: Bool? = nil
     ) -> AccountRecoverySetupCheckpoint {
         AccountRecoverySetupCheckpoint(
             enrollment: enrollment,
@@ -295,7 +338,8 @@ struct AccountRecoverySetupCheckpoint: Codable {
             pkceChallenge: pkceChallenge,
             accountUserID: accountUserID,
             receiptData: receiptData ?? self.receiptData,
-            recoveryKeySaved: recoveryKeySaved ?? self.recoveryKeySaved
+            recoveryKeySaved: recoveryKeySaved ?? self.recoveryKeySaved,
+            needsRecoveryLookup: needsRecoveryLookup ?? self.needsRecoveryLookup
         )
     }
 

@@ -178,6 +178,7 @@ struct AccountEnrollmentReauthorizationTests {
             protocolVersion: "0.0",
             userID: "original-account"
         ).jsonData())
+        try fixture.pending.markRecoveryLookupComplete()
         try fixture.pending.markRecoveryKeySaved()
         let oauth = ReauthorizationOAuthFixture(secretStore: fixture.secrets)
         let devices = ReauthorizationDeviceFixture(enrollment: fixture.enrollment)
@@ -206,6 +207,7 @@ struct AccountEnrollmentReauthorizationTests {
             protocolVersion: "0.0",
             userID: "original-account"
         ).jsonData())
+        try fixture.pending.markRecoveryLookupComplete()
         let controller = AccountEnrollmentController(
             secretStore: fixture.secrets,
             oauth: ReauthorizationOAuthFixture(secretStore: fixture.secrets),
@@ -334,6 +336,7 @@ final class ReauthorizationDeviceFixture: AccountDeviceEnrolling {
             protocolVersion: "0.0",
             userID: "original-account"
         ).jsonData())
+        try pending?.markRecoveryLookupComplete()
         return .saveRecoveryKey(recoveryKey, enrollment)
     }
 

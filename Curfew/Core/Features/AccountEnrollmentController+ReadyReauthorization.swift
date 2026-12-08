@@ -5,6 +5,8 @@ import Foundation
 extension AccountEnrollmentController {
     @discardableResult
     func reconnectEnrolledMac(_ enrollment: AccountDeviceEnrollment) async -> Bool {
+        guard acquireEnrollmentLock() else { return false }
+        defer { releaseEnrollmentLockIfFinished() }
         switch state {
         case .accountFree:
             break
