@@ -124,7 +124,7 @@ public final class CommitmentTimeGoalService {
                 }
                 try validateTime()
                 return try outbox
-                    .enqueueVersioned(recordID: prepared.conditionID) { counter, version in
+                    .enqueueVersioned(recordID: prepared.conditionID, reusePending: false) { counter, version in
                         try validateTime()
                         return try seal(prepared, counter, version)
                     }

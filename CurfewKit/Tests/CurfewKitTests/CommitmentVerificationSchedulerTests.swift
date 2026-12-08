@@ -122,4 +122,29 @@ struct CommitmentVerificationSchedulerTests {
         }
         #expect(afterWithdrawal == 0)
     }
+
+    @Test("A newer result retries promptly while an older result awaits acknowledgement")
+    func pendingResultRetry() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = CommitmentOccurrenceStore(url: dir.appendingPathComponent("occurrences.json"))
+        let now = Date(timeIntervalSince1970: 1_793_635_200)
+        let device = UUID()
+        let occurrence = try store.activate(
+            goalID: UUID(), revision: 1, startsAt: now,
+            endsAt: now.addingTimeInterval(3600), verifierDeviceID: device
+        )
+        try store.setVerificationAuthorized(true, occurrenceID: occurrence.occurrenceID)
+        let scheduler = CommitmentVerificationScheduler(occurrences: store)
+        let failed = try await scheduler.refresh(deviceID: device, at: now) { _ in
+            throw EncryptedRecordOutbox.OutboxError.pendingRecord
+        }
+        #expect(failed == 1)
+        var checks = 0
+        let recovered = try await scheduler.refresh(deviceID: device, at: now.addingTimeInterval(15)) { _ in
+            checks += 1
+        }
+        #expect(checks == 1)
+        #expect(recovered == 0)
+    }
 }

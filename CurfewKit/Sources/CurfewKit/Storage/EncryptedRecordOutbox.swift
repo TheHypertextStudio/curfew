@@ -13,6 +13,7 @@ public final class EncryptedRecordOutbox {
         case invalidData
         case wrongWriter
         case outOfOrder
+        case pendingRecord
     }
 
     private struct State: Codable {
@@ -70,7 +71,8 @@ public final class EncryptedRecordOutbox {
 
     /// Keep one coordinator record per logical condition while retaining retry ordering.
     public func enqueueVersioned(
-        recordID: UUID, newRecordOnly: Bool = false, seal: (Int, Int) throws -> Data
+        recordID: UUID, newRecordOnly: Bool = false, reusePending: Bool = true,
+        seal: (Int, Int) throws -> Data
     ) throws -> Entry {
         try MCPRequestQueue.withExclusiveLock(at: url) {
             var state = try read()
@@ -79,6 +81,7 @@ public final class EncryptedRecordOutbox {
             guard !newRecordOnly || versions[key] == nil else { throw OutboxError.invalidData }
             if let existing = state.entries.first(where: { $0.recordID == recordID }) {
                 guard versions[key] != nil else { throw OutboxError.invalidData }
+                guard reusePending else { throw OutboxError.pendingRecord }
                 return existing
             }
             let previous = versions[key] ?? 0

@@ -312,6 +312,24 @@ struct CommitmentTimeGoalServiceTests {
             return Data("encrypted".utf8)
         }
         #expect(try outbox.pending() == [entry])
+        #expect(throws: EncryptedRecordOutbox.OutboxError.pendingRecord) {
+            try service.enqueueResult(
+                prepared, writerDeviceID: writer, occurrences: occurrences, outbox: outbox
+            ) { _, _, _ in
+                Issue.record("A pending result must not be replaced")
+                return Data("replacement".utf8)
+            }
+        }
+        #expect(try outbox.pending() == [entry])
+        try outbox.acknowledge(entry)
+        let next = try service.enqueueResult(
+            prepared, writerDeviceID: writer, occurrences: occurrences, outbox: outbox
+        ) { _, counter, version in
+            #expect(counter == 2)
+            #expect(version == 2)
+            return Data("next".utf8)
+        }
+        #expect(try outbox.pending() == [next])
         try store.save(goal(id: initial.id, revision: 2), expectedRevision: 1)
         #expect(throws: CommitmentTimeGoalService.ServiceError.changed) {
             try service.enqueueResult(
@@ -321,7 +339,7 @@ struct CommitmentTimeGoalServiceTests {
                 outbox: outbox
             ) { _, _, _ in Data("stale".utf8) }
         }
-        #expect(try outbox.pending() == [entry])
+        #expect(try outbox.pending() == [next])
     }
 
     @Test("A device offer can only be queued for an authorized current occurrence")
