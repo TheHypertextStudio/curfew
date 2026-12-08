@@ -59,7 +59,9 @@ jobs:
             echo "Release $TAG already exists; leaving its assets untouched."
             exit 0
           fi
-          node scripts/release-notes-markdown.mjs "landing/releases/${TAG#v}.html" > notes.md
+          node scripts/deployment-config.mjs generate
+          SITE_ORIGIN="$(node -p "JSON.parse(require('fs').readFileSync('deployment/generated/environment-artifact.json')).manifest.environments.production.siteOrigin")"
+          node scripts/release-notes-markdown.mjs "landing/releases/${TAG#v}.html" "$SITE_ORIGIN" > notes.md
           gh release create "$TAG" \
             --verify-tag \
             --title "Curfew ${TAG#v}" \
