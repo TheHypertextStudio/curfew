@@ -369,7 +369,7 @@ extension CurfewUITests {
         app.typeKey(.downArrow, modifierFlags: [])
         XCTAssertTrue(app.staticTexts["More time and overrides"].waitForExistence(timeout: 3))
         app.typeKey(.upArrow, modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["Accessibility"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Shortcut blocking"].waitForExistence(timeout: 3))
     }
 
     func testManageAIAccessAlwaysOpensConnections() {
