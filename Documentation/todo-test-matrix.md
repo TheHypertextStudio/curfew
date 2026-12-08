@@ -1023,6 +1023,11 @@ tests cannot read or mutate a user's App Group lockout record.
   - `OverlayContinuityTests/addsAWindowOnANewSpace()`, `reusesTheSpacesWindow()`, `leavesEverySpace()` and `removesEverySpaceOfADisconnectedDisplay()` cover one lock window per display per Space, a return to a Space keeping that Space's window and SwiftUI host, the release fading every Space's window, and an unplugged display giving up all of them.
   - `OverlayWindowConfigurationTests/lockoutWindowConfiguration()` and `daybreakWindowConfiguration()` keep the lock and morning windows off "every Space", which macOS hides during a Space slide.
   - The slide itself has no automated test: it needs a real Space switch. It was checked by screen recordings of Control-arrow Space switches with the demo lock up, before and after the change.
+- `Stop the lock screen from being swiped away to another Space.`
+  - `LockoutShortcutPolicyTests/blocksDockGestures()` swallows event types 29, 30 and 31 and passes scrolling, clicks and keys.
+  - `LockoutShortcutPolicyTests/tapListensForDockGestures()` keeps those gesture types in the tap's event mask next to keys.
+  - `LockoutShortcutPolicyTests/blocksDesktopNumberShortcuts()` blocks Control-1 through Control-0.
+  - The physical swipe has no automated test: it needs a trackpad. It is checked by running the same tap on a Mac and swiping.
 
 ## 3. Lockout Experience
 

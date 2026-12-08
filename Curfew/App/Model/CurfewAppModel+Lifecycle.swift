@@ -294,8 +294,9 @@ extension CurfewAppModel {
         }
     }
 
-    /// Toggles the CGEventTap that intercepts ⌘⇥ / ⌘Q / ⌘⌥Esc during
-    /// lockout. Called once per tick; tap lifecycle tracks enforcement.
+    /// Toggles the CGEventTap that intercepts ⌘⇥ / ⌘Q / ⌘⌥Esc and the
+    /// Spaces and Mission Control gestures during lockout. Called once per tick; tap lifecycle
+    /// tracks enforcement.
     ///
     /// Gated on ``isEnforcingLockout`` rather than the phase alone: when another
     /// Curfew flavor already owns the lock this build is locked but standing by,

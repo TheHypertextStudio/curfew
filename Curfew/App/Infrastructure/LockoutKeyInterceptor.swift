@@ -13,7 +13,8 @@ import Foundation
 ///
 /// The blocklist is deliberately small — enough to deter the obvious bypass
 /// attempts (⌘⇥ to switch apps, ⌘Q to quit, ⌘Space to spotlight, ⌘⌥Esc for
-/// force quit, Ctrl+arrows for Mission Control spaces) without reinventing a
+/// force quit, Ctrl+arrows and Ctrl+digits for Spaces, and the trackpad
+/// gestures that switch Spaces or open Mission Control) without reinventing a
 /// kiosk-mode keyboard driver. The privileged helper preserves deadline and
 /// shutdown enforcement but intentionally does not inject system-wide input.
 enum LockoutShortcutPolicy {
@@ -52,6 +53,11 @@ enum LockoutShortcutPolicy {
         if control, !option, [123, 124, 125, 126].contains(keyCode) {
             return true
         }
+        // Ctrl-1 through Ctrl-0 jump straight to a numbered desktop when the
+        // user has turned those shortcuts on in Keyboard settings.
+        if control, !option, [18, 19, 20, 21, 23, 22, 26, 28, 25, 29].contains(keyCode) {
+            return true
+        }
         // Native full-screen toggles (Ctrl+Cmd+F and Fn+F).
         if command, control, keyCode == 3 {
             return true
@@ -65,6 +71,20 @@ enum LockoutShortcutPolicy {
             return true
         }
         return false
+    }
+
+    /// Raw event types of the trackpad gesture stream the Dock consumes to
+    /// slide between Spaces, open Mission Control and App Exposé, and spread
+    /// to the desktop. CGEventType declares no names for them: 29 is the
+    /// generic gesture, 30 the Dock control event, and 31 the fluid touch
+    /// gesture macOS 27 adds. Any Space switch hides the lock screen until
+    /// the window for the new Space draws, so the whole stream is swallowed
+    /// rather than just the horizontal swipe.
+    static let dockGestureEventTypes: [UInt32] = [29, 30, 31]
+
+    /// Returns `true` for an event that belongs to the Dock gesture stream.
+    static func shouldBlock(eventType: CGEventType) -> Bool {
+        dockGestureEventTypes.contains(eventType.rawValue)
     }
 }
 
@@ -90,7 +110,8 @@ protocol KeyboardShieldControlling: AnyObject {
 }
 
 /// Installs a `CGEventTap` at the session level that consults
-/// `LockoutShortcutPolicy` for every keydown while lockout is active.
+/// `LockoutShortcutPolicy` for every keydown and Dock gesture event while
+/// lockout is active.
 ///
 /// Requires live Accessibility trust. Installation and recovery recheck this
 /// permission; the getting-started flow guides the user to System Settings.
@@ -143,6 +164,14 @@ final class LockoutKeyInterceptor: KeyboardShieldControlling {
             }
         }
     }
+
+    /// Keys plus the Dock gesture stream, so a swipe cannot move the screen to
+    /// a Space the lock screen has not drawn on yet.
+    static let eventMask: CGEventMask = {
+        let types = [CGEventType.keyDown.rawValue, CGEventType.flagsChanged.rawValue]
+            + LockoutShortcutPolicy.dockGestureEventTypes
+        return types.reduce(0) { $0 | (1 << CGEventMask($1)) }
+    }()
 
     /// The live CGEvent tap port, or `nil` when stopped.
     private var eventTap: CFMachPort?
@@ -228,7 +257,6 @@ final class LockoutKeyInterceptor: KeyboardShieldControlling {
     /// wires up the callback's port box. No-ops if creation fails.
     private func installTap() {
         guard authorization.isTrusted() else { return }
-        let mask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.flagsChanged.rawValue)
         let box = TapPortBox()
         let boxPointer = Unmanaged.passRetained(box)
 
@@ -237,7 +265,7 @@ final class LockoutKeyInterceptor: KeyboardShieldControlling {
                 tap: .cgSessionEventTap,
                 place: .headInsertEventTap,
                 options: .defaultTap,
-                eventsOfInterest: CGEventMask(mask),
+                eventsOfInterest: Self.eventMask,
                 callback: Self.eventCallback,
                 userInfo: boxPointer.toOpaque()
             )
@@ -283,6 +311,10 @@ final class LockoutKeyInterceptor: KeyboardShieldControlling {
                     CGEvent.tapEnable(tap: tap, enable: true)
                 }
             }
+            return nil
+        }
+
+        if LockoutShortcutPolicy.shouldBlock(eventType: type) {
             return nil
         }
 
