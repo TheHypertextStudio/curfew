@@ -13,7 +13,8 @@ import Foundation
 ///
 /// The blocklist is deliberately small — enough to deter the obvious bypass
 /// attempts (⌘⇥ to switch apps, ⌘Q to quit, ⌘Space to spotlight, ⌘⌥Esc for
-/// force quit, Ctrl+arrows for Mission Control spaces) without reinventing a
+/// force quit, Ctrl+arrows and Ctrl+digits for Spaces, and the trackpad
+/// gestures that switch Spaces or open Mission Control) without reinventing a
 /// kiosk-mode keyboard driver. The privileged helper preserves deadline and
 /// shutdown enforcement but intentionally does not inject system-wide input.
 enum LockoutShortcutPolicy {
@@ -52,6 +53,11 @@ enum LockoutShortcutPolicy {
         if control, !option, [123, 124, 125, 126].contains(keyCode) {
             return true
         }
+        // Ctrl-1 through Ctrl-0 jump straight to a numbered desktop when the
+        // user has turned those shortcuts on in Keyboard settings.
+        if control, !option, [18, 19, 20, 21, 23, 22, 26, 28, 25, 29].contains(keyCode) {
+            return true
+        }
         // Native full-screen toggles (Ctrl+Cmd+F and Fn+F).
         if command, control, keyCode == 3 {
             return true
@@ -72,18 +78,21 @@ enum LockoutShortcutPolicy {
 /// system trackpad gesture that should be swallowed while lockout is active.
 ///
 /// Kept separate from `LockoutKeyInterceptor` so it is unit-testable without a
-/// live CoreGraphics tap. AppKit's `NSEvent.EventType.gesture` maps to raw
-/// CoreGraphics event type `29`, which carries multi-finger Space and Mission
-/// Control swipe gestures while leaving normal scroll wheel (`22`), pointer
-/// movement, and mouse clicks untouched.
+/// live CoreGraphics tap. Normal scroll wheel (`22`), pointer movement, and
+/// mouse clicks stay untouched.
 enum LockoutGesturePolicy {
-    /// Raw CoreGraphics event type matching `NSEvent.EventType.gesture`.
-    static let gestureEventTypeRawValue: UInt32 = 29
+    /// Raw event types of the trackpad gesture stream the Dock consumes to
+    /// slide between Spaces, open Mission Control and App Exposé, and spread
+    /// to the desktop. CGEventType declares no names for them: 29 is the
+    /// generic gesture (`NSEvent.EventType.gesture`), 30 the Dock control
+    /// event, and 31 the fluid touch gesture macOS 27 adds. Any Space switch
+    /// hides the lock screen until the window for the new Space draws, so the
+    /// whole stream is swallowed rather than just the horizontal swipe.
+    static let dockGestureEventTypes: [UInt32] = [29, 30, 31]
 
-    /// Returns `true` iff `rawValue` is a trackpad gesture event (`29`) that
-    /// could switch Spaces or invoke Mission Control during lockout.
+    /// Returns `true` iff `rawValue` belongs to the Dock gesture stream.
     static func shouldBlockEventType(_ rawValue: UInt32) -> Bool {
-        rawValue == gestureEventTypeRawValue
+        dockGestureEventTypes.contains(rawValue)
     }
 }
 
@@ -109,7 +118,8 @@ protocol KeyboardShieldControlling: AnyObject {
 }
 
 /// Installs a `CGEventTap` at the session level that consults
-/// `LockoutShortcutPolicy` for every keydown while lockout is active.
+/// `LockoutShortcutPolicy` for every keydown and Dock gesture event while
+/// lockout is active.
 ///
 /// Requires live Accessibility trust. Installation and recovery recheck this
 /// permission; the getting-started flow guides the user to System Settings.
@@ -245,15 +255,15 @@ final class LockoutKeyInterceptor: KeyboardShieldControlling {
 
     /// Bitmask of `CGEventType` values requested by the session event tap.
     ///
-    /// Includes keyboard events (`keyDown`, `flagsChanged`) and trackpad
-    /// gesture events (`LockoutGesturePolicy.gestureEventTypeRawValue`) while
-    /// explicitly excluding `.mouseMoved` and `.scrollWheel` to avoid unnecessary
-    /// main-run-loop wakeups or scroll interference.
-    static var lockoutEventMask: CGEventMask {
-        (CGEventMask(1) << CGEventType.keyDown.rawValue)
-            | (CGEventMask(1) << CGEventType.flagsChanged.rawValue)
-            | (CGEventMask(1) << LockoutGesturePolicy.gestureEventTypeRawValue)
-    }
+    /// Includes keyboard events (`keyDown`, `flagsChanged`) and the Dock
+    /// gesture stream while explicitly excluding `.mouseMoved` and
+    /// `.scrollWheel` to avoid unnecessary main-run-loop wakeups or scroll
+    /// interference.
+    static let lockoutEventMask: CGEventMask = {
+        let types = [CGEventType.keyDown.rawValue, CGEventType.flagsChanged.rawValue]
+            + LockoutGesturePolicy.dockGestureEventTypes
+        return types.reduce(0) { $0 | (CGEventMask(1) << CGEventMask($1)) }
+    }()
 
     /// Creates the session tap, adds it to the main run loop, enables it, and
     /// wires up the callback's port box. No-ops if creation fails.

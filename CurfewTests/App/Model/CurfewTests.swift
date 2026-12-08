@@ -149,6 +149,35 @@ struct LockoutShortcutPolicyTests {
             flags: [.maskControl, .maskAlternate]
         )) // Ctrl+Option+Up VoiceOver should pass
     }
+
+    @Test("Policy blocks Control-number shortcuts that jump to another desktop")
+    func blocksDesktopNumberShortcuts() {
+        for keyCode: CGKeyCode in [18, 19, 20, 21, 23, 22, 26, 28, 25, 29] {
+            #expect(LockoutShortcutPolicy.shouldBlock(keyCode: keyCode, flags: [.maskControl]))
+        }
+        #expect(!LockoutShortcutPolicy.shouldBlock(keyCode: 18, flags: []))
+    }
+
+    @Test("Policy swallows the trackpad gestures that switch Spaces or open Mission Control")
+    func blocksDockGestures() throws {
+        for raw: UInt32 in [29, 30, 31] {
+            #expect(try LockoutShortcutPolicy
+                .shouldBlock(eventType: #require(CGEventType(rawValue: raw))))
+        }
+        for type: CGEventType in [.scrollWheel, .leftMouseDown, .mouseMoved, .keyDown] {
+            #expect(!LockoutShortcutPolicy.shouldBlock(eventType: type))
+        }
+    }
+
+    @Test("Lockout tap listens for the Dock gesture stream as well as keys")
+    func tapListensForDockGestures() {
+        let mask = LockoutKeyInterceptor.eventMask
+        for raw: UInt64 in [29, 30, 31] {
+            #expect(mask & (1 << raw) != 0)
+        }
+        #expect(mask & (1 << UInt64(CGEventType.keyDown.rawValue)) != 0)
+        #expect(mask & (1 << UInt64(CGEventType.flagsChanged.rawValue)) != 0)
+    }
 }
 
 struct AccessibilityConfigurationTests {
