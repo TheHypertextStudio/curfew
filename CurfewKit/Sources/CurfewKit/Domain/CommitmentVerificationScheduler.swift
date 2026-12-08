@@ -42,6 +42,12 @@ public final class CommitmentVerificationScheduler {
                 attempts[occurrence.occurrenceID] = Attempt(date: now, interval: 300, failed: false)
             } catch is CancellationError {
                 throw CancellationError()
+            } catch EncryptedRecordOutbox.OutboxError.pendingRecord {
+                // Docket answered, but the older result has not reached the
+                // coordinator yet. Retry on the next sync pass rather than
+                // backing off a minute, so the newer reading follows quickly.
+                failures += 1
+                attempts[occurrence.occurrenceID] = Attempt(date: now, interval: 15, failed: true)
             } catch {
                 failures += 1
                 attempts[occurrence.occurrenceID] = Attempt(date: now, interval: 60, failed: true)
