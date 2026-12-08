@@ -75,7 +75,9 @@ struct PresentationStateTests {
     @Test("AI consent reads the live allowance and captures exhaustion separately")
     func aiExtensionAllowance() throws {
         let content = try source("Curfew/ContentView.swift")
-        #expect(content.contains("extensionsRemaining: model.extensionsRemaining"))
+        #expect(content.contains("model.consentPresentation(for: request)"))
+        let consent = try source("Curfew/App/Model/CurfewAppModel+MCP.swift")
+        #expect(consent.contains("extensionsRemaining: extensionsRemaining"))
         let fixture = try source("Curfew/App/Model/CurfewAppModel+DemoReview.swift")
         #expect(fixture.contains("case .assistantExhausted:"))
         let capture = try source("CurfewUITests/StateConsistencyCaptureTests.swift")
