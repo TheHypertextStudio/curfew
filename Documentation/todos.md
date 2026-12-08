@@ -2078,6 +2078,11 @@ asserts its own screen and state before attaching an image.
   deployment alongside the installer and feed.
 - [x] Write the 0.0.23 notes and document the structure for release notes in
       `RELEASE.md`. Add the release date before tagging.
+- [x] Publish a GitHub Release with the retained DMG, appcast and manifest when a
+      signed candidate succeeds (`publish-release.yml`). The site feed, Sparkle
+      updates and Homebrew keep waiting for activation evidence.
+- [ ] Automate the Homebrew tap bump. Its updater needs a manual dispatch, and a
+      cross-repository token is the missing piece.
 - [x] Write the 0.0.25 notes covering Sunrise wake-at-unlock, warning visibility
       and clock-jump stability, and bundle-replacement recovery.
 

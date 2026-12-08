@@ -254,6 +254,22 @@ For a strict `v0.0.x` tag, `.github/workflows/release.yml`:
    manifest and notarization receipts. It does not publish a GitHub Release,
    deploy a site/feed, or access Cloudflare secrets.
 
+### GitHub Release publication
+
+`.github/workflows/publish-release.yml` runs when `release.yml` succeeds for a
+`v0.0.x` tag. It downloads that run's `curfew-signed-candidate`, checks the DMG and
+appcast digests, the version and the source commit against `candidate.json`, and
+creates the GitHub Release with `Curfew-v<version>.dmg`, `appcast.xml` and
+`candidate.json`. `scripts/release-notes-markdown.mjs` turns
+`landing/releases/<version>.html` into the release body and refuses markup it does
+not know. A tag whose release already exists is left alone, so a rerun never
+replaces published assets. The workflow holds only the repository token.
+
+This publishes the installer on GitHub as soon as signing succeeds. It does not
+update `thecurfew.app`, the Sparkle feed or Homebrew. Those remain with
+`activate-production.yml` and the tap, which still wait for the evidence described
+under Controlled activation.
+
 After signing and before upload, an always-run cleanup removes the job-owned temporary signing
 keychain (including the imported private key), certificate P12 and notarization
 P8, plus job-installed provisioning profiles and their temporary configuration.

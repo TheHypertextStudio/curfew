@@ -2672,6 +2672,18 @@ flows and the public updater path require their own acceptance.
 | Missing or wrong-version notes prevent output creation                                                                                        | `scripts/publication.test.mjs` rejects incomplete notes before publication writes                                    |
 | Live acceptance accepts the expected same-origin hosting redirect and rejects unexpected destinations, missing or wrong-version updater notes | `scripts/publication.test.mjs` exercises customer-facing responses; actual deployed-page inspection remains required |
 
+### GitHub Release publication
+
+| Behavior                                                                                         | Verification                                                                     |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| A successful signed candidate for a `v0.0.x` tag publishes its release with no manual dispatch    | `scripts/publish-release.test.mjs` reads the workflow trigger and its conditions |
+| The DMG, appcast, version and source commit are checked against `candidate.json` before upload   | `scripts/publish-release.test.mjs` asserts each checked field and `--verify-tag`  |
+| A rerun leaves an existing release untouched, and no secret beyond the repository token is read | `scripts/publish-release.test.mjs` asserts the existence check and secret list    |
+| The tag reaches shell steps only through the environment                                         | `scripts/publish-release.test.mjs` rejects inline expressions in `run` steps      |
+| Release notes pages become Markdown, and unknown markup is refused                               | `scripts/publish-release.test.mjs` converts fixtures and every shipped page       |
+
+The first live run of `publish-release.yml` is the next tag. Until then the workflow has no hosted evidence.
+
 The 0.0.23 and 0.0.25 notes need no new test. The candidate preflight in `release-candidate.test.mjs` covers the version heading, and the structure in `RELEASE.md` is checked in review.
 
 ## Current-main background recovery integration
