@@ -68,6 +68,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     var onWakeStatus: ((AccountWakeStatusUpdate) -> Void)?
     var onRemoteOverride: ((AccountRemoteOverride?) -> Void)?
     var onRemoteSchedule: ((WeeklySchedule) -> Void)?
+    var onEncryptedSettingsRead: ((Date) -> Void)?
     var onRemoteCommandResult: ((CurfewKit.RemoteCommandResult) -> Void)?
     var onFailure: ((String) -> Void)?
     var healthyChannels: Set<AccountHealthChannel> = []
@@ -149,6 +150,7 @@ extension NativeAccountSyncTransport {
         onWakeStatus = callbacks.onWakeStatus
         onRemoteOverride = callbacks.onRemoteOverride
         onRemoteSchedule = callbacks.onRemoteSchedule
+        onEncryptedSettingsRead = callbacks.onEncryptedSettingsRead
         onRemoteCommandResult = callbacks.onRemoteCommandResult
         onFailure = callbacks.onFailure
         let generation = connectionGeneration
@@ -211,6 +213,7 @@ extension NativeAccountSyncTransport {
         onWakeStatus = nil
         onRemoteOverride = nil
         onRemoteSchedule = nil
+        onEncryptedSettingsRead = nil
         onRemoteCommandResult = nil
         onFailure = nil
         healthyChannels.removeAll()

@@ -44,11 +44,14 @@ extension NativeAccountSyncTransportTests {
         defer { NativeTransportURLProtocol.handler = nil }
         let transport = makeTransport(secrets: fixture.secrets)
         var failed = false
+        var confirmed = false
         transport.onOffline = { failed = true }
+        transport.onEncryptedSettingsRead = { _ in confirmed = true }
 
         await transport.pollOnce(deviceID: fixture.deviceID)
 
         XCTAssertTrue(failed, "Malformed encrypted schedules must fail closed")
+        XCTAssertFalse(confirmed, "A rejected record must not confirm settings sync")
     }
 
     private func validationKey(

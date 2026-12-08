@@ -39,6 +39,13 @@ record that reuses an accepted version, using a Keychain ledger that survives
 relaunch. The newest accepted schedule enters the same queue as a local edit,
 so the cooldown and lockout rules apply. Any failure marks the settings channel
 unhealthy. This Mac does not yet publish its own edits.
+The account shows as synchronized only when two facts hold together: a
+coordinator poll succeeded, and a settings read verified, decrypted, and
+accepted every account settings record, including the case of no records yet.
+A failed or rejected read never confirms, and going offline or being rejected
+clears both facts until the next successful pair. An unpublished local change
+keeps the status at waiting to sync, which is accurate while publishing is not
+built. Once synchronized, the Account panel shows remote-lock readiness again.
 The reader preserves the timestamp text from the signed record for signature
 and authenticated-data verification. It does not round a fractional timestamp
 before checking either value.

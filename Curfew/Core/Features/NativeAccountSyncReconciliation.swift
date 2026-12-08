@@ -179,7 +179,10 @@ extension NativeAccountSyncTransport {
         ), isCurrentConnection(generation) else { throw NativeAccountSyncError.invalidResponse }
         let records = try JSONDecoder().decode([CurfewProtocols.EncryptedRecord].self, from: data)
             .filter { $0.namespace == .accountSettings }
-        guard !records.isEmpty else { return }
+        guard !records.isEmpty else {
+            onEncryptedSettingsRead?(now())
+            return
+        }
         guard let peerData = try await authorizedHTTP.get(
             path: "/sync/devices",
             deviceID: deviceID,
@@ -193,34 +196,44 @@ extension NativeAccountSyncTransport {
         let ledger = AccountSettingsVersionLedger(secretStore: secretStore)
         // Every record must verify, decrypt, validate, and pass the rollback
         // check before any of them reaches the schedule.
-        var accepted: [(record: AccountEncryptedRecord, schedule: WeeklySchedule)] = []
-        for record in records {
-            guard let writer = peers.first(where: {
-                $0.deviceID == record.writerDeviceID && $0.keyEpoch == record.keyEpoch
-            }) else { throw NativeAccountSyncError.invalidResponse }
-            let decoded = try AccountEncryptedRecord.fromWire(record)
-            let plaintext = try AccountRecordCrypto().openPlaintext(
-                decoded,
-                accountRootKey: credentials.keys.accountRootKey,
-                signingPublicKey: AccountPublicKeyJWK(
-                    xCoordinate: writer.signingPublicKeyJwk.x,
-                    yCoordinate: writer.signingPublicKeyJwk.y
-                )
+        let accepted = try records.compactMap { record in
+            try acceptedSettingsRecord(
+                record, peers: peers, accountRootKey: credentials.keys.accountRootKey,
+                ledger: ledger
             )
-            let schedule = try AccountSettingsSchedulePayload.schedule(from: plaintext)
-            if try ledger.check(decoded) == .apply {
-                accepted.append((decoded, schedule))
+        }
+        guard isCurrentConnection(generation) else { return }
+        if let newest = accepted.max(by: { ($0.record.updatedAt, $0.record.version) <
+                ($1.record.updatedAt, $1.record.version)
+        }) {
+            onRemoteSchedule?(newest.schedule)
+            for entry in accepted {
+                try ledger.accept(entry.record)
             }
         }
-        guard isCurrentConnection(generation),
-              let newest = accepted.max(by: { ($0.record.updatedAt, $0.record.version) <
-                      ($1.record.updatedAt, $1.record.version)
-              })
-        else { return }
-        onRemoteSchedule?(newest.schedule)
-        for entry in accepted {
-            try ledger.accept(entry.record)
-        }
+        onEncryptedSettingsRead?(now())
+    }
+
+    private func acceptedSettingsRecord(
+        _ record: CurfewProtocols.EncryptedRecord,
+        peers: [CurfewProtocols.AccountDeviceEnrollment],
+        accountRootKey: Data,
+        ledger: AccountSettingsVersionLedger
+    ) throws -> (record: AccountEncryptedRecord, schedule: WeeklySchedule)? {
+        guard let writer = peers.first(where: {
+            $0.deviceID == record.writerDeviceID && $0.keyEpoch == record.keyEpoch
+        }) else { throw NativeAccountSyncError.invalidResponse }
+        let decoded = try AccountEncryptedRecord.fromWire(record)
+        let plaintext = try AccountRecordCrypto().openPlaintext(
+            decoded,
+            accountRootKey: accountRootKey,
+            signingPublicKey: AccountPublicKeyJWK(
+                xCoordinate: writer.signingPublicKeyJwk.x,
+                yCoordinate: writer.signingPublicKeyJwk.y
+            )
+        )
+        let schedule = try AccountSettingsSchedulePayload.schedule(from: plaintext)
+        return try ledger.check(decoded) == .apply ? (decoded, schedule) : nil
     }
 
     private func reconcilePendingResults(deviceID: UUID, generation: Int) async throws {

@@ -3045,6 +3045,13 @@ account status poll must not count as a settings-sync acknowledgement.
 - `NativeAccountSyncTransportTests/testFirstAccountPullQueuesRemoteScheduleWithoutReplacingDeviceIdentity`
   queues a pulled schedule through the local cooldown and keeps the device's
   enrollment.
+- `AccountEncryptedSettingsStatusTests` keeps a poll alone pending, marks
+  synchronized only after a poll and a settings read in either order, keeps
+  local pending changes pending, and requires a fresh read after going offline.
+  `NativeAccountSyncTransportTests/testSettingsReadWithNoRecordsConfirmsTheRead`
+  confirms an empty read, and the rejected-schedule tests confirm nothing.
+  `DemoAccountFixtureTests` checks the helper fixtures reach synchronized and
+  resolve to "Remote locks are not ready" and "Remote locks are unavailable".
 - `AccountSchedulePayloadTests` decodes the curfew-protocols 0.0.16 shared
   vectors: the `account-schedule-v1` payload with time, hours, and combined
   days, the rejected `account-schedule-unknown-exception` payload, and the
