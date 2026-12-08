@@ -150,7 +150,9 @@ extension CurfewUITests {
         XCTAssertEqual(XCTWaiter.wait(for: [restClosed], timeout: 5), .completed)
         let workspace = app.windows["main-workspace"]
         XCTAssertTrue(workspace.exists)
-        XCTAssertTrue(app.buttons["Turn on Curfew"].isHittable)
+        // The status menu keeps a prebuilt copy of Today's actions that is never
+        // hittable while the menu is closed, so ask the workspace for its own.
+        XCTAssertTrue(workspace.buttons["Turn on Curfew"].isHittable)
         workspace.staticTexts["Today"].click()
         app.typeKey(.downArrow, modifierFlags: [])
         XCTAssertTrue(app.staticTexts["Presets"].waitForExistence(timeout: 5))
