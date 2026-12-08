@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { releaseNotesMarkdown } from './release-notes-markdown.mjs';
+import { releaseNotesMarkdown as convert } from './release-notes-markdown.mjs';
+
+const origin = 'https://site.example';
+const releaseNotesMarkdown = (html) => convert(html, origin);
 
 const workflow = await readFile('.github/workflows/publish-release.yml', 'utf8');
 
@@ -65,8 +68,18 @@ test('inline code, emphasis, and site links keep their meaning', () => {
     releaseNotesMarkdown(
       '<h1>x</h1><p>Run <code>curfew-ctl status</code>, then <strong>read</strong> <a href="/docs/cli">the guide</a> for &lt;path&gt;.</p>',
     ),
-    'Run `curfew-ctl status`, then **read** [the guide](https://thecurfew.app/docs/cli) for <path>.\n',
+    'Run `curfew-ctl status`, then **read** [the guide](https://site.example/docs/cli) for <path>.\n',
   );
+});
+
+test('links need a site origin from the caller', () => {
+  assert.throws(() => convert('<h1>x</h1><p>y</p>'), /site origin/);
+});
+
+test('the release origin comes from the deployment configuration', () => {
+  assert.match(workflow, /node scripts\/deployment-config\.mjs generate/);
+  assert.match(workflow, /manifest\.environments\.production\.siteOrigin/);
+  assert.match(workflow, /release-notes-markdown\.mjs "landing\/releases\/\$\{TAG#v\}\.html" "\$SITE_ORIGIN"/);
 });
 
 test('release notes with markup outside the known structure are refused', () => {
