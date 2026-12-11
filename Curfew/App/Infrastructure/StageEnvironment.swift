@@ -18,9 +18,7 @@ struct StageEnvironment {
     var makeKey: (NSWindow) -> Void
     /// The window has the keyboard: it is key and Curfew is active.
     var isKey: (NSWindow) -> Bool
-    var isOcclusionVisible: (NSWindow) -> Bool
     var isDisplayAwake: (CGDirectDisplayID) -> Bool
-    var uptime: () -> TimeInterval
     var fade: RestWindowStore.Fade
     var focus: LockoutFocusController.System
     var focusCenter: NotificationCenter
@@ -37,9 +35,7 @@ struct StageEnvironment {
             orderFront: { $0.orderFrontRegardless() },
             makeKey: { $0.makeKeyAndOrderFront(nil) },
             isKey: { $0.isKeyWindow && NSApp.isActive },
-            isOcclusionVisible: { $0.occlusionState.contains(.visible) },
             isDisplayAwake: { CGDisplayIsAsleep($0) == 0 },
-            uptime: { ProcessInfo.processInfo.systemUptime },
             fade: RestWindowStore.animateAlpha,
             focus: .live,
             focusCenter: .default,

@@ -94,18 +94,6 @@ struct EnforcementReassertionWiringTests {
         #expect(!model.isEnforcementRunning)
     }
 
-    @Test("System wake cannot consume a reveal before the displays wake")
-    func systemWakeWaitsForDisplayWake() {
-        let model = makeModel(
-            accessibilityAuthorization: FakeAccessibilityAuthorization(trusted: true)
-        )
-        model.curfewStage.restDisplaysHidden()
-        model.handleRestWake()
-        #expect(!model.curfewStage.restCanReveal)
-        model.handleRestWake(displayDidWake: true)
-        #expect(model.curfewStage.restCanReveal)
-    }
-
     // MARK: - Fixtures
 
     private var lockedState: CurfewEvaluation {

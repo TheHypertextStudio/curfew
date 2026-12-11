@@ -7,27 +7,20 @@ import OSLog
 /// the evening carried past the unlock. One opaque window per display per
 /// Space, all sharing one scene, holding keyboard and mouse while it shows.
 ///
-/// The content of a window stays black until its display can be seen, so the
-/// arrival plays when the person is there to see it. A display that never
-/// reports itself seen would leave a black gate that takes no clicks, so the
-/// stage reveals any awake display that stayed black past a short grace.
+/// A window shows its scene exactly when its display is awake. That is read
+/// from the display on every render and every stage check, never remembered
+/// from a sleep, wake or session notice, because macOS does not promise to send
+/// the notice that would end a remembered "hidden" state. The guarantee: no
+/// covering window sits on an awake display without its scene for longer than
+/// one stage check.
 @MainActor
 final class CoveringLayer {
-    /// How long an awake display may stay black before the stage reveals it
-    /// without waiting for the occlusion report.
-    static let revealGrace: TimeInterval = 1.5
-
     private let environment: StageEnvironment
     private let windows: RestWindowStore
     /// The scene every covering window shares, from the first window until
     /// the windows have faded away.
     private(set) var scene: LockScene?
     private var displayStates: [CGDirectDisplayID: RestDisplayPresentation] = [:]
-    private var lifecycle = RestDisplayLifecycle()
-    private var shownAt: [CGDirectDisplayID: TimeInterval] = [:]
-    private var isSleeping = false
-    private var hiddenAt: TimeInterval = 0
-    private var sessionIsActive = true
     private(set) var beat: CurfewBeat = .offstage
     /// The beat the windows draw. It keeps the last covering beat while the
     /// windows fade, so the scene leaves as itself.
@@ -70,10 +63,6 @@ final class CoveringLayer {
         focus.hold
     }
 
-    var canReveal: Bool {
-        !isSleeping && sessionIsActive
-    }
-
     func isRevealed(_ id: CGDirectDisplayID) -> Bool {
         displayStates[id]?.isVisible ?? false
     }
@@ -93,8 +82,6 @@ final class CoveringLayer {
         let connected = Set(displays.map(\.id))
         for id in displayStates.keys where !connected.contains(id) {
             displayStates.removeValue(forKey: id)
-            shownAt.removeValue(forKey: id)
-            _ = lifecycle.handle(.removed, for: id)
         }
         windows.reconcile(displays: displays) { display in
             let window = OverlayWindowReconciler.makeDaybreakWindow(
@@ -109,12 +96,9 @@ final class CoveringLayer {
             )
             return window
         }
-        let now = environment.uptime()
-        for (id, window) in windows.windows where !environment.isOnScreen(window) {
+        for window in windows.windows.values where !environment.isOnScreen(window) {
             environment.orderFront(window)
-            shownAt[id] = now
         }
-        recoverFromCancelledSleep()
         engageInput(for: beat, model: model)
         reconcileVisibility()
     }
@@ -135,8 +119,6 @@ final class CoveringLayer {
         }
         scene = nil
         displayStates.removeAll()
-        shownAt.removeAll()
-        lifecycle = RestDisplayLifecycle()
     }
 
     /// Restore the covering windows' order without replacing their content.
@@ -154,21 +136,6 @@ final class CoveringLayer {
         if let window = first ?? windows.windows.values.first {
             environment.makeKey(window)
         }
-    }
-
-    /// Reveals a display the person can see but whose scene is still black.
-    /// Returns whether it acted.
-    @discardableResult
-    func reveal(_ id: CGDirectDisplayID) -> Bool {
-        recoverFromCancelledSleep()
-        guard canReveal, environment.isDisplayAwake(id), let presentation = displayStates[id],
-              let since = shownAt[id], environment.uptime() - since >= Self.revealGrace
-        else { return false }
-        if lifecycle.observeVisibleDisplay(isAwake: true, for: id) == .begin {
-            presentation.revealGeneration += 1
-        }
-        presentation.isVisible = lifecycle.isVisible(for: id)
-        return presentation.isVisible
     }
 
     /// Activates Curfew and makes the covering window key while a beat
@@ -206,7 +173,8 @@ final class CoveringLayer {
         guard let model else { return nil }
         return LockoutCoverageMonitor.Facts(
             mode: model.settings.fullScreenLockoutMode,
-            isDisplayOwnedBySystem: beat.isAmbient || !canReveal
+            isDisplayOwnedBySystem: beat.isAmbient
+                || !windows.windows.keys.contains(where: environment.isDisplayAwake)
                 || LockoutConsoleSession.isOwnedBySystem,
             panels: windows.windows
         )
@@ -242,56 +210,38 @@ extension CoveringLayer {
         }
         let presentation = RestDisplayPresentation()
         displayStates[id] = presentation
-        _ = lifecycle.handle(.hidden, for: id)
         return presentation
     }
 
+    /// Sleep, wake and session notices only prompt a fresh read; none of them
+    /// is remembered.
     func sessionResigned() {
-        sessionIsActive = false
-        displaysHidden()
-    }
-
-    func sessionActivated() {
-        sessionIsActive = true
-        displaysWoke()
-    }
-
-    func displaysHidden() {
-        isSleeping = true
-        hiddenAt = environment.uptime()
-        for (id, presentation) in displayStates {
-            _ = lifecycle.handle(.hidden, for: id)
-            presentation.isVisible = false
-        }
-    }
-
-    func displaysWoke() {
-        isSleeping = false
-        for id in displayStates.keys {
-            _ = lifecycle.handle(.wakeObserved, for: id)
-        }
         reconcileVisibility()
     }
 
-    /// A sleep that is cancelled posts no display-wake notice, which would
-    /// leave the scene black and deaf to clicks. A lit display settles it.
-    private func recoverFromCancelledSleep() {
-        let settling = environment.uptime() - hiddenAt < 5
-        guard isSleeping, !settling,
-              windows.windows.keys.contains(where: environment.isDisplayAwake)
-        else { return }
-        displaysWoke()
+    func sessionActivated() {
+        reconcileVisibility()
     }
 
+    func displaysHidden() {
+        reconcileVisibility()
+    }
+
+    func displaysWoke() {
+        reconcileVisibility()
+    }
+
+    /// Each display shows its scene while it is awake, and plays the arrival
+    /// again each time it comes back from being dark.
     func reconcileVisibility() {
-        guard canReveal else { return }
-        for (id, window) in windows.windows {
-            let awake = environment.isDisplayAwake(id)
-            guard !awake || environment.isOcclusionVisible(window) else { continue }
-            if lifecycle.observeVisibleDisplay(isAwake: awake, for: id) == .begin {
-                displayStates[id]?.revealGeneration += 1
+        for (id, presentation) in displayStates {
+            let visible = windows.windows[id] != nil && environment.isDisplayAwake(id)
+            if visible, !presentation.isVisible {
+                presentation.revealGeneration += 1
             }
-            displayStates[id]?.isVisible = lifecycle.isVisible(for: id)
+            if presentation.isVisible != visible {
+                presentation.isVisible = visible
+            }
         }
     }
 

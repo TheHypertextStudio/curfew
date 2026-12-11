@@ -83,7 +83,10 @@ After every render, and every second while anything is on stage, the stage build
 `StageReport.repairs(toward:)` turns each difference into one repair:
 
 - A missing or extra window renders the beat again.
-- A covering window that stays black on an awake display past 1.5 seconds (`CoveringLayer.revealGrace`) is revealed without waiting for the occlusion report. A display that is asleep, or a session that is not active, is left alone.
+- A covering window on an awake display that is not showing its scene shows it at once.
+
+A covering window shows its scene exactly when its display is awake. The stage reads that from the display (`CGDisplayIsAsleep`) on every render and every check. It never remembers a hidden state from a sleep, wake, session or occlusion notice, because macOS does not promise to send the notice that would end that state. The 0.0.25 gate on the Mac Studio stayed black and deaf for exactly that reason. The guarantee is that no covering window sits on an awake display without its scene for longer than one stage check. A display that is asleep shows nothing until it wakes, and then plays the arrival again.
+
 - A covering beat without a key window takes the keyboard back.
 
 Each failed check logs a fault with the attempt count and tries again a second later. The count resets once the stage matches the beat. `LockoutCoverageMonitor` still handles another app covering the lock, as [the full-screen specification](fullscreen-lockout-and-warnings.md) describes, and it runs only for `curfew`.
@@ -111,7 +114,7 @@ Launch them with the `lockout` scenario, for example `CURFEW_DEMO_FIXTURE=1 CURF
 
 - `CurfewBeatResolverTests` builds every phase, every warning stage, and all 256 combinations of the eight flags the resolver reads, and checks that each yields exactly one beat and obeys the precedence above.
 - `CurfewBeatModelTests` checks the model's beat for the 08:53 cold start, for resolving Sunrise, for a disarmed lock, and for an evening behind Sunrise.
-- `CurfewStageTests` drives the stage with a fake `StageEnvironment` of two displays. It covers a relaunch into Sunrise, a black gate that recovers, an asleep display that waits, a stage that fails to become key three times, focus taken by another app, renders with no tick during helper maintenance, an attached display, a new Space, a departing Sunrise, and the dusk report.
+- `CurfewStageTests` drives the stage with a fake `StageEnvironment` of two displays. It covers a relaunch into Sunrise, a gate that shows its scene at once on awake displays, a sleep or session notice that never ends, an asleep display that shows its scene when it wakes, a stage that fails to become key three times, focus taken by another app, renders with no tick during helper maintenance, an attached display, a new Space, a departing Sunrise, and the dusk report.
 - `LockoutFocusControllerTests` checks that a gate hold takes the keyboard without kiosk options and that the night arriving over a gate switches to the kiosk hold.
 - `DemoBeatStateTests` checks that each demo state resolves to its beat.
 - `StageSnapshotTests` renders every beat through `CurfewStageView` to `build/screenshots/curfew-stage-*.png` with `just snapshot`. Dusk renders over a light and a dark desktop at T-30, T-5, T-2, T-1 and ten seconds out, with and without the notice. The covering beats render on a light and a dark system and must look the same, because a covering window always draws dark.
