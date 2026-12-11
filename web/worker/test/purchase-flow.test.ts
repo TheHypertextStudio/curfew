@@ -125,7 +125,7 @@ describe('purchase activation and recovery', () => {
   ) {
     const livemode = modeOverride.length ? modeOverride[0] : false;
     // Model the payment/invoice provenance present on real Stripe events.
-    const record = object as Record<string, any>;
+    const record = object as Record<string, unknown>;
     if (
       type.startsWith('checkout.session.') &&
       record.mode === 'payment' &&

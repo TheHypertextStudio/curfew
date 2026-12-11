@@ -1,6 +1,6 @@
 import { isoSeconds, signLicenseKey } from './crypto.js';
 import { invoicePeriodEnd, subscriptionIDFromInvoice } from './stripe.js';
-import type { Env } from './types.js';
+import type { Env, StripeEvent, StripeObject } from './types.js';
 import { digest, indexPurchase, payload } from './purchases.js';
 import {
   invoiceIsFunded,
@@ -12,7 +12,7 @@ import {
 } from './funding.js';
 
 const graceSeconds = 3 * 24 * 60 * 60;
-export function isCurfewCheckout(session: any): boolean {
+export function isCurfewCheckout(session: StripeObject): boolean {
   const metadata = session.metadata ?? {};
   const sku =
     metadata.curfew_sku ??
@@ -23,8 +23,8 @@ export function isCurfewCheckout(session: any): boolean {
   );
 }
 
-export async function handleCheckoutCompleted(event: any, env: Env): Promise<boolean> {
-  const session = event.data?.object ?? {};
+export async function handleCheckoutCompleted(event: StripeEvent, env: Env): Promise<boolean> {
+  const session: StripeObject = event.data?.object ?? {};
   const sessionID = stripeID(session.id);
   const email = String(session.customer_details?.email ?? session.customer_email ?? '');
   if (!sessionID || !email || session.payment_status !== 'paid' || !isCurfewCheckout(session))
@@ -65,8 +65,8 @@ export async function handleCheckoutCompleted(event: any, env: Env): Promise<boo
   return true;
 }
 
-export async function handleInvoicePaid(event: any, env: Env): Promise<boolean> {
-  const invoice = event.data?.object ?? {};
+export async function handleInvoicePaid(event: StripeEvent, env: Env): Promise<boolean> {
+  const invoice: StripeObject = event.data?.object ?? {};
   const subscriptionID = subscriptionIDFromInvoice(invoice);
   const periodEnd = invoicePeriodEnd(invoice);
   const email = String(invoice.customer_email ?? invoice.customer_details?.email ?? '');
@@ -96,7 +96,7 @@ export async function handleInvoicePaid(event: any, env: Env): Promise<boolean> 
   return true;
 }
 
-export async function handleInvoicePayment(event: any, env: Env): Promise<boolean> {
+export async function handleInvoicePayment(event: StripeEvent, env: Env): Promise<boolean> {
   const invoiceID = await recordAllocation(event.data?.object ?? {}, env);
   if (!invoiceID) return false;
   const invoice = await env.LICENSE_KV.get(`invoice:${invoiceID}`);
@@ -153,7 +153,7 @@ async function reconcileSubscription(subscriptionID: string, env: Env): Promise<
   }
 }
 
-export async function handleSubscriptionDeleted(event: any, env: Env): Promise<boolean> {
+export async function handleSubscriptionDeleted(event: StripeEvent, env: Env): Promise<boolean> {
   const subscriptionID = stripeID(event.data?.object?.id);
   if (!subscriptionID) return false;
   const token = await env.LICENSE_KV.get(`subtoken:${subscriptionID}`);

@@ -1,8 +1,12 @@
-import type { Env } from './types.js';
+import type { Env, StripeEvent, StripeObject } from './types.js';
 import { digest } from './purchases.js';
 
-export const stripeID = (value: any): string =>
-  typeof value === 'string' ? value : typeof value?.id === 'string' ? value.id : '';
+export const stripeID = (value: unknown): string =>
+  typeof value === 'string'
+    ? value
+    : typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'string'
+      ? value.id
+      : '';
 interface InvoiceFact {
   id: string;
   subscriptionID: string;
@@ -17,7 +21,7 @@ interface Allocation {
   currency: string;
 }
 
-export async function recordCheckoutFunding(session: any, env: Env): Promise<void> {
+export async function recordCheckoutFunding(session: StripeObject, env: Env): Promise<void> {
   const pi = stripeID(session.payment_intent);
   const invoice = stripeID(session.invoice);
   if (session.mode === 'payment' && pi) await env.LICENSE_KV.put(`order-payment:${session.id}`, pi);
@@ -26,7 +30,7 @@ export async function recordCheckoutFunding(session: any, env: Env): Promise<voi
 }
 
 export async function recordInvoiceFunding(
-  invoice: any,
+  invoice: StripeObject,
   fact: InvoiceFact,
   env: Env,
 ): Promise<void> {
@@ -53,7 +57,7 @@ export async function recordInvoiceFunding(
   for (const allocation of invoice.payments?.data ?? []) await recordAllocation(allocation, env);
 }
 
-export async function recordAllocation(allocation: any, env: Env): Promise<string | null> {
+export async function recordAllocation(allocation: StripeObject, env: Env): Promise<string | null> {
   const invoiceID = stripeID(allocation.invoice);
   const pi =
     allocation.payment?.type === 'payment_intent'
@@ -64,6 +68,7 @@ export async function recordAllocation(allocation: any, env: Env): Promise<strin
     !invoiceID ||
     !pi ||
     typeof allocation.id !== 'string' ||
+    typeof allocation.amount_paid !== 'number' ||
     !Number.isSafeInteger(allocation.amount_paid) ||
     allocation.amount_paid <= 0
   )
@@ -132,7 +137,7 @@ export async function keyIsFunded(
   return !!invoice && invoiceIsFunded(env, invoice);
 }
 
-export async function fullRefund(event: any, env: Env): Promise<boolean> {
+export async function fullRefund(event: StripeEvent, env: Env): Promise<boolean> {
   const charge = event.data?.object;
   const pi = stripeID(charge?.payment_intent);
   // charge.refunded also fires for partial refunds. Only confirmed full

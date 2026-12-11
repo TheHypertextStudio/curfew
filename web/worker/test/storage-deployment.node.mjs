@@ -19,8 +19,10 @@ test('transactional issuer binds only an explicit retained D1 database and sched
   const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   const directory = await mkdtemp(join(tmpdir(), 'curfew-ledger-config-'));
   t.after(async () => {
-    for (const key of keys)
-      saved[key] === undefined ? delete process.env[key] : (process.env[key] = saved[key]);
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
     await rm(directory, { recursive: true, force: true });
   });
   const manifest = JSON.parse(

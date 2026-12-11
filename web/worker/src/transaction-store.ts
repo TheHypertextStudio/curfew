@@ -1,4 +1,4 @@
-import type { Env, LicenseStore } from './types.js';
+import type { Env, LicenseStore, StripeEvent } from './types.js';
 import core from './core.js';
 import { json } from './purchases.js';
 
@@ -180,7 +180,7 @@ export async function drainOutbox(env: Env): Promise<void> {
 export async function transactionalRequest(
   request: Request,
   env: Env,
-  authenticatedEvent?: Record<string, any>,
+  authenticatedEvent?: StripeEvent,
 ): Promise<Response> {
   if (!env.LICENSE_DB) return json({ error: 'license_storage_unavailable' }, 503);
   // Cache external rate-limit outcomes for this request, not each optimistic retry.
