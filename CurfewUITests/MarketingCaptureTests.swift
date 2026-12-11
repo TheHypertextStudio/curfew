@@ -352,7 +352,7 @@ extension MarketingCaptureTests {
                     XCTAssertTrue(app.scrollViews["settings-page-\(section)"]
                         .waitForExistence(timeout: 3))
                     let titles = [
-                        "general": "Accessibility",
+                        "general": "Shortcut blocking",
                         "enforcement": "More time and overrides",
                         "presence": "Presence",
                         "shutdown": "Shut down after curfew",
