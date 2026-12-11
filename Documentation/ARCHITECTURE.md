@@ -85,10 +85,12 @@ Curfew.app
 │   └── HoldToConfirmButton       Deliberate hold interaction, reusable
 │
 └── CurfewWidget/         WidgetKit extension (enabled in shippingV1, Pro gated)
-    ├── CurfewWidget              StaticConfiguration, small/medium/large families
-    ├── CurfewWidgetProvider      TimelineProvider — reads mirrored widget settings + shared activity DB
+    ├── CurfewWidget              StaticConfiguration, small and medium families
+    ├── CurfewWidgetProvider      TimelineProvider — reads mirrored settings + live state
+    ├── CurfewWidgetTimeline      Entry dates, deadline and reload time (see widget.md)
     ├── CurfewWidgetEntry         TimelineEntry snapshot
-    └── CurfewWidgetView          Small/medium/large SwiftUI views
+    ├── CurfewWidgetFace          Presentation and small/medium faces
+    └── CurfewWidgetView          WidgetKit wrapper around the face
 
 CurfewKit/                local Swift package (in its own subfolder, not the repo root,
 │                         so opening the repo folder lands on Curfew.xcodeproj).

@@ -13,15 +13,27 @@ struct CurfewWidgetEntry: TimelineEntry {
     let lockDate: Date?
     /// When this Mac unlocks, or `nil` on a day off.
     let unlockDate: Date?
+    /// Length of the waking day the sun is measured against.
+    let dayMinutes: Int
+
+    init(_ moment: CurfewWidgetMoment) {
+        self.date = moment.date
+        self.phase = moment.phase
+        self.minutesRemaining = moment.minutesRemaining
+        self.lockDate = moment.lockDate
+        self.unlockDate = moment.unlockDate
+        self.dayMinutes = moment.dayMinutes
+    }
 
     static var placeholder: CurfewWidgetEntry {
         let now = Date()
-        return CurfewWidgetEntry(
+        return CurfewWidgetEntry(CurfewWidgetMoment(
             date: now,
             phase: "working",
             minutesRemaining: 150,
             lockDate: now.addingTimeInterval(150 * 60),
-            unlockDate: nil
-        )
+            unlockDate: nil,
+            dayMinutes: CurfewWidgetPresentation.dayLengthMinutes
+        ))
     }
 }

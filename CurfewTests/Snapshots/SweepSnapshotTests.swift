@@ -47,9 +47,20 @@ import CurfewKit
             let directory = try Self.snapshotsDirectory()
             let now = Date()
             let states: [(String, CurfewWidgetPresentation)] = [
+                ("afternoon", .init(
+                    phase: "working", minutesRemaining: 437,
+                    lockDate: now.addingTimeInterval(437 * 60), unlockDate: nil,
+                    dayMinutes: 17 * 60
+                )),
                 ("working", .init(
                     phase: "working", minutesRemaining: 150,
-                    lockDate: now.addingTimeInterval(150 * 60), unlockDate: nil
+                    lockDate: now.addingTimeInterval(150 * 60), unlockDate: nil,
+                    dayMinutes: 17 * 60
+                )),
+                ("final-minute", .init(
+                    phase: "warning", minutesRemaining: 1,
+                    lockDate: now.addingTimeInterval(60), unlockDate: nil,
+                    dayMinutes: 17 * 60
                 )),
                 ("warning", .init(
                     phase: "warning", minutesRemaining: 12,
