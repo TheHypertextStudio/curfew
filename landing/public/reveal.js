@@ -6,15 +6,15 @@
  * reveal all sections immediately and skip the observer.
  */
 (function () {
-  "use strict";
+  'use strict';
 
-  var sections = document.querySelectorAll(".reveal");
+  var sections = document.querySelectorAll('.reveal');
   if (!sections.length) return;
 
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce || !("IntersectionObserver" in window)) {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) {
     sections.forEach(function (el) {
-      el.classList.add("in");
+      el.classList.add('in');
     });
     return;
   }
@@ -23,12 +23,12 @@
     function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
-          entry.target.classList.add("in");
+          entry.target.classList.add('in');
           observer.unobserve(entry.target);
         }
       });
     },
-    { rootMargin: "0px 0px -12% 0px", threshold: 0.1 }
+    { rootMargin: '0px 0px -12% 0px', threshold: 0.1 },
   );
 
   sections.forEach(function (el) {

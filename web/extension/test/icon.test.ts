@@ -1,29 +1,29 @@
-import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { resolve } from "node:path";
-import { promisify } from "node:util";
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { resolve } from 'node:path';
+import { promisify } from 'node:util';
 
-import { PNG } from "pngjs";
-import { afterEach, describe, expect, it } from "vitest";
+import { PNG } from 'pngjs';
+import { afterEach, describe, expect, it } from 'vitest';
 
 const run = promisify(execFile);
 const temporaryDirectories: string[] = [];
 
 afterEach(async () => {
-  await Promise.all(temporaryDirectories.splice(0).map((directory) =>
-    rm(directory, { recursive: true, force: true })));
+  await Promise.all(
+    temporaryDirectories
+      .splice(0)
+      .map((directory) => rm(directory, { recursive: true, force: true })),
+  );
 });
 
-describe("extension icons", () => {
-  it("stay generated from the Curfew app icon", async () => {
-    const output = await mkdtemp(resolve(tmpdir(), "curfew-extension-icons-"));
+describe('extension icons', () => {
+  it('stay generated from the Curfew app icon', async () => {
+    const output = await mkdtemp(resolve(tmpdir(), 'curfew-extension-icons-'));
     temporaryDirectories.push(output);
 
-    await run(
-      "/usr/bin/swift",
-      [resolve("../../scripts/generate-extension-icons.swift"), output],
-    );
+    await run('/usr/bin/swift', [resolve('../../scripts/generate-extension-icons.swift'), output]);
 
     for (const size of [16, 32, 48, 128]) {
       const generated = resolve(output, `icon-${size}.png`);

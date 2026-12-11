@@ -1,14 +1,24 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync, readdirSync,
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+  copyFileSync,
+  readdirSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
 const tools = [
-  'curfew-ctl', 'curfew-mcp', 'curfew-daemon', 'studio.hypertext.curfew.browser', 'curfew-supervisor',
+  'curfew-ctl',
+  'curfew-mcp',
+  'curfew-daemon',
+  'studio.hypertext.curfew.browser',
+  'curfew-supervisor',
 ];
 // Minimal Mach-O headers are architecture fixtures, never launched or signed.
 function slice(arch) {
@@ -25,8 +35,11 @@ function fixture() {
     writeFileSync(join(root, arch), slice(arch), { mode: 0o700 });
   }
   execFileSync('/usr/bin/lipo', [
-    '-create', join(root, 'arm64'), join(root, 'x86_64'),
-    '-output', join(root, 'universal'),
+    '-create',
+    join(root, 'arm64'),
+    join(root, 'x86_64'),
+    '-output',
+    join(root, 'universal'),
   ]);
   return root;
 }
@@ -35,11 +48,15 @@ for (const archs of ['arm64 x86_64', 'arm64']) {
   test(`Xcode bundles every tool for ARCHS=${archs} using the queried product path`, () => {
     const root = fixture();
     try {
-      const project = JSON.parse(execFileSync('plutil', [
-        '-convert', 'json', '-o', '-', 'Curfew.xcodeproj/project.pbxproj',
-      ], { encoding: 'utf8' }));
+      const project = JSON.parse(
+        execFileSync(
+          'plutil',
+          ['-convert', 'json', '-o', '-', 'Curfew.xcodeproj/project.pbxproj'],
+          { encoding: 'utf8' },
+        ),
+      );
       const phase = Object.values(project.objects).find(
-        o => o.isa === 'PBXShellScriptBuildPhase' && o.name === 'Bundle CLI Tools',
+        (o) => o.isa === 'PBXShellScriptBuildPhase' && o.name === 'Bundle CLI Tools',
       );
       mkdirSync(join(root, 'bin'));
       mkdirSync(join(root, 'CurfewKit/.build/release'), { recursive: true });
@@ -48,7 +65,9 @@ for (const archs of ['arm64 x86_64', 'arm64']) {
       for (const tool of tools) {
         copyFileSync(join(root, 'arm64'), join(root, 'CurfewKit/.build/release', tool));
       }
-      writeFileSync(join(root, 'bin/swift'), `#!/usr/bin/env node
+      writeFileSync(
+        join(root, 'bin/swift'),
+        `#!/usr/bin/env node
 const fs = require('fs'), p = require('path'), args = process.argv.slice(2), root = process.env.FIXTURE_ROOT;
 fs.appendFileSync(p.join(root, 'calls.jsonl'), JSON.stringify(args) + '\\n');
 const arches = args.flatMap((v,i) => v === '--arch' ? [args[i+1]] : []);
@@ -56,7 +75,9 @@ const source = arches.includes('x86_64') ? 'universal' : 'arm64';
 const out = p.join(root, 'queried products');
 if (args.includes('--show-bin-path')) console.log(out);
 else if (args.includes('--product')) fs.copyFileSync(p.join(root, source), p.join(out, args[args.indexOf('--product')+1]));
-`, { mode: 0o700 });
+`,
+        { mode: 0o700 },
+      );
       // Keep the real script and launch plist available under the fixture SRCROOT.
       mkdirSync(join(root, 'scripts'));
       for (const name of ['bundle-cli-tools.sh']) {
@@ -68,10 +89,16 @@ else if (args.includes('--product')) fs.copyFileSync(p.join(root, source), p.joi
       }
       mkdirSync(join(root, 'Curfew/Resources/LaunchDaemons'), { recursive: true });
       const plist = 'studio.hypertext.apps.curfew.dev.daemon.plist';
-      copyFileSync(join('Curfew/Resources/LaunchDaemons', plist), join(root, 'Curfew/Resources/LaunchDaemons', plist));
+      copyFileSync(
+        join('Curfew/Resources/LaunchDaemons', plist),
+        join(root, 'Curfew/Resources/LaunchDaemons', plist),
+      );
       mkdirSync(join(root, 'Curfew/Resources/LaunchAgents'), { recursive: true });
       const supervisor = 'studio.hypertext.apps.curfew.dev.supervisor.plist';
-      copyFileSync(join('Curfew/Resources/LaunchAgents', supervisor), join(root, 'Curfew/Resources/LaunchAgents', supervisor));
+      copyFileSync(
+        join('Curfew/Resources/LaunchAgents', supervisor),
+        join(root, 'Curfew/Resources/LaunchAgents', supervisor),
+      );
       const result = spawnSync('/bin/sh', ['-c', phase.shellScript], {
         encoding: 'utf8',
         env: {
@@ -90,29 +117,56 @@ else if (args.includes('--product')) fs.copyFileSync(p.join(root, source), p.joi
       });
       assert.equal(result.status, 0, result.stderr);
       for (const tool of tools) {
-        const actual = execFileSync('/usr/bin/lipo', [
-          '-archs', join(root, 'CurfewCLITools', tool),
-        ], { encoding: 'utf8' }).trim().split(/\s+/).sort();
-        assert.deepEqual(actual, archs.split(' ').sort(), `${tool} must match the app's requested slices`);
+        const actual = execFileSync(
+          '/usr/bin/lipo',
+          ['-archs', join(root, 'CurfewCLITools', tool)],
+          { encoding: 'utf8' },
+        )
+          .trim()
+          .split(/\s+/)
+          .sort();
+        assert.deepEqual(
+          actual,
+          archs.split(' ').sort(),
+          `${tool} must match the app's requested slices`,
+        );
       }
-      assert.equal(readFileSync(join(root, 'Fixture.app/Contents/Library/LaunchAgents', supervisor), 'utf8'), readFileSync(join('Curfew/Resources/LaunchAgents', supervisor), 'utf8'));
-      const calls = readFileSync(join(root, 'calls.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+      assert.equal(
+        readFileSync(join(root, 'Fixture.app/Contents/Library/LaunchAgents', supervisor), 'utf8'),
+        readFileSync(join('Curfew/Resources/LaunchAgents', supervisor), 'utf8'),
+      );
+      const calls = readFileSync(join(root, 'calls.jsonl'), 'utf8')
+        .trim()
+        .split('\n')
+        .map(JSON.parse);
       for (const tool of tools) {
-        const build = calls.find(args => args.includes(tool) && !args.includes('--show-bin-path'));
-        assert.ok(build.includes('-Xswiftc') && build.includes('-DCURFEW_STAGING'), 'staging boundary must survive');
-        assert.ok(calls.some(args =>
-          args.includes('--show-bin-path') &&
-          args.filter(v => v === '--arch').length === archs.split(' ').length,
-        ));
+        const build = calls.find(
+          (args) => args.includes(tool) && !args.includes('--show-bin-path'),
+        );
+        assert.ok(
+          build.includes('-Xswiftc') && build.includes('-DCURFEW_STAGING'),
+          'staging boundary must survive',
+        );
+        assert.ok(
+          calls.some(
+            (args) =>
+              args.includes('--show-bin-path') &&
+              args.filter((v) => v === '--arch').length === archs.split(' ').length,
+          ),
+        );
       }
-    } finally { rmSync(root, { recursive: true, force: true }); }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 }
 
 test('Xcode embeds and signs every staged tool with the target identity', () => {
-  const project = JSON.parse(execFileSync('plutil', [
-    '-convert', 'json', '-o', '-', 'Curfew.xcodeproj/project.pbxproj',
-  ], { encoding: 'utf8' }));
+  const project = JSON.parse(
+    execFileSync('plutil', ['-convert', 'json', '-o', '-', 'Curfew.xcodeproj/project.pbxproj'], {
+      encoding: 'utf8',
+    }),
+  );
   const objects = project.objects;
   const [id, embed] = Object.entries(objects).find(
     ([, o]) => o.isa === 'PBXCopyFilesBuildPhase' && o.name === 'Embed CLI Tools',
@@ -126,11 +180,16 @@ test('Xcode embeds and signs every staged tool with the target identity', () => 
     return reference.path;
   });
   assert.deepEqual(embedded.sort(), tools.map((tool) => `CurfewCLITools/${tool}`).sort());
-  const app = Object.values(objects).find((o) => o.isa === 'PBXNativeTarget' && o.name === 'Curfew');
+  const app = Object.values(objects).find(
+    (o) => o.isa === 'PBXNativeTarget' && o.name === 'Curfew',
+  );
   const bundle = Object.entries(objects).find(
     ([, o]) => o.isa === 'PBXShellScriptBuildPhase' && o.name === 'Bundle CLI Tools',
   )[0];
-  assert.ok(app.buildPhases.indexOf(bundle) < app.buildPhases.indexOf(id), 'staging runs before embedding');
+  assert.ok(
+    app.buildPhases.indexOf(bundle) < app.buildPhases.indexOf(id),
+    'staging runs before embedding',
+  );
   assert.doesNotMatch(readFileSync('scripts/bundle-cli-tools.sh', 'utf8'), /codesign/);
 });
 
@@ -138,7 +197,9 @@ test('the bundle phase rejects absent architectures and staging in Release befor
   const root = mkdtempSync(join(tmpdir(), 'curfew-packaging-boundary-'));
   try {
     mkdirSync(join(root, 'bin'));
-    writeFileSync(join(root, 'bin/swift'), '#!/bin/sh\necho UNEXPECTED_BUILD >&2\nexit 99\n', { mode: 0o700 });
+    writeFileSync(join(root, 'bin/swift'), '#!/bin/sh\necho UNEXPECTED_BUILD >&2\nexit 99\n', {
+      mode: 0o700,
+    });
     for (const [archs, configuration, flag, expected] of [
       ['', 'Debug', '', /Xcode ARCHS is required/],
       ['   ', 'Debug', '', /ARCHS must contain/],
@@ -154,22 +215,27 @@ test('the bundle phase rejects absent architectures and staging in Release befor
           ARCHS: archs,
           CONFIGURATION: configuration,
           CURFEW_SERVICE_SWIFT_FLAG: flag,
-          CURFEW_DAEMON_PLIST_NAME: configuration === 'Debug'
-            ? 'studio.hypertext.apps.curfew.dev.daemon.plist'
-            : 'studio.hypertext.curfew.daemon.plist',
+          CURFEW_DAEMON_PLIST_NAME:
+            configuration === 'Debug'
+              ? 'studio.hypertext.apps.curfew.dev.daemon.plist'
+              : 'studio.hypertext.curfew.daemon.plist',
         },
       });
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, expected);
       assert.doesNotMatch(result.stderr, /UNEXPECTED_BUILD/);
     }
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('the browser @main filename compiles in a library context for both targets', () => {
   const directory = 'CurfewKit/Sources/curfew-browser';
-  const entrypoints = readdirSync(directory).filter(name => name.endsWith('.swift') &&
-    /@main\s+enum/.test(readFileSync(join(directory, name), 'utf8')));
+  const entrypoints = readdirSync(directory).filter(
+    (name) =>
+      name.endsWith('.swift') && /@main\s+enum/.test(readFileSync(join(directory, name), 'utf8')),
+  );
   assert.equal(entrypoints.length, 1);
   const root = mkdtempSync(join(tmpdir(), 'curfew-browser-entry-'));
   try {
@@ -181,8 +247,14 @@ test('the browser @main filename compiles in a library context for both targets'
     const context = join(root, 'LibraryContext.swift');
     writeFileSync(context, '// Library module context.\n');
     for (const arch of ['arm64', 'x86_64']) {
-      const result = spawnSync('xcrun', ['swiftc', '-typecheck', '-target', `${arch}-apple-macos14.0`, source, context], { encoding: 'utf8' });
+      const result = spawnSync(
+        'xcrun',
+        ['swiftc', '-typecheck', '-target', `${arch}-apple-macos14.0`, source, context],
+        { encoding: 'utf8' },
+      );
       assert.equal(result.status, 0, `${arch} @main entrypoint parsing failed: ${result.stderr}`);
     }
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

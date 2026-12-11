@@ -4,7 +4,7 @@ import {
   developmentBlockerFixture,
   invalidChallengeAnswerMessage,
   invalidJustificationMessage,
-} from "./blocker-state";
+} from './blocker-state';
 
 interface BlockerContext {
   taskTitle: string;
@@ -16,11 +16,11 @@ interface BlockerContext {
 export {};
 
 type ReviewOutcome =
-  | { status: "grant" }
-  | { status: "challenge"; question: string }
-  | { status: "deny"; reason: string }
-  | { status: "invalid_answer"; reason: string }
-  | { status: "stale_session" | "host_failure" | "expired" };
+  | { status: 'grant' }
+  | { status: 'challenge'; question: string }
+  | { status: 'deny'; reason: string }
+  | { status: 'invalid_answer'; reason: string }
+  | { status: 'stale_session' | 'host_failure' | 'expired' };
 
 interface BlockerChromeAPI {
   runtime: {
@@ -29,23 +29,21 @@ interface BlockerChromeAPI {
 }
 
 const chromeAPI = chrome as BlockerChromeAPI;
-const task = document.querySelector<HTMLElement>("#task-title")!;
-const host = document.querySelector<HTMLElement>("#target-host")!;
-const question = document.querySelector<HTMLElement>("#question")!;
-const form = document.querySelector<HTMLFormElement>("#review-form")!;
-const justification = document.querySelector<HTMLTextAreaElement>("#justification")!;
-const submit = document.querySelector<HTMLButtonElement>("#submit")!;
-const statusMessage = document.querySelector<HTMLElement>("#status")!;
+const task = document.querySelector<HTMLElement>('#task-title')!;
+const host = document.querySelector<HTMLElement>('#target-host')!;
+const question = document.querySelector<HTMLElement>('#question')!;
+const form = document.querySelector<HTMLFormElement>('#review-form')!;
+const justification = document.querySelector<HTMLTextAreaElement>('#justification')!;
+const submit = document.querySelector<HTMLButtonElement>('#submit')!;
+const statusMessage = document.querySelector<HTMLElement>('#status')!;
 
-const requestID = new URL(location.href).searchParams.get("request");
-const demoContext = __CURFEW_BLOCKER_DEMO__
-  ? developmentBlockerFixture(location.href)
-  : null;
+const requestID = new URL(location.href).searchParams.get('request');
+const demoContext = __CURFEW_BLOCKER_DEMO__ ? developmentBlockerFixture(location.href) : null;
 let challengeIsVisible = false;
 
 function stop(message: string): void {
   statusMessage.textContent = message;
-  statusMessage.dataset.tone = "blocked";
+  statusMessage.dataset.tone = 'blocked';
   justification.disabled = true;
   submit.disabled = true;
 }
@@ -59,15 +57,15 @@ async function load(): Promise<void> {
     return;
   }
   if (requestID === null) {
-    stop("This request is no longer available. Open the destination again.");
+    stop('This request is no longer available. Open the destination again.');
     return;
   }
-  const response = await chromeAPI.runtime.sendMessage({
-    type: "get_blocker_context",
+  const response = (await chromeAPI.runtime.sendMessage({
+    type: 'get_blocker_context',
     requestID,
-  }) as BlockerContext | null;
+  })) as BlockerContext | null;
   if (response === null) {
-    stop("This request expired. Open the destination again.");
+    stop('This request expired. Open the destination again.');
     return;
   }
   task.textContent = response.taskTitle;
@@ -76,15 +74,15 @@ async function load(): Promise<void> {
   question.textContent = prompt.question;
   challengeIsVisible = prompt.isChallenge;
   if (prompt.isChallenge) {
-    submit.textContent = "Submit answer";
+    submit.textContent = 'Submit answer';
   }
   justification.focus();
 }
 
-form.addEventListener("submit", (event) => {
+form.addEventListener('submit', (event) => {
   event.preventDefault();
   if (demoContext !== null) {
-    statusMessage.textContent = "Preview only.";
+    statusMessage.textContent = 'Preview only.';
     return;
   }
   if (requestID === null) {
@@ -95,56 +93,59 @@ form.addEventListener("submit", (event) => {
     statusMessage.textContent = challengeIsVisible
       ? invalidChallengeAnswerMessage
       : invalidJustificationMessage;
-    statusMessage.dataset.tone = "blocked";
+    statusMessage.dataset.tone = 'blocked';
     return;
   }
   submit.disabled = true;
-  statusMessage.textContent = "Checking…";
-  statusMessage.dataset.tone = "working";
-  void chromeAPI.runtime.sendMessage(message).then((value) => {
-    const outcome = value as ReviewOutcome;
-    if (outcome.status === "grant") {
-      statusMessage.textContent = "Opening destination…";
-      return;
-    }
-    if (outcome.status === "challenge") {
-      challengeIsVisible = true;
-      question.textContent = outcome.question;
-      justification.value = "";
-      submit.textContent = "Submit answer";
+  statusMessage.textContent = 'Checking…';
+  statusMessage.dataset.tone = 'working';
+  void chromeAPI.runtime
+    .sendMessage(message)
+    .then((value) => {
+      const outcome = value as ReviewOutcome;
+      if (outcome.status === 'grant') {
+        statusMessage.textContent = 'Opening destination…';
+        return;
+      }
+      if (outcome.status === 'challenge') {
+        challengeIsVisible = true;
+        question.textContent = outcome.question;
+        justification.value = '';
+        submit.textContent = 'Submit answer';
+        submit.disabled = false;
+        statusMessage.textContent = 'More detail needed.';
+        justification.focus();
+        return;
+      }
+      if (outcome.status === 'deny') {
+        stop(outcome.reason);
+        return;
+      }
+      if (outcome.status === 'invalid_answer') {
+        statusMessage.textContent = outcome.reason;
+        statusMessage.dataset.tone = 'blocked';
+        submit.disabled = false;
+        return;
+      }
+      if (outcome.status === 'stale_session') {
+        stop('The task changed. Open the destination again if you still need it.');
+        return;
+      }
+      if (outcome.status === 'expired') {
+        stop('This request expired. Open the destination again.');
+        return;
+      }
+      statusMessage.textContent = 'Review is unavailable. Try again.';
+      statusMessage.dataset.tone = 'blocked';
       submit.disabled = false;
-      statusMessage.textContent = "More detail needed.";
-      justification.focus();
-      return;
-    }
-    if (outcome.status === "deny") {
-      stop(outcome.reason);
-      return;
-    }
-    if (outcome.status === "invalid_answer") {
-      statusMessage.textContent = outcome.reason;
-      statusMessage.dataset.tone = "blocked";
+    })
+    .catch(() => {
+      statusMessage.textContent = 'Review is unavailable. Try again.';
+      statusMessage.dataset.tone = 'blocked';
       submit.disabled = false;
-      return;
-    }
-    if (outcome.status === "stale_session") {
-      stop("The task changed. Open the destination again if you still need it.");
-      return;
-    }
-    if (outcome.status === "expired") {
-      stop("This request expired. Open the destination again.");
-      return;
-    }
-    statusMessage.textContent = "Review is unavailable. Try again.";
-    statusMessage.dataset.tone = "blocked";
-    submit.disabled = false;
-  }).catch(() => {
-    statusMessage.textContent = "Review is unavailable. Try again.";
-    statusMessage.dataset.tone = "blocked";
-    submit.disabled = false;
-  });
+    });
 });
 
 void load().catch(() => {
-  stop("This request could not be loaded. Open the destination again.");
+  stop('This request could not be loaded. Open the destination again.');
 });

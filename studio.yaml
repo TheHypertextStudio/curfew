@@ -2,6 +2,20 @@ schema: 1
 product: curfew
 repository: TheHypertextStudio/curfew
 owner_repository: TheHypertextStudio/curfew
+commit_scopes:
+  app: The Mac app's windows, settings, onboarding and everyday behavior
+  ci: The pipeline that checks, builds and releases every change
+  docs: The guides, runbooks and release notes
+  dx: The tools and setup people use to work on Curfew
+  enforcement: The warnings, lockout gate, Sunrise and shutdown that hold the boundary
+  license: Curfew Plus licensing, purchase and the license service
+  mcp: The assistant connection through the local MCP server
+  sync: Curfew Sync between Macs and the coordinator
+  ui: How Curfew's screens look and respond
+  widget: The Curfew widget
+commit_identity:
+  profile: personal
+  allowed_emails: [willie@williecubed.me]
 components:
   - id: app
     kind: macos
@@ -10,11 +24,15 @@ components:
     project: Curfew.xcodeproj
     scheme: Curfew
     test_plan: CurfewTests
+    ui_test_plan: CurfewUITests
     bundle_id: studio.hypertext.apps.curfew
     entitlements:
       direct: Curfew/Curfew-Release.entitlements
     nested_binaries:
       Contents/PlugIns/CurfewWidget.appex: CurfewWidget/CurfewWidget.entitlements
+    direct_provisioning_profiles:
+      studio.hypertext.apps.curfew: Curfew Developer ID
+      studio.hypertext.apps.curfew.widget: Curfew Widget Developer ID
     macos:
       app_name: Curfew
       min_system_version: '26.0'
@@ -24,6 +42,7 @@ components:
   - id: license
     kind: cloudflare-worker
     path: web/worker
+    distribution: workers
     health_url: https://license.thecurfew.app/health
   - id: extension
     kind: pnpm
@@ -31,12 +50,19 @@ components:
   - id: website
     kind: static-site
     path: landing
+    distribution: workers
+    deploy:
+      config: hosting/cloudflare.config.ts
     health_url: https://thecurfew.app/
+  - id: tooling
+    kind: scripts
+    path: scripts
 release:
-  required_checks: [app, kit, license, extension, website]
+  required_checks: [app, kit, license, extension, website, tooling]
   macos:
     team_id: T95VDD3A4W
     developer_id: 'Developer ID Application: Hypertext Studio, LLC (T95VDD3A4W)'
     sparkle:
       feed_url: https://thecurfew.app/appcast.xml
       public_key: '/nTixzbNLaV9ZMpWlLHn6E03k4FDhWp+rolbmGAV8Is='
+      host: website

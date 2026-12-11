@@ -49,8 +49,7 @@ h3 {
 }
 h1,
 h2 {
-  font: var(--display-heading-weight) var(--type-title)/var(--line-title)
-    var(--display);
+  font: var(--display-heading-weight) var(--type-title)/var(--line-title) var(--display);
   letter-spacing: -0.045em;
   font-variation-settings: var(--wordmark-axes);
 }
@@ -130,11 +129,11 @@ p {
   stroke-width: 1.5;
 }
 .theme-sun,
-[data-theme="dark"] .theme-moon {
+[data-theme='dark'] .theme-moon {
   opacity: 0;
   transform: rotate(calc(-1 * var(--motion-icon-turn)));
 }
-[data-theme="dark"] .theme-sun {
+[data-theme='dark'] .theme-sun {
   opacity: 1;
   transform: rotate(0);
 }
@@ -332,7 +331,7 @@ textarea {
   outline-offset: var(--space-1);
 }
 button:disabled,
-[aria-disabled="true"] {
+[aria-disabled='true'] {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -459,16 +458,8 @@ button:disabled,
 /* Clean shapes replace the conspicuous texture in the original bitmaps. */
 .footer-landscape {
   background:
-    radial-gradient(
-      ellipse 100% 36% at 90% 118%,
-      var(--footer-hill-near) 99.5%,
-      transparent 100%
-    ),
-    radial-gradient(
-      ellipse 90% 30% at 5% 108%,
-      var(--footer-hill-far) 99.5%,
-      transparent 100%
-    ),
+    radial-gradient(ellipse 100% 36% at 90% 118%, var(--footer-hill-near) 99.5%, transparent 100%),
+    radial-gradient(ellipse 90% 30% at 5% 108%, var(--footer-hill-far) 99.5%, transparent 100%),
     radial-gradient(
       circle clamp(5rem, 8vw, 9rem) at 82% 78%,
       var(--landscape-sun) 99.5%,
@@ -477,7 +468,7 @@ button:disabled,
     linear-gradient(var(--footer-surface), var(--footer-surface));
 }
 .footer-landscape::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   background: var(--grain);
@@ -495,12 +486,7 @@ button:disabled,
 }
 
 /* Shared interaction language. State layers inherit each section's foreground. */
-:where(
-  .text-link,
-  .site-header nav a,
-  .footer-directory nav a,
-  .footer-bottom > a
-) {
+:where(.text-link, .site-header nav a, .footer-directory nav a, .footer-bottom > a) {
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 0.22em;
@@ -549,9 +535,8 @@ summary {
   transition: box-shadow var(--duration-feedback) var(--ease-responsive);
 }
 @media (hover: hover) and (pointer: fine) {
-  .button:not(:disabled):not([aria-disabled="true"]):hover {
-    box-shadow: inset 0 0 0 100px
-      color-mix(in srgb, currentColor var(--state-hover), transparent);
+  .button:not(:disabled):not([aria-disabled='true']):hover {
+    box-shadow: inset 0 0 0 100px color-mix(in srgb, currentColor var(--state-hover), transparent);
   }
   :where(
     .theme-button,
@@ -560,31 +545,20 @@ summary {
     .footer-directory nav a,
     .footer-bottom > a
   ):hover {
-    box-shadow: inset 0 0 0 100px
-      color-mix(in srgb, currentColor var(--state-hover), transparent);
+    box-shadow: inset 0 0 0 100px color-mix(in srgb, currentColor var(--state-hover), transparent);
   }
-  :where(
-    .text-link,
-    .site-header nav a,
-    .footer-directory nav a,
-    .footer-bottom > a
-  ):hover {
+  :where(.text-link, .site-header nav a, .footer-directory nav a, .footer-bottom > a):hover {
     text-decoration-color: currentColor;
   }
   :where(.schedule-link, .lockout-link, .mcp-link):hover {
     box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 30%, transparent);
   }
 }
-:where(
-  .text-link,
-  .site-header nav a,
-  .footer-directory nav a,
-  .footer-bottom > a
-):focus-visible {
+:where(.text-link, .site-header nav a, .footer-directory nav a, .footer-bottom > a):focus-visible {
   text-decoration-color: currentColor;
 }
 :where(
-  .button:not(:disabled):not([aria-disabled="true"]),
+  .button:not(:disabled):not([aria-disabled='true']),
   .theme-button,
   summary,
   .text-link,
@@ -592,34 +566,29 @@ summary {
   .footer-directory nav a,
   .footer-bottom > a
 ):active {
-  box-shadow: inset 0 0 0 100px
-    color-mix(in srgb, currentColor var(--state-pressed), transparent);
+  box-shadow: inset 0 0 0 100px color-mix(in srgb, currentColor var(--state-pressed), transparent);
   transition-duration: var(--duration-press);
 }
 button:disabled,
-[aria-disabled="true"] {
+[aria-disabled='true'] {
   transform: none;
 }
-button[aria-busy="true"] {
+button[aria-busy='true'] {
   cursor: wait;
 }
 @media (prefers-reduced-motion: no-preference) {
   @media (hover: hover) and (pointer: fine) {
-    .button:not(:disabled):not([aria-disabled="true"]):hover {
+    .button:not(:disabled):not([aria-disabled='true']):hover {
       transform: translateY(var(--motion-control-lift));
     }
     :where(
-      .button:not(:disabled):not([aria-disabled="true"]):hover
-        svg:not(.provider-icon),
+      .button:not(:disabled):not([aria-disabled='true']):hover svg:not(.provider-icon),
       .text-link:hover span
     ) {
       transform: translateX(var(--motion-icon-nudge));
     }
   }
-  :where(
-    .button:not(:disabled):not([aria-disabled="true"]),
-    .theme-button
-  ):active {
+  :where(.button:not(:disabled):not([aria-disabled='true']), .theme-button):active {
     transform: scale(var(--motion-control-press));
   }
   :where(.button:active svg, .text-link:active span) {
@@ -665,16 +634,8 @@ button[aria-busy="true"] {
   height: var(--closing-landscape-height);
   overflow: hidden;
   background:
-    radial-gradient(
-      ellipse 110% 35% at 35% 112%,
-      var(--footer-surface) 99%,
-      transparent 100%
-    ),
-    radial-gradient(
-      ellipse 95% 45% at 95% 100%,
-      var(--footer-hill-far) 99%,
-      transparent 100%
-    ),
+    radial-gradient(ellipse 110% 35% at 35% 112%, var(--footer-surface) 99%, transparent 100%),
+    radial-gradient(ellipse 95% 45% at 95% 100%, var(--footer-hill-far) 99%, transparent 100%),
     radial-gradient(
       circle clamp(3.75rem, 10vw, 9rem) at 80% 70%,
       var(--landscape-sun) 99%,
@@ -709,8 +670,7 @@ summary {
   text-decoration-line: underline;
   text-underline-offset: 0.2em;
   text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
-  transition: text-decoration-color var(--duration-feedback)
-    var(--ease-responsive);
+  transition: text-decoration-color var(--duration-feedback) var(--ease-responsive);
 }
 @media (hover: hover) and (pointer: fine) {
   .reading a:not(.button):hover {
@@ -730,7 +690,7 @@ summary {
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
   border: var(--stroke) solid transparent;
 }
-[data-theme="dark"] .button.provider-apple {
+[data-theme='dark'] .button.provider-apple {
   background: #fff;
   color: #000;
 }

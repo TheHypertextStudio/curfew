@@ -205,9 +205,11 @@ Curfew builds, checks and releases through the shared Studio pipeline from
 `./run` runs the same steps on your Mac that CI runs on every pull request:
 
 ```bash
-./run setup       # install the pinned toolchain and dependencies
+./run setup       # install the pinned toolchain, dependencies and Git hooks
 ./run check       # lint, unit tests and builds for every component (the CI gate)
 ./run build       # build every component
+./run acceptance  # UI tests, link checks and Playwright
+./run format      # format the working files with the shared rules
 ```
 
 [`just`](https://github.com/casey/just) keeps a few local conveniences:
@@ -220,7 +222,7 @@ just dev          # build + launch
 just kill         # kill any running Curfew process
 ```
 
-`./run check` is the ship-gate. All PRs must pass it. [Documentation/RELEASE.md](Documentation/RELEASE.md) describes candidates, promotion and what the shared pipeline does not cover yet.
+`./run check` is the ship-gate. All PRs must pass it. Every push to `main` builds a signed candidate for the Sparkle beta feed. Promoting a reviewed candidate publishes the GitHub Release with the notes in `release-notes/<version>.md`, updates the Homebrew cask in `TheHypertextStudio/homebrew-tap` and updates the Sparkle feed. [Documentation/RELEASE.md](Documentation/RELEASE.md) describes each step and what the shared pipeline does not cover yet.
 
 Contributor expectations and the TDD workflow live in [`AGENTS.md`](AGENTS.md).
 

@@ -1,35 +1,35 @@
-import type { BrowserDestinationScope, BrowserPolicySnapshot } from "./protocol";
+import type { BrowserDestinationScope, BrowserPolicySnapshot } from './protocol';
 
 export interface DynamicRule {
   id: number;
   priority: number;
-  action: { type: "allow" | "block" };
+  action: { type: 'allow' | 'block' };
   condition: {
     regexFilter: string;
     isUrlFilterCaseSensitive: true;
-    resourceTypes: ["main_frame"];
+    resourceTypes: ['main_frame'];
   };
 }
 
 const blockRule: DynamicRule = {
   id: 1,
   priority: 1,
-  action: { type: "block" },
+  action: { type: 'block' },
   condition: {
-    regexFilter: "^https?://",
+    regexFilter: '^https?://',
     isUrlFilterCaseSensitive: true,
-    resourceTypes: ["main_frame"],
+    resourceTypes: ['main_frame'],
   },
 };
 
 const breakRule: DynamicRule = {
   id: 2,
   priority: 100,
-  action: { type: "allow" },
+  action: { type: 'allow' },
   condition: {
-    regexFilter: "^https?://",
+    regexFilter: '^https?://',
     isUrlFilterCaseSensitive: true,
-    resourceTypes: ["main_frame"],
+    resourceTypes: ['main_frame'],
   },
 };
 
@@ -38,28 +38,25 @@ export function buildFailClosedRules(): DynamicRule[] {
 }
 
 function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function scopeKey(scope: BrowserDestinationScope): string {
-  return `${scope.kind}\u0000${scope.origin}\u0000${scope.kind === "path_prefix" ? scope.path : ""}`;
+  return `${scope.kind}\u0000${scope.origin}\u0000${scope.kind === 'path_prefix' ? scope.path : ''}`;
 }
 
 function scopeRegex(scope: BrowserDestinationScope): string {
   const origin = escapeRegex(scope.origin);
-  if (scope.kind === "origin" || scope.path === "/") {
+  if (scope.kind === 'origin' || scope.path === '/') {
     return `^${origin}(/|$)`;
   }
-  if (scope.path.endsWith("/")) {
+  if (scope.path.endsWith('/')) {
     return `^${origin}${escapeRegex(scope.path)}`;
   }
   return `^${origin}${escapeRegex(scope.path)}(/|[?#]|$)`;
 }
 
-export function buildDynamicRules(
-  policy: BrowserPolicySnapshot | null,
-  now: Date,
-): DynamicRule[] {
+export function buildDynamicRules(policy: BrowserPolicySnapshot | null, now: Date): DynamicRule[] {
   if (policy === null) {
     return [];
   }
@@ -85,11 +82,11 @@ export function buildDynamicRules(
     ...sortedScopes.map(([, scope], index): DynamicRule => ({
       id: 1_000 + index,
       priority: 100,
-      action: { type: "allow" },
+      action: { type: 'allow' },
       condition: {
         regexFilter: scopeRegex(scope),
         isUrlFilterCaseSensitive: true,
-        resourceTypes: ["main_frame"],
+        resourceTypes: ['main_frame'],
       },
     })),
   );

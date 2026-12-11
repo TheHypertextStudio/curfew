@@ -33,96 +33,107 @@ Curfew builds, checks and releases through the shared Studio pipeline in
 Read its `docs/standard.md` before you change how anything builds or ships. This
 repository holds only the facts in `studio.yaml`, the canonical `run` launcher
 and the canonical `.github/workflows/studio.yml`. The conformance gate rejects
-any other workflow, toolchain pin, lint configuration or signing, packaging or
-deployment script, so a fix to the pipeline goes into release-engineering and
-never into this repository.
+any other workflow, toolchain pin, lint configuration, Git hook, copied standard
+code, or signing, packaging or deployment script. A fix to the pipeline goes
+into release-engineering and never into this repository.
 
-`studio.yaml` declares five components:
+`studio.yaml` declares six components:
 
-| Component | Kind | What the shared pipeline runs |
-| --- | --- | --- |
-| `app` | `macos`, `distribution: direct` | SwiftFormat and SwiftLint with the shared configuration, the `CurfewTests` test plan, a Release build, and on `main` a Developer ID candidate |
-| `kit` | `swiftpm` | `swift test` and a release build of `CurfewKit` |
-| `license` | `cloudflare-worker` | ESLint, Prettier and `turbo run typecheck test build` in `web/worker`, plus the production health probe |
-| `extension` | `pnpm` | ESLint, Prettier and `turbo run typecheck test build` in `web/extension` |
-| `website` | `static-site` | ESLint, Prettier and `turbo run typecheck test build` in `landing`, plus the production health probe |
+| Component   | Kind                            | What the shared pipeline runs                                                                                                                      |
+| ----------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`       | `macos`, `distribution: direct` | SwiftFormat and SwiftLint with the shared configuration, the `CurfewTests` test plan, a Release build, then the `CurfewUITests` plan as acceptance |
+| `kit`       | `swiftpm`                       | `swift test` and a release build of `CurfewKit`                                                                                                    |
+| `license`   | `cloudflare-worker`, `workers`  | ESLint, Prettier and `turbo run typecheck test build` in `web/worker`, a staging deploy on `main`, and the production health probe                 |
+| `extension` | `pnpm`                          | ESLint, Prettier and `turbo run typecheck test build` in `web/extension`                                                                           |
+| `website`   | `static-site`, `workers`        | The same checks in `landing`, a link check and Playwright acceptance, a staging deploy on `main`, and the production health probe                  |
+| `tooling`   | `scripts`                       | ESLint, Prettier, `node --test` on every `scripts/*.test.mjs`, and `bash` on every `scripts/*.test.sh`                                             |
 
 Run the same steps locally from the repository root:
 
 ```bash
-./run setup     # install the pinned toolchain and dependencies
-./run check     # conformance gate, then every component's checks
-./run build     # every component's build
-./run doctor    # report missing tools and release credentials
-./run check --component app   # one component only
+./run setup                    # install the pinned toolchain, dependencies and Git hooks
+./run check                    # conformance gate, then every component's checks
+./run check --component app    # one component only
+./run build                    # every component's build
+./run acceptance               # UI tests, link checks and Playwright
+./run format                   # format the working files with the shared rules
+./run format --check           # fail on unformatted files, as CI does
+./run commits                  # check new commits against the commit policy
+./run doctor                   # report missing tools and release credentials
 ```
 
-The UI tests live in the `CurfewUITests` test plan, which the pipeline does not
-run. Run them on a Mac you can give up the screen on with `just test-ui`.
+The `app` acceptance step runs the `CurfewUITests` plan, which takes over the
+screen. Run it on a Mac you can give up the screen on, never on a shared console.
 
-### Candidates and promotion
+`./run setup` installs Git hooks that format staged files and check each commit
+against `commit_scopes` in `studio.yaml`. The scopes are `app`, `ci`, `docs`,
+`dx`, `enforcement`, `license`, `mcp`, `sync`, `ui` and `widget`.
+
+### Release notes
+
+Each release has one notes file, `release-notes/<version>.md`. The candidate job
+copies it into the candidate, and promotion refuses a version without it. The
+GitHub Release shows the file as written, and the website renders the same file
+at `/releases/<version>` and lists every version at `/releases`. Write the notes
+in plain language with lines such as "Fixed ..." and "... now ...", and add the
+file in the change that bumps the version.
+
+### Candidate, beta and promotion
 
 Every push to `main` runs the checks and then the candidate job. For `app` the
-candidate job archives the Release configuration with the declared team and
-Developer ID identity, signs every nested binary, notarizes and staples the app
-and DMG, and generates a Sparkle appcast signed with `SPARKLE_PRIVATE_KEY`. The
-candidate manifest records the source commit and the release-engineering commit
-that built it.
+candidate job archives a universal Release build with the declared team,
+Developer ID identity and the `Curfew Developer ID` and `Curfew Widget Developer
+ID` provisioning profiles. It signs every nested binary, notarizes and staples
+the app and DMG, and generates a Sparkle appcast signed with
+`SPARKLE_PRIVATE_KEY`. The candidate goes to the Sparkle beta feed at once. The
+signed installer job then installs the candidate DMG on a fresh hosted Mac,
+checks its signature, notarization, bundle identifier and Sparkle keys, and
+launches it. The `license` and `website` Workers deploy to staging in the same
+run. The candidate manifest records the source commit and the
+release-engineering commit that built it.
 
 The owner promotes a reviewed candidate with
 `./run release promote --candidate <run id>-<attempt> --evidence <file>`. That
 dispatches `studio.yml` with `action=promote`, and the promote job publishes the
-exact reviewed bytes without rebuilding them. `./run release inspect` prints a
-candidate's manifest and digest for review.
+exact reviewed bytes without rebuilding them, in this order:
+
+1. It creates the GitHub Release `v<version>` with `Curfew-v<version>.dmg`, the
+   Sparkle ZIP and the notes from `release-notes/<version>.md`.
+2. It updates `Casks/curfew.rb` in `TheHypertextStudio/homebrew-tap` to the new
+   version and DMG digest. The tap owns the cask, so this repository has no
+   `Casks/` directory.
+3. It deploys the website Worker to production with the candidate's
+   `appcast.xml` at `https://thecurfew.app/appcast.xml`, so installed apps see
+   the update only after the release download exists.
+
+`./run release inspect` prints a candidate's manifest and digest for review.
+`studio.yml` also accepts `action=withdraw`, `reconcile-one`, `health` and
+`diagnose`.
 
 ### Required credentials
 
 The candidate and promote jobs read these repository secrets:
-`APPLE_CERTIFICATE_BASE64`, `APPLE_CERTIFICATE_PASSWORD`,
+`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_PROVISIONING_PROFILES`,
 `APPLE_API_PRIVATE_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`,
-`APPLE_PROVISIONING_PROFILES_BASE64`, `SPARKLE_PRIVATE_KEY` and
-`CLOUDFLARE_API_TOKEN`. Dispatch `studio.yml` with `action=diagnose` to record
-which of them the pipeline can see. The protected local backup of the Apple
-inputs lives at `~/.config/curfew/release-credentials`.
+`SPARKLE_PRIVATE_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and
+`HOMEBREW_TAP_TOKEN`. `APPLE_PROVISIONING_PROFILES` must hold Developer ID
+profiles named exactly `Curfew Developer ID` for `studio.hypertext.apps.curfew`
+and `Curfew Widget Developer ID` for `studio.hypertext.apps.curfew.widget`.
+Dispatch `studio.yml` with `action=diagnose` to record which secrets the
+pipeline can see. The protected local backup of the Apple inputs lives at
+`~/.config/curfew/release-credentials`.
 
 ### What the shared pipeline does not do yet
 
-The shared pipeline does not yet cover every step Curfew's old workflows ran.
-Each item below belongs in release-engineering as a standard option. None of
-them may come back as a workflow or script in this repository.
+The shared pipeline does not yet cover these checks that Curfew needs. Each one
+belongs in release-engineering as a standard option, and none of them may come
+back as a workflow or script in this repository.
 
-1. Publish Sparkle feeds and downloads where Curfew's installed base reads
-   them. Installed apps poll `https://thecurfew.app/appcast.xml`, which the
-   website Worker serves. The engine uploads feeds and installers only to a
-   Google Cloud Storage bucket, so `studio.yaml` declares no `hosting.bucket`
-   or Sparkle `download_url` until a hosting option fits.
-2. Update the Homebrew cask in `Casks/curfew.rb` after a production promotion.
-3. Publish a GitHub Release with the DMG, the appcast and release notes taken
-   from `landing/releases/<version>.html`, and refuse a release without notes.
-4. Deploy a Worker whose configuration is a `cf` TypeScript config. The license
-   Worker (`web/worker/cloudflare.config.ts`) and the website
-   (`landing/hosting/cloudflare.config.ts`) both deploy with `cf`, while the
-   engine deploys only a static Wrangler config. Until then `license` and
-   `website` declare no `distribution`, and the pipeline checks them without
-   deploying them.
-5. Build a `cloudflare-worker` component that has no `build` script. The license
-   Worker builds with `cf build`, so the shared lane's `pnpm run build` fails.
-6. Pass Curfew's provisioning profile build settings. The Xcode project reads
-   `CURFEW_APP_PROFILE` and `CURFEW_WIDGET_PROFILE`, while the engine accepts
-   only `STUDIO_*` build settings with fixed profile names.
-7. Verify that the signed app and every bundled command-line tool contain both
-   the arm64 and x86_64 slices.
-8. Run signed-installer acceptance on a fresh hosted Mac: a fresh install of the
-   candidate DMG and a real Sparkle upgrade from an older signed build.
-9. Capture screenshots with the demo fixture and run the UI test plan on a
-   hosted Mac.
-10. Run the repository's Node tests under `scripts/`, the Homebrew cask tests in
-    `Tests/Packaging` and `scripts/test-break-glass-ownership.sh`. No component
-    kind runs tests outside a declared component.
-11. Apply formatting. `./run check` only lints, and there is no `./run format`.
-12. Run the documentation site checks (`pnpm docs:check`) and the website's
-    Playwright acceptance tests in three browsers.
-
+1. Upgrade an older signed build to the candidate through Sparkle. The signed
+   installer job proves a fresh install only, so run the
+   [Sparkle staging upgrade](#sparkle-staging-upgrade) by hand.
+2. Run the documentation site checks (`pnpm docs:check`) and the website's
+   Playwright tests in browsers other than Chromium.
 
 ## Signed-device gate
 
@@ -218,8 +229,8 @@ not establish this final signed-app behavior.
    for the daemon and supervisor. A replaced app alone does not prove that they
    restarted.
 
-Run this gate by hand on a spare Mac until the shared pipeline offers signed
-installer acceptance (item 8 in the list above). This fresh older-build upgrade
+Run this gate by hand on a spare Mac until the shared pipeline upgrades an
+older signed build (item 1 in the list above). This fresh older-build upgrade
 establishes Sparkle trust and installation only. It does not establish an
 owner's populated upgrade, saved credentials, licenses, schedules, permissions,
 helper approval or active enforcement continuity, so keep those installed-device
@@ -343,7 +354,6 @@ write the review evidence that binds the candidate's manifest digest and run
 `./run release promote`. The promote job verifies that digest against the
 downloaded candidate before it publishes anything, so a promotion can never ship
 bytes nobody reviewed.
-
 
 ## Rollback
 

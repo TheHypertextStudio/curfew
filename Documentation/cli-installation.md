@@ -27,14 +27,11 @@ flowchart LR
 
 ## Updating the Homebrew release
 
-The shared Studio pipeline does not update `Casks/curfew.rb` yet, and this repository no longer carries its own cask updater; [RELEASE.md](RELEASE.md) tracks the gap. Until the pipeline gains that step, edit the cask's version and checksum from the published release's DMG digest and land it through the normal pull request process. Run
-`node scripts/propose-update.mjs` in the tap repository to open the corresponding
-release update. The tap verifies the signed artifact before merging. Use the
-accepted release and its published checksum.
+The cask lives in `Casks/curfew.rb` in `TheHypertextStudio/homebrew-tap`, not in this repository. When the owner promotes a candidate, the shared Studio pipeline updates the cask's `version` and `sha256` lines to the released DMG after it creates the GitHub Release. [RELEASE.md](RELEASE.md#candidate-beta-and-promotion) describes the order of the promotion steps. The tap's own tests cover the cask's command installation and removal.
 
 ## Evidence and rollback
 
-`CLIInstallationTests` covers read-only planning, conflict preservation, interrupted setup, byte- and timestamp-stable repeat installation, linked profile rejection, and native zsh/bash PATH loading twice without duplication. `cask_cli_test.rb` uses Homebrew's native binary installer with disposable command destinations and checks repeat installation and removal. Its optional mounted-app input exercises real released binaries without launching Curfew. The existing uninstall test retains its injected command sink so tests cannot unregister live recovery.
+`CLIInstallationTests` covers read-only planning, conflict preservation, interrupted setup, byte- and timestamp-stable repeat installation, linked profile rejection, and native zsh/bash PATH loading twice without duplication. The tap's `cask_cli_test.rb` uses Homebrew's native binary installer with disposable command destinations and checks repeat installation and removal. Its optional mounted-app input exercises real released binaries without launching Curfew. The existing uninstall test retains its injected command sink so tests cannot unregister live recovery.
 
 Two disposable Apple Silicon macOS 26.6.2 runners used Homebrew 7.0.11.
 The [fresh install](https://github.com/TheHypertextStudio/homebrew-tap/actions/runs/42174808166)

@@ -30,13 +30,7 @@
   --max: 820px;
   /* Static dusk gradient — the no-JS / no-canvas fallback for the sky. Mirrors
      the dusk keyframe so the page still reads as Curfew without sky.js. */
-  --sky-fallback: linear-gradient(
-    to bottom,
-    #383a57 0%,
-    #6b5670 45%,
-    #a86b66 80%,
-    #eb8f57 100%
-  );
+  --sky-fallback: linear-gradient(to bottom, #383a57 0%, #6b5670 45%, #a86b66 80%, #eb8f57 100%);
 }
 
 /* ── Dark theme ── */
@@ -51,55 +45,85 @@
     --muted: #a99c8e;
     --border: rgba(241, 236, 228, 0.12);
     --code-bg: #100e0b;
-    --sky-fallback: linear-gradient(
-      to bottom,
-      #0f1226 0%,
-      #21213b 45%,
-      #422c45 80%,
-      #6b3b38 100%
-    );
+    --sky-fallback: linear-gradient(to bottom, #0f1226 0%, #21213b 45%, #422c45 80%, #6b3b38 100%);
   }
 }
 
 /* ── Cross-page transitions ── */
 /* Same-origin navigations (index ⇄ docs ⇄ legal pages) cross-fade instead of
    hard-cutting, and the wordmark persists across them as a shared element. */
-@view-transition { navigation: auto; }
-.wordmark { view-transition-name: wordmark; }
+@view-transition {
+  navigation: auto;
+}
+.wordmark {
+  view-transition-name: wordmark;
+}
 
 /* ── Smooth colour changes ── */
 /* Theme switches (and any colour change) ease instead of snapping. Scoped to the
    properties that change with theme so it never touches layout. Off under Reduce
    Motion, which also drops the cross-page transition. */
 @media (prefers-reduced-motion: no-preference) {
-  body, .sheet, section, footer, .site-header, .btn-secondary,
-  .code-block, .how-note, .privacy-table th, .privacy-table td {
-    transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+  body,
+  .sheet,
+  section,
+  footer,
+  .site-header,
+  .btn-secondary,
+  .code-block,
+  .how-note,
+  .privacy-table th,
+  .privacy-table td {
+    transition:
+      background-color 0.35s ease,
+      border-color 0.35s ease,
+      color 0.35s ease;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
+  @view-transition {
+    navigation: none;
+  }
 }
 
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-html { font-size: 16px; color-scheme: light dark; }
-html { font-size: 16px; scroll-behavior: smooth; }
+html {
+  font-size: 16px;
+  color-scheme: light dark;
+}
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
 
 body {
   background: var(--paper);
   color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
 /* Landing page only: the sky shows through, with the dusk gradient as the
    behind-canvas fallback. */
-body.has-sky { background: var(--sky-fallback); }
+body.has-sky {
+  background: var(--sky-fallback);
+}
 
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
 a:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--accent);
@@ -108,7 +132,7 @@ summary:focus-visible {
 }
 
 code {
-  font-family: "SF Mono", ui-monospace, monospace;
+  font-family: 'SF Mono', ui-monospace, monospace;
   font-size: 0.92em;
 }
 
@@ -165,9 +189,13 @@ code {
 }
 
 @media (max-width: 640px) {
-  .site-header nav { gap: 16px; }
+  .site-header nav {
+    gap: 16px;
+  }
   .docs-product,
-  .nav-back { display: none; }
+  .nav-back {
+    display: none;
+  }
 }
 
 .skip-link {
@@ -182,21 +210,36 @@ code {
   transform: translateY(-160%);
 }
 
-.skip-link:focus { transform: translateY(0); }
+.skip-link:focus {
+  transform: translateY(0);
+}
 /* On the sky, the header is chromeless and warm-white. */
 .has-sky .site-header {
   position: relative;
   z-index: 2;
   border-bottom: none;
 }
-.has-sky .wordmark { color: var(--warm-white); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
-.has-sky .nav-link { color: rgba(252, 247, 240, 0.8); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
-.has-sky .nav-link:hover { color: var(--warm-white); }
+.has-sky .wordmark {
+  color: var(--warm-white);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+}
+.has-sky .nav-link {
+  color: rgba(252, 247, 240, 0.8);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+}
+.has-sky .nav-link:hover {
+  color: var(--warm-white);
+}
 
 /* ── Sections ── */
 
-section { padding: 80px 24px; }
-.section-inner { max-width: var(--max); margin: 0 auto; }
+section {
+  padding: 80px 24px;
+}
+.section-inner {
+  max-width: var(--max);
+  margin: 0 auto;
+}
 
 /* ── Hero (on the sky) ── */
 /* The immersive moment: text directly on the living sky. A soft scrim, anchored
@@ -217,7 +260,7 @@ section { padding: 80px 24px; }
 }
 
 .hero::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -234,7 +277,9 @@ section { padding: 80px 24px; }
 }
 
 .has-sky .hero h1,
-.has-sky .hero .hero-sub { color: var(--warm-white); }
+.has-sky .hero .hero-sub {
+  color: var(--warm-white);
+}
 
 .hero h1 {
   font-size: clamp(40px, 8vw, 76px);
@@ -263,14 +308,19 @@ section { padding: 80px 24px; }
 
 /* ── Buttons ── */
 
-.btn-primary, .btn-secondary {
+.btn-primary,
+.btn-secondary {
   display: inline-block;
   padding: 12px 24px;
   border-radius: 8px;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, box-shadow 0.2s, opacity 0.15s, transform 0.15s;
+  transition:
+    background 0.15s,
+    box-shadow 0.2s,
+    opacity 0.15s,
+    transform 0.15s;
 }
 
 /* The ember CTA carries a soft warm bloom that kindles on hover. */
@@ -290,7 +340,10 @@ section { padding: 80px 24px; }
   color: var(--ink);
   border: 1px solid var(--border);
 }
-.btn-secondary:hover { opacity: 0.8; text-decoration: none; }
+.btn-secondary:hover {
+  opacity: 0.8;
+  text-decoration: none;
+}
 
 /* On the sky, the secondary CTA is glass rather than paper. */
 .has-sky .hero .btn-secondary {
@@ -300,7 +353,10 @@ section { padding: 80px 24px; }
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
-.has-sky .hero .btn-secondary:hover { background: rgba(252, 247, 240, 0.22); opacity: 1; }
+.has-sky .hero .btn-secondary:hover {
+  background: rgba(252, 247, 240, 0.22);
+  opacity: 1;
+}
 
 /* ── Lockout mockup ── */
 /* Real screenshot of the lockout overlay, generated by `just capture` and
@@ -369,10 +425,14 @@ section { padding: 80px 24px; }
 }
 
 @media (min-width: 720px) {
-  .screen-grid { grid-template-columns: repeat(2, 1fr); }
+  .screen-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-.screen-grid figure { margin: 0; }
+.screen-grid figure {
+  margin: 0;
+}
 .screen-grid img {
   display: block;
   width: 100%;
@@ -429,12 +489,12 @@ section { padding: 80px 24px; }
 
 .step-num {
   display: block;
-  font-family: "SF Mono", ui-monospace, monospace;
+  font-family: 'SF Mono', ui-monospace, monospace;
   font-size: 12px;
   font-weight: 500;
   color: var(--accent);
   margin-bottom: 14px;
-  font-feature-settings: "tnum" 1;
+  font-feature-settings: 'tnum' 1;
 }
 
 .how-note {
@@ -446,7 +506,10 @@ section { padding: 80px 24px; }
   border-left: 2px solid var(--border);
 }
 
-.how-note em { color: var(--ink); font-style: italic; }
+.how-note em {
+  color: var(--ink);
+  font-style: italic;
+}
 
 /* ── Reflect ── */
 /* Reuses the .how-steps / .how-step / .how-note layout; only the section
@@ -479,10 +542,14 @@ section { padding: 80px 24px; }
 }
 
 @media (min-width: 720px) {
-  .shots { grid-template-columns: repeat(3, 1fr); }
+  .shots {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
-.shot figure { margin: 0; }
+.shot figure {
+  margin: 0;
+}
 
 .shot img {
   display: block;
@@ -537,15 +604,17 @@ section { padding: 80px 24px; }
 }
 
 .code-caption {
-  font-family: "SF Mono", ui-monospace, monospace;
+  font-family: 'SF Mono', ui-monospace, monospace;
   font-size: 12px;
   color: rgba(252, 247, 240, 0.5);
   margin-bottom: 12px;
 }
 
-.code-block pre { margin: 0; }
+.code-block pre {
+  margin: 0;
+}
 .code-block code {
-  font-family: "SF Mono", ui-monospace, monospace;
+  font-family: 'SF Mono', ui-monospace, monospace;
   font-size: 13px;
   color: var(--warm-white);
   white-space: pre;
@@ -648,7 +717,7 @@ section { padding: 80px 24px; }
 }
 
 .download-sub code {
-  font-family: "SF Mono", ui-monospace, monospace;
+  font-family: 'SF Mono', ui-monospace, monospace;
   font-size: 13px;
 }
 
@@ -667,7 +736,10 @@ footer {
   margin-bottom: 12px;
 }
 
-footer p em { color: var(--ink); font-style: italic; }
+footer p em {
+  color: var(--ink);
+  font-style: italic;
+}
 
 /* On the sky, the footer dissolves into the open night. */
 .has-sky footer {
@@ -678,8 +750,12 @@ footer p em { color: var(--ink); font-style: italic; }
   color: rgba(252, 247, 240, 0.72);
   text-shadow: 0 1px 14px rgba(0, 0, 0, 0.4);
 }
-.has-sky footer a { color: rgba(252, 247, 240, 0.92); }
-.has-sky footer p em { color: var(--warm-white); }
+.has-sky footer a {
+  color: rgba(252, 247, 240, 0.92);
+}
+.has-sky footer p em {
+  color: var(--warm-white);
+}
 
 /* ── Scroll reveals ── */
 /* Subtle, once. Sections lift in as they enter the viewport; sky.js handles the
@@ -688,7 +764,9 @@ footer p em { color: var(--ink); font-style: italic; }
 .reveal {
   opacity: 0;
   transform: translateY(18px);
-  transition: opacity 0.7s ease, transform 0.7s ease;
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s ease;
 }
 .reveal.in {
   opacity: 1;
@@ -696,8 +774,14 @@ footer p em { color: var(--ink); font-style: italic; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .reveal { opacity: 1; transform: none; transition: none; }
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 /* ── Privacy / legal pages ── */
@@ -771,7 +855,9 @@ footer p em { color: var(--ink); font-style: italic; }
   max-width: 640px;
 }
 
-.docs-page .code-block { margin-bottom: 24px; }
+.docs-page .code-block {
+  margin-bottom: 24px;
+}
 
 /* ── MCP guide ── */
 
@@ -792,7 +878,7 @@ footer p em { color: var(--ink); font-style: italic; }
 .eyebrow,
 .card-label {
   color: var(--accent);
-  font-family: "SF Mono", ui-monospace, monospace;
+  font-family: 'SF Mono', ui-monospace, monospace;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -829,10 +915,16 @@ footer p em { color: var(--ink); font-style: italic; }
   border-bottom: 1px solid var(--border);
 }
 
-.docs-content { max-width: 760px; }
+.docs-content {
+  max-width: 760px;
+}
 
-.section-heading { margin-bottom: 36px; }
-.section-heading .eyebrow { margin-bottom: 12px; }
+.section-heading {
+  margin-bottom: 36px;
+}
+.section-heading .eyebrow {
+  margin-bottom: 12px;
+}
 .section-heading h2 {
   font-size: clamp(28px, 4vw, 38px);
   letter-spacing: -0.7px;
@@ -871,7 +963,7 @@ footer p em { color: var(--ink); font-style: italic; }
   color: #fff;
   display: inline-flex;
   flex: 0 0 28px;
-  font-family: "SF Mono", ui-monospace, monospace;
+  font-family: 'SF Mono', ui-monospace, monospace;
   font-size: 12px;
   font-weight: 700;
   height: 28px;
@@ -911,14 +1003,18 @@ footer p em { color: var(--ink); font-style: italic; }
   padding: 16px 20px;
 }
 
-.manual-config-body { padding: 0 20px 20px; }
+.manual-config-body {
+  padding: 0 20px 20px;
+}
 .manual-config-body > p {
   color: var(--muted);
   font-size: 15px;
   line-height: 1.65;
   margin-bottom: 16px;
 }
-.manual-config .code-block { margin: 0; }
+.manual-config .code-block {
+  margin: 0;
+}
 
 .access-grid {
   display: grid;
@@ -927,7 +1023,9 @@ footer p em { color: var(--ink); font-style: italic; }
 }
 
 @media (min-width: 640px) {
-  .access-grid { grid-template-columns: repeat(2, 1fr); }
+  .access-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .access-card {
@@ -936,7 +1034,9 @@ footer p em { color: var(--ink); font-style: italic; }
   padding: 22px;
 }
 
-.access-card .card-label { margin-bottom: 16px; }
+.access-card .card-label {
+  margin-bottom: 16px;
+}
 
 .docs-callout {
   border-left: 3px solid var(--accent);
@@ -950,7 +1050,9 @@ footer p em { color: var(--ink); font-style: italic; }
   padding-top: 4px;
 }
 
-.docs-split { max-width: var(--max); }
+.docs-split {
+  max-width: var(--max);
+}
 
 @media (min-width: 720px) {
   .docs-split {
@@ -958,10 +1060,14 @@ footer p em { color: var(--ink); font-style: italic; }
     gap: 64px;
     grid-template-columns: minmax(0, 1fr) minmax(280px, 0.9fr);
   }
-  .docs-split .section-heading { margin-bottom: 0; }
+  .docs-split .section-heading {
+    margin-bottom: 0;
+  }
 }
 
-.command-details { margin-top: 12px; }
+.command-details {
+  margin-top: 12px;
+}
 .command-details .code-block {
   border: 0;
   border-radius: 0;
@@ -969,8 +1075,12 @@ footer p em { color: var(--ink); font-style: italic; }
   margin: 0;
 }
 
-.docs-callout-compact { margin: 2px 0 0; }
-.docs-closing { padding: 40px 24px 64px; }
+.docs-callout-compact {
+  margin: 2px 0 0;
+}
+.docs-closing {
+  padding: 40px 24px 64px;
+}
 
 /* ── Documentation shell ── */
 
@@ -980,8 +1090,12 @@ footer p em { color: var(--ink); font-style: italic; }
   margin-right: auto;
 }
 
-.docs-page .site-header nav { max-width: 1200px; }
-.docs-page .wordmark { flex: none; }
+.docs-page .site-header nav {
+  max-width: 1200px;
+}
+.docs-page .wordmark {
+  flex: none;
+}
 
 .docs-layout {
   display: grid;
@@ -1008,7 +1122,10 @@ footer p em { color: var(--ink); font-style: italic; }
   margin-bottom: 12px;
 }
 
-.docs-sidebar nav { display: grid; gap: 3px; }
+.docs-sidebar nav {
+  display: grid;
+  gap: 3px;
+}
 .docs-sidebar nav a,
 .docs-sidebar-link {
   border-radius: 6px;
@@ -1023,7 +1140,7 @@ footer p em { color: var(--ink); font-style: italic; }
   color: var(--ink);
   text-decoration: none;
 }
-.docs-sidebar nav a[aria-current="page"] {
+.docs-sidebar nav a[aria-current='page'] {
   background: var(--surface);
   color: var(--ink);
   font-weight: 600;
@@ -1034,7 +1151,9 @@ footer p em { color: var(--ink); font-style: italic; }
   padding-top: 16px;
 }
 
-.docs-page .docs-article { min-width: 0; }
+.docs-page .docs-article {
+  min-width: 0;
+}
 .docs-page .docs-hero {
   border-bottom: 1px solid var(--border);
   padding: 0 0 48px;
@@ -1046,26 +1165,54 @@ footer p em { color: var(--ink); font-style: italic; }
   max-width: 680px;
   text-wrap: normal;
 }
-.docs-page .docs-lede { font-size: 17px; max-width: 620px; }
-.docs-page .docs-section { padding: 52px 0; }
+.docs-page .docs-lede {
+  font-size: 17px;
+  max-width: 620px;
+}
+.docs-page .docs-section {
+  padding: 52px 0;
+}
 .docs-page .docs-section-surface {
   background: transparent;
   border-bottom: 0;
   border-top: 1px solid var(--border);
 }
-.docs-page .docs-content { max-width: 100%; }
-.docs-page .section-heading { margin-bottom: 28px; }
-.docs-page .section-heading h2 { font-size: 27px; letter-spacing: -0.45px; }
-.docs-page .section-heading > p:not(.eyebrow) { font-size: 16px; }
-.docs-page .setup-steps li { padding: 20px 0; }
-.docs-page .access-card { background: var(--surface); border-radius: 8px; }
+.docs-page .docs-content {
+  max-width: 100%;
+}
+.docs-page .section-heading {
+  margin-bottom: 28px;
+}
+.docs-page .section-heading h2 {
+  font-size: 27px;
+  letter-spacing: -0.45px;
+}
+.docs-page .section-heading > p:not(.eyebrow) {
+  font-size: 16px;
+}
+.docs-page .setup-steps li {
+  padding: 20px 0;
+}
+.docs-page .access-card {
+  background: var(--surface);
+  border-radius: 8px;
+}
 .docs-page .manual-config,
-.docs-page .command-details { border-radius: 8px; }
-.docs-page .code-block { border-radius: 8px; }
-.docs-page .docs-closing { border-top: 1px solid var(--border); padding: 32px 0 0; }
+.docs-page .command-details {
+  border-radius: 8px;
+}
+.docs-page .code-block {
+  border-radius: 8px;
+}
+.docs-page .docs-closing {
+  border-top: 1px solid var(--border);
+  padding: 32px 0 0;
+}
 
 @media (max-width: 980px) {
-  .docs-product { display: none; }
+  .docs-product {
+    display: none;
+  }
   .docs-layout {
     display: block;
     padding: 40px 0 72px;
@@ -1083,33 +1230,69 @@ footer p em { color: var(--ink); font-style: italic; }
     gap: 4px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .docs-sidebar-link { display: inline-block; margin-top: 12px; padding-top: 12px; }
+  .docs-sidebar-link {
+    display: inline-block;
+    margin-top: 12px;
+    padding-top: 12px;
+  }
 }
 
 @media (max-width: 480px) {
-  .docs-layout { width: min(100% - 32px, 720px); }
-  .docs-sidebar nav { grid-template-columns: 1fr; }
+  .docs-layout {
+    width: min(100% - 32px, 720px);
+  }
+  .docs-sidebar nav {
+    grid-template-columns: 1fr;
+  }
 }
 /* ── Small screens ── */
 /* The page otherwise only branched at 720px; phones get tighter spacing,
    smaller headings, and full-width CTAs (bigger tap targets). */
 @media (max-width: 540px) {
-  section { padding: 56px 20px; }
-  .hero { padding: 48px 20px 72px; }
-  .hero h1 { letter-spacing: -1px; }
-  .hero-sub { font-size: 18px; }
-  .how h2, .reflect h2, .mcp h2, .pro h2, .download h2 { font-size: 26px; }
-  .how h2 { margin-bottom: 40px; }
-  .sheet { border-radius: 20px; }
-  .privacy-heading { font-size: 30px; }
+  section {
+    padding: 56px 20px;
+  }
+  .hero {
+    padding: 48px 20px 72px;
+  }
+  .hero h1 {
+    letter-spacing: -1px;
+  }
+  .hero-sub {
+    font-size: 18px;
+  }
+  .how h2,
+  .reflect h2,
+  .mcp h2,
+  .pro h2,
+  .download h2 {
+    font-size: 26px;
+  }
+  .how h2 {
+    margin-bottom: 40px;
+  }
+  .sheet {
+    border-radius: 20px;
+  }
+  .privacy-heading {
+    font-size: 30px;
+  }
 
-  .hero-actions, .plus-options { width: 100%; }
-  .hero-actions .btn-primary, .hero-actions .btn-secondary,
-  .plus-options .btn-primary, .plus-options .btn-secondary {
+  .hero-actions,
+  .plus-options {
+    width: 100%;
+  }
+  .hero-actions .btn-primary,
+  .hero-actions .btn-secondary,
+  .plus-options .btn-primary,
+  .plus-options .btn-secondary {
     flex: 1 1 auto;
     text-align: center;
   }
 
   /* Keep wide code samples and tables from forcing the page sideways. */
-  .privacy-table { display: block; overflow-x: auto; }
+  .privacy-table {
+    display: block;
+    overflow-x: auto;
+  }
 }

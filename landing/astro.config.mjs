@@ -8,6 +8,8 @@ export default defineConfig({
   build: { format: 'file' },
   trailingSlash: 'never',
   compressHTML: false,
+  // The release pages read release-notes/ at the repository root.
+  vite: { server: { fs: { allow: ['..'] } } },
   integrations: [
     {
       name: 'curfew-site-assets',

@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from 'vitest';
 
-import { PolicyChangeWatcher } from "../src/policy-watch";
+import { PolicyChangeWatcher } from '../src/policy-watch';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -10,8 +10,8 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-describe("PolicyChangeWatcher", () => {
-  it("restarts after host recovery without opening duplicate long polls", async () => {
+describe('PolicyChangeWatcher', () => {
+  it('restarts after host recovery without opening duplicate long polls', async () => {
     const first = deferred<boolean>();
     const second = deferred<boolean>();
     let calls = 0;

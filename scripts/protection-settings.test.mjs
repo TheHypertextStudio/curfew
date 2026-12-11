@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('Protection is named in navigation and the Curfew helper can be removed, but not during a lock', () => {
   assert.match(read('Curfew/UI/SettingsSection.swift'), /case \.general: "Protection"/);

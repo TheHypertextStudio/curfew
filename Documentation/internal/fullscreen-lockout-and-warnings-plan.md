@@ -38,8 +38,8 @@ Every worker agent must obey every rule below without exception:
    - Prefer `isEmpty` (`empty_count`), `{ param in` (`closure_spacing`), no explicit `.init()`, and no `?? nil`.
    - Always format and lint changed files before committing:
      ```bash
-     ./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests CurfewKit/Sources CurfewKit/Tests
-     ./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests CurfewKit/Sources CurfewKit/Tests --lint
+     ./run format
+     ./run format --check
      swiftlint lint --strict
      ```
 5. **Storage and commit rules:**
@@ -242,8 +242,8 @@ Execute Wave 2 only after all four Wave 1 tracks report green targeted tests, cl
      - Close the Docket task for immersive Horizon dusk warning visuals and optional fallback chimes.
 4. **Full Verification Gate:**
    ```bash
-   ./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests CurfewKit/Sources CurfewKit/Tests
-   ./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests CurfewKit/Sources CurfewKit/Tests --lint
+   ./run format
+   ./run format --check
    swiftlint lint --strict
    xcodebuild build -project Curfew.xcodeproj -scheme Curfew -configuration Debug -destination 'platform=macOS'
    xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests
