@@ -6,10 +6,10 @@ import Testing
 struct RestWindowBackingTests {
     @Test("Rest scenes retain an opaque native backing beneath the sky and reveal")
     func restWindowsHaveOpaqueBacking() {
-        let coordinator = OverlayCoordinator()
+        let coordinator = CurfewStage()
         for configuration in [
-            OverlayCoordinator.lockoutWindowConfiguration,
-            OverlayCoordinator.daybreakWindowConfiguration
+            CurfewStage.lockoutWindowConfiguration,
+            CurfewStage.daybreakWindowConfiguration
         ] {
             let window = makeWindow()
             defer { window.orderOut(nil) }
@@ -24,8 +24,8 @@ struct RestWindowBackingTests {
     func warningsRemainTransparent() {
         let window = makeWindow()
         defer { window.orderOut(nil) }
-        OverlayCoordinator().apply(
-            configuration: OverlayCoordinator.warningWindowConfiguration, to: window
+        CurfewStage().apply(
+            configuration: CurfewStage.warningWindowConfiguration, to: window
         )
         #expect(!window.isOpaque)
         #expect(window.backgroundColor == .clear)

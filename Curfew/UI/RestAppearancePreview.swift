@@ -134,7 +134,7 @@ struct RestAppearancePreview: View {
         .overlay(alignment: .topTrailing) {
             WarningNoticeView(state: notice, now: now)
                 .environment(\.colorScheme, .dark)
-                .frame(width: WarningNoticeCoordinator.size.width)
+                .frame(width: DuskNoticeLayer.size.width)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(CurfewSpacing.xLarge)
         }

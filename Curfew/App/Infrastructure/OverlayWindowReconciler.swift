@@ -67,7 +67,7 @@ enum OverlayWindowReconciler {
     static func makeDaybreakWindow(frame: NSRect, screen: NSScreen?) -> NSWindow {
         let panel = OverlayPanel.make(
             frame: frame,
-            configuration: OverlayCoordinator.daybreakWindowConfiguration,
+            configuration: CurfewStage.daybreakWindowConfiguration,
             screen: screen
         )
         panel.title = "Curfew rest screen"

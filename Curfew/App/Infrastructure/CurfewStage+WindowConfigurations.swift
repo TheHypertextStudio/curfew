@@ -1,10 +1,9 @@
 import AppKit
 import CoreGraphics
 
-/// Window configurations for each overlay kind, kept beside
-/// ``OverlayCoordinator`` so the coordinator body stays focused on window
-/// lifecycle.
-extension OverlayCoordinator {
+/// Window configurations for each stage layer, kept beside ``CurfewStage``
+/// so the stage body stays focused on what it renders.
+extension CurfewStage {
     /// One window level above `.screenSaver` so lockout overlays sit above
     /// borderless presentation players while staying below
     /// `CGShieldingWindowLevel()` (Touch ID, SecurityAgent, login prompts).
@@ -39,11 +38,11 @@ extension OverlayCoordinator {
         hidesOnDeactivate: false
     )
 
-    /// Window configuration for the full-screen morning (sunrise) reflection
-    /// overlay. Same commanding presence as the lockout so it owns the screen
-    /// the moment it appears, but it is *not* paired with the key interceptor
-    /// — the user can dismiss it (Start / Skip) at any time. It shares the
-    /// lock's windows, so it keeps one per Space too.
+    /// Window configuration for the covering Sunrise and evening beats. Same
+    /// commanding presence as the lockout so it owns the screen the moment it
+    /// appears, and it takes the keyboard the same way, but it is *not*
+    /// paired with the key interceptor: the person finishes it by starting
+    /// the day. It shares the lock's windows, so it keeps one per Space too.
     static let daybreakWindowConfiguration = OverlayWindowConfiguration(
         styleMask: [.borderless, .nonactivatingPanel],
         level: lockoutWindowLevel,
@@ -54,6 +53,10 @@ extension OverlayCoordinator {
     )
 
     func apply(configuration: OverlayWindowConfiguration, to window: NSWindow) {
+        Self.apply(configuration: configuration, to: window)
+    }
+
+    static func apply(configuration: OverlayWindowConfiguration, to window: NSWindow) {
         let coversScreen = !configuration.ignoresMouseEvents
         window.isReleasedWhenClosed = false
         window.setAccessibilityModal(coversScreen)

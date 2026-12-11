@@ -6,7 +6,7 @@ import Testing
 struct RestVisibilityTests {
     @Test("Visibility follows the authenticated session independently of foreground focus")
     func visibleInactiveAppCanResume() {
-        let coordinator = OverlayCoordinator()
+        let coordinator = CurfewStage()
         coordinator.restDisplaysHidden()
         #expect(!coordinator.restCanReveal)
         coordinator.restDisplaysWoke()

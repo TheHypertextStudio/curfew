@@ -154,8 +154,10 @@ final class CurfewAppModel: NSObject {
     /// notification banners are suppressed.
     let warningSoundPlayer: any WarningSoundPlaying
 
-    /// Manages the dim / warning / lockout overlay NSWindows across displays.
-    let overlayCoordinator: OverlayCoordinator
+    /// Draws the current ``CurfewBeat`` over the desktop on every display.
+    let curfewStage: CurfewStage
+    /// The dusk notice's dismissals, which the beat reads.
+    let stageRuntime = CurfewStageRuntime()
 
     /// CGEventTap installer that blocks bypass keyboard shortcuts during
     /// lockout (⌘⇥, ⌘Q, ⌘⌥Esc, …).
@@ -415,7 +417,7 @@ final class CurfewAppModel: NSObject {
         } else {
             self.warningSoundPlayer = SystemWarningSoundPlayer()
         }
-        self.overlayCoordinator = OverlayCoordinator()
+        self.curfewStage = CurfewStage()
         self.lockoutKeyInterceptor = keyboardShield ?? Self
             .defaultKeyboardShield(accessibilityAuthorization)
         self.shutdownController = shutdownController ?? SystemShutdownController()

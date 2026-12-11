@@ -36,13 +36,13 @@ extension CurfewAppModel {
     func reassertEnforcementIfNeeded() -> EnforcementReassertion {
         licenseGate.reevaluateEligibility()
         guard !isDemoSession else {
-            overlayCoordinator.reconcileRestVisibility()
-            overlayCoordinator.reassertLockoutFrontmost()
+            curfewStage.reconcileRestVisibility()
+            curfewStage.reassertLockoutFrontmost()
             return .noop
         }
         guard !privilegedHelperManager.maintenancePaused else { return .noop }
         pollAndUpdateEnforcementHealth()
-        overlayCoordinator.reconcileRestVisibility()
+        curfewStage.reconcileRestVisibility()
 
         let tapIsActive = tapLivenessOverride?() ?? lockoutKeyInterceptor.isEnabled
         let decision = EnforcementReassertionPolicy.decide(
@@ -56,7 +56,7 @@ extension CurfewAppModel {
         // live, and skipped entirely under the unit-test host) and bring the
         // lockout overlay back to the front of the z-order.
         updateLockoutInterception(for: state.phase)
-        overlayCoordinator.reassertLockoutFrontmost()
+        curfewStage.reassertLockoutFrontmost()
         return .reassert
     }
 
@@ -76,7 +76,7 @@ extension CurfewAppModel {
             let token = workspaceCenter.addObserver(
                 forName: name, object: nil, queue: .main
             ) { [weak self] _ in
-                MainActor.assumeIsolated { self?.overlayCoordinator.restDisplaysHidden() }
+                MainActor.assumeIsolated { self?.curfewStage.restDisplaysHidden() }
             }
             reassertionObservers.append(token)
         }
@@ -118,9 +118,9 @@ extension CurfewAppModel {
         if active {
             handleRestWake()
             updateRestHandoff()
-            overlayCoordinator.restSessionActivated()
+            curfewStage.restSessionActivated()
         } else {
-            overlayCoordinator.restSessionResigned()
+            curfewStage.restSessionResigned()
         }
     }
 
@@ -132,7 +132,7 @@ extension CurfewAppModel {
                 refreshDemoRestClock()
                 _ = reassertEnforcementIfNeeded()
                 if displayDidWake {
-                    overlayCoordinator.restDisplaysWoke()
+                    curfewStage.restDisplaysWoke()
                 }
                 return
             }
@@ -146,7 +146,7 @@ extension CurfewAppModel {
         // System wake may precede display wake (including a dark wake).
         // Refresh authority now, but leave the reveal asleep until screens wake.
         if displayDidWake {
-            overlayCoordinator.restDisplaysWoke()
+            curfewStage.restDisplaysWoke()
         }
     }
 

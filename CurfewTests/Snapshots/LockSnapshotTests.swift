@@ -105,7 +105,7 @@
                         backdrop
                         WarningNoticeView(state: state, now: now)
                             .environment(\.colorScheme, .dark)
-                            .frame(width: WarningNoticeCoordinator.size.width)
+                            .frame(width: DuskNoticeLayer.size.width)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(CurfewSpacing.xLarge)
                     }
@@ -140,7 +140,7 @@
                 WarningNoticeView(state: state, now: curfew.addingTimeInterval(-14 * 60 - 59))
                     .environment(\.colorScheme, .dark)
                     .environment(\.warningNoticeShowsHover, true)
-                    .frame(width: WarningNoticeCoordinator.size.width)
+                    .frame(width: DuskNoticeLayer.size.width)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(CurfewSpacing.xLarge)
             }

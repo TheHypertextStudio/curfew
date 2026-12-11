@@ -99,11 +99,11 @@ struct EnforcementReassertionWiringTests {
         let model = makeModel(
             accessibilityAuthorization: FakeAccessibilityAuthorization(trusted: true)
         )
-        model.overlayCoordinator.restDisplaysHidden()
+        model.curfewStage.restDisplaysHidden()
         model.handleRestWake()
-        #expect(!model.overlayCoordinator.restCanReveal)
+        #expect(!model.curfewStage.restCanReveal)
         model.handleRestWake(displayDidWake: true)
-        #expect(model.overlayCoordinator.restCanReveal)
+        #expect(model.curfewStage.restCanReveal)
     }
 
     // MARK: - Fixtures
