@@ -48,6 +48,10 @@ for the held activation gates.
 
 ## Automated gate
 
+CI, website and signed-installer runs for a pull request cancel themselves when a
+newer push to the same pull request starts a run, so runners only work on the
+latest commit. Runs on `main` are never cancelled, so every merge is checked.
+
 Before running the signed-build checks below, make sure these external
 prerequisites exist:
 

@@ -11,6 +11,12 @@ permissions:
   contents: read
   packages: read
 
+# A new push to a pull request replaces its older run, which only holds runners
+# for a result nobody needs. Runs on main keep going so every merge is checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   license:
     name: Web workspace validation
