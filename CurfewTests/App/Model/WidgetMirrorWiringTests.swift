@@ -104,17 +104,38 @@ struct WidgetMirrorWiringTests {
         #expect(snapshot.deadline == at(18, 51))
     }
 
-    @Test("A settings edit reloads the widget with the new settings")
-    func settingsEditReloads() throws {
+    @Test("A schedule edit reloads the widget with the new schedule")
+    func scheduleEditReloads() throws {
+        let clock = Clock(at(12))
+        let sink = RecordingWidgetMirrorSink()
+        let model = model(clock, sink: sink)
+        model.displayTick()
+        let before = sink.reloads
+        var schedule = model.settings.schedule
+        for day in Weekday.allCases {
+            schedule.rules[day] = DayRule(
+                isDayOff: false,
+                lockMinutes: 17 * 60,
+                unlockMinutes: 7 * 60
+            )
+        }
+        model.settings.schedule = schedule
+        model.displayTick()
+        #expect(sink.reloads == before + 1)
+        #expect(try #require(sink.settings.last).schedule == schedule)
+    }
+
+    @Test("A settings change the widget does not draw leaves it alone")
+    func unrelatedSettingsDoNotReload() {
         let clock = Clock(at(12))
         let sink = RecordingWidgetMirrorSink()
         let model = model(clock, sink: sink)
         model.displayTick()
         let before = sink.reloads
         model.requestLimit(.extensionCount, value: 1)
+        model.settings.autoShutdownEnabled = true
         model.displayTick()
-        #expect(sink.reloads == before + 1)
-        #expect(try #require(sink.settings.last).extensionWeeklyLimit == 1)
+        #expect(sink.reloads == before)
     }
 
     @Test("With the weekly schedule off the widget is told there is no curfew")
