@@ -13,7 +13,8 @@ struct CurfewWidgetView: View {
                 phase: entry.phase,
                 minutesRemaining: entry.minutesRemaining,
                 lockDate: entry.lockDate,
-                unlockDate: entry.unlockDate
+                unlockDate: entry.unlockDate,
+                dayMinutes: entry.dayMinutes
             ),
             size: family == .systemSmall ? .small : .medium
         )

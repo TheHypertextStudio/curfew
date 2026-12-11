@@ -22,7 +22,8 @@ struct CurfewWidgetPresentation: Equatable {
     /// One sentence VoiceOver reads for the whole widget.
     let accessibilityLabel: String
 
-    /// The working day the sun's height is measured against.
+    /// The day the sun's height is measured against when the waking day's
+    /// length is unknown.
     static let dayLengthMinutes = 8 * 60
 
     init(
@@ -30,6 +31,7 @@ struct CurfewWidgetPresentation: Equatable {
         minutesRemaining: Int,
         lockDate: Date?,
         unlockDate: Date?,
+        dayMinutes: Int = dayLengthMinutes,
         timeFormatter: (Date) -> String = { $0.formatted(date: .omitted, time: .shortened) }
     ) {
         let phase = Phase(rawValue: rawPhase) ?? .working
@@ -44,7 +46,7 @@ struct CurfewWidgetPresentation: Equatable {
             } else {
                 self.line = "until curfew"
             }
-            self.sunHeight = min(1, Double(minutes) / Double(Self.dayLengthMinutes))
+            self.sunHeight = min(1, Double(minutes) / Double(max(1, dayMinutes)))
             self.accessibilityLabel = "\(Self.spokenDuration(minutes: minutes)) \(line)."
         case .locked:
             self.headline = "That's the day."

@@ -196,14 +196,15 @@ extension CurfewAppModel {
         // until the lockout moment. Per-stage reloads keep the ring and
         // the label in sync with what the app thinks is happening.
         if previousPhase != state.phase || previousWarningStage != state.warningStage {
-            if featureFlags.widgetKitEnabled {
-                WidgetCenter.shared.reloadTimelines(ofKind: CurfewWidgetIdentity.kind)
-            }
             // Refresh the live snapshot on the same events that reload the
             // widget — phase *and* warning-stage transitions — so the widget's
             // authoritative deadline/phase never lags the app by a stage.
             // (Extension/override grants sync it directly from their actions.)
+            // Written before the reload so the new timeline reads this state.
             syncWidgetEnforcementSnapshot()
+            if featureFlags.widgetKitEnabled {
+                WidgetCenter.shared.reloadTimelines(ofKind: CurfewWidgetIdentity.kind)
+            }
         }
         previousWarningStage = state.warningStage
         toggleRespawnGuardIfPhaseChanged(previousPhase: previousPhase)
