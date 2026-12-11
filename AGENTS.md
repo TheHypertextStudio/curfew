@@ -59,19 +59,23 @@ Project defaults:
 - Scheme: `Curfew`
 - Destination: `platform=macOS`
 
-Tool installation and version checks:
+Curfew runs on the shared Studio pipeline from
+`TheHypertextStudio/release-engineering` (its `docs/standard.md` is the source of
+truth). `./run` is the launcher. It installs the pinned toolchain and runs the
+same steps CI runs, with the shared SwiftFormat and SwiftLint configuration:
 
 ```bash
-brew install swiftlint
-command -v xcodebuild && xcodebuild -version
-./scripts/swiftformat.sh --version
-command -v swiftlint && swiftlint version
+./run setup                   # pinned Xcode check, SwiftFormat, SwiftLint, Node, pnpm and dependencies
+./run doctor                  # report tool versions and missing release credentials
+./run check                   # conformance gate, lint, the CurfewTests plan and builds for every component
+./run check --component app   # one component: app, kit, license, extension or website
+./run build
 ```
 
-Use the repository wrapper for SwiftFormat 0.64.1. It verifies the official
-archive and executable SHA-256 digests, then reuses a shared user cache across
-checkouts. The first invocation needs network access; verified cached runs work
-offline. `just format` and `just format-check` use this same wrapper in CI.
+Never add a workflow, toolchain pin, lint or format configuration, or a release,
+signing or deployment script here. The conformance gate rejects them, and the fix
+belongs in release-engineering. `Documentation/RELEASE.md` lists what the shared
+pipeline does not cover yet.
 
 Common test commands:
 
@@ -82,13 +86,13 @@ xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=
 # concrete examples from this repo
 xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/SchedulePolicyEngineTests
 xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/FeatureBehaviorTests
-xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewUITests/CurfewUITests
+xcodebuild test -project Curfew.xcodeproj -scheme Curfew -testPlan CurfewUITests -destination 'platform=macOS' -only-testing:CurfewUITests/CurfewUITests
 
 # full unit tests
 xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests
 
-# full UI tests
-xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewUITests
+# full UI tests (their own test plan; the default plan and CI run only CurfewTests)
+xcodebuild test -project Curfew.xcodeproj -scheme Curfew -testPlan CurfewUITests -destination 'platform=macOS'
 ```
 
 Common build commands:
@@ -116,17 +120,12 @@ Scenarios live in `Curfew/App/Demo/DemoFixture.swift`. `just capture-hero` /
 `capture-video` require Screen Recording permission (System Settings → Privacy &
 Security → Screen Recording); `just snapshot` and `just capture` do not.
 
-Lint and format commands:
+Lint and format checks run inside `./run check` with the shared configuration
+from release-engineering. To run only the app component's SwiftFormat lint,
+SwiftLint strict, unit tests and build:
 
 ```bash
-# apply formatting
-./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests CurfewKit/Sources CurfewKit/Tests
-
-# formatting check (must pass before completion claim)
-./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests CurfewKit/Sources CurfewKit/Tests --lint
-
-# lint check (must pass before completion claim)
-swiftlint lint --strict
+./run check --component app
 ```
 
 ## Mandatory TDD Workflow (Hard Gate)
@@ -207,17 +206,14 @@ Required tooling policy:
 
 Execution expectations:
 
-1. Run formatter on impacted code.
+1. Format impacted code so it passes the shared SwiftFormat configuration.
 2. Run lint checks.
 3. Re-run tests after formatting/lint-driven changes.
 
 Required execution order:
 
 ```bash
-./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests CurfewKit/Sources CurfewKit/Tests
-./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests CurfewKit/Sources CurfewKit/Tests --lint
-swiftlint lint --strict
-xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests
+./run check
 ```
 
 If lint/format tooling or config is missing:
@@ -284,8 +280,7 @@ xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=
 - Minimum commands to report:
 
 ```bash
-./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests CurfewKit/Sources CurfewKit/Tests --lint
-swiftlint lint --strict
+./run check
 ```
 
 3. Build status

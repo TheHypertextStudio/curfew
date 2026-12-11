@@ -27,14 +27,7 @@ flowchart LR
 
 ## Updating the Homebrew release
 
-After the approved app release is public, use these commands from the repository root. The updater verifies the downloaded DMG against the published asset digest before changing the cask. Preview is read-only; repeated apply does not rewrite an unchanged cask.
-
-```bash
-node scripts/update-homebrew-cask.mjs --latest
-node scripts/update-homebrew-cask.mjs --latest --apply
-```
-
-The script resolves one published version, downloads that version's DMG into a disposable directory, verifies its digest, and removes the temporary files. Review and commit a changed cask through the normal pull request process. Run
+The shared Studio pipeline does not update `Casks/curfew.rb` yet, and this repository no longer carries its own cask updater; [RELEASE.md](RELEASE.md) tracks the gap. Until the pipeline gains that step, edit the cask's version and checksum from the published release's DMG digest and land it through the normal pull request process. Run
 `node scripts/propose-update.mjs` in the tap repository to open the corresponding
 release update. The tap verifies the signed artifact before merging. Use the
 accepted release and its published checksum.

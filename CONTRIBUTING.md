@@ -5,7 +5,7 @@ Bug reports, design critique, and pull requests are welcome.
 ## Development setup
 
 ```bash
-brew install just swiftlint
+brew install just
 git clone https://github.com/TheHypertextStudio/curfew
 cd curfew
 ./bootstrap worktree prepare
@@ -18,7 +18,7 @@ formatting tools and hooks, run `just install-hooks`. Commits format the staged
 source and configuration while retaining unstaged edits; the hook does not
 install dependencies or download tools.
 
-The full ship-gate is `just check`: SwiftFormat lint → SwiftLint → unit tests → Debug build. CI runs the same command on every push. PRs must pass `just check` before review.
+The full ship-gate is `./run check`: SwiftFormat lint, SwiftLint strict, the unit-test plan and every component's build, all with the shared Studio toolchain and configuration. CI runs the same steps on every pull request. PRs must pass it before review.
 
 ## Workflow
 
@@ -29,13 +29,11 @@ The full ship-gate is `just check`: SwiftFormat lint → SwiftLint → unit test
 
 ## Code style
 
-SwiftFormat and SwiftLint configs live at `.swiftformat` and `.swiftlint.yml`. Run `just format` before committing — CI will fail if the formatter would change any file.
-
-Local commands and CI use SwiftFormat 0.64.1 through `scripts/swiftformat.sh`.
-The wrapper verifies the official release archive and extracted executable by
-SHA-256, then reuses one user cache across checkouts. The first invocation
-requires network access; a verified cached executable works offline. Updating
-the formatter requires reviewing its version and both digests together.
+The SwiftFormat and SwiftLint configuration is shared by every Studio product and lives in
+[release-engineering](https://github.com/TheHypertextStudio/release-engineering) under
+`studio/lint/`. This repository holds no lint or format configuration, and CI fails if
+SwiftFormat would change any file or SwiftLint reports anything. Propose rule changes in
+release-engineering, not here.
 
 Key conventions:
 
