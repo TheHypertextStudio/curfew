@@ -59,11 +59,6 @@ enum SundownPalette {
 
     // MARK: - Settings tiles
 
-    /// A sky stop as a SwiftUI colour, for tiles drawn from `HorizonPalette`.
-    static func sky(_ rgb: HorizonRGB) -> Color {
-        Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
-    }
-
     /// Settings sidebar tile fills that are not a sky stop as authored.
     enum Tile {
         /// The last hour's orange, deepened so a white glyph reads on it.
