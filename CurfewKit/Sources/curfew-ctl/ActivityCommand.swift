@@ -129,13 +129,8 @@ struct ActivityCommand: ParsableCommand {
             return "Lockout started"
         case .lockoutEnded:
             return "Lockout ended"
-        case .extensionGranted:
-            let mins = event.minutesValue.map { "+\($0) min" } ?? ""
-            return "Extension granted \(mins)"
-        case .overrideGranted:
-            let mins = event.minutesValue.map { "+\($0) min" } ?? ""
-            let reason = event.note.map { " — \($0)" } ?? ""
-            return "Override granted \(mins)\(reason)"
+        case .extensionGranted, .overrideGranted:
+            return grantLabel(event)
         case .dayOff:
             return "Day off"
         case .reflectionRecorded:
@@ -148,5 +143,14 @@ struct ActivityCommand: ParsableCommand {
             let done = event.note == OneThingOutcome.doneNote
             return done ? "Did the one thing" : "Did not do the one thing"
         }
+    }
+
+    private func grantLabel(_ event: ActivityEvent) -> String {
+        let mins = event.minutesValue.map { "+\($0) min" } ?? ""
+        guard event.kind == .overrideGranted else {
+            return "Extension granted \(mins)"
+        }
+        let reason = event.note.map { " — \($0)" } ?? ""
+        return "Override granted \(mins)\(reason)"
     }
 }

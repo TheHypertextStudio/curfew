@@ -87,8 +87,10 @@ struct BrowserNativeProtocolTests {
 
     @Test func policyRequestCarriesOnlyAnOptionalKnownRevision() throws {
         let data = Data(
-            #"{"schemaVersion":"browser-host/1","requestId":"watch","type":"get_policy","knownPolicyRevision":"revision-1"}"#
-                .utf8
+            (
+                #"{"schemaVersion":"browser-host/1","requestId":"watch","type":"get_policy","#
+                    + #""knownPolicyRevision":"revision-1"}"#
+            ).utf8
         )
 
         let request = try BrowserNativeRequest.decode(data)

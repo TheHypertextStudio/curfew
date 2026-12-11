@@ -132,9 +132,11 @@ extension CurfewAppModel {
         let verdict = presence.distractionPolicy.decide(
             state: monitor.state,
             phase: state.phase,
-            stateEnteredAt: monitor.stateEnteredAt,
-            lastWarnedAt: runtimeState.lastPresenceWarningAt,
-            now: currentTime,
+            timeline: .init(
+                stateEnteredAt: monitor.stateEnteredAt,
+                lastWarnedAt: runtimeState.lastPresenceWarningAt,
+                now: currentTime
+            ),
             // Both switches, folded here rather than inside the policy: the
             // camera being off means the fused state is `.unknown` anyway, but
             // stating the dependency at the call site keeps "no camera, no

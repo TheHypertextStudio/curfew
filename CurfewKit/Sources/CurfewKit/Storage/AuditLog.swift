@@ -112,7 +112,7 @@ public final class AuditLog: @unchecked Sendable {
         _ event: AuditEventType,
         actor: AuditActor,
         from: String? = nil,
-        to: String? = nil,
+        to toState: String? = nil,
         detail: [String: AuditValue] = [:],
         at timestamp: Date = Date()
     ) {
@@ -123,7 +123,7 @@ public final class AuditLog: @unchecked Sendable {
             actor: actor,
             event: event,
             from: from,
-            to: to,
+            to: toState,
             detail: detail
         ))
     }

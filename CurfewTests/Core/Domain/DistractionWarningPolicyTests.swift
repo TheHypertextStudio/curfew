@@ -26,9 +26,11 @@ struct DistractionWarningPolicyTests {
         return policy.decide(
             state: state,
             phase: phase,
-            stateEnteredAt: epoch.addingTimeInterval(-secondsInState),
-            lastWarnedAt: lastWarnedAt,
-            now: epoch,
+            timeline: .init(
+                stateEnteredAt: epoch.addingTimeInterval(-secondsInState),
+                lastWarnedAt: lastWarnedAt,
+                now: epoch
+            ),
             isEnabled: isEnabled
         )
     }

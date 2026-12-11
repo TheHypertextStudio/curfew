@@ -30,6 +30,16 @@ public enum RemoteCommandVerificationError: Error, Equatable {
     case expired
     case invalidClock
     case unresolvedDeadline
+
+    init(_ failure: ES256CompactJWS.Failure) {
+        switch failure {
+        case .malformedJWS: self = .malformedJWS
+        case .invalidHeader: self = .invalidHeader
+        case .unknownKey: self = .unknownKey
+        case .invalidKey: self = .invalidKey
+        case .invalidSignature: self = .invalidSignature
+        }
+    }
 }
 
 public struct RemoteCommandVerifier: Sendable {
@@ -61,46 +71,11 @@ public struct RemoteCommandVerifier: Sendable {
             throw RemoteCommandVerificationError.malformedEnvelope
         }
 
-        let segments = envelope.compactJWS.split(separator: ".", omittingEmptySubsequences: false)
-        guard segments.count == 3,
-              let headerData = Base64URL.decode(String(segments[0])),
-              let payloadData = Base64URL.decode(String(segments[1])),
-              let signatureData = Base64URL.decode(String(segments[2])),
-              signatureData.count == 64
-        else {
-            throw RemoteCommandVerificationError.malformedJWS
-        }
-
-        let header: Header
-        do {
-            header = try JSONDecoder().decode(Header.self, from: headerData)
-        } catch {
-            throw RemoteCommandVerificationError.invalidHeader
-        }
-        guard header.algorithm == "ES256", header.type == "curfew-command+jwt",
-              !header.keyID.isEmpty, header.keyID.count <= 80
-        else {
-            throw RemoteCommandVerificationError.invalidHeader
-        }
-
-        let matchingKeys = jwks.keys.filter { $0.keyID == header.keyID }
-        guard !matchingKeys.isEmpty else {
-            throw RemoteCommandVerificationError.unknownKey
-        }
-        guard matchingKeys.count == 1, let publicKey = matchingKeys[0].signingPublicKey else {
-            throw RemoteCommandVerificationError.invalidKey
-        }
-
-        let signature: P256.Signing.ECDSASignature
-        do {
-            signature = try P256.Signing.ECDSASignature(rawRepresentation: signatureData)
-        } catch {
-            throw RemoteCommandVerificationError.invalidSignature
-        }
-        let signingInput = Data("\(segments[0]).\(segments[1])".utf8)
-        guard publicKey.isValidSignature(signature, for: signingInput) else {
-            throw RemoteCommandVerificationError.invalidSignature
-        }
+        let payloadData = try ES256CompactJWS.verifiedPayload(
+            envelope.compactJWS,
+            expectedType: "curfew-command+jwt",
+            jwks: jwks
+        ).mapError(RemoteCommandVerificationError.init).get()
 
         let payload: RemoteLockoutCommandPayload
         do {
@@ -112,19 +87,7 @@ public struct RemoteCommandVerifier: Sendable {
         }
         try validate(payload, at: now)
 
-        let scheduledUnlockAt: Date
-        switch payload.deadlinePolicy {
-        case .fixedDuration(let seconds):
-            guard (300 ... 43200).contains(seconds) else {
-                throw RemoteCommandVerificationError.invalidCommand
-            }
-            scheduledUnlockAt = now.addingTimeInterval(TimeInterval(seconds))
-        case .nextScheduledUnlock:
-            guard let resolved = nextScheduledUnlock(now), resolved > now else {
-                throw RemoteCommandVerificationError.unresolvedDeadline
-            }
-            scheduledUnlockAt = resolved
-        }
+        let scheduledUnlockAt = try scheduledUnlock(for: payload.deadlinePolicy, at: now)
 
         return AuthenticatedRemoteCommand(
             lockoutID: payload.commandID,
@@ -139,6 +102,24 @@ public struct RemoteCommandVerifier: Sendable {
             statusVersion: payload.statusVersion,
             scheduleDigest: payload.scheduleDigest
         )
+    }
+
+    private func scheduledUnlock(
+        for policy: RemoteLockoutDeadlinePolicy,
+        at now: Date
+    ) throws -> Date {
+        switch policy {
+        case .fixedDuration(let seconds):
+            guard (300 ... 43200).contains(seconds) else {
+                throw RemoteCommandVerificationError.invalidCommand
+            }
+            return now.addingTimeInterval(TimeInterval(seconds))
+        case .nextScheduledUnlock:
+            guard let resolved = nextScheduledUnlock(now), resolved > now else {
+                throw RemoteCommandVerificationError.unresolvedDeadline
+            }
+            return resolved
+        }
     }
 
     private func validate(_ payload: RemoteLockoutCommandPayload, at now: Date) throws {
@@ -177,17 +158,5 @@ public struct RemoteCommandVerifier: Sendable {
 
     private static func matchesSHA256(_ value: String) -> Bool {
         value.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil
-    }
-
-    private struct Header: Codable {
-        let algorithm: String
-        let keyID: String
-        let type: String
-
-        private enum CodingKeys: String, CodingKey {
-            case algorithm = "alg"
-            case keyID = "kid"
-            case type = "typ"
-        }
     }
 }

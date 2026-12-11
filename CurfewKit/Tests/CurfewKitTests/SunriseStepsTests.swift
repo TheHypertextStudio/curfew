@@ -249,8 +249,8 @@ struct SunriseDayTests {
         ISO8601DateFormatter().date(from: value)!
     }
 
-    private func evening(_ at: String, left: String) -> Reflection {
-        Reflection(timestamp: date(at), gate: .evening, answers: [
+    private func evening(_ timestamp: String, left: String) -> Reflection {
+        Reflection(timestamp: date(timestamp), gate: .evening, answers: [
             ReflectionAnswer(
                 promptID: ReflectionDefaults.leftForNextTimePromptID,
                 promptTextSnapshot: "What would you like to continue next time?",
@@ -259,8 +259,8 @@ struct SunriseDayTests {
         ])
     }
 
-    private func morning(_ at: String, oneThing: String) -> Reflection {
-        Reflection(timestamp: date(at), gate: .morning, answers: [
+    private func morning(_ timestamp: String, oneThing: String) -> Reflection {
+        Reflection(timestamp: date(timestamp), gate: .morning, answers: [
             ReflectionAnswer(
                 promptID: JournalPromptIDs.oneThing, promptTextSnapshot: SunriseVoice.question,
                 value: .text(oneThing)

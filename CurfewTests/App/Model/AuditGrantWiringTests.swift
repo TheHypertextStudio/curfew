@@ -232,7 +232,7 @@ struct AuditGrantWiringTests {
 
         let transition = try #require(writer.first(.phaseChanged))
         #expect(transition.from == "warning")
-        #expect(transition.to == "locked")
+        #expect(transition.toState == "locked")
         #expect(transition.detail["scheduleDigest"] != nil)
         #expect(transition.detail["unlockAt"] != nil)
         #expect(detailString(transition, "todayLock") != nil)
@@ -281,9 +281,9 @@ struct AuditGrantWiringTests {
 
         let records = writer.records(ofType: .accessibilityChanged)
         #expect(records.count == 2)
-        #expect(records[0].to == "granted")
+        #expect(records[0].toState == "granted")
         #expect(records[1].from == "granted")
-        #expect(records[1].to == "denied")
+        #expect(records[1].toState == "denied")
         #expect(records[1].actor.token == "system")
     }
 

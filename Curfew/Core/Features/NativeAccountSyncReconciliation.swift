@@ -314,7 +314,7 @@ extension NativeAccountSyncTransport {
             guard isCurrentConnection(generation) else { return }
             let receipt = try CurfewProtocols.SignedRemoteCommandResultReceiptEnvelope
                 .decodeValidated(response)
-            let candidate = CoordinatorSignedRemoteCommandResultReceiptEnvelope(
+            let candidate = CoordinatorRemoteCommandReceiptEnvelope(
                 compactJWS: receipt.compactJws
             )
             try resultExchangeStore.recordReceipt(candidate, for: result)

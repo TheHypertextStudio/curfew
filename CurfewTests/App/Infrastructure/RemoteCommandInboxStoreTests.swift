@@ -197,7 +197,7 @@ extension RemoteCommandInboxStoreTests {
             resolvedAt: Date(timeIntervalSince1970: 1_800_000_000),
             appliedDeadline: Date(timeIntervalSince1970: 1_800_000_900)
         )
-        let receipt = CoordinatorSignedRemoteCommandResultReceiptEnvelope(
+        let receipt = CoordinatorRemoteCommandReceiptEnvelope(
             compactJWS: "header.payload.signature"
         )
 
@@ -247,7 +247,7 @@ extension RemoteCommandInboxStoreTests {
         )
 
         try store.recordReceipt(
-            CoordinatorSignedRemoteCommandResultReceiptEnvelope(
+            CoordinatorRemoteCommandReceiptEnvelope(
                 compactJWS: "header.payload.signature"
             ),
             for: result

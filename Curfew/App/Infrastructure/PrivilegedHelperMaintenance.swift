@@ -58,7 +58,7 @@ final class PrivilegedHelperMaintenance {
         let shadow = try await read(SharedPaths.lockoutDeadlineShadow, owner: 0)
         let user = try await read(SharedPaths.lockoutDeadline, owner: geteuid())
         try DaemonMaintenanceAdmission.validate(
-            remote: remote, control: control, user: user, shadow: shadow,
+            .init(remote: remote, control: control, user: user, shadow: shadow),
             deviceID: deviceID, now: Date()
         )
         try Task.checkCancellation()

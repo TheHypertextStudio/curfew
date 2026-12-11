@@ -136,7 +136,10 @@ public struct CLIInstallation {
             return base.appendingPathComponent("fish/conf.d/curfew-cli-path.fish")
         default:
             throw CLIInstallationError(
-                "Automatic PATH setup supports zsh, bash, and fish. Select one with --shell, or add \(commandDirectory.path) to PATH before installing."
+                """
+                Automatic PATH setup supports zsh, bash, and fish. Select one with --shell, \
+                or add \(commandDirectory.path) to PATH before installing.
+                """
             )
         }
     }
@@ -156,7 +159,10 @@ public struct CLIInstallation {
             data = try BoundedRegularFileReader.read(url, maximumBytes: 1024 * 1024)
         } catch {
             throw CLIInstallationError(
-                "The shell profile at \(url.path) is unreadable, linked, or too large. Preserve its contents and configure PATH yourself before installing."
+                """
+                The shell profile at \(url.path) is unreadable, linked, or too large. \
+                Preserve its contents and configure PATH yourself before installing.
+                """
             )
         }
         guard let data else { return "" }

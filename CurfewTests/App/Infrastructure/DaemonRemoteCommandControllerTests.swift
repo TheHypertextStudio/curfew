@@ -312,7 +312,7 @@ extension DaemonRemoteCommandControllerTests {
     private func signedReceipt(
         for result: RemoteCommandResult,
         key: P256.Signing.PrivateKey
-    ) throws -> CoordinatorSignedRemoteCommandResultReceiptEnvelope {
+    ) throws -> CoordinatorRemoteCommandReceiptEnvelope {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let acceptedAt = result.resolvedAt.addingTimeInterval(30)
@@ -338,7 +338,7 @@ extension DaemonRemoteCommandControllerTests {
         )
         let signingInput = "\(base64URL(header)).\(base64URL(payload))"
         let signature = try key.signature(for: Data(signingInput.utf8)).rawRepresentation
-        return CoordinatorSignedRemoteCommandResultReceiptEnvelope(
+        return CoordinatorRemoteCommandReceiptEnvelope(
             compactJWS: "\(signingInput).\(base64URL(signature))"
         )
     }

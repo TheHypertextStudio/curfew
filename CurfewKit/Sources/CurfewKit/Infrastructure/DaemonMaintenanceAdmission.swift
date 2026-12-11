@@ -7,12 +7,26 @@ public enum DaemonMaintenanceAdmission {
         case activeDeadline, invalidState, wrongDevice
     }
 
-    public static func validate(
-        remote: Data, control: Data?, user: Data?, shadow: Data?, deviceID: UUID, now: Date
-    ) throws {
+    /// The raw state files that maintenance must prove inactive. Every field
+    /// but `remote` is nil only when its file is absent.
+    public struct Evidence {
+        public let remote: Data
+        public let control: Data?
+        public let user: Data?
+        public let shadow: Data?
+
+        public init(remote: Data, control: Data?, user: Data?, shadow: Data?) {
+            self.remote = remote
+            self.control = control
+            self.user = user
+            self.shadow = shadow
+        }
+    }
+
+    public static func validate(_ evidence: Evidence, deviceID: UUID, now: Date) throws {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        let remoteState = try decoder.decode(DaemonRemoteCommandState.self, from: remote)
+        let remoteState = try decoder.decode(DaemonRemoteCommandState.self, from: evidence.remote)
         guard remoteState.enrolledDeviceID == deviceID else { throw AdmissionError.wrongDevice }
         guard remoteState.highestSequence >= 0,
               let userID = remoteState.enrolledUserID, !userID.isEmpty,
@@ -20,10 +34,10 @@ public enum DaemonMaintenanceAdmission {
             throw AdmissionError.invalidState
         }
         try requireExpired(remoteState.activeLockout, now: now)
-        for data in [user, shadow].compactMap(\.self) {
+        for data in [evidence.user, evidence.shadow].compactMap(\.self) {
             try requireExpired(decoder.decode(LockoutDeadlineRecord.self, from: data), now: now)
         }
-        if let control {
+        if let control = evidence.control {
             guard let fields = try JSONSerialization.jsonObject(with: control) as? [String: Any]
             else {
                 throw AdmissionError.invalidState

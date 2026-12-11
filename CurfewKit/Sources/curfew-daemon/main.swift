@@ -3,11 +3,6 @@ import CurfewKit
 import Foundation
 import OSLog
 
-private let daemonLogger = Logger(
-    subsystem: "studio.hypertext.curfew",
-    category: "privileged-daemon"
-)
-
 /// How long the daemon waits without seeing an app heartbeat before
 /// concluding the Curfew app has been force-killed and triggering its
 /// shutdown enforcement. Generous enough to absorb a LaunchAgent respawn
@@ -86,46 +81,10 @@ private let remoteBackend = DaemonRemoteMCPBackend(
 private let discoveryBackends = DaemonCommandBackendSet(backends: [remoteBackend])
 private let commandBackends = DaemonCommandBackendSet(backends: [localBackend, remoteBackend])
 
-/// Removes the shadow copy. Called after the deadline naturally elapses
-/// so the next launch starts clean.
-private func clearShadow() {
-    guard fileManager.fileExists(atPath: SharedPaths.lockoutDeadlineShadow.path) else {
-        return
-    }
-    try? fileManager.removeItem(at: SharedPaths.lockoutDeadlineShadow)
-}
-
 /// Returns the age (in seconds) of the app-heartbeat file. Missing file
 /// returns `.infinity` so the daemon treats it as a hard staleness.
 private func appHeartbeatAge(now: Date) -> TimeInterval {
     legacyHeartbeatClock.age(heartbeatURL: SharedPaths.appHeartbeat, at: now)
-}
-
-/// Invokes `/sbin/shutdown -h +1` as root. The `+1` gives any open
-/// applications one minute to save unsaved work and surfaces a system
-/// dialog the user cannot dismiss from user-space (the AppleScript
-/// path the app uses can be cancelled; this one cannot).
-///
-/// Because it cannot be cancelled from user space, this is the command that
-/// makes `killall Curfew` a trap rather than an escape. The break-glass path
-/// in `curfew-ctl` is the documented way back out; see
-/// `Documentation/protected-work.md`.
-private func runShutdown() throws {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/sbin/shutdown")
-    process.arguments = ["-h", "+1", "Curfew enforcement: app process missing during lockout."]
-    do {
-        try process.run()
-        daemonLogger.notice("/sbin/shutdown -h +1 issued by daemon")
-    } catch {
-        daemonLogger.error(
-            "shutdown invocation failed: \(error.localizedDescription, privacy: .public)"
-        )
-        // Rethrown rather than recorded here, so `DaemonEnforcementRuntime`
-        // writes one record describing what actually happened instead of an
-        // `issued` line followed by a contradicting `failed` line.
-        throw error
-    }
 }
 
 /// Writes the daemon's own heartbeat file so external watchers can tell
@@ -143,79 +102,6 @@ private func touchDaemonHeartbeat(now: Date) {
         daemonLogger.error(
             "daemon heartbeat write failed: \(error.localizedDescription, privacy: .public)"
         )
-    }
-}
-
-// MARK: - Bounded deferral, persisted across daemon restarts
-
-/// Reads when the current deferral window opened, if one is open.
-///
-/// The marker lives in the root-owned privileged directory rather than in
-/// memory because a daemon that restarts must not get a fresh 30 minutes.
-/// `launchd` will happily respawn this process, so an in-memory clock would
-/// make the bound meaningless.
-///
-/// Whether a marker found here still *applies* is not decided here —
-/// `DaemonEnforcementDecision` drops one that predates the current lockout
-/// window or is dated in the future.
-private func loadDeferralStart() -> Date? {
-    let url = SharedPaths.enforcementDeferralMarker
-    guard let data = try? BoundedRegularFileReader.read(url, maximumBytes: 4096),
-          let text = String(data: data, encoding: .utf8)
-    else {
-        return nil
-    }
-    return ISO8601DateFormatter().date(from: text.trimmingCharacters(in: .whitespacesAndNewlines))
-}
-
-private func writeDeferralStart(_ start: Date?) {
-    let url = SharedPaths.enforcementDeferralMarker
-    guard let start else {
-        try? fileManager.removeItem(at: url)
-        return
-    }
-    do {
-        try fileManager.createDirectory(
-            at: url.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        let payload = ISO8601DateFormatter().string(from: start)
-        try Data(payload.utf8).write(to: url, options: .atomic)
-    } catch {
-        daemonLogger.error(
-            "deferral marker write failed: \(error.localizedDescription, privacy: .public)"
-        )
-    }
-}
-
-// MARK: - Effects
-
-/// The real machine. Every branch that used to be inline in the loop below now
-/// lives behind `DaemonEnforcementEffects`, so `DaemonEnforcementRuntime` can
-/// be driven by a recording spy in tests.
-private final class SystemDaemonEffects: DaemonEnforcementEffects {
-    private let canceller: any PendingShutdownCanceling
-
-    init(canceller: any PendingShutdownCanceling = SystemShutdownCanceller()) {
-        self.canceller = canceller
-    }
-
-    func persistDeferralStart(_ start: Date?) {
-        writeDeferralStart(start)
-    }
-
-    func cancelPendingShutdown() throws {
-        // `/sbin/shutdown -h +1` cannot be called off from user space, which
-        // is exactly why the daemon has to do it on the user's behalf.
-        try canceller.cancelPendingShutdown()
-    }
-
-    func issueShutdown() throws {
-        try runShutdown()
-    }
-
-    func clearDeadlineShadow() {
-        clearShadow()
     }
 }
 
@@ -258,8 +144,9 @@ private var legacyHeartbeatClock = LegacyDaemonHeartbeatClock()
 private func discoverRemoteCommands() {
     let backendSnapshot = discoveryBackends.synchronize(at: Date())
     for receipt in backendSnapshot.receipts {
+        let stage = receipt.result.stage.rawValue
         daemonLogger.notice(
-            "remote command \(receipt.result.commandID, privacy: .public) resolved as \(receipt.result.stage.rawValue, privacy: .public)"
+            "remote command \(receipt.result.commandID, privacy: .public) resolved as \(stage, privacy: .public)"
         )
     }
     for failure in backendSnapshot.failures {
@@ -360,7 +247,7 @@ private func evaluatePolicy(
             heartbeatTimeout: appHeartbeatTimeout,
             hasActiveProtectedWork: hasProtectedWork,
             maximumDeferral: protectedWorkPolicy.maximumDeferral,
-            persistedDeferralStart: loadDeferralStart(),
+            persistedDeferralStart: DaemonDeferralMarker.load(),
             shutdownAlreadyIssued: runtime.shutdownIssued
         ),
         flavor: .current,

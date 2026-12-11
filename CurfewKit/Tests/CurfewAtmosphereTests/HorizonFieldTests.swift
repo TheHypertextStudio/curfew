@@ -7,12 +7,12 @@ import Testing
 /// so the CPU reference renderer and the Metal shader agree pixel for pixel.
 struct HorizonFieldTests {
     private func expectColor(
-        _ actual: HorizonRGB, _ expected: (Double, Double, Double),
+        _ actual: HorizonRGB, _ expected: HorizonRGB,
         tolerance: Double = 1e-9, sourceLocation: SourceLocation = #_sourceLocation
     ) {
-        #expect(abs(actual.red - expected.0) < tolerance, sourceLocation: sourceLocation)
-        #expect(abs(actual.green - expected.1) < tolerance, sourceLocation: sourceLocation)
-        #expect(abs(actual.blue - expected.2) < tolerance, sourceLocation: sourceLocation)
+        #expect(abs(actual.red - expected.red) < tolerance, sourceLocation: sourceLocation)
+        #expect(abs(actual.green - expected.green) < tolerance, sourceLocation: sourceLocation)
+        #expect(abs(actual.blue - expected.blue) < tolerance, sourceLocation: sourceLocation)
     }
 
     private let canvas = HorizonField.Canvas(aspect: 1.6, pixelHeight: 900)
@@ -23,17 +23,21 @@ struct HorizonFieldTests {
             && abs(lhs.blue - rhs.blue) < 1e-9
     }
 
-    private static let day: [(Double, Double, Double)] = [
-        (0.10, 0.27, 0.66), (0.22, 0.44, 0.82), (0.44, 0.64, 0.91),
-        (0.70, 0.82, 0.95), (0.94, 0.96, 0.98)
+    private static let day: [HorizonRGB] = [
+        HorizonRGB(0.10, 0.27, 0.66), HorizonRGB(0.22, 0.44, 0.82), HorizonRGB(0.44, 0.64, 0.91),
+        HorizonRGB(0.70, 0.82, 0.95), HorizonRGB(0.94, 0.96, 0.98)
     ]
-    private static let dusk: [(Double, Double, Double)] = [
-        (0.07, 0.08, 0.24), (0.20, 0.15, 0.42), (0.50, 0.22, 0.45),
-        (0.83, 0.34, 0.30), (0.96, 0.62, 0.30)
+    private static let dusk: [HorizonRGB] = [
+        HorizonRGB(0.07, 0.08, 0.24), HorizonRGB(0.20, 0.15, 0.42), HorizonRGB(0.50, 0.22, 0.45),
+        HorizonRGB(0.83, 0.34, 0.30), HorizonRGB(0.96, 0.62, 0.30)
     ]
-    private static let night: [(Double, Double, Double)] = [
-        (0.027, 0.031, 0.094), (0.047, 0.059, 0.165), (0.10, 0.12, 0.31),
-        (0.135, 0.155, 0.37), (0.19, 0.21, 0.46)
+    private static let night: [HorizonRGB] = [
+        HorizonRGB(0.027, 0.031, 0.094), HorizonRGB(0.047, 0.059, 0.165), HorizonRGB(
+            0.10,
+            0.12,
+            0.31
+        ),
+        HorizonRGB(0.135, 0.155, 0.37), HorizonRGB(0.19, 0.21, 0.46)
     ]
 
     @Test("High sun uses the day ramp stop for stop")
@@ -41,7 +45,7 @@ struct HorizonFieldTests {
         for (index, stop) in Self.day.enumerated() {
             expectColor(HorizonPalette.standard.ramp(Double(index) / 4, elevation: 0.6), stop)
         }
-        expectColor(HorizonPalette.standard.ground(elevation: 0.6), (0.07, 0.11, 0.29))
+        expectColor(HorizonPalette.standard.ground(elevation: 0.6), HorizonRGB(0.07, 0.11, 0.29))
     }
 
     @Test("At elevation 0.1 the ramp is the last-hour palette")
@@ -49,13 +53,13 @@ struct HorizonFieldTests {
         for (index, stop) in HorizonPalette.standard.lastHour.enumerated() {
             expectColor(
                 HorizonPalette.standard.ramp(Double(index) / 4, elevation: 0.1),
-                (stop.red, stop.green, stop.blue)
+                stop
             )
         }
-        expectColor(HorizonPalette.standard.lastHour[0], (0.15, 0.17, 0.46))
-        expectColor(HorizonPalette.standard.lastHour[1], (0.38, 0.27, 0.60))
-        expectColor(HorizonPalette.standard.lastHour[4], (1.0, 0.84, 0.52))
-        expectColor(HorizonPalette.standard.ground(elevation: 0.1), (0.11, 0.085, 0.25))
+        expectColor(HorizonPalette.standard.lastHour[0], HorizonRGB(0.15, 0.17, 0.46))
+        expectColor(HorizonPalette.standard.lastHour[1], HorizonRGB(0.38, 0.27, 0.60))
+        expectColor(HorizonPalette.standard.lastHour[4], HorizonRGB(1.0, 0.84, 0.52))
+        expectColor(HorizonPalette.standard.ground(elevation: 0.1), HorizonRGB(0.11, 0.085, 0.25))
     }
 
     @Test("Just below the horizon the ramp is dusk, and deep night is night")
@@ -67,8 +71,8 @@ struct HorizonFieldTests {
             expectColor(HorizonPalette.standard.ramp(Double(index) / 4, elevation: -0.4), stop)
             expectColor(HorizonPalette.standard.ramp(Double(index) / 4, elevation: -0.9), stop)
         }
-        expectColor(HorizonPalette.standard.ground(elevation: -0.05), (0.065, 0.05, 0.18))
-        expectColor(HorizonPalette.standard.ground(elevation: -0.9), (0.018, 0.02, 0.055))
+        expectColor(HorizonPalette.standard.ground(elevation: -0.05), HorizonRGB(0.065, 0.05, 0.18))
+        expectColor(HorizonPalette.standard.ground(elevation: -0.9), HorizonRGB(0.018, 0.02, 0.055))
     }
 
     @Test("The shader table lays out six stops of four palettes, then the moon")
@@ -90,7 +94,7 @@ struct HorizonFieldTests {
     @Test("Between stops the ramp interpolates linearly")
     func rampInterpolates() {
         let between = HorizonPalette.standard.ramp(0.125, elevation: 0.6)
-        expectColor(between, (0.16, 0.355, 0.74))
+        expectColor(between, HorizonRGB(0.16, 0.355, 0.74))
     }
 
     @Test("Brightness is quantised into exactly 14 steps")

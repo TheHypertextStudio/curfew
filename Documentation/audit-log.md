@@ -628,7 +628,7 @@ jq -r '"\(.ts)  \(.event)  \(.detail | tostring)"' /Library/Logs/Curfew/curfew-d
 | MCP consent resolution and its attribution | `Curfew/App/Model/CurfewAppModel+MCPConsent.swift`                                                                   |
 | Daemon actions (what was done)             | `Sources/CurfewKit/Domain/DaemonEnforcementRuntime.swift`                                                            |
 | Daemon observations (what was read)        | `Sources/CurfewKit/Domain/DaemonAuditObserver.swift`                                                                 |
-| Daemon file and process I/O                | `Sources/curfew-daemon/main.swift`                                                                                   |
+| Daemon file and process I/O                | `Sources/curfew-daemon/main.swift`, `Sources/curfew-daemon/SystemDaemonEffects.swift`                                |
 
 ## Known gaps
 

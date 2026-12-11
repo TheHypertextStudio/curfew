@@ -12,7 +12,7 @@ struct DaemonRegistrationRepairTests {
         var resumed = false
         let repair = DaemonRegistrationRepair()
         let operation = Task { @MainActor in
-            try await repair.run(
+            try await repair.run(.init(
                 quiesce: {}, admit: {},
                 unregister: {
                     withUnsafeCurrentTask { $0?.cancel() }
@@ -20,7 +20,7 @@ struct DaemonRegistrationRepairTests {
                 },
                 register: { registered = true }, verify: {},
                 resume: { resumed = true }
-            )
+            ))
         }
         do {
             try await operation.value
@@ -38,14 +38,14 @@ struct DaemonRegistrationRepairTests {
         var resumed = false
         let repair = DaemonRegistrationRepair()
         let operation = Task { @MainActor in
-            try await repair.run(
+            try await repair.run(.init(
                 quiesce: {}, admit: {}, unregister: {}, register: {},
                 verify: {
                     withUnsafeCurrentTask { $0?.cancel() }
                     await Task.yield()
                 },
                 resume: { resumed = true }
-            )
+            ))
         }
         do {
             try await operation.value
@@ -62,13 +62,13 @@ struct DaemonRegistrationRepairTests {
         var rejected = false
         var secondQuiesced = false
         let repair = DaemonRegistrationRepair()
-        try await repair.run(
+        try await repair.run(.init(
             quiesce: {
                 let overlapping = Task { @MainActor in
-                    try await repair.run(
+                    try await repair.run(.init(
                         quiesce: { secondQuiesced = true }, admit: {},
                         unregister: {}, register: {}, verify: {}, resume: {}
-                    )
+                    ))
                 }
                 do {
                     try await overlapping.value
@@ -78,7 +78,7 @@ struct DaemonRegistrationRepairTests {
                 }
             },
             admit: {}, unregister: {}, register: {}, verify: {}, resume: {}
-        )
+        ))
         #expect(rejected)
         #expect(!secondQuiesced)
         #expect(repair.state == .ready)
@@ -88,7 +88,7 @@ struct DaemonRegistrationRepairTests {
     func orderedRepair() async throws {
         var events: [String] = []
         let repair = DaemonRegistrationRepair()
-        try await repair.run(
+        try await repair.run(.init(
             quiesce: { events.append("paused") },
             admit: { events.append("inactive") },
             unregister: {
@@ -99,7 +99,7 @@ struct DaemonRegistrationRepairTests {
             register: { events.append("registered") },
             verify: { events.append("authenticated") },
             resume: { events.append("resumed") }
-        )
+        ))
         #expect(events == [
             "paused",
             "inactive",
@@ -118,11 +118,11 @@ struct DaemonRegistrationRepairTests {
         var resumed = false
         let repair = DaemonRegistrationRepair()
         do {
-            try await repair.run(
+            try await repair.run(.init(
                 quiesce: {}, admit: { throw Failure.blocked },
                 unregister: { removed = true }, register: {}, verify: {},
                 resume: { resumed = true }
-            )
+            ))
             Issue.record("Unsafe maintenance was admitted")
         } catch {}
         #expect(!removed)
@@ -136,11 +136,11 @@ struct DaemonRegistrationRepairTests {
         var resumed = false
         let repair = DaemonRegistrationRepair()
         do {
-            try await repair.run(
+            try await repair.run(.init(
                 quiesce: {}, admit: {}, unregister: {},
                 register: { throw Failure.blocked },
                 verify: { authenticated = true }, resume: { resumed = true }
-            )
+            ))
             Issue.record("Failed replacement was reported ready")
         } catch {}
         #expect(!authenticated)
@@ -153,10 +153,10 @@ struct DaemonRegistrationRepairTests {
         var resumed = false
         let repair = DaemonRegistrationRepair()
         do {
-            try await repair.run(
+            try await repair.run(.init(
                 quiesce: {}, admit: {}, unregister: {}, register: {},
                 verify: { throw Failure.blocked }, resume: { resumed = true }
-            )
+            ))
             Issue.record("Unauthenticated helper was reported ready")
         } catch {}
         #expect(!resumed)

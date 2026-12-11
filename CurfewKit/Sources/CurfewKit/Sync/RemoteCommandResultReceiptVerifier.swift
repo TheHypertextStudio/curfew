@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-public enum RemoteCommandResultReceiptVerificationError: Error, Equatable {
+public enum RemoteCommandReceiptVerificationError: Error, Equatable {
     case malformedJWS
     case invalidHeader
     case unknownKey
@@ -10,6 +10,16 @@ public enum RemoteCommandResultReceiptVerificationError: Error, Equatable {
     case invalidProof
     case expired
     case resultMismatch
+
+    init(_ failure: ES256CompactJWS.Failure) {
+        switch failure {
+        case .malformedJWS: self = .malformedJWS
+        case .invalidHeader: self = .invalidHeader
+        case .unknownKey: self = .unknownKey
+        case .invalidKey: self = .invalidKey
+        case .invalidSignature: self = .invalidSignature
+        }
+    }
 }
 
 /// Verifies the coordinator's proof of durable acceptance before the daemon
@@ -22,60 +32,21 @@ public struct RemoteCommandResultReceiptVerifier: Sendable {
     }
 
     public func verify(
-        _ envelope: CoordinatorSignedRemoteCommandResultReceiptEnvelope,
+        _ envelope: CoordinatorRemoteCommandReceiptEnvelope,
         for result: RemoteCommandResult,
         at now: Date = Date()
     ) throws -> RemoteCommandResultIdentity {
-        let segments = envelope.compactJWS.split(separator: ".", omittingEmptySubsequences: false)
-        guard segments.count == 3,
-              let headerData = Base64URL.decode(String(segments[0])),
-              let payloadData = Base64URL.decode(String(segments[1])),
-              let signatureData = Base64URL.decode(String(segments[2])),
-              signatureData.count == 64
-        else {
-            throw RemoteCommandResultReceiptVerificationError.malformedJWS
-        }
+        let payloadData = try ES256CompactJWS.verifiedPayload(
+            envelope.compactJWS,
+            expectedType: "curfew-result-receipt+jwt",
+            jwks: jwks
+        ).mapError(RemoteCommandReceiptVerificationError.init).get()
 
-        let header: Header
+        let proof: ResultReceiptProof
         do {
-            header = try JSONDecoder().decode(Header.self, from: headerData)
+            proof = try JSONDecoder().decode(ResultReceiptProof.self, from: payloadData)
         } catch {
-            throw RemoteCommandResultReceiptVerificationError.invalidHeader
-        }
-        guard header.algorithm == "ES256",
-              header.type == "curfew-result-receipt+jwt",
-              !header.keyID.isEmpty,
-              header.keyID.count <= 80
-        else {
-            throw RemoteCommandResultReceiptVerificationError.invalidHeader
-        }
-        let matchingKeys = jwks.keys.filter { $0.keyID == header.keyID }
-        guard !matchingKeys.isEmpty else {
-            throw RemoteCommandResultReceiptVerificationError.unknownKey
-        }
-        guard matchingKeys.count == 1,
-              let publicKey = matchingKeys[0].signingPublicKey
-        else {
-            throw RemoteCommandResultReceiptVerificationError.invalidKey
-        }
-        let signature: P256.Signing.ECDSASignature
-        do {
-            signature = try P256.Signing.ECDSASignature(rawRepresentation: signatureData)
-        } catch {
-            throw RemoteCommandResultReceiptVerificationError.invalidSignature
-        }
-        guard publicKey.isValidSignature(
-            signature,
-            for: Data("\(segments[0]).\(segments[1])".utf8)
-        ) else {
-            throw RemoteCommandResultReceiptVerificationError.invalidSignature
-        }
-
-        let proof: Proof
-        do {
-            proof = try JSONDecoder().decode(Proof.self, from: payloadData)
-        } catch {
-            throw RemoteCommandResultReceiptVerificationError.invalidProof
+            throw RemoteCommandReceiptVerificationError.invalidProof
         }
         let expectedDigest = try Self.resultDigest(result)
         guard proof.coordinatorAudience == "curfew-device-agent",
@@ -90,10 +61,10 @@ public struct RemoteCommandResultReceiptVerifier: Sendable {
               expiresAt.timeIntervalSince(acceptedAt) <= 300,
               acceptedAt <= now.addingTimeInterval(60)
         else {
-            throw RemoteCommandResultReceiptVerificationError.resultMismatch
+            throw RemoteCommandReceiptVerificationError.resultMismatch
         }
         guard expiresAt > now else {
-            throw RemoteCommandResultReceiptVerificationError.expired
+            throw RemoteCommandReceiptVerificationError.expired
         }
         return RemoteCommandResultIdentity(result: result)
     }
@@ -139,36 +110,24 @@ public struct RemoteCommandResultReceiptVerifier: Sendable {
             : [.withInternetDateTime]
         return formatter.date(from: value)
     }
+}
 
-    private struct Header: Decodable {
-        let algorithm: String
-        let keyID: String
-        let type: String
+private struct ResultReceiptProof: Decodable {
+    let acceptedAt: String
+    let commandID: String
+    let coordinatorAudience: String
+    let deviceID: String
+    let expiresAt: String
+    let resultDigest: String
+    let sequence: Int64
 
-        private enum CodingKeys: String, CodingKey {
-            case algorithm = "alg"
-            case keyID = "kid"
-            case type = "typ"
-        }
-    }
-
-    private struct Proof: Decodable {
-        let acceptedAt: String
-        let commandID: String
-        let coordinatorAudience: String
-        let deviceID: String
-        let expiresAt: String
-        let resultDigest: String
-        let sequence: Int64
-
-        private enum CodingKeys: String, CodingKey {
-            case acceptedAt
-            case commandID = "commandId"
-            case coordinatorAudience
-            case deviceID = "deviceId"
-            case expiresAt
-            case resultDigest
-            case sequence
-        }
+    private enum CodingKeys: String, CodingKey {
+        case acceptedAt
+        case commandID = "commandId"
+        case coordinatorAudience
+        case deviceID = "deviceId"
+        case expiresAt
+        case resultDigest
+        case sequence
     }
 }

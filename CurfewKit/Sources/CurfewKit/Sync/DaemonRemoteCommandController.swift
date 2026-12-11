@@ -65,7 +65,7 @@ public struct DaemonRemoteCommandBackend: Sendable {
         let pending = try Array(stateStore.load().pendingResults.prefix(32))
         var candidates: [(
             RemoteCommandResult,
-            CoordinatorSignedRemoteCommandResultReceiptEnvelope
+            CoordinatorRemoteCommandReceiptEnvelope
         )] = []
         for result in pending {
             if let receipt = try exchange.pendingReceipt(for: result) {
@@ -78,7 +78,7 @@ public struct DaemonRemoteCommandBackend: Sendable {
                 do {
                     let identity = try verifier.verify(receipt, for: result, at: now)
                     try controller.markReported(identity)
-                } catch is RemoteCommandResultReceiptVerificationError {
+                } catch is RemoteCommandReceiptVerificationError {
                     // User-controlled receipt candidates carry no authority.
                     // Removing the exact invalid entry allows the app to
                     // replace it with a fresh coordinator proof on retry.
@@ -172,6 +172,27 @@ public final class DaemonRemoteCommandController: @unchecked Sendable {
         defer { lock.unlock() }
 
         var state = try store.load()
+        let hadNoBinding = Self.bind(&state, to: command)
+        if let existing = state.resultsByIdempotencyKey[command.idempotencyKey] {
+            if hadNoBinding {
+                try store.save(state)
+            }
+            return existing
+        }
+
+        let result = resolve(command, state: &state, at: now)
+        state.resultsByIdempotencyKey[command.idempotencyKey] = result
+        state.pendingResults.append(result)
+        try store.save(state)
+        return result
+    }
+
+    /// Binds the state to the command's user and device, resetting replay
+    /// state when the binding moves. Returns whether the state had no binding.
+    private static func bind(
+        _ state: inout DaemonRemoteCommandState,
+        to command: AuthenticatedRemoteCommand
+    ) -> Bool {
         let hadNoBinding = state.enrolledUserID == nil && state.enrolledDeviceID == nil
         let bindingChanged = !hadNoBinding && (
             state.enrolledUserID != command.userID || state.enrolledDeviceID != command.deviceID
@@ -185,78 +206,74 @@ public final class DaemonRemoteCommandController: @unchecked Sendable {
             state.enrolledUserID = command.userID
             state.enrolledDeviceID = command.deviceID
         }
-        if let existing = state.resultsByIdempotencyKey[command.idempotencyKey] {
-            if hadNoBinding {
-                try store.save(state)
-            }
-            return existing
-        }
+        return hadNoBinding
+    }
 
-        let result: RemoteCommandResult
+    private func resolve(
+        _ command: AuthenticatedRemoteCommand,
+        state: inout DaemonRemoteCommandState,
+        at now: Date
+    ) -> RemoteCommandResult {
         if command.expiresAt <= now {
-            result = RemoteCommandResult(
-                commandID: command.lockoutID,
-                deviceID: command.deviceID,
-                sequence: command.sequence,
-                stage: .expired,
-                resolvedAt: now
-            )
-        } else if eligibility == nil || !enforcementAllowed() {
-            result = RemoteCommandResult(
-                commandID: command.lockoutID,
-                deviceID: command.deviceID,
-                sequence: command.sequence,
-                stage: .rejected,
-                resolvedAt: now,
-                rejectionCode: .ineligible
-            )
-        } else if eligibility?.statusVersion != command.statusVersion
-            || eligibility?.scheduleDigest != command.scheduleDigest {
-            result = RemoteCommandResult(
-                commandID: command.lockoutID,
-                deviceID: command.deviceID,
-                sequence: command.sequence,
-                stage: .rejected,
-                resolvedAt: now,
-                rejectionCode: .staleStatus
-            )
-        } else if command.sequence <= state.highestSequence {
-            result = RemoteCommandResult(
-                commandID: command.lockoutID,
-                deviceID: command.deviceID,
-                sequence: command.sequence,
-                stage: .rejected,
-                resolvedAt: now,
-                rejectionCode: .outOfOrder
-            )
-        } else {
-            let current = state.activeLockout.flatMap { record in
-                record.scheduledUnlockAt > now ? record : nil
-            }
-            let effectiveDeadline = max(
-                current?.scheduledUnlockAt ?? command.scheduledUnlockAt,
-                command.scheduledUnlockAt
-            )
-            state.activeLockout = LockoutDeadlineRecord(
-                lockoutStartedAt: current?.lockoutStartedAt ?? now,
-                scheduledUnlockAt: effectiveDeadline,
-                kind: .remoteCommand
-            )
-            state.highestSequence = command.sequence
-            result = RemoteCommandResult(
-                commandID: command.lockoutID,
-                deviceID: command.deviceID,
-                sequence: command.sequence,
-                stage: .applied,
-                resolvedAt: now,
-                appliedDeadline: effectiveDeadline
-            )
+            return Self.result(for: command, stage: .expired, at: now)
         }
+        if let rejection = rejectionCode(for: command, highestSequence: state.highestSequence) {
+            return Self.result(for: command, stage: .rejected, at: now, rejectionCode: rejection)
+        }
+        let current = state.activeLockout.flatMap { record in
+            record.scheduledUnlockAt > now ? record : nil
+        }
+        let effectiveDeadline = max(
+            current?.scheduledUnlockAt ?? command.scheduledUnlockAt,
+            command.scheduledUnlockAt
+        )
+        state.activeLockout = LockoutDeadlineRecord(
+            lockoutStartedAt: current?.lockoutStartedAt ?? now,
+            scheduledUnlockAt: effectiveDeadline,
+            kind: .remoteCommand
+        )
+        state.highestSequence = command.sequence
+        return Self.result(
+            for: command,
+            stage: .applied,
+            at: now,
+            appliedDeadline: effectiveDeadline
+        )
+    }
 
-        state.resultsByIdempotencyKey[command.idempotencyKey] = result
-        state.pendingResults.append(result)
-        try store.save(state)
-        return result
+    private func rejectionCode(
+        for command: AuthenticatedRemoteCommand,
+        highestSequence: Int64
+    ) -> RemoteCommandRejectionCode? {
+        if eligibility == nil || !enforcementAllowed() {
+            return .ineligible
+        }
+        if eligibility?.statusVersion != command.statusVersion
+            || eligibility?.scheduleDigest != command.scheduleDigest {
+            return .staleStatus
+        }
+        if command.sequence <= highestSequence {
+            return .outOfOrder
+        }
+        return nil
+    }
+
+    private static func result(
+        for command: AuthenticatedRemoteCommand,
+        stage: RemoteCommandResultStage,
+        at now: Date,
+        rejectionCode: RemoteCommandRejectionCode? = nil,
+        appliedDeadline: Date? = nil
+    ) -> RemoteCommandResult {
+        RemoteCommandResult(
+            commandID: command.lockoutID,
+            deviceID: command.deviceID,
+            sequence: command.sequence,
+            stage: stage,
+            resolvedAt: now,
+            appliedDeadline: appliedDeadline,
+            rejectionCode: rejectionCode
+        )
     }
 
     public func markReported(_ identity: RemoteCommandResultIdentity) throws {

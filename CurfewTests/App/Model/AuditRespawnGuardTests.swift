@@ -47,7 +47,7 @@ struct AuditRespawnGuardTests {
         model.toggleRespawnGuardIfPhaseChanged(previousPhase: .warning)
 
         let record = try #require(writer.first(.respawnGuardChanged))
-        #expect(record.to == "armed")
+        #expect(record.toState == "armed")
         #expect(record.actor.token == "app")
         #expect(detailString(record, "phase") == "locked")
         #expect(record.detail["error"] == nil)
@@ -74,9 +74,9 @@ struct AuditRespawnGuardTests {
 
         let records = writer.records(ofType: .respawnGuardChanged)
         #expect(records.count == 2)
-        #expect(records[0].to == "armed")
+        #expect(records[0].toState == "armed")
         #expect(records[1].from == "armed")
-        #expect(records[1].to == "disarmed")
+        #expect(records[1].toState == "disarmed")
     }
 
     @Test("A guard that fails to arm is recorded with the failure, not silently swallowed")
@@ -96,7 +96,7 @@ struct AuditRespawnGuardTests {
         model.toggleRespawnGuardIfPhaseChanged(previousPhase: .warning)
 
         let record = try #require(writer.first(.respawnGuardChanged))
-        #expect(record.to == "arm_failed")
+        #expect(record.toState == "arm_failed")
         #expect(detailString(record, "error")?.isEmpty == false)
     }
 }
