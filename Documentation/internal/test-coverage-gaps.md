@@ -1,6 +1,6 @@
 # Test Coverage Gaps
 
-This document enumerates all remaining test coverage gaps as of the current `Documentation/todos.md`.
+This document enumerates the remaining test coverage gaps. Open gaps are tracked as Docket tasks.
 
 ## Summary
 

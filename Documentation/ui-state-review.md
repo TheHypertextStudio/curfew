@@ -207,8 +207,8 @@ policy evaluation running, but local RPCs report failure. A verified terminal wa
 state may unlock the UI while durable completion retries; the local deadline is
 removed only after root acknowledgement. Remote authority remains independent.
 These are substantive integration changes, so the color-only rollback note above
-must not be applied to daemon/account integration files. See the current integration
-sections in `todos.md` for remaining acceptance.
+must not be applied to daemon/account integration files. Remaining acceptance is
+tracked in Docket.
 
 ## Contradictory combinations reviewed
 

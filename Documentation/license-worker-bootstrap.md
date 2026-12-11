@@ -83,8 +83,9 @@ KV namespace and hostname. Do not commit the rendered file.
 Deploy with the pinned native `cf` CLI and
 `web/worker/cloudflare.config.ts`. It consumes the same immutable endpoint
 artifact as the app, website, and account service. A rendered Wrangler file is
-not an input to `cf build` or `cf deploy`. The legacy renderer remains a local
-configuration utility, not the deployment path for this migration.
+not an input to `cf build` or `cf deploy`. The legacy renderer in
+`scripts/license-worker.mjs`, which fills `web/worker/wrangler.toml.example`,
+remains a local configuration utility, not the deployment path for this migration.
 
 Use the reviewed `environment-artifact.json` through
 `CURFEW_DEPLOYMENT_ARTIFACT`, with independently pinned
