@@ -96,6 +96,7 @@ struct LockoutScreenView: View {
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.curfewBeat) private var stageBeat
     @AccessibilityFocusState private var clockFocused: Bool
 
     var scene: LockScene?
@@ -114,17 +115,36 @@ struct LockoutScreenView: View {
         preview?.now ?? model.currentTime
     }
 
+    /// The covering beat the lock draws: its restriction, lead-in and panel.
+    private var beat: CurfewBeat {
+        stageBeat ?? model.beat
+    }
+
+    private var restriction: RestRestrictionStatus {
+        switch beat.scene {
+        case .curfew(let night): night.restriction
+        case .evening(let carryover): carryover.restriction
+        default: model.restRestrictionStatus
+        }
+    }
+
+    private var leadMinutes: Int {
+        if case .curfew(let night) = beat.scene {
+            return night.leadMinutes
+        }
+        return model.restAppearance.sunriseLeadMinutes
+    }
+
     private var content: LockScreenContent {
         LockScreenContent.resolve(
-            status: preview.map { .lockedUntil($0.unlock) } ?? model.restRestrictionStatus,
+            status: preview.map { .lockedUntil($0.unlock) } ?? restriction,
             now: now,
-            leadMinutes: model.restAppearance.sunriseLeadMinutes, voice: voice
+            leadMinutes: leadMinutes, voice: voice
         )
     }
 
     private var isCompact: Bool {
-        preview == nil
-            && (model.isOverrideComposerVisible || model.reflectionState.isEveningReflectionPending)
+        preview == nil && beat.panel != .none
     }
 
     private var clockDesign: Font.Design {
@@ -271,7 +291,7 @@ struct LockoutScreenView: View {
             if preview != nil {
                 QuietLockButton(title: voice.overrideEntry, symbol: .override) {}
                     .allowsHitTesting(false)
-            } else if model.isEnforcingLockout {
+            } else if beat.scene.isCurfew {
                 if model.overridesRemaining == 0 {
                     Text(voice.noOverridesLeft)
                         .foregroundStyle(SundownPalette.supportingText)
@@ -291,19 +311,22 @@ struct LockoutScreenView: View {
 
     @ViewBuilder
     private var panel: some View {
-        if model.isOverrideComposerVisible, model.isEnforcingLockout {
+        switch beat.panel {
+        case .overrideComposer:
             OverrideComposer()
-        } else if model.reflectionState.isEveningReflectionPending {
+        case .eveningReflection:
             EveningReflectionCard(usesSolidPanels: reduceTransparency)
+        case .none:
+            EmptyView()
         }
     }
 
     private func announce() {
-        guard preview == nil, model.isEnforcingLockout else { return }
+        guard preview == nil, beat.scene.isCurfew else { return }
         AccessibilityNotification.Announcement(content.accessibilitySummary).post()
         clockFocused = Self.clockTakesFocus(
-            closeOutPending: model.reflectionState.isEveningReflectionPending,
-            composerVisible: model.isOverrideComposerVisible
+            closeOutPending: beat.restContent == .evening,
+            composerVisible: beat.panel == .overrideComposer
         )
     }
 

@@ -69,9 +69,7 @@ final class DuskBackdropLayer {
             frame: display.frame, configuration: CurfewStage.warningWindowConfiguration
         )
         CurfewStage.apply(configuration: CurfewStage.warningWindowConfiguration, to: window)
-        window.contentView = NSHostingView(
-            rootView: ImmersiveWarningOverlayView(state: state)
-        )
+        window.contentView = NSHostingView(rootView: CurfewStageView(layer: .backdrop(state)))
         window.alphaValue = 0
         environment.orderFront(window)
         NSAnimationContext.runAnimationGroup { context in

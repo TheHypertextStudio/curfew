@@ -5,7 +5,9 @@
     /// Deterministic visual states; none start real services or enforcement.
     enum DemoReviewState: String, CaseIterable {
         case normal = "default"
+        case restDusk = "rest-dusk"
         case restContinuity = "rest-continuity"
+        case restEvening = "rest-evening"
         case restNight = "rest-night"
         case restHold = "rest-hold"
         case restMorning = "rest-morning"
