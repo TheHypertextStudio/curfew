@@ -138,7 +138,7 @@ Three limits apply to claims:
 ## The bound: 30 minutes
 
 `maximumDeferralMinutes` defaults to 30, is user-editable, and is clamped to
-`1 ... 120` on construction *and* on decode, so neither the Settings UI nor a
+`1 ... 120` on construction _and_ on decode, so neither the Settings UI nor a
 hand-edited JSON file can widen it further.
 
 The default permits at most 30 minutes of delay. It does not guarantee that a
@@ -163,15 +163,15 @@ Two rules govern the marker, both enforced in
 `DaemonEnforcementDecision`:
 
 1. **The marker mirrors the in-memory window after every tick, `nil`
-   included.** A window is open only while a shutdown is *actually due* — that
-   is, while the heartbeat is stale *and* protected work is live. The gate is
+   included.** A window is open only while a shutdown is _actually due_ — that
+   is, while the heartbeat is stale _and_ protected work is live. The gate is
    fed `isShutdownDue && hasActiveProtectedWork`, so a recovered heartbeat
    closes the window as a consequence of the invariant rather than as a special
    case, and the caller writes that `nil` straight through.
 
    Without it: the app stops responding (crash and relaunch, or sleep/wake) while an
    agent is working, a window opens, the app recovers, and the marker is left
-   behind. Later in the *same* lockout the app goes stale again for real. The
+   behind. Later in the _same_ lockout the app goes stale again for real. The
    daemon reads the old start, sees a deferral limit reached an hour ago, and fires
    `/sbin/shutdown -h +1` on the first tick with no grace at all — killing the
    live agent work this whole branch exists to protect.
@@ -194,7 +194,7 @@ be missing.
 
 ### Why it has to exist
 
-`/sbin/shutdown -h +1` was chosen for the daemon *because* user space cannot
+`/sbin/shutdown -h +1` was chosen for the daemon _because_ user space cannot
 cancel it. That prevents a normal user process from cancelling the countdown:
 every ordinary recovery move — killing a wedged app, rebooting a crash loop,
 debugging enforcement — becomes a forced power-off a minute later, and the only
@@ -274,7 +274,7 @@ break-glass, protected work, and the bounded window together. The app's
 `DaemonEnforcementDecision.evaluate` both call it and neither decides anything
 on its own.
 
-Sharing a *helper* was not enough. An earlier cut had both paths consulting
+Sharing a _helper_ was not enough. An earlier cut had both paths consulting
 `ProtectedWorkDeferral` and they still drifted, because the app treated a
 break-glass release as terminal for the rest of the window while the daemon
 re-read it every tick: revoking re-armed the daemon and left the app stood down

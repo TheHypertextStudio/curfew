@@ -197,15 +197,6 @@ xliff:
         -exportLanguage en
 
 # -----------------------------------------------------------------------
-# Git hooks
-# -----------------------------------------------------------------------
-
-# Symlink repo-managed hooks into .git/hooks so they fire on commit.
-install-hooks:
-    ln -sf ../../scripts/hooks/commit-msg .git/hooks/commit-msg
-    chmod +x .git/hooks/commit-msg
-
-# -----------------------------------------------------------------------
 # Composite gates
 # -----------------------------------------------------------------------
 # The exact checks CI runs for every component: SwiftFormat and SwiftLint with

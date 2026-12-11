@@ -7,8 +7,10 @@ struct CurfewMCPAccessTests {
     @Test("Work tool descriptions distinguish shutdown delays from lockout")
     func workDescriptionsExplainTheirLimits() throws {
         let server = MCPServer(isAccessEnabled: { true })
-        let list = try response(from: server
-            .handle(line: #"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#))
+        let list = try response(
+            from: server
+                .handle(line: #"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#)
+        )
         let result = try #require(list["result"] as? [String: Any])
         let tools = try #require(result["tools"] as? [[String: Any]])
         let declare = try #require(tools.first { $0["name"] as? String == "curfew_declare_work" })

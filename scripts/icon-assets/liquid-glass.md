@@ -40,7 +40,7 @@ how the layers were originally prepared to Apple's export rules.
 Per Apple ("Creating your app icon using Icon Composer"): design the icon as
 **layers**, 1024×1024, back-to-front, and **strip blur, shadow, specular,
 opacity, translucency, and background gradients** from the exported layers —
-those are applied *in* Icon Composer, where Liquid Glass renders them
+those are applied _in_ Icon Composer, where Liquid Glass renders them
 physically. So the flat composited PNG is the wrong input; clean layers are.
 
 ## Source
@@ -53,16 +53,16 @@ convert any text to outlines), and set the background in Icon Composer.
 
 Recommended layer stack for the dusk (signature) icon, back → front:
 
-| Layer | What | Export |
-| --- | --- | --- |
-| Background | sundown sky gradient | set in Icon Composer's Background as a vertical gradient (stops below), *not* a layer |
-| `1-sun` | the sun disc (flat, no glow) | SVG — Icon Composer adds the glass + specular |
-| `2-horizon` | the thin horizon bar | SVG |
+| Layer       | What                         | Export                                                                                |
+| ----------- | ---------------------------- | ------------------------------------------------------------------------------------- |
+| Background  | sundown sky gradient         | set in Icon Composer's Background as a vertical gradient (stops below), _not_ a layer |
+| `1-sun`     | the sun disc (flat, no glow) | SVG — Icon Composer adds the glass + specular                                         |
+| `2-horizon` | the thin horizon bar         | SVG                                                                                   |
 
 Dusk background gradient stops (top → bottom):
 `#131526` → `#2A2342` → `#80493C` → `#E67A48`
 
-(The water reflection and the sun's halo are *not* layers — let Icon Composer's
+(The water reflection and the sun's halo are _not_ layers — let Icon Composer's
 glass/specular create that depth.)
 
 ## Steps

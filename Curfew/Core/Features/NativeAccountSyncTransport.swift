@@ -333,8 +333,10 @@ extension NativeAccountSyncTransport {
         }
     }
 
-    static func healthChannel(_ channel: AccountSyncReconciliationSchedule
-        .Channel) -> AccountHealthChannel {
+    static func healthChannel(
+        _ channel: AccountSyncReconciliationSchedule
+            .Channel
+    ) -> AccountHealthChannel {
         switch channel {
         case .commands: .remoteCommands
         case .overrides: .remoteOverride

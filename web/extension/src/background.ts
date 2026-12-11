@@ -1,10 +1,10 @@
-import { BrowserPolicyController, type NavigationError } from "./controller";
-import { nativeHostName } from "./config";
-import { PolicyChangeWatcher } from "./policy-watch";
-import type { DynamicRule } from "./rules";
+import { BrowserPolicyController, type NavigationError } from './controller';
+import { nativeHostName } from './config';
+import { PolicyChangeWatcher } from './policy-watch';
+import type { DynamicRule } from './rules';
 
-const expiryAlarmName = "curfew-policy-expiry";
-const refreshAlarmName = "curfew-policy-refresh";
+const expiryAlarmName = 'curfew-policy-expiry';
+const refreshAlarmName = 'curfew-policy-refresh';
 
 interface ChromeAPI {
   storage: {
@@ -20,10 +20,7 @@ interface ChromeAPI {
       regex: string;
       isCaseSensitive: boolean;
     }): Promise<{ isSupported: boolean }>;
-    updateDynamicRules(update: {
-      removeRuleIds: number[];
-      addRules: DynamicRule[];
-    }): Promise<void>;
+    updateDynamicRules(update: { removeRuleIds: number[]; addRules: DynamicRule[] }): Promise<void>;
   };
   tabs: {
     update(tabId: number, update: { url: string }): Promise<unknown>;
@@ -38,11 +35,13 @@ interface ChromeAPI {
     getURL(path: string): string;
     sendNativeMessage(hostName: string, request: Record<string, unknown>): Promise<unknown>;
     onMessage: {
-      addListener(listener: (
-        message: unknown,
-        sender: unknown,
-        sendResponse: (response: unknown) => void,
-      ) => boolean): void;
+      addListener(
+        listener: (
+          message: unknown,
+          sender: unknown,
+          sendResponse: (response: unknown) => void,
+        ) => boolean,
+      ): void;
     };
   };
   webNavigation: {
@@ -52,11 +51,14 @@ interface ChromeAPI {
   };
   alarms: {
     clear(name: string): Promise<boolean>;
-    create(name: string, info: {
-      when?: number;
-      delayInMinutes?: number;
-      periodInMinutes?: number;
-    }): Promise<void>;
+    create(
+      name: string,
+      info: {
+        when?: number;
+        delayInMinutes?: number;
+        periodInMinutes?: number;
+      },
+    ): Promise<void>;
     onAlarm: {
       addListener(listener: (alarm: { name: string }) => void): void;
     };
@@ -69,8 +71,7 @@ const controller = new BrowserPolicyController({
   dynamicRules: {
     get: () => chromeAPI.declarativeNetRequest.getDynamicRules(),
     replace: (update) => chromeAPI.declarativeNetRequest.updateDynamicRules(update),
-    isRegexSupported: (options) =>
-      chromeAPI.declarativeNetRequest.isRegexSupported(options),
+    isRegexSupported: (options) => chromeAPI.declarativeNetRequest.isRegexSupported(options),
   },
   tabs: {
     update: async (tabId, update) => {
@@ -126,22 +127,27 @@ chromeAPI.alarms.onAlarm.addListener((alarm) => {
 });
 
 chromeAPI.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (typeof message !== "object" || message === null) {
+  if (typeof message !== 'object' || message === null) {
     return false;
   }
   const request = message as Record<string, unknown>;
-  if (request.type === "get_blocker_context" && typeof request.requestID === "string") {
+  if (request.type === 'get_blocker_context' && typeof request.requestID === 'string') {
     void controller.getBlockerContext(request.requestID).then(sendResponse);
     return true;
   }
-  if (request.type === "review_destination" && typeof request.requestID === "string" &&
-      (request.justification === undefined || typeof request.justification === "string") &&
-      (request.challengeAnswer === undefined || typeof request.challengeAnswer === "string")) {
-    void controller.reviewDestination({
-      requestID: request.requestID,
-      justification: request.justification,
-      challengeAnswer: request.challengeAnswer,
-    }).then(sendResponse);
+  if (
+    request.type === 'review_destination' &&
+    typeof request.requestID === 'string' &&
+    (request.justification === undefined || typeof request.justification === 'string') &&
+    (request.challengeAnswer === undefined || typeof request.challengeAnswer === 'string')
+  ) {
+    void controller
+      .reviewDestination({
+        requestID: request.requestID,
+        justification: request.justification,
+        challengeAnswer: request.challengeAnswer,
+      })
+      .then(sendResponse);
     return true;
   }
   return false;

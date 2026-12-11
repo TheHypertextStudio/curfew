@@ -55,7 +55,7 @@ struct DaemonMaintenanceAdmissionTests {
     }
 
     @Test("A different enrolled device cannot authorize legacy maintenance")
-    func differentDeviceBlocks() throws {
+    func differentDeviceBlocks() {
         #expect(throws: DaemonMaintenanceAdmission.AdmissionError.wrongDevice) {
             try DaemonMaintenanceAdmission.validate(
                 .init(remote: expiredRemote, control: nil, user: nil, shadow: nil),

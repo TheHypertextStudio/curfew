@@ -1,5 +1,6 @@
 ---
 import Experience from '../layouts/Experience.astro';
+import { releases } from '../lib/release-notes';
 ---
 
 <Experience
@@ -17,9 +18,16 @@ import Experience from '../layouts/Experience.astro';
   <h1>Release notes</h1>
   <p class="lede">What’s changed in Curfew for Mac.</p>
   <div id="release-history">
-    <p>
-      <a href="https://github.com/TheHypertextStudio/curfew/releases">View releases on GitHub</a>.
-    </p>
+    <ol class="release-list">
+      {
+        releases.map(({ version }, index) => (
+          <li>
+            <a href={`/releases/${version}`}>Curfew {version}</a>
+            {index === 0 && <span>Latest release</span>}
+          </li>
+        ))
+      }
+    </ol>
   </div>
   <p>
     <a href="/download">Download Curfew</a>

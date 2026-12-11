@@ -16,7 +16,8 @@
   margin-block: var(--space-4);
 }
 .reading .lede,
-.reading .privacy-lede {
+.reading .privacy-lede,
+.release-notes > h1 + p {
   font-size: var(--type-lead);
 }
 .reading li {

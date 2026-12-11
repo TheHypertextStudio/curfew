@@ -17,7 +17,7 @@
  * query param overrides the clock for spot-checking day/golden/dusk/night.
  */
 (function () {
-  "use strict";
+  'use strict';
 
   // ── Palette (SundownPalette + SkyRGB) ──────────────────────────────────────
   // RGB triples in 0…1, matching the Swift Color initialisers exactly.
@@ -30,15 +30,15 @@
   }
   function rgba(c, alpha) {
     return (
-      "rgba(" +
+      'rgba(' +
       Math.round(c[0] * 255) +
-      "," +
+      ',' +
       Math.round(c[1] * 255) +
-      "," +
+      ',' +
       Math.round(c[2] * 255) +
-      "," +
+      ',' +
       alpha +
-      ")"
+      ')'
     );
   }
 
@@ -54,10 +54,42 @@
   // selects and blends the two bracketing frames (SundownPalette.keyframes).
   var STOP_LOCATIONS = [0, 0.45, 0.8, 1.0];
   var KEYFRAMES = [
-    { level: 0.1, stops: [[0.06, 0.07, 0.15], [0.13, 0.13, 0.23], [0.26, 0.17, 0.27], [0.42, 0.23, 0.22]] },
-    { level: 0.46, stops: [[0.22, 0.23, 0.34], [0.42, 0.34, 0.42], [0.66, 0.42, 0.4], [0.92, 0.56, 0.34]] },
-    { level: 0.66, stops: [[0.3, 0.32, 0.42], [0.5, 0.44, 0.48], [0.78, 0.62, 0.5], [0.95, 0.82, 0.64]] },
-    { level: 0.95, stops: [[0.4, 0.52, 0.7], [0.62, 0.62, 0.64], [0.82, 0.74, 0.62], [0.95, 0.86, 0.7]] },
+    {
+      level: 0.1,
+      stops: [
+        [0.06, 0.07, 0.15],
+        [0.13, 0.13, 0.23],
+        [0.26, 0.17, 0.27],
+        [0.42, 0.23, 0.22],
+      ],
+    },
+    {
+      level: 0.46,
+      stops: [
+        [0.22, 0.23, 0.34],
+        [0.42, 0.34, 0.42],
+        [0.66, 0.42, 0.4],
+        [0.92, 0.56, 0.34],
+      ],
+    },
+    {
+      level: 0.66,
+      stops: [
+        [0.3, 0.32, 0.42],
+        [0.5, 0.44, 0.48],
+        [0.78, 0.62, 0.5],
+        [0.95, 0.82, 0.64],
+      ],
+    },
+    {
+      level: 0.95,
+      stops: [
+        [0.4, 0.52, 0.7],
+        [0.62, 0.62, 0.64],
+        [0.82, 0.74, 0.62],
+        [0.95, 0.86, 0.7],
+      ],
+    },
   ];
 
   // SundownPalette.blendedKeyframe(for:)
@@ -101,12 +133,12 @@
   // True when the OS is in dark mode. The whole site honours dark mode, so the
   // sky stays dark too — otherwise a daytime visit in dark mode would show a
   // bright hero above a dark page.
-  var darkMql = window.matchMedia("(prefers-color-scheme: dark)");
+  var darkMql = window.matchMedia('(prefers-color-scheme: dark)');
 
   // The `?t=<hour>` debug override is fixed for the session — parse it once.
   var T_OVERRIDE = (function () {
-    var v = new URLSearchParams(window.location.search).get("t");
-    return v !== null && v !== "" && !isNaN(parseFloat(v)) ? parseFloat(v) : null;
+    var v = new URLSearchParams(window.location.search).get('t');
+    return v !== null && v !== '' && !isNaN(parseFloat(v)) ? parseFloat(v) : null;
   })();
 
   // The visitor's base moment. In OS dark mode the brightness is capped so the
@@ -156,12 +188,12 @@
 
   // ── Renderer ───────────────────────────────────────────────────────────────
 
-  var canvas = document.getElementById("sky");
+  var canvas = document.getElementById('sky');
   if (!canvas) return;
-  var ctx = canvas.getContext("2d");
+  var ctx = canvas.getContext('2d');
   if (!ctx) return; // CSS gradient fallback in style.css covers this.
 
-  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var width = 0;
   var height = 0;
   var scrollMax = 0; // cached in resize() so draw() needn't read scrollHeight (a layout flush) per frame
@@ -189,8 +221,8 @@
     height = window.innerHeight;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
-    canvas.style.width = width + "px";
-    canvas.style.height = height + "px";
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     scrollMax = document.documentElement.scrollHeight - height;
     buildStars();
@@ -208,7 +240,7 @@
     var still = reduceMotion.matches;
     var breath = still ? 1 : 0.92 + 0.08 * Math.sin(seconds * 0.4);
 
-    ctx.globalCompositeOperation = "source-over";
+    ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, width, height);
 
     // 1 — sky gradient (vertical, four blended stops). Depends only on `light`,
@@ -226,10 +258,17 @@
     var sun = glowColor(moment.proximity);
 
     // 2 — sun glow (radial bloom from the horizon, screen-blended, breathing)
-    ctx.globalCompositeOperation = "screen";
+    ctx.globalCompositeOperation = 'screen';
     var glowCenterY = moment.rising ? 0 : height;
     var glowRadius = Math.max(width, height) * 0.85;
-    var glowGrad = ctx.createRadialGradient(width / 2, glowCenterY, 0, width / 2, glowCenterY, glowRadius);
+    var glowGrad = ctx.createRadialGradient(
+      width / 2,
+      glowCenterY,
+      0,
+      width / 2,
+      glowCenterY,
+      glowRadius,
+    );
     glowGrad.addColorStop(0, rgba(sun, glowStrength(light, moment.proximity) * breath));
     glowGrad.addColorStop(1, rgba(sun, 0));
     ctx.fillStyle = glowGrad;
@@ -261,11 +300,11 @@
     // precomputed (buildStars); only each star's twinkle varies per frame.
     var starsAlpha = starOpacity(light);
     if (starsAlpha > 0.01) {
-      ctx.globalCompositeOperation = "source-over";
+      ctx.globalCompositeOperation = 'source-over';
       for (var n = 0; n < starData.length; n++) {
         var s = starData[n];
         var twinkle = still ? 1 : 0.65 + 0.35 * Math.sin(seconds * 0.8 + s.phase);
-        ctx.fillStyle = "rgba(255,255,255," + s.base * twinkle * starsAlpha + ")";
+        ctx.fillStyle = 'rgba(255,255,255,' + s.base * twinkle * starsAlpha + ')';
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, 2 * Math.PI);
         ctx.fill();
@@ -273,15 +312,15 @@
     }
 
     // 5 — depth vignette
-    ctx.globalCompositeOperation = "multiply";
+    ctx.globalCompositeOperation = 'multiply';
     var vin = Math.min(width, height) * 0.33;
     var vout = Math.max(width, height) * 0.9;
     var vig = ctx.createRadialGradient(width / 2, height / 2, vin, width / 2, height / 2, vout);
-    vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, "rgba(0,0,0,0.18)");
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.18)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
-    ctx.globalCompositeOperation = "source-over";
+    ctx.globalCompositeOperation = 'source-over';
   }
 
   // ── Loop ────────────────────────────────────────────────────────────────────
@@ -312,20 +351,20 @@
     }
   }
 
-  window.addEventListener("resize", refresh);
-  document.addEventListener("visibilitychange", refresh);
-  if (reduceMotion.addEventListener) reduceMotion.addEventListener("change", refresh);
-  if (darkMql.addEventListener) darkMql.addEventListener("change", refresh);
+  window.addEventListener('resize', refresh);
+  document.addEventListener('visibilitychange', refresh);
+  if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', refresh);
+  if (darkMql.addEventListener) darkMql.addEventListener('change', refresh);
   // Scrolling changes the moment. While the rAF loop runs it already redraws;
   // only when paused (a hidden tab) do we redraw a single frame. Under Reduce
   // Motion the sky doesn't track scroll, so skip. Canvas size is unchanged by
   // scroll, so no resize() here.
   window.addEventListener(
-    "scroll",
+    'scroll',
     function () {
       if (rafId === null && !reduceMotion.matches) draw(0);
     },
-    { passive: true }
+    { passive: true },
   );
 
   refresh();

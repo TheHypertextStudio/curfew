@@ -18,7 +18,7 @@ struct BrowserNativeProtocolTests {
         #expect(buffer.isEmpty)
     }
 
-    @Test func framingRejectsOversizeBeforeReadingBody() throws {
+    @Test func framingRejectsOversizeBeforeReadingBody() {
         var length = UInt32(64 * 1024 * 1024 + 1)
         var buffer = withUnsafeBytes(of: &length) { Data($0) }
         #expect(throws: BrowserNativeError.messageTooLarge) {

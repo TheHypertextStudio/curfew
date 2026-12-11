@@ -1,0 +1,45 @@
+---
+import Experience from '../../layouts/Experience.astro';
+import { releases, type Release } from '../../lib/release-notes';
+
+export function getStaticPaths() {
+  return releases.map((release, index) => ({
+    params: { version: release.version },
+    props: { release, newer: releases[index - 1], older: releases[index + 1] },
+  }));
+}
+
+interface Props {
+  release: Release;
+  newer?: Release;
+  older?: Release;
+}
+
+const { release, newer, older } = Astro.props;
+const { Content } = release.notes;
+---
+
+<Experience
+  title={`Curfew ${release.version}`}
+  description={`What’s new in Curfew ${release.version}, and how to update.`}
+>
+  <nav class="release-trail" aria-label="Breadcrumb">
+    <ol>
+      <li>
+        <a href="/">Curfew</a>
+      </li>
+      <li>
+        <a href="/releases">Release notes</a>
+      </li>
+      <li aria-current="page">{release.version}</li>
+    </ol>
+  </nav>
+  <article class="release-notes">
+    <Content />
+  </article>
+  <nav class="release-navigation" aria-label="Release navigation">
+    {older && <a href={`/releases/${older.version}`}>Previous release ({older.version})</a>}
+    {newer && <a href={`/releases/${newer.version}`}>Next release ({newer.version})</a>}
+    <a href="/download">Download Curfew</a>
+  </nav>
+</Experience>

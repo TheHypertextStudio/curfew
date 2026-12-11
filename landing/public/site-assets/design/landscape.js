@@ -46,18 +46,18 @@ void main() {
   gl_FragColor = vec4(color,1.);
 }`;
 const root = document.documentElement;
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const forced = matchMedia("(forced-colors: active)");
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const forced = matchMedia('(forced-colors: active)');
 
 function mountLandscape(host) {
   if (forced.matches) return;
-  const canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
-  const gl = canvas.getContext("webgl", {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  const gl = canvas.getContext('webgl', {
     alpha: false,
     antialias: false,
     depth: false,
-    powerPreference: "low-power",
+    powerPreference: 'low-power',
   });
   if (!gl) return;
   const shaders = [];
@@ -66,11 +66,11 @@ function mountLandscape(host) {
     visible = false,
     lost = false,
     last = 0;
-  const closing = host.classList.contains("footer-landscape");
+  const closing = host.classList.contains('footer-landscape');
   function fallback() {
     lost = true;
     cancelAnimationFrame(frame);
-    host.dataset.renderer = "fallback";
+    host.dataset.renderer = 'fallback';
     canvas.hidden = true;
   }
   try {
@@ -83,12 +83,12 @@ function mountLandscape(host) {
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
       if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-        throw new Error("Landscape shader unavailable");
+        throw new Error('Landscape shader unavailable');
       gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-      throw new Error("Landscape program unavailable");
+      throw new Error('Landscape program unavailable');
   } catch {
     for (const shader of shaders) gl.deleteShader(shader);
     gl.deleteProgram(program);
@@ -103,25 +103,25 @@ function mountLandscape(host) {
     new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
     gl.STATIC_DRAW,
   );
-  const position = gl.getAttribLocation(program, "position");
+  const position = gl.getAttribLocation(program, 'position');
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
   const locations = Object.fromEntries(
     [
-      "scroll",
-      "depth",
-      "density",
-      "size",
-      "time",
-      "closing",
-      "motion",
-      "edge",
-      "glow",
-      "sky",
-      "ground",
-      "distant",
-      "sun",
-      "lower",
+      'scroll',
+      'depth',
+      'density',
+      'size',
+      'time',
+      'closing',
+      'motion',
+      'edge',
+      'glow',
+      'sky',
+      'ground',
+      'distant',
+      'sun',
+      'lower',
     ].map((name) => [name, gl.getUniformLocation(program, name)]),
   );
   host.append(canvas);
@@ -129,32 +129,26 @@ function mountLandscape(host) {
   function palette() {
     const styles = getComputedStyle(root);
     const color = (uniform, token) => {
-      const hex = styles.getPropertyValue(token).trim().replace("#", "");
+      const hex = styles.getPropertyValue(token).trim().replace('#', '');
       gl.uniform3f(
         locations[uniform],
         ...[0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255),
       );
     };
-    color("sky", closing ? "--evening-surface" : "--surface");
-    color("ground", closing ? "--footer-surface" : "--chapter-surface");
-    color("distant", closing ? "--footer-hill-far" : "--landscape-distant");
-    color("sun", "--landscape-sun");
-    color("lower", closing ? "--footer-sky" : "--footer-surface");
+    color('sky', closing ? '--evening-surface' : '--surface');
+    color('ground', closing ? '--footer-surface' : '--chapter-surface');
+    color('distant', closing ? '--footer-hill-far' : '--landscape-distant');
+    color('sun', '--landscape-sun');
+    color('lower', closing ? '--footer-sky' : '--footer-surface');
     gl.uniform1f(locations.closing, Number(closing));
     gl.uniform3f(
       locations.depth,
-      ...["sun", "far", "near"].map((layer) =>
+      ...['sun', 'far', 'near'].map((layer) =>
         parseFloat(styles.getPropertyValue(`--scene-depth-${layer}`)),
       ),
     );
-    gl.uniform1f(
-      locations.edge,
-      parseFloat(styles.getPropertyValue("--scene-edge-texture")),
-    );
-    gl.uniform1f(
-      locations.glow,
-      parseFloat(styles.getPropertyValue("--scene-light-strength")),
-    );
+    gl.uniform1f(locations.edge, parseFloat(styles.getPropertyValue('--scene-edge-texture')));
+    gl.uniform1f(locations.glow, parseFloat(styles.getPropertyValue('--scene-light-strength')));
   }
   function draw(timestamp = 0) {
     if (lost) return;
@@ -173,25 +167,15 @@ function mountLandscape(host) {
     width = host.clientWidth;
     height = host.clientHeight;
     if (!width || !height) return;
-    pixelRatio = Math.min(
-      devicePixelRatio,
-      1.5,
-      Math.sqrt(2000000 / (width * height)),
-    );
+    pixelRatio = Math.min(devicePixelRatio, 1.5, Math.sqrt(2000000 / (width * height)));
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
     gl.viewport(0, 0, canvas.width, canvas.height);
     draw();
-    host.dataset.renderer = "webgl";
+    host.dataset.renderer = 'webgl';
   }
   function tick(timestamp) {
-    if (
-      lost ||
-      !visible ||
-      document.hidden ||
-      reduced.matches ||
-      forced.matches
-    ) {
+    if (lost || !visible || document.hidden || reduced.matches || forced.matches) {
       frame = 0;
       return;
     }
@@ -206,7 +190,7 @@ function mountLandscape(host) {
     cancelAnimationFrame(frame);
     frame = 0;
     canvas.hidden = forced.matches;
-    host.dataset.renderer = forced.matches ? "fallback" : "webgl";
+    host.dataset.renderer = forced.matches ? 'fallback' : 'webgl';
     palette();
     draw();
     if (visible && !document.hidden && !reduced.matches && !forced.matches)
@@ -221,11 +205,11 @@ function mountLandscape(host) {
   }).observe(host);
   new MutationObserver(sync).observe(root, {
     attributes: true,
-    attributeFilter: ["data-theme"],
+    attributeFilter: ['data-theme'],
   });
-  reduced.addEventListener("change", sync);
-  forced.addEventListener("change", sync);
-  document.addEventListener("visibilitychange", sync);
-  canvas.addEventListener("webglcontextlost", fallback);
+  reduced.addEventListener('change', sync);
+  forced.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  canvas.addEventListener('webglcontextlost', fallback);
 }
-document.querySelectorAll(".sky, .footer-landscape").forEach(mountLandscape);
+document.querySelectorAll('.sky, .footer-landscape').forEach(mountLandscape);

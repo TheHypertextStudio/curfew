@@ -4,7 +4,7 @@
  * Format: base64url(payload UTF-8 JSON) + "." + base64url(Ed25519 signature).
  * The signature covers the decoded JSON bytes, exactly as LicenseGate verifies.
  */
-export const PRODUCT = "curfew-plus";
+export const PRODUCT = 'curfew-plus';
 
 const encoder = new TextEncoder();
 const pkcs8Ed25519Prefix = new Uint8Array([
@@ -13,31 +13,31 @@ const pkcs8Ed25519Prefix = new Uint8Array([
 
 export interface LicenseFields {
   email: string;
-  plan: "lifetime" | "subscription";
+  plan: 'lifetime' | 'subscription';
   orderID: string;
   expiresAt?: string;
   refreshToken?: string;
 }
 
 export function base64url(bytes: Uint8Array): string {
-  let binary = "";
+  let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 export function base64urlDecode(value: string): Uint8Array {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
-  return Uint8Array.from(atob(padded), character => character.charCodeAt(0));
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
 }
 
 export function isoSeconds(epochMilliseconds: number): string {
-  return new Date(epochMilliseconds).toISOString().replace(/\.\d{3}Z$/, "Z");
+  return new Date(epochMilliseconds).toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
 export async function signLicenseKey(
   fields: LicenseFields,
-  privateKeyBase64url: string
+  privateKeyBase64url: string,
 ): Promise<string> {
   const payload: Record<string, string> = {
     email: fields.email,
@@ -53,13 +53,13 @@ export async function signLicenseKey(
   const rawKey = base64urlDecode(privateKeyBase64url);
   const keyMaterial = rawKey.length === 32 ? wrapPkcs8(rawKey) : rawKey;
   const privateKey = await crypto.subtle.importKey(
-    "pkcs8",
+    'pkcs8',
     keyMaterial.slice().buffer as ArrayBuffer,
-    { name: "Ed25519" },
+    { name: 'Ed25519' },
     false,
-    ["sign"]
+    ['sign'],
   );
-  const signature = await crypto.subtle.sign("Ed25519", privateKey, payloadBytes);
+  const signature = await crypto.subtle.sign('Ed25519', privateKey, payloadBytes);
   return `${base64url(payloadBytes)}.${base64url(new Uint8Array(signature))}`;
 }
 
@@ -68,12 +68,16 @@ export async function licensePublicKey(privateKeyBase64url: string): Promise<str
   const rawKey = base64urlDecode(privateKeyBase64url);
   const keyMaterial = rawKey.length === 32 ? wrapPkcs8(rawKey) : rawKey;
   const privateKey = await crypto.subtle.importKey(
-    "pkcs8", keyMaterial.slice().buffer as ArrayBuffer, "Ed25519", true, ["sign"]
+    'pkcs8',
+    keyMaterial.slice().buffer as ArrayBuffer,
+    'Ed25519',
+    true,
+    ['sign'],
   );
-  const jwk = await crypto.subtle.exportKey("jwk", privateKey);
-  if (typeof jwk.x !== "string") throw new Error("Signer public key is unavailable");
+  const jwk = await crypto.subtle.exportKey('jwk', privateKey);
+  if (typeof jwk.x !== 'string') throw new Error('Signer public key is unavailable');
   const publicBytes = base64urlDecode(jwk.x);
-  if (publicBytes.length !== 32) throw new Error("Signer public key is unavailable");
+  if (publicBytes.length !== 32) throw new Error('Signer public key is unavailable');
   return btoa(String.fromCharCode(...publicBytes));
 }
 

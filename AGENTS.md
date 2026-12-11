@@ -6,7 +6,7 @@ This file defines how coding agents must operate in this repository.
 
 Curfew lives across three repositories. Boundaries here matter — most edits stay in **this** repo, but anything touching the cross-device wire format or the Cloudflare coordinator goes elsewhere.
 
-- **`curfew`** (this repo) — the macOS app, the local `curfew-mcp` and `curfew-ctl` and `curfew-daemon` binaries, the license-issuer Cloudflare Worker (`web/worker/src/` + `web/worker/wrangler.toml`), the landing site (`landing/`, with native hosting configuration in `landing/hosting/`), the Homebrew cask (`Casks/`), and the product-level Curfew Sync design (`Documentation/curfew-sync.md`).
+- **`curfew`** (this repo) — the macOS app, the local `curfew-mcp` and `curfew-ctl` and `curfew-daemon` binaries, the license-issuer Cloudflare Worker (`web/worker/src/` + `web/worker/cloudflare.config.ts`), the landing site (`landing/`, with native hosting configuration in `landing/hosting/`), the release notes (`release-notes/<version>.md`), and the product-level Curfew Sync design (`Documentation/curfew-sync.md`).
 - **`curfew-sync`** ([github.com/TheHypertextStudio/curfew-sync](https://github.com/TheHypertextStudio/curfew-sync)) — the Cloudflare-deployed Curfew Sync coordinator: Hono Worker, Durable Objects, D1, Better Auth, OAuth 2.1 MCP endpoint. Backend architecture lives in _that_ repo's `Documentation/ARCHITECTURE.md`.
 - **`curfew-protocols`** ([github.com/TheHypertextStudio/curfew-protocols](https://github.com/TheHypertextStudio/curfew-protocols), GitHub Packages `@thehypertextstudio/curfew-protocols`) — versioned JSON Schemas for MCP tools, pending-request shapes, sync delta envelopes, and OAuth payloads. Consumed by both `curfew` (via SPM) and `curfew-sync` (via pnpm with GitHub Packages credentials). Tagged `0.0.x` releases only — no floating `main` references.
 
@@ -22,7 +22,7 @@ Do not invent new shapes in this repo. If a shape needs to exist on the wire (an
 
 ## Commit scopes
 
-Commit messages use one of these scopes: `app`, `ci`, `docs`, `dx`, `enforcement`, `license`, `mcp`, `sync`, `ui`, or `widget`.
+Commit messages use one of these scopes: `app`, `ci`, `docs`, `dx`, `enforcement`, `license`, `mcp`, `sync`, `ui`, or `widget`. They are registered under `commit_scopes` in `studio.yaml`, and the commit hook and CI reject any other scope.
 
 ## Project Context
 
@@ -65,17 +65,29 @@ truth). `./run` is the launcher. It installs the pinned toolchain and runs the
 same steps CI runs, with the shared SwiftFormat and SwiftLint configuration:
 
 ```bash
-./run setup                   # pinned Xcode check, SwiftFormat, SwiftLint, Node, pnpm and dependencies
+./run setup                   # pinned Xcode check, SwiftFormat, SwiftLint, Node, pnpm, dependencies and Git hooks
 ./run doctor                  # report tool versions and missing release credentials
 ./run check                   # conformance gate, lint, the CurfewTests plan and builds for every component
-./run check --component app   # one component: app, kit, license, extension or website
+./run check --component app   # one component: app, kit, license, extension, website or tooling
 ./run build
+./run acceptance              # the CurfewUITests plan, the website link check and Playwright
+./run format                  # format the working files with the shared rules
+./run format --check          # fail on unformatted files, as CI does
+./run commits                 # check new commits against the commit policy
 ```
 
-Never add a workflow, toolchain pin, lint or format configuration, or a release,
-signing or deployment script here. The conformance gate rejects them, and the fix
-belongs in release-engineering. `Documentation/RELEASE.md` lists what the shared
-pipeline does not cover yet.
+Never add a workflow, toolchain pin, lint or format configuration, Git hook, or a
+release, signing or deployment script here. The conformance gate rejects them,
+and the fix belongs in release-engineering. A test outside every component never
+runs, so put repository tooling tests in `scripts/` as `*.test.mjs` or
+`*.test.sh`, where the `tooling` component runs them.
+
+Every push to `main` builds a signed candidate and ships it to the Sparkle beta
+feed. The owner promotes a reviewed candidate with `./run release promote`, which
+publishes the GitHub Release with `release-notes/<version>.md`, updates the cask
+in `TheHypertextStudio/homebrew-tap` and deploys the production Sparkle feed.
+`Documentation/RELEASE.md` describes each step and lists what the shared pipeline
+does not cover yet.
 
 Common test commands:
 
@@ -121,7 +133,8 @@ Scenarios live in `Curfew/App/Demo/DemoFixture.swift`. `just capture-hero` /
 Security → Screen Recording); `just snapshot` and `just capture` do not.
 
 Lint and format checks run inside `./run check` with the shared configuration
-from release-engineering. To run only the app component's SwiftFormat lint,
+from release-engineering. Format with `./run format` and confirm with
+`./run format --check`. To run only the app component's SwiftFormat lint,
 SwiftLint strict, unit tests and build:
 
 ```bash
@@ -213,6 +226,8 @@ Execution expectations:
 Required execution order:
 
 ```bash
+./run format
+./run format --check
 ./run check
 ```
 

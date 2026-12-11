@@ -154,9 +154,11 @@ private struct ShellUninstallFixture {
             at: state.deletingLastPathComponent(), withIntermediateDirectories: true
         )
         try Data("spent budget".utf8).write(to: state)
-        try Data("#!/bin/sh\nprintf '%s\\n' \"$1\" > \"$HOME/operation\"\nexit \(exitStatus)\n"
-            .utf8)
-            .write(to: executable)
+        try Data(
+            "#!/bin/sh\nprintf '%s\\n' \"$1\" > \"$HOME/operation\"\nexit \(exitStatus)\n"
+                .utf8
+        )
+        .write(to: executable)
         try FileManager.default.setAttributes(
             [.posixPermissions: 0o755],
             ofItemAtPath: executable.path

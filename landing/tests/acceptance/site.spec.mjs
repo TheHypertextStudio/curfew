@@ -81,6 +81,25 @@ test('release history connects the homepage and download page without scripts', 
   }
 });
 
+test('every version in release-notes has its own page, newest first', async ({ page }) => {
+  await page.goto('/releases');
+  const versions = page.locator('.release-list li');
+  await expect(versions.first()).toContainText('Curfew 0.0.26');
+  await expect(versions.first()).toContainText('Latest release');
+  await versions.first().getByRole('link', { name: 'Curfew 0.0.26' }).click();
+  await expect(page).toHaveURL(/\/releases\/0\.0\.26$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Curfew 0.0.26' })).toBeVisible();
+  await expect(page.getByText('Fixed Sunrise sometimes leaving a black screen')).toBeVisible();
+  const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
+  await expect(trail.getByRole('link', { name: 'Release notes' })).toHaveAttribute(
+    'href',
+    '/releases',
+  );
+  const navigation = page.getByRole('navigation', { name: 'Release navigation' });
+  await navigation.getByRole('link', { name: 'Previous release (0.0.25)' }).click();
+  await expect(page).toHaveURL(/\/releases\/0\.0\.25$/);
+});
+
 test('published guides are linked and the retained HTML guide keeps its anchors', async ({
   page,
 }) => {

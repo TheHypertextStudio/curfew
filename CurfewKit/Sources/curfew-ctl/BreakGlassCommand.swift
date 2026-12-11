@@ -127,8 +127,8 @@ struct BreakGlassCommand: ParsableCommand {
         do {
             lines += try shutdownCancellationLines(canceller: canceller, isRoot: isRoot)
         } catch {
-            throw EmergencyShutdownCancellationFailure(message:
-                "Emergency release \(release.id.uuidString) was saved to \(store.recordURL.path). " +
+            throw EmergencyShutdownCancellationFailure(
+                message: "Emergency release \(release.id.uuidString) was saved to \(store.recordURL.path). " +
                     "Shutdown cancellation failed: \(error.localizedDescription) " +
                     "A pending shutdown may still be running."
             )
@@ -162,9 +162,11 @@ struct BreakGlassCommand: ParsableCommand {
                 "break-glass: run `sudo curfew-ctl break-glass --reason \"…\"` to stop it."
             ]
         }
-        return try [canceller.cancelPendingShutdown()
-            ? "break-glass: cancelled a pending /sbin/shutdown."
-            : "break-glass: no pending /sbin/shutdown to cancel."]
+        return try [
+            canceller.cancelPendingShutdown()
+                ? "break-glass: cancelled a pending /sbin/shutdown."
+                : "break-glass: no pending /sbin/shutdown to cancel."
+        ]
     }
 
     /// `user@host`, recorded on the release for the audit trail.

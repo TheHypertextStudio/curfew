@@ -1,14 +1,14 @@
 /* Curfew foundations → semantic roles → component tokens.
    Theme changes replace semantic roles, never component rules. */
 @font-face {
-  font-family: "Calistoga";
-  src: url("fonts/Calistoga-Regular.ttf") format("truetype");
+  font-family: 'Calistoga';
+  src: url('fonts/Calistoga-Regular.ttf') format('truetype');
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: "Hanken Grotesk";
-  src: url("fonts/HankenGrotesk.ttf") format("truetype");
+  font-family: 'Hanken Grotesk';
+  src: url('fonts/HankenGrotesk.ttf') format('truetype');
   font-weight: 100 900;
   font-display: swap;
 }
@@ -52,11 +52,11 @@
   /* Mintlify uses one filled-control color across both themes. */
   --docs-control: #b64b2c;
   --shadow: 0 16px 44px #38251a14, 0 2px 5px #38251a0b;
-  --display: "Calistoga", Georgia, serif;
-  --body: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+  --display: 'Calistoga', Georgia, serif;
+  --body: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23808080' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
 }
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color-scheme: dark;
 
   --surface: #1e1a20;
@@ -154,14 +154,14 @@
 
 /* Shared studio identity, verified against logdate.app. */
 @font-face {
-  font-family: "IBM Plex Mono";
-  src: url("fonts/IBMPlexMono-Regular.woff2") format("woff2");
+  font-family: 'IBM Plex Mono';
+  src: url('fonts/IBMPlexMono-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 :root {
-  --font-studio-wordmark: "IBM Plex Mono", monospace;
+  --font-studio-wordmark: 'IBM Plex Mono', monospace;
   --studio-hover: var(--surface-container-high);
   --studio-duration: 180ms;
   --footer-wordmark-size: clamp(4rem, 8vw, 7rem);
@@ -217,14 +217,14 @@
   --scene-light-strength: 0.22;
   --scene-product-light: #f4d6bb;
   --landscape-grain-opacity: 0.025;
-  --landscape-edge-filter: url("#landscape-edge-texture");
+  --landscape-edge-filter: url('#landscape-edge-texture');
   --hero-sun-radius: min(20vw, 18.75rem);
   --chapter-padding: clamp(4.5rem, 8vw, 8rem);
   --capture-shadow: 0 24px 56px #20162f26;
   --footer-hill-near: #272039;
   --footer-hill-far: #514361;
 }
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   --chapter-surface: #393044;
   --chapter-on-surface: #f6eee3;
   --chapter-on-surface-variant: #d1c2d5;

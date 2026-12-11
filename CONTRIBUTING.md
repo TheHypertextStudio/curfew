@@ -12,11 +12,11 @@ cd curfew
 open Curfew.xcodeproj
 ```
 
-Worktree preparation installs the pinned formatting tools and composes the local
-commit hooks, including the existing commit-message wrapping. To reinstall only
-formatting tools and hooks, run `just install-hooks`. Commits format the staged
-source and configuration while retaining unstaged edits; the hook does not
-install dependencies or download tools.
+Worktree preparation runs `./run setup`, which installs the pinned toolchain and
+the standard Git hooks. The pre-commit hook formats staged files with
+`./run format --staged` and keeps unstaged edits. The commit-msg hook checks the
+message against the scopes in `studio.yaml`, and the pre-push hook checks every
+commit you publish. Run `./run format` to format your working files.
 
 The full ship-gate is `./run check`: SwiftFormat lint, SwiftLint strict, the unit-test plan and every component's build, all with the shared Studio toolchain and configuration. CI runs the same steps on every pull request. PRs must pass it before review.
 

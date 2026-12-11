@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
   background: #f4f1eb;
   color: #211f1c;
 }
@@ -131,11 +131,11 @@ button:disabled {
   line-height: 1.45;
 }
 
-#status[data-tone="blocked"] {
+#status[data-tone='blocked'] {
   color: #9f3028;
 }
 
-#status[data-tone="working"] {
+#status[data-tone='working'] {
   color: #6f6a62;
 }
 
