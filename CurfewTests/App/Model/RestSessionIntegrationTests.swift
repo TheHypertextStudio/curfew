@@ -67,7 +67,7 @@ struct RestSessionIntegrationTests {
             unlockDate: nil
         )
         model.evaluateReflectionGates(previousPhase: .locked)
-        #expect(model.shouldPresentRestScreen)
+        #expect(model.overlayPlan == OverlayPlan(surface: .none, reflectionWindow: .evening))
         #expect(model.restPresentation.layout == .evening)
         #expect(model.reflectionState.eveningDraft.values[prompt.id] == .text("Keep this thought"))
     }
@@ -100,6 +100,6 @@ struct RestSessionIntegrationTests {
         )
         model.evaluateReflectionGates(previousPhase: .locked)
         #expect(!model.reflectionState.isDaybreakPresented)
-        #expect(!model.shouldPresentRestScreen)
+        #expect(model.overlayPlan == .idle)
     }
 }

@@ -99,7 +99,7 @@ extension SunriseGateTests {
         #expect(model.restPresentation.layout == .morning)
 
         model.skipReflection(gate: .morning)
-        #expect(model.shouldPresentRestScreen)
+        #expect(model.overlayPlan == OverlayPlan(surface: .none, reflectionWindow: .evening))
         #expect(model.restPresentation.layout == .evening)
         #expect(model.reflectionState.eveningDraft.values[prompt.id] == .text("Keep this thought"))
     }

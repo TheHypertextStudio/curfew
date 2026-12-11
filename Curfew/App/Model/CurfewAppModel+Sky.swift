@@ -36,8 +36,15 @@ extension CurfewAppModel {
         )
     }
 
-    var shouldPresentRestScreen: Bool {
-        isEnforcingLockout || reflectionState.isDaybreakPresented || isContinuingEveningReflection
+    /// What Curfew presents this tick. The overlay coordinator renders only this.
+    var overlayPlan: OverlayPlan {
+        OverlayPlan.resolve(
+            phase: state.phase,
+            isEnforcingLockout: isEnforcingLockout,
+            warningStage: state.warningStage,
+            isDaybreakPresented: reflectionState.isDaybreakPresented,
+            isContinuingEveningReflection: isContinuingEveningReflection
+        )
     }
 
     /// The sky's inputs right now: the working day, the effective curfew

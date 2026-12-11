@@ -63,11 +63,12 @@ enum OverlayWindowReconciler {
         return host
     }
 
-    /// Creates a panel that can take the keyboard for the morning form.
-    static func makeDaybreakWindow(frame: NSRect, screen: NSScreen?) -> NSWindow {
+    /// Creates a lock panel that can take the keyboard for the close-out and
+    /// the override composer.
+    static func makeLockoutWindow(frame: NSRect, screen: NSScreen?) -> NSWindow {
         let panel = OverlayPanel.make(
             frame: frame,
-            configuration: OverlayCoordinator.daybreakWindowConfiguration,
+            configuration: OverlayCoordinator.lockoutWindowConfiguration,
             screen: screen
         )
         panel.title = "Curfew rest screen"
@@ -76,7 +77,7 @@ enum OverlayWindowReconciler {
 
     /// A tick must not replace the hosting view: its reflection form owns
     /// unsaved answers and text focus in SwiftUI `@State`.
-    static func reconcileExistingDaybreakWindow(_ window: NSWindow, frame: NSRect) {
+    static func reconcileExistingLockoutWindow(_ window: NSWindow, frame: NSRect) {
         if window.frame != frame {
             window.setFrame(frame, display: true)
         }

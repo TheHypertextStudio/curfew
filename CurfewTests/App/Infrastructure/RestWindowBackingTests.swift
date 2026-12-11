@@ -8,8 +8,7 @@ struct RestWindowBackingTests {
     func restWindowsHaveOpaqueBacking() {
         let coordinator = OverlayCoordinator()
         for configuration in [
-            OverlayCoordinator.lockoutWindowConfiguration,
-            OverlayCoordinator.daybreakWindowConfiguration
+            OverlayCoordinator.lockoutWindowConfiguration
         ] {
             let window = makeWindow()
             defer { window.orderOut(nil) }

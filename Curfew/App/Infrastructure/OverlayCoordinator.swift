@@ -64,6 +64,7 @@ final class OverlayCoordinator {
     private let warningOverlayState = WarningOverlayState()
     private let lockoutWindows = RestWindowStore()
     private let noticeCoordinator = WarningNoticeCoordinator()
+    private let reflectionWindow = ReflectionWindowController()
     /// The scene every lock window shares, from the lock's first window until
     /// its windows have faded away.
     private var lockScene: LockScene?
@@ -107,8 +108,9 @@ final class OverlayCoordinator {
         restDisplaysWoke()
     }
 
-    /// Reconciles the visible overlay windows with `state`. Called once per
-    /// tick; creates, updates, or removes windows as needed. Hides irrelevant
+    /// Renders ``CurfewAppModel/overlayPlan`` and nothing else. Called once per
+    /// tick and whenever a reflection resolves; every surface the plan does
+    /// not name is torn down, so two surfaces never stack up.
     ///
     /// Guarded by ``suppressesWindows`` for the same reason as
     /// ``LockoutKeyInterceptor`` — its paired half — and every other side
@@ -116,50 +118,41 @@ final class OverlayCoordinator {
     /// `.locked` throws a real `.screenSaver`-level window over whoever is
     /// running the suite, and the interceptor's own guard means the keyboard
     /// still works while the screen is covered. Tests that need to assert on
-    /// overlay behaviour read the static `*WindowConfiguration` values, which
-    /// this guard leaves untouched.
+    /// overlay behaviour read ``OverlayPlan`` and the static
+    /// `*WindowConfiguration` values, which this guard leaves untouched.
     func updateOverlays(for state: CurfewEvaluation, model: CurfewAppModel) {
         guard !Self.suppressesWindows else { return }
-        if model.shouldPresentRestScreen {
+        let plan = model.overlayPlan
+        switch plan.surface {
+        case .lockout:
             hideWarningWindows()
             noticeCoordinator.reset()
             showLockoutWindows(model: model)
-        } else {
+        case .warning(let stage):
             hideLockoutWindows()
-            switch state.phase {
-            case .warning:
-                let secondsRemaining = WarningNoticeContent.secondsRemaining(
-                    lockDate: state.lockDate,
-                    minutesRemaining: state.minutesRemaining,
-                    now: model.currentTime
-                )
-                showWarningWindows(stage: state.warningStage, secondsRemaining: secondsRemaining)
-                noticeCoordinator.update(
-                    stage: state.warningStage,
-                    curfew: state.lockDate,
-                    minutesRemaining: state.minutesRemaining,
-                    voice: model.voice,
-                    palette: model.horizonPalette,
-                    pinnedNow: model.isDemoSession ? model.currentTime : nil,
-                    canRequestExtension: state.canRequestExtension && model.extensionsRemaining > 0,
-                    extensionRequestTitle: model.extensionRequestTitle,
-                    onRequestExtension: { [weak model] in model?.confirmExtensionRequest() }
-                )
-            default:
-                noticeCoordinator.reset()
-                hideWarningWindows()
-            }
-        }
-    }
-
-    /// Uses the retained rest hosts for the morning reflection as well.
-    func syncDaybreakOverlay(presented: Bool, model: CurfewAppModel) {
-        guard !Self.suppressesWindows else { return }
-        if presented || model.isEnforcingLockout {
-            showLockoutWindows(model: model, message: model.lockoutMessage)
-        } else {
+            let secondsRemaining = WarningNoticeContent.secondsRemaining(
+                lockDate: state.lockDate,
+                minutesRemaining: state.minutesRemaining,
+                now: model.currentTime
+            )
+            showWarningWindows(stage: stage, secondsRemaining: secondsRemaining)
+            noticeCoordinator.update(
+                stage: stage,
+                curfew: state.lockDate,
+                minutesRemaining: state.minutesRemaining,
+                voice: model.voice,
+                palette: model.horizonPalette,
+                pinnedNow: model.isDemoSession ? model.currentTime : nil,
+                canRequestExtension: state.canRequestExtension && model.extensionsRemaining > 0,
+                extensionRequestTitle: model.extensionRequestTitle,
+                onRequestExtension: { [weak model] in model?.confirmExtensionRequest() }
+            )
+        case .none:
             hideLockoutWindows()
+            noticeCoordinator.reset()
+            hideWarningWindows()
         }
+        reflectionWindow.sync(plan.reflectionWindow, model: model)
     }
 
     /// Restore the retained covering windows without replacing their content.
@@ -214,7 +207,13 @@ final class OverlayCoordinator {
         }
     }
 
-    private func showLockoutWindows(model: CurfewAppModel, message _: String = "") {
+    /// The only path that creates covering windows. It refuses outright unless
+    /// this build is enforcing a lockout, whatever asked for it.
+    private func showLockoutWindows(model: CurfewAppModel) {
+        guard model.isEnforcingLockout else {
+            hideLockoutWindows()
+            return
+        }
         let scene = currentLockScene(model: model)
         let displays = RestDisplay.connected
         let connected = Set(displays.map(\.id))
@@ -223,7 +222,7 @@ final class OverlayCoordinator {
             _ = restLifecycle.handle(.removed, for: id)
         }
         lockoutWindows.reconcile(displays: displays) { display in
-            let window = OverlayWindowReconciler.makeDaybreakWindow(
+            let window = OverlayWindowReconciler.makeLockoutWindow(
                 frame: display.frame,
                 screen: nil
             )
@@ -243,10 +242,9 @@ final class OverlayCoordinator {
         }
         lockoutModel = model
         recoverFromCancelledSleep()
-        // Demo captures and the dismissible morning screen keep normal focus.
-        // Background acceptance is a demo session that tests the real lock.
-        if model.isEnforcingLockout,
-           !model.isDemoSession || model.isBackgroundAcceptanceSession {
+        // Demo captures keep normal focus. Background acceptance is a demo
+        // session that tests the real lock.
+        if !model.isDemoSession || model.isBackgroundAcceptanceSession {
             lockoutFocus.engage()
             lockoutCoverage.engage()
         } else {
@@ -276,19 +274,14 @@ final class OverlayCoordinator {
     }
 
     /// The lock's shared scene. A new lock starts from the sky the person was
-    /// looking at; a morning-only screen or a relaunch mid-lock is settled.
+    /// looking at.
     private func currentLockScene(model: CurfewAppModel) -> LockScene {
         if let lockScene {
             lockScene.relock()
             return lockScene
         }
         let scene = LockScene()
-        let now = model.currentTime
-        if model.isEnforcingLockout {
-            scene.begin(at: now, startingFrame: model.horizonFrame)
-        } else {
-            scene.settle(at: now)
-        }
+        scene.begin(at: model.currentTime, startingFrame: model.horizonFrame)
         lockScene = scene
         return scene
     }

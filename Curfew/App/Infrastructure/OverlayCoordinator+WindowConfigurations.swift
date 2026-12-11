@@ -35,16 +35,17 @@ extension OverlayCoordinator {
         hidesOnDeactivate: false
     )
 
-    /// Window configuration for the full-screen morning (sunrise) reflection
-    /// overlay. Same commanding presence as the lockout so it owns the screen
-    /// the moment it appears, but it is *not* paired with the key interceptor
-    /// — the user can dismiss it (Start / Skip) at any time.
-    static let daybreakWindowConfiguration = OverlayWindowConfiguration(
-        styleMask: [.borderless, .nonactivatingPanel],
-        level: lockoutWindowLevel,
+    /// Window configuration for reflection outside the lockout: Sunrise and an
+    /// evening close-out carried past unlock. It is an ordinary app window the
+    /// person can move, hide, switch away from or close, because Curfew must
+    /// never cover the screen while the Mac is theirs to use.
+    static let reflectionWindowConfiguration = OverlayWindowConfiguration(
+        styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+        level: .normal,
         ignoresMouseEvents: false,
-        collectionBehavior: [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle],
-        isMovable: false,
-        hidesOnDeactivate: false
+        collectionBehavior: [.managed, .fullScreenPrimary],
+        isMovable: true,
+        hidesOnDeactivate: false,
+        canHide: true
     )
 }

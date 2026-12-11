@@ -10,8 +10,7 @@ struct RestWindowAppearanceTests {
         let supplied = try #require(NSAppearance(named: NSAppearance.Name(rawValue: suppliedName)))
         let coordinator = OverlayCoordinator()
         for configuration in [
-            OverlayCoordinator.lockoutWindowConfiguration,
-            OverlayCoordinator.daybreakWindowConfiguration
+            OverlayCoordinator.lockoutWindowConfiguration
         ] {
             let window = makeWindow()
             defer { window.orderOut(nil) }

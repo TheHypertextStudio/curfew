@@ -148,11 +148,11 @@ extension CurfewAppModel {
 
         // Leaving the working window with the sunrise overlay still up (e.g.
         // the user never touched it before curfew) — dismiss it so it never
-        // lingers into a warning or lockout screen, and mark it resolved so it
+        // lingers into a warning or lockout, and mark it resolved so it
         // cannot resurrect later today. Without this, a "Convince Me" override
         // granted from lockout flips the phase back to `.working`, which the
-        // check above reads as a fresh `→ working` transition and re-raises
-        // the full-screen morning overlay hours into the night.
+        // check above reads as a fresh `→ working` transition and re-opens
+        // the morning window hours into the night.
         //
         // A remote hold during the working day is not tonight's curfew. A
         // relaunch opens the gate before its first tick finds the hold, so
@@ -227,7 +227,7 @@ extension CurfewAppModel {
         }
         // Closing a form must reconcile its native host immediately, including
         // while enforcement is disarmed and no enforcement tick will run.
-        overlayCoordinator.syncDaybreakOverlay(presented: shouldPresentRestScreen, model: self)
+        overlayCoordinator.updateOverlays(for: state, model: self)
     }
 
     func isReflectionPending(_ gate: ReflectionGate) -> Bool {

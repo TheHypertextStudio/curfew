@@ -136,7 +136,11 @@ extension CurfewUITests {
 
     func testMorningDismissalRestoresWorkspaceKeyboardNavigation() {
         let app = launchFixture("lockout", state: "rest-morning")
-        let field = app.textFields["sunrise-answer"].firstMatch
+        let reflection = app.windows["reflection-window"]
+        XCTAssertTrue(reflection.waitForExistence(timeout: 5), app.debugDescription)
+        // Sunrise is an ordinary window: nothing covers the screen.
+        XCTAssertFalse(app.groups["rest-screen"].exists)
+        let field = reflection.textFields["sunrise-answer"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.click()
         // The one thing is required: Return moves on only once it has words.
@@ -144,10 +148,10 @@ extension CurfewUITests {
         let skip = app.buttons["sunrise-skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 5), "Readiness is skippable by default.")
         skip.click()
-        let restClosed = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == false"), object: app.groups["rest-screen"]
+        let reflectionClosed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"), object: reflection
         )
-        XCTAssertEqual(XCTWaiter.wait(for: [restClosed], timeout: 5), .completed)
+        XCTAssertEqual(XCTWaiter.wait(for: [reflectionClosed], timeout: 5), .completed)
         let workspace = app.windows["main-workspace"]
         XCTAssertTrue(workspace.exists)
         XCTAssertTrue(app.buttons["Turn on Curfew"].isHittable)
@@ -164,7 +168,12 @@ extension CurfewUITests {
                 : app.textViews["reflection-answer"].firstMatch
             XCTAssertTrue(editor.waitForExistence(timeout: 5))
             XCTAssertFalse(editor.label.isEmpty)
-            XCTAssertEqual(app.groups["rest-screen"].label, "Curfew rest screen")
+            if state == "rest-morning" {
+                XCTAssertTrue(app.windows["reflection-window"].exists)
+                XCTAssertFalse(app.groups["rest-screen"].exists)
+            } else {
+                XCTAssertEqual(app.groups["rest-screen"].label, "Curfew rest screen")
+            }
             let observation = XCTAttachment(string: """
             state=\(state)
             exists=\(editor.exists)
@@ -181,6 +190,16 @@ extension CurfewUITests {
             app.terminate()
             XCTAssertTrue(app.wait(for: .notRunning, timeout: 5))
         }
+    }
+
+    func testClosingSunriseWindowSkipsAndLeavesTheMacUsable() {
+        let app = launchFixture("lockout", state: "rest-morning")
+        let reflection = app.windows["reflection-window"]
+        XCTAssertTrue(reflection.waitForExistence(timeout: 5), app.debugDescription)
+        reflection.buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(reflection.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.groups["rest-screen"].exists)
+        XCTAssertTrue(app.windows["main-workspace"].waitForExistence(timeout: 5))
     }
 
     func testOverrideHoldSurvivesClockTicks() {

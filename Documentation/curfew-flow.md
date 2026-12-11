@@ -27,15 +27,24 @@ that a work session starts in the morning or that lockout begins at night.
 ### 1. Start reflection (reflection gate)
 
 At the day's first session (the transition into the `.working` phase, i.e. the
-daily unlock), Curfew raises a full-screen **Daybreak** overlay on every
-display. The overlay covers every display. A visible _Skip_ dismisses it, and the gate
-does not prompt again that day. The user
-answers a short, configurable set of prompts (a focus question, a mood
-check-in by default). It is _not_ enforcement: there is no key interception, no
-respawn, no shutdown coupling.
+daily unlock, or the first launch of a working day with the morning
+unanswered), Curfew opens **Sunrise** in an ordinary window. The window sits at
+the normal level, activates like any app window, and can be moved, hidden,
+switched away from or closed. Closing it counts as _Skip_, and the gate does not
+prompt again that day. The user answers a short, configurable set of steps. It
+is _not_ enforcement: there is no key interception, no respawn, no shutdown
+coupling, and nothing covers the screen.
 
-Surface: `DaybreakReflectionView` + `DaybreakBackgroundView`, presented via
-`OverlayCoordinator.syncDaybreakOverlay(presented:model:)`.
+Surface: `ReflectionWindowView` in the window owned by
+`ReflectionWindowController`. An evening close-out left unfinished at unlock
+continues in the same window.
+
+Curfew never covers the screen while the Mac is the person's to use. One
+arbiter, `OverlayPlan`, decides each tick what is presented: nothing, the
+click-through warning, or the lockout, plus at most one reflection window when
+no overlay is up. Only a lockout this build is enforcing may create the
+covering, input-capturing windows, and `OverlayCoordinator` refuses to create
+them otherwise.
 
 ### 2. Work session
 
@@ -79,10 +88,10 @@ deadline armed across force-kill / reboot.
 The two reflection gates prompt at the start of a session and when lockout
 begins:
 
-| Gate             | When                         | Surface                      | Placement decision               |
-| ---------------- | ---------------------------- | ---------------------------- | -------------------------------- |
-| Start reflection | day's first session (unlock) | full-screen Daybreak overlay | can be skipped                   |
-| End reflection   | lockout begins               | inside the lockout screen    | optional; does not delay lockout |
+| Gate             | When                         | Surface                   | Placement decision               |
+| ---------------- | ---------------------------- | ------------------------- | -------------------------------- |
+| Start reflection | day's first session (unlock) | ordinary Sunrise window   | closing it skips                 |
+| End reflection   | lockout begins               | inside the lockout screen | optional; does not delay lockout |
 
 Each gate prompts **at most once per day** — a saved or skipped gate is marked
 resolved (`reflectionGatesResolvedToday`, reset on day rollover and seeded at

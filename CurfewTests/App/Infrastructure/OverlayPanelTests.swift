@@ -48,9 +48,9 @@ struct OverlayPanelTests {
         #expect(panel.constrainFrameRect(target, to: NSScreen.main) == target)
     }
 
-    @Test("Daybreak overlay windows are created as OverlayPanel instances")
-    func daybreakWindowUsesOverlayPanel() {
-        let window = OverlayWindowReconciler.makeDaybreakWindow(
+    @Test("Lockout windows are created as OverlayPanel instances")
+    func lockoutWindowUsesOverlayPanel() {
+        let window = OverlayWindowReconciler.makeLockoutWindow(
             frame: NSRect(x: 0, y: 0, width: 800, height: 600),
             screen: nil
         )

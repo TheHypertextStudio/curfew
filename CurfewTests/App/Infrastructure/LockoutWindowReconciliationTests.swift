@@ -4,7 +4,7 @@ import SwiftUI
 import Testing
 
 @MainActor
-struct DaybreakOverlayReconciliationTests {
+struct LockoutWindowReconciliationTests {
     @Test("The native hosting group has a useful accessible name")
     func restHostHasAccessibleName() {
         let host = OverlayWindowReconciler.makeRestHostingView(rootView: Text("A reflection"))
@@ -14,24 +14,24 @@ struct DaybreakOverlayReconciliationTests {
 
     @Test("The rest window has a useful accessibility title")
     func restWindowHasAccessibleTitle() {
-        let window = OverlayWindowReconciler.makeDaybreakWindow(
+        let window = OverlayWindowReconciler.makeLockoutWindow(
             frame: NSRect(x: 0, y: 0, width: 800, height: 600), screen: nil
         )
         defer { window.orderOut(nil) }
         #expect(window.title == "Curfew rest screen")
     }
 
-    @Test("The borderless daybreak window can become key for text input")
-    func daybreakWindowAcceptsKeyboardFocus() {
+    @Test("The borderless lockout window can become key for text input")
+    func lockoutWindowAcceptsKeyboardFocus() {
         let frame = NSRect(x: 0, y: 0, width: 800, height: 600)
-        let window = OverlayWindowReconciler.makeDaybreakWindow(frame: frame, screen: nil)
+        let window = OverlayWindowReconciler.makeLockoutWindow(frame: frame, screen: nil)
         defer { window.orderOut(nil) }
 
         #expect(window.canBecomeKey)
         #expect(window.canBecomeMain)
     }
 
-    @Test("A daybreak tick preserves the existing form view")
+    @Test("A lockout tick preserves the existing form view")
     func existingWindowKeepsContent() {
         let frame = NSRect(x: 0, y: 0, width: 800, height: 600)
         let window = NSWindow(
@@ -44,7 +44,7 @@ struct DaybreakOverlayReconciliationTests {
         window.contentView = content
         defer { window.orderOut(nil) }
 
-        OverlayWindowReconciler.reconcileExistingDaybreakWindow(window, frame: frame)
+        OverlayWindowReconciler.reconcileExistingLockoutWindow(window, frame: frame)
 
         #expect(window.contentView === content)
         #expect(window.frame == frame)

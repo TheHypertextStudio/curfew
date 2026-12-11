@@ -44,7 +44,7 @@ extension CurfewAppModel {
     /// The supervisor opens the new copy in the background, so an open window
     /// would close and not come back.
     private var mayQuitForReplacement: Bool {
-        !helperRemovalWouldRiskLockout && !shouldPresentRestScreen && !NSApp.isActive
+        !helperRemovalWouldRiskLockout && overlayPlan == .idle && !NSApp.isActive
             && !NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }
     }
 

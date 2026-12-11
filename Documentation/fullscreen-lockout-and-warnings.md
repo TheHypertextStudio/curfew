@@ -8,7 +8,7 @@ Curfew previously built warning tint and lockout windows from plain `NSWindow` i
 
 ## WindowServer host and assistive coexistence
 
-All warning, morning daybreak, and lockout overlays use `OverlayPanel`, a borderless `.nonactivatingPanel` subclass of `NSPanel` configured with `[.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]`, `isFloatingPanel = true`, and a passthrough `constrainFrameRect(_:to:)` override so AppKit does not clamp overlays below the menu bar or display notch. Lockout and daybreak panels sit at `CGWindowLevelForKey(.screenSaverWindow) + 1` (level 1001) so they cover borderless presentation players such as Keynote or VLC while staying below `CGShieldingWindowLevel()`, which keeps VoiceOver captions, Accessibility Keyboard, Zoom, Switch Control, SecurityAgent, and Touch ID prompts unobstructed.
+All warning and lockout overlays use `OverlayPanel`, a borderless `.nonactivatingPanel` subclass of `NSPanel` configured with `[.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]`, `isFloatingPanel = true`, and a passthrough `constrainFrameRect(_:to:)` override so AppKit does not clamp overlays below the menu bar or display notch. Lockout panels sit at `CGWindowLevelForKey(.screenSaverWindow) + 1` (level 1001) so they cover borderless presentation players such as Keynote or VLC while staying below `CGShieldingWindowLevel()`, which keeps VoiceOver captions, Accessibility Keyboard, Zoom, Switch Control, SecurityAgent, and Touch ID prompts unobstructed. Only an enforced lockout may create these covering panels. Sunrise and an evening close-out carried past unlock use an ordinary, closable window at the normal level instead.
 
 Curfew retains its `.regular` activation policy instead of toggling between `.regular` and `.accessory` at runtime. Toggling activation policy hides and shows the Dock icon, which confuses users and third-party window managers such as AltTab, Aerospace, and yabai. When lockout engages, `LockoutFocusController` orders out Curfew's visible ordinary windows (`hideOrdinaryWindows`) before activating Curfew with `NSApp.activate()`, and restores them on unlock so activation does not switch Spaces when `AppleSpacesSwitchOnActivate` is on.
 
@@ -20,12 +20,12 @@ We rejected moving the lockout window into a separate `LSUIElement` XPC helper a
 
 System notifications stay light and gentle early while visual and audio cues escalate for users in full-screen apps or Focus modes:
 
-| Stage | System notification | On-screen cue | Audio |
-| --- | --- | --- | --- |
-| `T-30`, `T-15` | `.active` banner (with `willPresent` enabled) | Dismissible corner opaque notice on all Spaces with inline extension button plus 2 s neutral top-edge shimmer (static under Reduce Motion) | None |
-| `T-5` | `.timeSensitive` banner | Non-dismissible corner notice plus neutral black radial perimeter vignette (solid border under Reduce Transparency) | Subtle dusk chime if notifications are suppressed and enabled in Settings |
-| `T-2`, `T-1` | `.timeSensitive` banner | Deeper neutral radial vignette plus crisp final-minute border (solid high-contrast border under Reduce Transparency) | Subtle dusk chime if notifications are suppressed and enabled in Settings |
-| Final 60 s / 10 s | None | Seconds countdown emphasis plus GPU-composited border opacity breath in final 10 s (static under Reduce Motion) | Subtle chime at `T-10s` if suppressed and enabled in Settings |
+| Stage             | System notification                           | On-screen cue                                                                                                                              | Audio                                                                     |
+| ----------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `T-30`, `T-15`    | `.active` banner (with `willPresent` enabled) | Dismissible corner opaque notice on all Spaces with inline extension button plus 2 s neutral top-edge shimmer (static under Reduce Motion) | None                                                                      |
+| `T-5`             | `.timeSensitive` banner                       | Non-dismissible corner notice plus neutral black radial perimeter vignette (solid border under Reduce Transparency)                        | Subtle dusk chime if notifications are suppressed and enabled in Settings |
+| `T-2`, `T-1`      | `.timeSensitive` banner                       | Deeper neutral radial vignette plus crisp final-minute border (solid high-contrast border under Reduce Transparency)                       | Subtle dusk chime if notifications are suppressed and enabled in Settings |
+| Final 60 s / 10 s | None                                          | Seconds countdown emphasis plus GPU-composited border opacity breath in final 10 s (static under Reduce Motion)                            | Subtle chime at `T-10s` if suppressed and enabled in Settings             |
 
 ## Coverage verification and recovery
 
@@ -43,11 +43,11 @@ A display is uncovered when its panel is on another Space, or when another app's
 
 Recovery rechecks every 0.5 seconds until the display is covered, and it adds steps as time passes:
 
-| Uncovered for | Step |
-| --- | --- |
-| 0.4 s | Order the panel out and in again so that macOS attaches it to the active Space. |
-| 1.5 s | Ask the app in the way to leave full screen through Accessibility, or hide it. Curfew repeats this for one app at most every 10 seconds. |
-| 5 s | Put the displays to sleep, at most every 15 seconds. This step needs a panel that is on another Space or fully hidden. A screen-dimming tool that leaves the lock partly visible never triggers it. |
+| Uncovered for | Step                                                                                                                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.4 s         | Order the panel out and in again so that macOS attaches it to the active Space.                                                                                                                     |
+| 1.5 s         | Ask the app in the way to leave full screen through Accessibility, or hide it. Curfew repeats this for one app at most every 10 seconds.                                                            |
+| 5 s           | Put the displays to sleep, at most every 15 seconds. This step needs a panel that is on another Space or fully hidden. A screen-dimming tool that leaves the lock partly visible never triggers it. |
 
 `FullScreenLockoutMode` changes the steps. `coverOnly` stops after the first one, and `exitFullScreen` runs the second one immediately. Curfew never quits the other app, so unsaved work stays open.
 
