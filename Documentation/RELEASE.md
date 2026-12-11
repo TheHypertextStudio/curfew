@@ -26,348 +26,103 @@ The bundle namespace and preserved storage identities are documented in
 [Curfew app identity](app-identity.md). Older release evidence describes the
 pre-migration identifiers and does not establish acceptance of the new build.
 
-## Required credentials
+## Release pipeline
 
-Curfew CI uses a dedicated Developer ID Application certificate and Developer-role
-notarization API key for Studio team `T95VDD3A4W`. The six Apple inputs below are
-configured in repository Actions secrets. The protected local backup lives at
-`~/.config/curfew/release-credentials`; keep its files private and transmit secret
-values through stdin. Existing Studio credentials remain active. Successful
-`notarytool history` authentication does not establish artifact notarization.
+Curfew builds, checks and releases through the shared Studio pipeline in
+[TheHypertextStudio/release-engineering](https://github.com/TheHypertextStudio/release-engineering).
+Read its `docs/standard.md` before you change how anything builds or ships. This
+repository holds only the facts in `studio.yaml`, the canonical `run` launcher
+and the canonical `.github/workflows/studio.yml`. The conformance gate rejects
+any other workflow, toolchain pin, lint configuration or signing, packaging or
+deployment script, so a fix to the pipeline goes into release-engineering and
+never into this repository.
 
-Use `scripts/release-checklist.md` for the full business/infrastructure setup
-(Stripe, Cloudflare Worker, Sparkle, landing page, Homebrew), and
-`Documentation/license-worker-bootstrap.md` for the artifact-based native `cf`
-issuer path. The selected staging profile points the retained issuer at
-`license-staging.thecurfew.app`, using its separate KV, signer, and Stripe Sandbox
-credentials. Verify that path before
-production activation; do not create replacement production resources or copy
-staging credentials. The shared artifact binds native, website, backend, and
-license endpoints. Follow [production promotion](production-domain-promotion.md)
-for the held activation gates.
+`studio.yaml` declares five components:
 
-## Automated gate
+| Component | Kind | What the shared pipeline runs |
+| --- | --- | --- |
+| `app` | `macos`, `distribution: direct` | SwiftFormat and SwiftLint with the shared configuration, the `CurfewTests` test plan, a Release build, and on `main` a Developer ID candidate |
+| `kit` | `swiftpm` | `swift test` and a release build of `CurfewKit` |
+| `license` | `cloudflare-worker` | ESLint, Prettier and `turbo run typecheck test build` in `web/worker`, plus the production health probe |
+| `extension` | `pnpm` | ESLint, Prettier and `turbo run typecheck test build` in `web/extension` |
+| `website` | `static-site` | ESLint, Prettier and `turbo run typecheck test build` in `landing`, plus the production health probe |
 
-CI, website and signed-installer runs for a pull request cancel themselves when a
-newer push to the same pull request starts a run, so runners only work on the
-latest commit. When a pull request merges or closes,
-`stop-closed-pull-request-runs.yml` cancels its unfinished runs, so they stop
-holding the organization's hosted macOS slots ahead of `main` and release runs.
-A run on `main` that has started is never cancelled. A newer push to `main`
-replaces an older run that is still waiting, so each workflow holds at most one
-running and one waiting run on `main`.
-
-Before running the signed-build checks below, make sure these external
-prerequisites exist:
-
-Candidate retention in this **public repository is publicly retrievable by
-signed-in readers**, not private/internal distribution. By default signing and
-upload are blocked. The owner must explicitly approve that exposure by setting
-`CURFEW_PUBLIC_CANDIDATE_RETENTION_APPROVED=true`, or first implement/review an
-access-controlled retention path. This source change does not set the variable
-or authorize widening an internal build's distribution.
-
-1. **Apple signing + notarization credentials**
-   - `APPLE_TEAM_ID`
-   - `APPLE_CERTIFICATE`
-   - `APPLE_CERTIFICATE_PASSWORD`
-   - `APPLE_API_ISSUER`
-   - `APPLE_API_KEY_ID`
-   - `APPLE_API_PRIVATE_KEY`
-   - `APPLE_PROVISIONING_PROFILES`: a JSON array containing the Base64-encoded
-     Developer ID provisioning profiles for `studio.hypertext.apps.curfew` and
-     `studio.hypertext.apps.curfew.widget`. Require those exact bundle IDs and the Studio
-     team; do not substitute Personal Team or development profiles.
-   - Export the approved profiles to the existing private Secret Manager entry
-     `curfew-apple-provisioning-profiles` and the repository secret. Never put
-     their contents in workflow inputs, source files, or release artifacts.
-
-2. **CloudKit / push-backed Pro sync** (optional until the feature is enabled)
-   - Provision `iCloud.studio.hypertext.curfew`.
-   - Promote the production schema before release.
-   - Expect the signed app to create/use these record types:
-     - `Settings`
-     - `Device`
-     - `DeviceActivity`
-     - `LockoutState`
-   - Only enable `cloudSyncEnabled` in a shipping build after the signed-build
-     verification below passes.
-
-3. **Release entitlements**
-   - The conservative initial `Curfew/Curfew-Release.entitlements` carries:
-     - `com.apple.security.automation.apple-events = true`
-     - `com.apple.security.application-groups = group.studio.hypertext.apps.curfew`
-     - the retained same-team `keychain-access-groups` value
-     - account `applinks` and `webcredentials` Associated Domains
-   - It deliberately omits iCloud and `aps-environment` while CloudKit and
-     push-backed sync are disabled. Reintroduce and validate those entitlements
-     only in the release that enables `cloudSyncEnabled`.
-   - `CurfewWidget/CurfewWidget.entitlements` must continue to carry:
-     - `com.apple.security.app-sandbox = true`
-     - `com.apple.security.application-groups = group.studio.hypertext.apps.curfew`
-
-4. **Helper packaging**
-   - The app bundle must contain:
-     - `Curfew.app/Contents/Resources/curfew-daemon`
-     - `Curfew.app/Contents/Library/LaunchDaemons/studio.hypertext.curfew.daemon.plist`
-   - The plist must keep `BundleProgram = Contents/Resources/curfew-daemon`.
-   - The Xcode bundle phase must sign `curfew-ctl`, `curfew-mcp`,
-     `studio.hypertext.curfew.browser`, and `curfew-daemon` with
-     `EXPANDED_CODE_SIGN_IDENTITY`; copying SwiftPM's ad-hoc linker signature
-     into `Contents/Resources` is not sufficient.
-   - `scripts/bundle-cli-tools.sh` forwards every resolved Xcode `ARCHS` entry
-     to SwiftPM with `--arch`, then uses the same arguments with
-     `--show-bin-path` instead of assuming a host-default output directory.
-     Debug builds retain their active architecture and staging service flags.
-   - The signed Release app and all five tools must contain both `arm64` and
-     `x86_64` slices. `verify-release-artifact.sh` invokes the shared packaging
-     verifier before signature checks and rejects any missing slice. Verify the
-     final exported app; a universal main executable alone is insufficient.
-     This changes packaging only, with no settings migration, helper identity,
-     permission, or signing changes. Rollback must retain this architecture gate
-     and use a previously accepted universal artifact; do not publish a thin
-     helper as a workaround.
-
-Profile identity validation reads Apple’s `ApplicationIdentifierPrefix` field.
-Apple may encode Associated Domains authorization as the literal `*` string or
-an array of permitted domains. Profile validation accepts those Apple formats;
-the signed app still requests only its configured account host.
-
-## Build against Curfew Sync staging
-
-The isolated Dev app's Debug configuration selects staging by default. It binds
-the staging account portal, OAuth issuer/resource, sync API, MCP resource, and
-daemon command JWKS together; the bundle phase forwards the same setting to
-every embedded SwiftPM executable.
-Staging also uses a separate account-encryption Keychain service, so acceptance
-testing cannot read or overwrite production account keys. The Debug app installs
-`studio.hypertext.apps.curfew.dev.daemon`, and its root-owned state lives under
-`/Library/Application Support/Curfew (Dev)`.
+Run the same steps locally from the repository root:
 
 ```bash
-xcodebuild build \
-  -project Curfew.xcodeproj \
-  -scheme Curfew \
-  -configuration Debug \
-  -destination 'platform=macOS'
+./run setup     # install the pinned toolchain and dependencies
+./run check     # conformance gate, then every component's checks
+./run build     # every component's build
+./run doctor    # report missing tools and release credentials
+./run check --component app   # one component only
 ```
 
-The build hard-fails if `CURFEW_STAGING` is combined with Release, if the helper
-plist does not match the app flavor, or if the flag has any other value. A
-staging build therefore cannot be archived as Curfew or replace the production
-LaunchDaemon. Debug also exposes the shipping MCP and privileged-helper controls
-so the Dev app can complete the documented enrollment and remote-lock acceptance
-path. Release selects production services and features.
+The UI tests live in the `CurfewUITests` test plan, which the pipeline does not
+run. Run them on a Mac you can give up the screen on with `just test-ui`.
 
-## Build a local signed release candidate
+### Candidates and promotion
 
-The CI release workflow uses the same archive/export path shown here. Running it
-locally is the fastest way to validate shutdown/widget/helper/CloudKit behavior
-before pushing a tag.
+Every push to `main` runs the checks and then the candidate job. For `app` the
+candidate job archives the Release configuration with the declared team and
+Developer ID identity, signs every nested binary, notarizes and staples the app
+and DMG, and generates a Sparkle appcast signed with `SPARKLE_PRIVATE_KEY`. The
+candidate manifest records the source commit and the release-engineering commit
+that built it.
 
-```bash
-./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests
-./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests --lint
-swiftlint lint --strict
-just check
-just test-ui
-```
+The owner promotes a reviewed candidate with
+`./run release promote --candidate <run id>-<attempt> --evidence <file>`. That
+dispatches `studio.yml` with `action=promote`, and the promote job publishes the
+exact reviewed bytes without rebuilding them. `./run release inspect` prints a
+candidate's manifest and digest for review.
 
-Run the full unit suite three consecutive times and the ownership suite
-repeatedly. A UI test host that cannot enable automation is a release blocker,
-not a pass.
+### Required credentials
 
-Create the signed Release archive with the same Developer ID identity used by
-CI, export it, then validate the exported app:
+The candidate and promote jobs read these repository secrets:
+`APPLE_CERTIFICATE_BASE64`, `APPLE_CERTIFICATE_PASSWORD`,
+`APPLE_API_PRIVATE_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`,
+`APPLE_PROVISIONING_PROFILES_BASE64`, `SPARKLE_PRIVATE_KEY` and
+`CLOUDFLARE_API_TOKEN`. Dispatch `studio.yml` with `action=diagnose` to record
+which of them the pipeline can see. The protected local backup of the Apple
+inputs lives at `~/.config/curfew/release-credentials`.
 
-Prefer the retained CI candidate. For an explicitly authorized local build, the
-owner must supply the existing private seed securely; never retrieve/export a
-GitHub secret, generate a replacement key, or assume a Debug key matches. On the
-exact clean candidate commit, generate the shared endpoints, then resolve and seal the Release inputs:
+### What the shared pipeline does not do yet
 
-```bash
-mkdir -p release
-node scripts/deployment-config.mjs generate
-SPARKLE_PUBLIC_KEY=$(node scripts/release-candidate.mjs derive-update-key)
-env -u SPARKLE_PRIVATE_KEY xcodebuild -showBuildSettings -json \
-  -project Curfew.xcodeproj -scheme Curfew -configuration Release \
-  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-  INFOPLIST_KEY_SUPublicEDKey="$SPARKLE_PUBLIC_KEY" > release/resolved-settings.json
-node scripts/release-candidate.mjs verify-update-key release/resolved-settings.json
-node scripts/release-configuration.mjs record \
-  release/resolved-settings.json release/release-configuration.json > release/release-configuration.sha256
-CURFEW_CONFIGURATION_SHA256=$(node -p "JSON.parse(require('fs').readFileSync('deployment/generated/environment-artifact.json')).sha256")
-```
+The shared pipeline does not yet cover every step Curfew's old workflows ran.
+Each item below belongs in release-engineering as a standard option. None of
+them may come back as a workflow or script in this repository.
 
-```bash
-xcodebuild archive \
-  -project Curfew.xcodeproj \
-  -scheme Curfew \
-  -configuration Release \
-  -destination 'platform=macOS' \
-  -archivePath build/Curfew-Release.xcarchive \
-  CODE_SIGN_STYLE=Manual \
-  CODE_SIGN_IDENTITY='Developer ID Application' \
-  DEVELOPMENT_TEAM=T95VDD3A4W \
-  MARKETING_VERSION=0.0.1 CURRENT_PROJECT_VERSION=0.0.1 \
-  INFOPLIST_KEY_SUPublicEDKey="$SPARKLE_PUBLIC_KEY" \
-  CURFEW_CONFIGURATION_COMMIT="$(git rev-parse HEAD)" \
-  CURFEW_CONFIGURATION_SHA256="$CURFEW_CONFIGURATION_SHA256"
+1. Publish Sparkle feeds and downloads where Curfew's installed base reads
+   them. Installed apps poll `https://thecurfew.app/appcast.xml`, which the
+   website Worker serves. The engine uploads feeds and installers only to a
+   Google Cloud Storage bucket, so `studio.yaml` declares no `hosting.bucket`
+   or Sparkle `download_url` until a hosting option fits.
+2. Update the Homebrew cask in `Casks/curfew.rb` after a production promotion.
+3. Publish a GitHub Release with the DMG, the appcast and release notes taken
+   from `landing/releases/<version>.html`, and refuse a release without notes.
+4. Deploy a Worker whose configuration is a `cf` TypeScript config. The license
+   Worker (`web/worker/cloudflare.config.ts`) and the website
+   (`landing/hosting/cloudflare.config.ts`) both deploy with `cf`, while the
+   engine deploys only a static Wrangler config. Until then `license` and
+   `website` declare no `distribution`, and the pipeline checks them without
+   deploying them.
+5. Build a `cloudflare-worker` component that has no `build` script. The license
+   Worker builds with `cf build`, so the shared lane's `pnpm run build` fails.
+6. Pass Curfew's provisioning profile build settings. The Xcode project reads
+   `CURFEW_APP_PROFILE` and `CURFEW_WIDGET_PROFILE`, while the engine accepts
+   only `STUDIO_*` build settings with fixed profile names.
+7. Verify that the signed app and every bundled command-line tool contain both
+   the arm64 and x86_64 slices.
+8. Run signed-installer acceptance on a fresh hosted Mac: a fresh install of the
+   candidate DMG and a real Sparkle upgrade from an older signed build.
+9. Capture screenshots with the demo fixture and run the UI test plan on a
+   hosted Mac.
+10. Run the repository's Node tests under `scripts/`, the Homebrew cask tests in
+    `Tests/Packaging` and `scripts/test-break-glass-ownership.sh`. No component
+    kind runs tests outside a declared component.
+11. Apply formatting. `./run check` only lints, and there is no `./run format`.
+12. Run the documentation site checks (`pnpm docs:check`) and the website's
+    Playwright acceptance tests in three browsers.
 
-bash scripts/verify-release-artifact.sh build/release-export/Curfew.app \
-  release/release-configuration.json 0.0.1
-```
-
-Seal the shared endpoint artifact and resolved signing key with `scripts/release-configuration.mjs` at the exact clean candidate commit before archiving. The generator creates deterministic endpoint inputs; the release snapshot records their digests.
-Export with `method=developer-id`, then notarize and staple before verification.
-The candidate job derives the public update key from the existing private seed
-in process memory, passes it explicitly as `INFOPLIST_KEY_SUPublicEDKey`, and
-checks resolved Release settings before archive. The source placeholder remains
-fail-closed for local archives without that explicit verified override. Never
-assume a Debug key matches, print the private seed, or rotate it to get a pass.
-The browser host uses `@main` in `CurfewBrowserMain.swift`; do not rename it to
-reserved `main.swift`. SwiftPM must select library parsing for this entrypoint
-on both architectures without a bundle-script compiler exception. Keep universal
-linking and final signed-artifact verification as separate checks when changing
-entrypoint packaging.
-
-The CI `browser-bridge` manual scope isolates the universal browser product on
-the hosted macOS/Xcode release toolchain. Normal full CI also packages unsigned
-universal tools using the app's resolved `ARCHS`. Use the focused hosted result
-to verify an entrypoint repair before tagging another candidate. A newer local
-compiler's success is supporting evidence; it does not establish that the
-release toolchain or signed archive passed.
-
-The verifier checks Sparkle, the existing production feed, public key, Widget, all
-five embedded executables, nested signatures, Developer ID Application authority, Studio team,
-exact 0.0.x version, embedded configuration hash/commit, Gatekeeper, stapling and
-exact app entitlements.
-
-## Release automation
-
-For a strict `v0.0.x` tag, `.github/workflows/release.yml`:
-
-1. Checks for matching notes at `landing/releases/<version>.html` before setting up the build. It runs the unsigned quality gate and rejects placeholder or missing keys.
-2. Imports the Developer ID certificate only after quality checks finish, then
-   validates and installs both approved production profiles. Archive and export
-   select their exact UUIDs separately for the app and widget. Unsigned
-   quality-check dependencies must not run with the certificate or temporary
-   signing keychain available.
-3. Notarizes and staples the app.
-4. Verifies the app artifact.
-5. Builds, signs, notarizes, and staples the DMG.
-6. Signs an appcast whose enclosure identifies the future exact GitHub asset.
-7. Verifies that signature with the public key from the signed app and records
-   DMG/feed hashes, Studio team, version, run, source and configuration identity.
-8. Retains `curfew-signed-candidate` for 30 days, with DMG, appcast, configuration,
-   manifest and notarization receipts. It does not publish a GitHub Release,
-   deploy a site/feed, or access Cloudflare secrets.
-
-### GitHub Release publication
-
-`.github/workflows/publish-release.yml` runs when `release.yml` succeeds for a
-`v0.0.x` tag. It downloads that run's `curfew-signed-candidate`, checks the DMG and
-appcast digests, the version and the source commit against `candidate.json`, and
-creates the GitHub Release with `Curfew-v<version>.dmg`, `appcast.xml` and
-`candidate.json`. `scripts/release-notes-markdown.mjs` turns
-`landing/releases/<version>.html` into the release body and refuses markup it does
-not know. A tag whose release already exists is left alone, so a rerun never
-replaces published assets. The workflow holds only the repository token.
-
-This publishes the installer on GitHub as soon as signing succeeds. It does not
-update `thecurfew.app`, the Sparkle feed or Homebrew. Those remain with
-`activate-production.yml` and the tap, which still wait for the evidence described
-under Controlled activation.
-
-After signing and before upload, an always-run cleanup removes the job-owned temporary signing
-keychain (including the imported private key), certificate P12 and notarization
-P8, plus job-installed provisioning profiles and their temporary configuration.
-The installer rejects wrong bundles/teams, expired or development profiles, and
-missing account association authority before installation. Apple/Xcode still
-validate the signed profile and certificate during archive/export; source tests
-do not prove that an issued production profile is available or usable.
-Existing installed profiles and auxiliary files are never replaced. Independent
-always-run profile cleanup checks ownership and recorded digests, and refuses to
-delete changed files. It still runs if certificate cleanup fails. Any cleanup
-failure blocks upload and diagnostics name only basenames. The
-artifact action is pinned to official v7.0.2 commit
-`cf430e030ddbb5b0abf93d22962f4752f3646cd9`, verified through GitHub's official tag
-and action metadata. No real local signing credential is deleted by source tests.
-
-Any failure withholds the candidate. Download the retained artifact from the exact
-successful run and review its manifest/run provenance before validation on an
-authorized Mac. Expired artifacts must be rebuilt and revalidated. Do not announce
-or update Homebrew until actual acceptance passes. Historical Studio Dev evidence
-does not close these production gates.
-
-## Explicit local-build publication
-
-An owner-authorized local build can use the same signed-device and operational
-acceptance gates when the signed candidate workflow is unavailable. This is a
-separate provenance path: it never assigns a GitHub run ID to a local archive or
-treats a failed workflow as successful. The hosted candidate path is unchanged.
-
-Keep the exact DMG, feed, `release-configuration.json`, and
-`environment-artifact.json` together in the publication directory's `candidate/`
-folder. Keep execution evidence in a private `local-evidence/` folder:
-
-- `quality.json` records schema version 1, a locally assigned UUID v4
-  `executionID`, the actual `observedAt`, `sourceCommit`,
-  `configurationSHA256`, and `hostedRunClaimed: false`. Its `fullAppTests`
-  records positive passed tests and zero failed or skipped tests. Its `checks`
-  contain the actual zero exit codes for `just check`,
-  `swift test --package-path CurfewKit`, and `just build-release`, with each
-  command's retained log filename and SHA-256 digest. Preserve the execution
-  time when recording existing evidence; a new record does not refresh a test.
-  An operator must review the original test results and timestamps: hashes
-  protect retained records from substitution, not independently attest that
-  a command ran or passed.
-- Each log must be a nonempty regular file in that directory. Logs and signing
-  evidence remain private; do not place them in the public release assets.
-- `signing.json` retains the actual local signing receipt: `verifiedAt`,
-  `sourceCommit`, `deploymentSHA256`, `releaseConfigurationSHA256`, `version`,
-  `developerIDTeam`, `dmgSHA256`, `appcastSHA256`, `hostedRunClaimed: false`,
-  `notarizationAccepted: true`, `ticketStapled: true`, and
-  `gatekeeperAndSourceArtifactVerifierPassed: true`.
-
-On the clean reviewed publication commit, record the candidate without changing
-its retained release bytes:
-
-```sh
-node scripts/local-release.mjs record /private/publication/candidate /private/publication/local-evidence /private/frozen-native-source
-```
-
-This verifies the log digests, source/configuration identities and evidence
-age, rechecks the DMG's stapled ticket, mounts the exact image read-only, and
-runs the existing full app verifier on its embedded app from the exact clean
-native-source checkout. That checkout must still be at the signed app's source
-commit; this also fixes every transitive verifier input to its reviewed version.
-The temporary mount
-is removed even when app verification fails. Schema version 2 `candidate.json`
-contains explicit local provenance and evidence digests, with no hosted run ID.
-Seven days is the maximum evidence age, not permission to reuse evidence after
-relevant behavior or provider changes.
-
-Retain the existing verified website, `website-build/website-build.json`,
-`identity/environment-artifact.json`, and successful matching `website-run.json`.
-Add `local-authority.json` with the reviewed `publicationCommit` and the absolute
-`nativeRepository` path to the frozen native-source checkout. That commit
-must be the clean current checkout and a descendant of the signed app's source;
-native source, dependencies, deployment manifest and native verification inputs
-must be identical. The public release tag continues to name the original signed
-app commit. A later publication, website or issuer change does not relabel the
-app's source or rebuild its bytes.
-
-Use the existing `publication.mjs prepare`, `ready`, `publish`, and `verify`
-commands with this directory. In addition to every existing owner gate, the
-private acceptance receipt needs a `stagingAcceptance` gate with outcome `pass`
-and a reference to actual staging acceptance. The owner receipt must still be
-less than one hour old. Candidate/log substitutions, missing or failed tests,
-source drift, stale evidence, missing staging acceptance, and failed OS trust
-checks stop admission before publication output is written. The local route
-does not enable sales, waive recovery or device checks, or establish production
-behavior from staging results. Revert the publication-source change to remove
-this route; retain published release bytes and the hosted route's guarantees.
 
 ## Signed-device gate
 
@@ -463,84 +218,12 @@ not establish this final signed-app behavior.
    for the daemon and supervisor. A replaced app alone does not prove that they
    restarted.
 
-The existing **Signed installer acceptance** workflow has an opt-in
-`staging-upgrade` mode for this gate. It uses the retained signed `0.0.8`
-artifact as its older validation build and requires an explicit newer `0.0.N`
-version (strictly greater than `0.0.8`), release run, source commit, and DMG
-SHA-256. Dispatch from a reviewed acceptance branch or tag (`ACCEPTANCE_REF`).
-The signed product source remains frozen when only its UI acceptance driver
-needs repair:
-
-```bash
-gh workflow run signed-installer-acceptance.yml --repo TheHypertextStudio/curfew \
-  --ref "$ACCEPTANCE_REF" \
-  -f mode=staging-upgrade \
-  -f candidate_version="$CANDIDATE_VERSION" \
-  -f candidate_run_id="$CANDIDATE_RUN_ID" \
-  -f candidate_source_commit="$CANDIDATE_SOURCE_COMMIT" \
-  -f candidate_dmg_sha256="$CANDIDATE_DMG_SHA256"
-```
-
-The baseline's original verifier checks its retained bytes; the new candidate
-uses the final source's artifact verifier, including universal executable
-checks. Origin, hashes, configuration, and the unchanged EdDSA key are verified
-before either artifact is used. The mode never substitutes a newer candidate.
-
-The workflow validates the candidate cryptographically before selecting its
-`candidate-source` checkout. Preparation, loopback feed, defaults cleanup, and
-final artifact verification run from that immutable producer checkout, retaining
-its exact-source guards. Only the UI driver comes from the reviewed harness
-checkout; a separate receipt records both commits. A repaired UI selector does
-not require rebuilding or renumbering an unchanged signed product. Fresh-install
-mode still uses the immutable producer's own required walkthrough.
-
-On the disposable hosted Mac only, the driver applies Sparkle's documented
-testing `SUFeedURL` defaults override. It serves a derived appcast and the exact
-candidate DMG from `http://localhost:<ephemeral-port>/`, bound only to loopback.
-Sparkle's pinned downloader supports HTTP/HTTPS and rejects `file:` URLs. Its
-local-network testing warning is distinct from a browser security interstitial;
-never bypass a browser warning. No ATS exception, TLS setting, signature gate,
-public feed, Access policy, or installed owner preference changes are needed.
-
-The actual UI must offer the selected version and complete **Install Update →
-Install and Relaunch**. Match the displayed version in either an accessibility
-label or value: Sparkle's AppKit description field binds its text as a value.
-Capture the offered update before asserting its text so failed checks retain
-visual evidence. Resolve Install Update in Sparkle's `SUUpdateAlert` window by
-its `SPUUserUpdateChoiceInstall` identifier; a global title query also finds the
-Touch Bar button. Install and Relaunch uses its `SUStatusInstallAndRelaunch`
-identifier. A changed process ID establishes relaunch; the final
-verifier compares every installed bundle file and symlink against the mounted
-candidate. Retain both subjects, the derived feed, transfer log, screenshots,
-UI results, and installed verification. Always remove only the disposable
-user's owned feed override and stop its loopback server, including on failure.
-The updated bundle retains the canonical feed; cleanup verifies the override
-is absent. Withholding or failing this test is not a successful upgrade.
-
-This fresh older-build upgrade establishes Sparkle trust and installation only.
-It does not establish the owner's populated `0.0.9` upgrade, saved credentials,
-licenses, schedules, permissions, helper approval, or active enforcement
-continuity. Keep those installed-device journeys separate. The original
-fresh-installer workflow mode also remains available.
-
-Fresh-installer acceptance likewise checks each retained candidate using the
-verifier from its own immutable source. Only after validating the tagged run,
-artifact origin, configuration, DMG hash, and EdDSA signature does preparation
-export the candidate's full source SHA for a separate checkout. Historical
-signed builds therefore retain their original checks; a new candidate uses its
-own newer checks, including universal executables. It also runs that immutable
-producer's own `testFreshSignedInstallerOpensRealSetup` against the installed
-signed app. A producer without this walkthrough fails clearly; the retained
-`0.0.8` build is an upgrade baseline only. Do not substitute current UI tests or
-a historical verifier for another candidate.
-
-Pull requests run fast harness boundary tests; normal native CI compiles the
-current UI tests. Actual signed installation runs only after a candidate exists,
-by dispatching `fresh-install` with the same four explicit candidate inputs as
-above. Both fresh installation and the real older-to-newer Sparkle upgrade must
-pass against the same exact release subject. A passing PR check establishes
-neither installed outcome. Missing or failed receipts keep release acceptance
-open; these changes do not waive any installer or updater gate.
+Run this gate by hand on a spare Mac until the shared pipeline offers signed
+installer acceptance (item 8 in the list above). This fresh older-build upgrade
+establishes Sparkle trust and installation only. It does not establish an
+owner's populated upgrade, saved credentials, licenses, schedules, permissions,
+helper approval or active enforcement continuity, so keep those installed-device
+journeys separate.
 
 ## CI boundary
 
@@ -650,122 +333,17 @@ xcrun stapler validate "$APP"
 - Paste a known-good Pro license and confirm only the explicitly enabled Pro
   previews in that build unlock.
 
-## Controlled activation (manual and withheld)
+## Promotion is withheld until acceptance passes
 
-No tag is permission to activate. There is no autonomous activation workflow
-until backend/provider cutover can safely coordinate it. The owner reviews actual
-evidence, not only green jobs or self-asserted JSON.
+A green candidate is not permission to promote. The owner reviews the actual
+evidence for the exact candidate: the signed-device gate, the distribution and
+upgrade gates below, and the provider and retained-data checks in
+[production promotion](production-domain-promotion.md). Only then does the owner
+write the review evidence that binds the candidate's manifest digest and run
+`./run release promote`. The promote job verifies that digest against the
+downloaded candidate before it publishes anything, so a promotion can never ship
+bytes nobody reviewed.
 
-Before creating any tag, read `git ls-remote origin refs/heads/main` and compare
-its exact 40-character SHA with the reviewed and fully tested candidate commit.
-Inspect `git show <that-exact-sha>:.github/workflows/release.yml` and confirm the
-candidate-only workflow, public-exposure admission and unsigned quality gate
-exist in that commit. Recheck no matching local/remote tag exists immediately
-before tagging. If the SHA differs, checks are stale, or the workflow is older,
-stop: tagging a historical commit executes its historical publishing workflow,
-even when the current default branch has been fixed. Never retag old source or
-rewrite an immutable tag. A successful preflight is not authority to push a tag.
-
-After real acceptance, save an owner receipt outside the candidate directory.
-`candidate` is an exact copy of retained `candidate.json`; `operator` names the
-observer; `observedAt` is the ISO observation timestamp. `gates` contains
-`signedDevice`, `retainedDataRecovery`, `providerIdentity`, `backendCutover`,
-`assistantReconnect`, `rollback` and `commercialScope`. Each has `outcome: "pass"`
-and an `evidence` reference to actual observations. Never generate passing
-evidence to satisfy the inspector. Commercial scope must retain disabled sales
-while the production billing stop remains.
-
-For a hosted update with an unchanged deployment, add `previousVersion` to the
-owner receipt. It must name the exact public predecessor that the owner reviewed.
-The update path checks the live feed and the unchanged license and hosting
-inputs before writing. See [routine production updates](production-domain-promotion.md#update-an-existing-production-release).
-
-`scripts/activation-receipt.mjs` removes the bookkeeping from this step without
-supplying evidence. `draft <candidate-dir> <receipt-path> <operator>` copies
-`candidate.json` into a new receipt, reads `previousVersion` from the live feed, and
-sets all seven gates to `pending` with blank evidence. It refuses to replace an
-existing file. Fill each gate with what you observed, set `observedAt` to the time you
-finish, and run `seal <candidate-dir> <receipt-path>`. The seal applies the activation
-workflow's own checks (candidate identity, 60 minute freshness, every gate passed with
-evidence, an older `previousVersion`, and `main` still at the candidate commit). It
-then writes the canonical receipt, finds the successful website run for the commit, and
-prints the `gh secret set` and `gh workflow run activate-production.yml` commands with
-the digest filled in. It runs neither.
-
-Run the read-only gate:
-
-```bash
-node scripts/release-candidate.mjs inspect /private/downloaded-candidate /private/owner-receipt.json
-```
-
-It fails closed on changed bytes, signature, configuration, team, version or
-missing/mismatched evidence. An eligible result permits owner review only; it
-does not authenticate evidence, perform cutover or establish production success.
-
-Production activation uses `.github/workflows/activate-production.yml` after
-signed-device, account/provider, recovery, assistant and rollback acceptance.
-Follow [the domain migration runbook](domain-migration.md) for the coordinated
-service, website, provider and update-feed cutover. Publish only the exact
-retained candidate and matching website bytes through the production Worker.
-The activation workflow adds the signed feed to the verified static output and
-uses native build/prebuilt deployment without provisioning or rebuilding Astro. Verify the live feed and
-downloaded DMG hash against the candidate before announcing. If any gate is
-missing, withhold activation; never use a receipt as production proof or enable
-sales while the commercial stop remains.
-
-The Sparkle seed remains in GitHub Actions. `scripts/sparkle-public-key.mjs`
-accepts the base64-encoded 32-byte seed used by the provisioning script and
-prints only its public key. Missing or malformed material stops the job before
-archiving. Release receives that key as an Xcode build setting; do not copy the
-Debug key or generate a replacement to resolve a placeholder. The published
-RFC 8032 test vector and a signature from the pinned Sparkle binary verify the
-derivation independently of the retained production secret.
-
-Write the notes in this order:
-
-1. The version heading. Release notes carry no date.
-2. An intro that describes the whole update and names its most important changes.
-   It should be enough for someone who reads nothing else.
-3. The changes, grouped by product area, one line each. Describe what people will
-   notice. Take them from the `feat` and `fix` commits since the last release.
-4. Compatibility or required action, only when this update changes it.
-
-Leave out reassurance and explanations of why a change is good.
-
-Before preparing publication, review the version-specific notes in
-`landing/releases/<version>.html`. The publisher requires notes for the candidate
-version and wraps them in the retained website’s existing page shell. The derived
-site includes `/releases/<version>.html`, matching the signed updater feed, and
-GitHub release notes link to that page. The retained website, DMG and appcast stay
-unchanged. Inspect the prepared page on desktop and mobile; live publication
-verification also requires the notes page to respond with the correct version.
-The retained hosting configuration redirects the signed `.html` notes address to
-its clean URL; verification follows only that exact same-origin redirect and
-rejects unexpected destinations or further redirects. The page’s canonical link
-and GitHub release notes use the clean URL.
-The published download page links to the current release notes. The release
-archive lists the approved candidate and older stable public releases with
-notes in the checkout. Each version links to the archive and adjacent versions.
-The release verifier checks navigation after deployment.
-
-Missing notes do not waive any owner-acceptance or source-identity gate. When
-using an operator worktree to run publication tooling, review its exact diff and
-keep remote main pinned to the candidate until the hosted publication completes.
-
-Production publication requires the Cloudflare deployment credential and the
-accepted production marketing Worker. Publish its matching retained static output
-with the pinned native `cf` build/prebuilt deployment path and provisioning
-disabled. Preserve Mintlify bindings and service route ownership; Pages is not a
-publication or rollback dependency. Independent website fixes do not authorize
-installer, appcast, account-service or purchase activation.
-
-The pull-request CI workflow also runs on `macos-26` so its test host matches
-Curfew's macOS 26 deployment target; running it on an older macOS image cannot
-execute the app or its tests. Its Debug test/build artifacts deliberately pass
-unsigned build settings on the `xcodebuild` command line because fork-safe GitHub
-runners have no Apple account or provisioning profile. Signed release archives,
-notarization, and the distribution smoke test remain release-only steps with
-explicit Apple credentials.
 
 ## Rollback
 

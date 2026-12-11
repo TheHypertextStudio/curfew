@@ -200,20 +200,27 @@ Sparkle, signing, and notarization is documented in
 
 ## Development
 
-This repo uses [`just`](https://github.com/casey/just) as a command runner — a simpler `make` that lets you run every common task without invoking `xcodebuild` directly.
+Curfew builds, checks and releases through the shared Studio pipeline from
+[release-engineering](https://github.com/TheHypertextStudio/release-engineering).
+`./run` runs the same steps on your Mac that CI runs on every pull request:
 
 ```bash
-brew install just swiftlint
-./scripts/swiftformat.sh --version  # verified SwiftFormat 0.64.1, shared user cache
+./run setup       # install the pinned toolchain and dependencies
+./run check       # lint, unit tests and builds for every component (the CI gate)
+./run build       # build every component
+```
+
+[`just`](https://github.com/casey/just) keeps a few local conveniences:
+
+```bash
 just --list       # show all recipes
-just check        # format + lint + tests + Debug build (CI gate)
-just test         # unit suite only
-just format       # apply SwiftFormat in place
+just test         # unit test plan only
+just test-ui      # UI test plan (takes over the screen)
 just dev          # build + launch
 just kill         # kill any running Curfew process
 ```
 
-`just check` is the full ship-gate — same command CI runs on every push. All PRs must pass it.
+`./run check` is the ship-gate. All PRs must pass it. [Documentation/RELEASE.md](Documentation/RELEASE.md) describes candidates, promotion and what the shared pipeline does not cover yet.
 
 Contributor expectations and the TDD workflow live in [`AGENTS.md`](AGENTS.md).
 

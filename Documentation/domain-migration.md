@@ -109,19 +109,14 @@ Use the native production marketing Worker for the public apex. Verify its route
 
 ## Acceptance and rollback
 
-The website pipeline validates the ordinary Worker and browser behavior and
-seals static output against the shared configuration. The signed native release
-workflow consumes those retained files without rebuilding Astro or the app.
+The shared Studio pipeline checks the Worker and the website, and builds the
+signed native candidate on each push to `main`.
 
-After the candidate's acceptance gates pass, use the publication path matching
-its actual provenance. For a hosted candidate, store the exact owner receipt as
-the production environment secret `CURFEW_RELEASE_ACCEPTANCE_RECEIPT` and dispatch
-`activate-production.yml` on main with its SHA-256, the successful candidate run,
-and the successful main website run. Both runs and the current main/tag must
-identify the same source revision.
-
-For an owner-authorized local candidate, follow
-[explicit local-build publication](RELEASE.md#explicit-local-build-publication).
+After the candidate's acceptance gates pass, the owner promotes it with
+`./run release promote` and review evidence bound to the candidate's manifest
+digest, as [RELEASE.md](RELEASE.md#promotion-is-withheld-until-acceptance-passes)
+describes. The shared pipeline cannot yet publish the feed to the website or
+deploy the `cf` Workers; RELEASE.md lists those gaps.
 Retain the real test logs, signing evidence and exact clean native source; record
 local provenance without a hosted run ID. The reviewed publication source must
 preserve all native inputs and consume the matching retained website and endpoint

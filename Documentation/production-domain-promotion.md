@@ -123,32 +123,13 @@ sync, and license services online.
    receipt less than one hour old and bound to the exact candidate, with the
    required signed-device, retained-data/recovery,
    provider, backend, assistant, rollback, and commercial-scope evidence. The
-   hosted route is `activate-production.yml` with `candidate_run_id`,
-   `website_run_id`, and `receipt_sha256`. The explicit local-provenance route in
-   [RELEASE.md](RELEASE.md#explicit-local-build-publication) additionally requires
-   actual staging acceptance and preserved native-source parity. It uses:
-
-   ```sh
-   node scripts/publication.mjs prepare /private/publication
-   node scripts/publication.mjs ready /private/publication
-   node scripts/publication.mjs publish /private/publication
-   ```
-
-   These commands have different effects: `publish` makes the accepted GitHub
-   release public. Deploy its prepared assets without rebuilding Astro:
-
-   ```sh
-   export CURFEW_WEBSITE_ASSETS_DIRECTORY=/private/publication/site-ready
-   pnpm --dir landing/hosting exec cf build --mode production
-   pnpm --dir landing/hosting exec cf deploy --prebuilt --mode production --dry-run --provision=false
-   pnpm --dir landing/hosting exec cf deploy --prebuilt --mode production --provision=false
-   node scripts/publication.mjs verify /private/publication
-   ```
-
-   Run from the clean reviewed app checkout with the pinned configuration and
-   authorized production credentials. The final command verifies actual customer
-   delivery. Installer publication does not enable Plus sales; any
-   live-billing change remains a separate owner-controlled action.
+   owner then promotes the reviewed candidate with `./run release promote`,
+   which publishes the exact reviewed bytes without rebuilding them. The shared
+   pipeline cannot yet publish the signed feed to the website or deploy the `cf`
+   Workers, so production publication stays blocked until it can; see
+   [RELEASE.md](RELEASE.md#what-the-shared-pipeline-does-not-do-yet).
+   Installer publication does not enable Plus sales; any live-billing change
+   remains a separate owner-controlled action.
 
 5. **Resume and observe.** Use backend `phase=resume` only after the applicable
    live acceptance passes. This is the final account-availability switch, not

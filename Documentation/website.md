@@ -29,7 +29,8 @@ checkout through the existing setup owner:
 `landing/pnpm-lock.yaml` owns the frontend dependency graph; the backend `web/`
 workspace retains its own lock. Keep worktree dependencies local and use the
 native shared caches. Provider administration uses `cf` with the Hypertext
-Studio account; package scripts and Actions use their pinned build tools.
+Studio account; package scripts use their pinned build tools, and the shared Studio pipeline
+installs its own pinned Node, pnpm, ESLint and Prettier.
 
 From the repository root:
 
@@ -38,8 +39,6 @@ pnpm dev
 pnpm build
 pnpm preview:worker
 pnpm site:typecheck
-pnpm site:lint
-pnpm site:format:check
 pnpm check
 ```
 
@@ -58,16 +57,16 @@ pnpm --dir landing/hosting exec cf dev --mode local --port 4325
 
 ## Ordinary CI and test fixtures
 
-`.github/workflows/website.yml` runs website and docs checks on main pushes and
-pull requests. It installs the frozen registry lock using the ephemeral GitHub
-job token with `packages: read`. The existing browser suite runs against the
+The shared Studio pipeline checks the `website` component in `landing` on every
+pull request and push to `main`. It runs ESLint and Prettier with the shared
+configuration and then `turbo run typecheck test build`, and its scheduled health
+lane probes `https://thecurfew.app/`. The browser suite runs against the
 HTML-guide fixture and retains its route, history, keyboard, legal, download,
 error and 404 assertions. Worker unit tests cover both docs modes, including
-upstream request handling and credential isolation.
-
-Successful main runs retain `curfew-website-dist`, including public dotfiles,
-after the existing three-browser checks. The complete Website and docs run
-must succeed before staging publication. Local fixtures do not accept the real
+upstream request handling and credential isolation. The shared pipeline does not
+yet run the three-browser Playwright acceptance suite or `pnpm docs:check`, so
+run `pnpm site:test:acceptance` and `pnpm docs:check` locally before a deployment.
+Local fixtures do not accept the real
 Mintlify service or protected preview behavior.
 
 ## Mintlify
@@ -130,11 +129,13 @@ as a search server.
 
 ## Staging publication
 
-`Deploy website staging` (`.github/workflows/deploy-staging.yml`) is manual-only
-and restricted to main and the GitHub `staging` environment. It selects a
-successful push/main Website and docs run for the exact commit, downloads its
-validated `curfew-website-dist` artifact, and installs pinned deployment tools.
-It checks main again immediately before deployment. Deployments are serialized.
+The shared Studio pipeline does not deploy the website yet. The site deploys
+through `cf` with the TypeScript configuration in `landing/hosting/`, and the
+engine deploys only static Wrangler configurations, so `studio.yaml` declares the
+`website` component without a `distribution`. [RELEASE.md](RELEASE.md) tracks the
+gap. Until the shared pipeline deploys `cf` Workers, staging and production
+publication are blocked, and this repository must not regain its own deployment
+workflow or script.
 
 The staging profile uses `staging.thecurfew.app` for the modern site,
 checkout confirmation, purchase restoration and account navigation. The existing
@@ -195,28 +196,13 @@ purchase-portal configuration and website artifact together; retain both old
 and new email links throughout verification. Do not change passkey registration,
 account data, Stripe objects or license signing keys to roll back the website.
 
-After the required checks and staging authorization:
-
-```sh
-gh workflow run deploy-staging.yml --repo TheHypertextStudio/curfew --ref main
-```
-
-The workflow consumes the validated artifact without rebuilding it, supplies
-its deployment credential only to the deployment step, fixes the account, and
-uses `--env-file /dev/null`. Inspect the resulting native version/deployment and
-verify the actual preview before accepting it:
+After a deployment, inspect the resulting native version and verify the actual
+preview before accepting it:
 
 ```sh
 cf workers deployments list --worker curfew-site-staging --profile hypertext-studio
 ```
 
-For an authorized local publication of reviewed source, the existing
-`pnpm deploy:worker:staging` script explicitly builds Astro for staging, verifies
-the checkout and restore pages against the staging issuer and app scheme, then
-invokes the pinned tool. Both local deployment scripts reject mismatched purchase
-pages before any provider command, override an inherited opposite build mode, and
-package the verified `dist` directory even if a retained-artifact asset override
-is inherited. Retained production publication keeps its separate asset path.
 Keep prior native versions and route/domain baselines available for recovery.
 
 Staging purchase confirmation, restoration, and account entry use the protected
@@ -230,8 +216,8 @@ Use normal authorized sign-in to inspect the purchase pages.
 ## Production and rollback
 
 Production publication requires separate approval of the source, bindings,
-canonical routing, TLS and reversal steps. Use the existing
-`pnpm deploy:worker:production` script after that approval. The configuration
+canonical routing, TLS and reversal steps. The deployment itself waits for the
+shared pipeline's `cf` Worker support described above. The configuration
 keeps production and staging Worker names separate and workers.dev/version
 preview URLs disabled.
 
@@ -251,18 +237,13 @@ with their current owners.
 
 ## Native releases and the signed appcast
 
-The native release workflow builds and retains signed release candidates,
-including the signed appcast. Publication is a separate release-owner action.
-The existing `activate-production.yml` workflow verifies the approved candidate,
-matching main website artifact, private owner acceptance, and prepared services.
-It publishes the immutable release assets to GitHub, adds the exact signed
-appcast bytes to a copy of the verified static output, and packages that copy
-through native `cf build --mode production`. The supported `assetsDirectory`
-input in `landing/hosting/wrangler.config.ts` reads
-`CURFEW_WEBSITE_ASSETS_DIRECTORY` for production; ordinary builds use `../dist`.
-Activation supplies the absolute prepared directory, runs a prebuilt dry-run with
-provisioning disabled, and deploys the same output. It never rebuilds Astro over
-the signed feed. Final verification compares the live feed hash to the candidate.
+The shared Studio pipeline builds signed release candidates, including the
+signed appcast, on every push to `main`, and the owner promotes a reviewed
+candidate with `./run release promote`. Installed apps poll
+`https://thecurfew.app/appcast.xml`, which this website Worker serves, but the
+engine publishes feeds only to its Cloud Storage bucket. Until the shared
+pipeline can publish the feed to the website, promotion cannot update the live
+feed. [RELEASE.md](RELEASE.md) tracks both gaps.
 
 A first signed app release is not a prerequisite for frontend migration. Until a
 genuine candidate is accepted, `/appcast.xml` remains absent. Do not fabricate a
