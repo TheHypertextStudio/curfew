@@ -93,6 +93,48 @@ import CurfewKit
             }
         }
 
+        /// The small widget through one day, every face taken from the single
+        /// timeline WidgetKit would get at 7 AM, so the frames show what the
+        /// desktop shows later that day without a reload.
+        func testRenderWidgetTimelineThroughTheDay() throws {
+            let directory = try Self.snapshotsDirectory()
+            let calendar = Calendar.current
+            func at(_ hour: Int, _ minute: Int, _ second: Int = 0) -> Date {
+                calendar.date(from: DateComponents(
+                    year: 2026, month: 12, day: 11, hour: hour, minute: minute, second: second
+                )) ?? .distantPast
+            }
+            let nightly = WeeklySchedule(rules: Dictionary(uniqueKeysWithValues: Weekday.allCases
+                    .map {
+                        ($0, DayRule(isDayOff: false, lockMinutes: 22 * 60, unlockMinutes: 5 * 60))
+                    }))
+            let timeline = CurfewWidgetTimeline(
+                now: at(7, 0), schedule: nightly, live: nil, calendar: calendar
+            )
+            let frames = [
+                ("0700", at(7, 0)), ("1443", at(14, 43)), ("2145", at(21, 45)),
+                ("2159", at(21, 59, 30)), ("2200", at(22, 0))
+            ]
+            for (name, date) in frames {
+                let moment = try XCTUnwrap(timeline.moment(at: date))
+                let presentation = CurfewWidgetPresentation(
+                    phase: moment.phase, minutesRemaining: moment.minutesRemaining,
+                    lockDate: moment.lockDate, unlockDate: moment.unlockDate,
+                    dayMinutes: moment.dayMinutes
+                )
+                for (appearance, suffix) in [
+                    (NSAppearance.Name.aqua, "light"),
+                    (.darkAqua, "dark")
+                ] {
+                    try renderHosted(
+                        widgetTile(CurfewWidgetFace(presentation: presentation, size: .small)),
+                        named: "sweep-widget-day-\(name)-\(suffix)",
+                        width: 202, height: 202, appearance: appearance, to: directory
+                    )
+                }
+            }
+        }
+
         /// A stand-in for the desktop widget container: system material on a
         /// neutral wallpaper, with the system's inner padding.
         private func widgetTile(_ face: some View) -> some View {

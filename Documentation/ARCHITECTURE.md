@@ -87,7 +87,7 @@ Curfew.app
 └── CurfewWidget/         WidgetKit extension (enabled in shippingV1, Pro gated)
     ├── CurfewWidget              StaticConfiguration, small and medium families
     ├── CurfewWidgetProvider      TimelineProvider — reads mirrored settings + live state
-    ├── CurfewWidgetTimeline      Entry dates, deadline and reload time (see widget.md)
+    ├── CurfewWidgetTimeline      Forecast, one entry per changing minute (see widget.md)
     ├── CurfewWidgetEntry         TimelineEntry snapshot
     ├── CurfewWidgetFace          Presentation and small/medium faces
     └── CurfewWidgetView          WidgetKit wrapper around the face
