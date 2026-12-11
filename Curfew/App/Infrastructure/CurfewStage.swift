@@ -198,9 +198,7 @@ final class CurfewStage {
         return StageReport.expected(
             for: renderedBeat, displays: environment.displays().map(\.id),
             holdsFocus: holdsFocus,
-            canReveal: { [covering, environment] in
-                covering.canReveal && environment.isDisplayAwake($0)
-            }
+            canReveal: { [environment] in environment.isDisplayAwake($0) }
         )
     }
 
@@ -223,8 +221,8 @@ final class CurfewStage {
             switch repair {
             case .render:
                 apply(renderedBeat)
-            case .reveal(let id):
-                covering.reveal(id)
+            case .reveal:
+                covering.reconcileVisibility()
             case .focus:
                 covering.takeKeyboard()
             }
@@ -269,10 +267,6 @@ final class CurfewStage {
 
 /// The entry points the model's sleep, wake and session observers call.
 extension CurfewStage {
-    var restCanReveal: Bool {
-        covering.canReveal
-    }
-
     func restSessionResigned() {
         covering.sessionResigned()
     }

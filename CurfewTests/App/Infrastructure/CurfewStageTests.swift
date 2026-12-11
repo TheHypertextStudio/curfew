@@ -5,8 +5,8 @@ import Foundation
 import Testing
 
 /// Stands in for AppKit around ``CurfewStage``: windows are real panels that
-/// never reach the screen, and ordering, key focus, activation, display sleep
-/// and occlusion are recorded or scripted here.
+/// never reach the screen, and ordering, key focus, activation and display
+/// sleep are recorded or scripted here.
 @MainActor
 final class StageRig {
     var displays = [
@@ -18,9 +18,7 @@ final class StageRig {
     var offSpace: Set<ObjectIdentifier> = []
     var keyWindow: ObjectIdentifier?
     var isActive = false
-    var occlusionVisible = true
     var awake: Set<CGDirectDisplayID> = [1, 2]
-    var uptime: TimeInterval = 100
     /// How many more times making a window key or activating fails.
     var failedKeyAttempts = 0
     var activations = 0
@@ -44,9 +42,7 @@ final class StageRig {
                 keyWindow = ObjectIdentifier(window)
             },
             isKey: { [unowned self] in isActive && keyWindow == ObjectIdentifier($0) },
-            isOcclusionVisible: { [unowned self] _ in occlusionVisible },
             isDisplayAwake: { [unowned self] in awake.contains($0) },
-            uptime: { [unowned self] in uptime },
             fade: { window, _, done in
                 window.orderOut(nil)
                 done()
@@ -126,16 +122,27 @@ struct CurfewStageTests {
         #expect(rig.kioskWrites == 0)
     }
 
-    @Test("A Sunrise window that stays black is revealed after a short grace")
-    func blackGateRecovers() throws {
+    @Test("A covering window on an awake display shows its scene at once")
+    func gateShowsAtOnce() throws {
         let rig = StageRig()
-        rig.occlusionVisible = false
         let model = try sunrise.makeModel()
         let stage = CurfewStage(environment: rig.environment)
         stage.follow(model)
-        #expect(stage.report.displays[1]?.revealed == false)
 
-        rig.uptime += CoveringLayer.revealGrace
+        #expect(stage.report.displays[1]?.revealed == true)
+        #expect(stage.report.displays[2]?.revealed == true)
+        #expect(stage.report == stage.expectedReport)
+    }
+
+    @Test("A sleep that ends without a wake notice shows the scene at the next check")
+    func cancelledSleepShowsScene() throws {
+        let rig = StageRig()
+        let model = try sunrise.makeModel()
+        let stage = CurfewStage(environment: rig.environment)
+        stage.follow(model)
+
+        // The displays never went dark, and no wake notice follows.
+        stage.restDisplaysHidden()
         stage.check()
 
         #expect(stage.report.displays[1]?.revealed == true)
@@ -143,17 +150,34 @@ struct CurfewStageTests {
         #expect(stage.report == stage.expectedReport)
     }
 
-    @Test("A display that is asleep need not show its scene")
-    func asleepDisplayWaits() throws {
+    @Test("A session that resigns and never reports its return still shows the scene")
+    func lostSessionNoticeShowsScene() throws {
         let rig = StageRig()
-        rig.occlusionVisible = false
+        let model = try sunrise.makeModel()
+        let stage = CurfewStage(environment: rig.environment)
+        stage.follow(model)
+
+        stage.restSessionResigned()
+        stage.check()
+
+        #expect(stage.report.displays[1]?.revealed == true)
+        #expect(stage.report == stage.expectedReport)
+    }
+
+    @Test("An asleep display shows nothing until it wakes, then shows its scene")
+    func asleepDisplayShowsOnWake() throws {
+        let rig = StageRig()
         rig.awake = [1]
         let model = try sunrise.makeModel()
         let stage = CurfewStage(environment: rig.environment)
         stage.follow(model)
-        rig.uptime += CoveringLayer.revealGrace
-        stage.check()
         #expect(stage.report.displays[2]?.revealed == false)
+        #expect(stage.report == stage.expectedReport)
+
+        rig.awake = [1, 2]
+        stage.check()
+
+        #expect(stage.report.displays[2]?.revealed == true)
         #expect(stage.report == stage.expectedReport)
     }
 

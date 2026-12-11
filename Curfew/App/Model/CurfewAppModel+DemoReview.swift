@@ -17,8 +17,10 @@
             case .restHold:
                 applyDemoRestState(review)
                 applyDemoReviewState(.overrideReady)
-            case .restContinuity, .restNight, .restMorning:
+            case .restContinuity, .restNight, .restMorning, .restEvening:
                 applyDemoRestState(review)
+            case .restDusk:
+                applyDemoDuskState()
             case .accountOffline, .accountSignInRequired, .accountHelperUnavailable,
                  .accountUpdateFailed, .accountHelperHidden:
                 let enrollment = AccountDeviceEnrollment(

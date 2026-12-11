@@ -18,7 +18,8 @@
             let lock = midnight.addingTimeInterval(22 * 3600)
             let unlock = lock.addingTimeInterval(9 * 3600)
             let isMorning = review == .restMorning
-            currentTime = isMorning ? unlock.addingTimeInterval(60)
+            let isAfterUnlock = isMorning || review == .restEvening
+            currentTime = isAfterUnlock ? unlock.addingTimeInterval(60)
                 : midnight.addingTimeInterval(24 * 3600 - 2)
             reflectionState.demoRestClock = DemoRestClock(
                 wallStart: Date(),
@@ -27,11 +28,12 @@
             reflectionState.eveningLockDate = lock
             reflectionState.scheduledInterval = DateInterval(start: lock, end: unlock)
             state = CurfewEvaluation(
-                phase: isMorning ? .working : .locked, warningStage: .none,
+                phase: isAfterUnlock ? .working : .locked, warningStage: .none,
                 minutesRemaining: 0, canRequestExtension: false,
                 lockDate: lock, unlockDate: unlock
             )
-            reflectionState.isEveningReflectionPending = review == .restContinuity
+            reflectionState.isEveningReflectionPending =
+                review == .restContinuity || review == .restEvening
             // The continuity scene stands for a Mac whose screen saver handoff
             // is allowed, so the lock offers "Start the screen saver" once the
             // close-out is resolved. Demo sessions never work out the decision.
@@ -41,12 +43,27 @@
                 prepareSunriseGate(pages: currentSunrisePages())
             }
             reflectionState.isDaybreakPresented = isMorning
-            reflectionState.eveningDraft = ReflectionDraft(prompts: [
-                ReflectionPrompt(
-                    text: "What would you like to leave here for tomorrow?",
-                    kind: .text
-                )
-            ])
+            let prompt = ReflectionPrompt(
+                text: "What would you like to leave here for tomorrow?",
+                kind: .text
+            )
+            reflectionState.eveningDraft = ReflectionDraft(prompts: [prompt])
+            // Last night's close-out only carries past the unlock once
+            // something was written in it.
+            if review == .restEvening {
+                reflectionState.eveningDraft.values[prompt.id] = .text("Finish the release notes")
+            }
+        }
+
+        /// The last minutes before curfew: the dim deepening and the notice up.
+        func applyDemoDuskState() {
+            guard isDemoSession else { return }
+            state = CurfewEvaluation(
+                phase: .warning, warningStage: .fiveMinutes,
+                minutesRemaining: 4, canRequestExtension: false,
+                lockDate: currentTime.addingTimeInterval(4 * 60),
+                unlockDate: currentTime.addingTimeInterval(9 * 3600)
+            )
         }
 
         /// Samples real elapsed time after physical wake, while retaining the
