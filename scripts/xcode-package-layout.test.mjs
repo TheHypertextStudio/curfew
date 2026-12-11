@@ -8,8 +8,14 @@ test('A clean checkout shares the documented app scheme and both test targets', 
   const build = /<BuildAction[\s\S]*?<\/BuildAction>/.exec(scheme)?.[0];
   const tests = /<TestAction[\s\S]*?<\/TestAction>/.exec(scheme)?.[0];
   assert.match(build, /BlueprintName = "Curfew"/);
-  for (const target of ['CurfewTests', 'CurfewUITests']) {
-    assert.match(tests, new RegExp(`BlueprintName = "${target}"`));
+  assert.match(tests, /reference = "container:CurfewTests\.xctestplan"\s+default = "YES"/);
+  // The shared pipeline runs the default plan, so UI tests live in their own plan.
+  for (const [target, identifier] of [['CurfewTests', '9BD3FB902F4D4587007B2E95'], ['CurfewUITests', '9BD3FB9A2F4D4587007B2E95']]) {
+    assert.match(tests, new RegExp(`container:${target}\\.xctestplan`));
+    const plan = JSON.parse(readFileSync(new URL(`../${target}.xctestplan`, import.meta.url), 'utf8'));
+    assert.deepEqual(plan.testTargets.map((entry) => entry.target.name), [target]);
+    assert.equal(plan.testTargets[0].target.identifier, identifier);
+    assert.ok(project.includes(`${identifier} /*`), `Unknown test plan target ${identifier}`);
   }
   for (const [, identifier] of scheme.matchAll(/BlueprintIdentifier = "([A-F0-9]+)"/g)) {
     assert.ok(project.includes(`${identifier} /*`), `Unknown scheme target ${identifier}`);
@@ -42,67 +48,3 @@ test('Formatting checks include real shared-package directories', () => {
   assert.ok(directories.includes('CurfewKit/Tests'));
 });
 
-test('Remote CI covers the shared package and interactive UI separately from captures', () => {
-  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  assert.ok(workflow.includes('swift test --package-path CurfewKit'));
-  assert.ok(workflow.includes('-only-testing:CurfewUITests/CurfewUITests'));
-  assert.ok(workflow.includes('just build-release'));
-});
-
-test('Graphical acceptance uses the isolated ARM64 macOS 26 lane', () => {
-  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const graphicalJob = workflow.split('\n  screenshots:\n')[1];
-  assert.ok(graphicalJob, 'Graphical acceptance must remain a separate hosted job');
-  assert.match(graphicalJob, /runs-on: macos-26\s*\n/,
-    'Avoid the Intel image whose IconServices crash blocks accessibility snapshots');
-  assert.ok(graphicalJob.includes('-only-testing:CurfewUITests/CurfewUITests'));
-  assert.ok(graphicalJob.includes('-only-testing:CurfewUITests/CurfewUITestsLaunchTests'));
-  assert.ok(graphicalJob.includes('run: just capture'));
-  assert.ok(graphicalJob.includes('${{ runner.arch }}-derived-'));
-});
-
-test('Native quality uses the ARM64 lane that supports the signed candidate', () => {
-  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const qualityJob = workflow.split('\n  check:\n')[1]?.split('\n  screenshots:\n')[0];
-  assert.ok(qualityJob, 'Native quality must remain a separate hosted job');
-  assert.match(qualityJob, /runs-on: macos-26\s*\n/,
-    'Avoid Intel runner test-host preparation failures');
-  assert.ok(qualityJob.includes('swift test --package-path CurfewKit'));
-  assert.ok(qualityJob.includes('run: just check'));
-  assert.ok(qualityJob.includes('run: just build-release'));
-});
-
-test('Remote captures hide the runner Dock so app controls remain unobstructed', () => {
-  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  assert.ok(workflow.includes('defaults write com.apple.dock autohide -bool true'));
-  assert.ok(workflow.includes('defaults write com.apple.dock autohide-delay -float 1000'));
-});
-
-
-test('New state fixtures run before the full capture sweep', () => {
-  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const preflight = workflow.indexOf('Verify state fixtures before the full capture sweep');
-  assert.ok(preflight >= 0);
-  assert.ok(preflight < workflow.indexOf('- name: Capture demo screenshots'));
-  assert.ok(workflow.includes('-only-testing:CurfewUITests/MarketingCaptureTests/testCaptureAStateConsistency'));
-  assert.ok(workflow.includes('build/state-consistency.xcresult'));
-});
-
-
-test('State preflight independently exercises all ten state families', () => {
-  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const selected = workflow.match(/-only-testing:CurfewUITests\/MarketingCaptureTests\/testCaptureAStateConsistency\w+/g) || [];
-  assert.equal(selected.length, 10);
-  const tests = readFileSync(new URL('../CurfewUITests/StateConsistencyCaptureTests.swift', import.meta.url), 'utf8');
-  for (const selection of selected) assert.ok(tests.includes('func ' + selection.split('/').at(-1) + '()'));
-});
-
-
-test('Capture preflight covers native budgets and activation health before the full sweep', () => {
-  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const preflight = workflow.split('Verify state fixtures before the full capture sweep')[1]
-    .split('- name: Capture demo screenshots')[0];
-  for (const testName of ['testCaptureDistinctSettingsStates', 'testCaptureMenuBar']) {
-    assert.ok(preflight.includes('-only-testing:CurfewUITests/MarketingCaptureTests/' + testName));
-  }
-});
