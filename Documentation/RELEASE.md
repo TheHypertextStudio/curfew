@@ -50,7 +50,12 @@ for the held activation gates.
 
 CI, website and signed-installer runs for a pull request cancel themselves when a
 newer push to the same pull request starts a run, so runners only work on the
-latest commit. Runs on `main` are never cancelled, so every merge is checked.
+latest commit. When a pull request merges or closes,
+`stop-closed-pull-request-runs.yml` cancels its unfinished runs, so they stop
+holding the organization's hosted macOS slots ahead of `main` and release runs.
+A run on `main` that has started is never cancelled. A newer push to `main`
+replaces an older run that is still waiting, so each workflow holds at most one
+running and one waiting run on `main`.
 
 Before running the signed-build checks below, make sure these external
 prerequisites exist:
@@ -814,4 +819,3 @@ Run this on a spare Mac with signed candidates before publishing any release tha
 7. Copy an ad-hoc signed build over the app outside a lockout. Confirm the running daemon and supervisor keep their process IDs.
 
 The gate is open. Merging the source does not close it.
-
