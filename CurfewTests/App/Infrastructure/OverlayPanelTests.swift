@@ -7,7 +7,7 @@ import Testing
 struct OverlayPanelTests {
     @Test("OverlayPanel inherits from NSPanel and accepts key and main status")
     func panelCapabilities() {
-        let configuration = OverlayCoordinator.lockoutWindowConfiguration
+        let configuration = CurfewStage.lockoutWindowConfiguration
         let panel = OverlayPanel.make(
             frame: NSRect(x: 0, y: 0, width: 1200, height: 800),
             configuration: configuration,
@@ -26,7 +26,7 @@ struct OverlayPanelTests {
     func warningPanelBecomesKeyOnlyIfNeeded() {
         let panel = OverlayPanel.make(
             frame: NSRect(x: 0, y: 0, width: 1200, height: 800),
-            configuration: OverlayCoordinator.warningWindowConfiguration,
+            configuration: CurfewStage.warningWindowConfiguration,
             screen: nil
         )
         defer { panel.orderOut(nil) }
@@ -39,7 +39,7 @@ struct OverlayPanelTests {
     func constrainFrameRectPassthrough() {
         let panel = OverlayPanel.make(
             frame: NSRect(x: 0, y: 0, width: 1440, height: 900),
-            configuration: OverlayCoordinator.lockoutWindowConfiguration,
+            configuration: CurfewStage.lockoutWindowConfiguration,
             screen: nil
         )
         defer { panel.orderOut(nil) }
@@ -64,15 +64,15 @@ struct OverlayPanelTests {
     @Test("A configured overlay panel keeps its configured level")
     func configuredPanelKeepsItsLevel() {
         for configuration in [
-            OverlayCoordinator.lockoutWindowConfiguration,
-            OverlayCoordinator.warningWindowConfiguration
+            CurfewStage.lockoutWindowConfiguration,
+            CurfewStage.warningWindowConfiguration
         ] {
             let panel = OverlayPanel.make(
                 frame: NSRect(x: 0, y: 0, width: 800, height: 600),
                 configuration: configuration
             )
             defer { panel.orderOut(nil) }
-            OverlayCoordinator().apply(configuration: configuration, to: panel)
+            CurfewStage().apply(configuration: configuration, to: panel)
             #expect(panel.level == configuration.level)
         }
     }
@@ -80,6 +80,6 @@ struct OverlayPanelTests {
     @Test("Lockout window level sits one step above the screenSaver window level")
     func lockoutLevelExceedsScreenSaver() {
         let screenSaverLevel = Int(CGWindowLevelForKey(.screenSaverWindow))
-        #expect(OverlayCoordinator.lockoutWindowLevel.rawValue == screenSaverLevel + 1)
+        #expect(CurfewStage.lockoutWindowLevel.rawValue == screenSaverLevel + 1)
     }
 }

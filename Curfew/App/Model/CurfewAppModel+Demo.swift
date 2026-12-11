@@ -121,10 +121,7 @@ import CurfewKit
                 // above the just-created main window.
                 DispatchQueue.main.async { [weak self] in
                     guard let self else { return }
-                    overlayCoordinator.updateOverlays(
-                        for: state,
-                        model: self
-                    )
+                    curfewStage.follow(self)
                 }
             }
         }

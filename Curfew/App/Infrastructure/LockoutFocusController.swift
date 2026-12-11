@@ -32,15 +32,17 @@ private final class OrdinaryWindowStash {
     }
 }
 
-/// Keeps keyboard focus on the lockout while it is enforced.
+/// Keeps keyboard focus on a covering beat while it is on screen.
 ///
-/// The overlay covers every display, but covering is not owning input: without
+/// The stage covers every display, but covering is not owning input: without
 /// activation, keystrokes still reach the app behind it. While engaged, this
-/// hides Curfew's ordinary windows, activates Curfew, applies kiosk
-/// presentation options, takes focus back when Curfew resigns active or is
-/// hidden, and asks the overlay to cover a display the moment one is attached.
-/// It yields while the rest screensaver handoff owns the display. All AppKit
-/// effects are injected so tests never touch the running app.
+/// activates Curfew, takes focus back when Curfew resigns active or is
+/// hidden, and asks the stage to cover a display the moment one is attached.
+/// The enforced night (``Hold/lock``) also hides Curfew's ordinary windows and
+/// applies kiosk presentation options; Sunrise and the evening carry-over
+/// (``Hold/gate``) hold the keyboard without them. It yields while the rest
+/// screensaver handoff owns the display. All AppKit effects are injected so
+/// tests never touch the running app.
 @MainActor
 final class LockoutFocusController {
     struct System {
@@ -78,7 +80,19 @@ final class LockoutFocusController {
     private let holdsFocus: () -> Bool
     private var observers: [NSObjectProtocol] = []
     private var restoredOptions: NSApplication.PresentationOptions = []
-    private(set) var isEngaged = false
+
+    enum Hold: Equatable {
+        /// The enforced night: kiosk options and ordinary windows hidden.
+        case lock
+        /// A gate the person completes: the keyboard only.
+        case gate
+    }
+
+    private(set) var hold: Hold?
+
+    var isEngaged: Bool {
+        hold != nil
+    }
 
     init(
         center: NotificationCenter = .default,
@@ -92,14 +106,20 @@ final class LockoutFocusController {
         self.onScreensChanged = onScreensChanged
     }
 
-    /// Called when the lockout first shows. Idempotent.
-    func engage() {
-        guard !isEngaged else { return }
-        isEngaged = true
-        restoredOptions = system.presentationOptions()
-        system.hideOrdinaryWindows()
+    /// Called when a covering beat first shows. Idempotent for the same
+    /// hold; a different hold releases the first.
+    func engage(_ hold: Hold = .lock) {
+        guard self.hold != hold else { return }
+        release()
+        self.hold = hold
+        if hold == .lock {
+            restoredOptions = system.presentationOptions()
+            system.hideOrdinaryWindows()
+        }
         system.activate()
-        system.setPresentationOptions(Self.kioskOptions)
+        if hold == .lock {
+            system.setPresentationOptions(Self.kioskOptions)
+        }
         observe(NSApplication.didResignActiveNotification) { $0.takeFocus() }
         observe(NSApplication.didHideNotification) {
             $0.system.unhide()
@@ -114,18 +134,20 @@ final class LockoutFocusController {
         takeFocus()
     }
 
-    /// Called when the lockout is gone. Restores the presentation options that
-    /// were in effect before it engaged and surfaces any ordinary windows that
-    /// were hidden when lockout started.
+    /// Called when the covering beat is gone. After the night it restores the
+    /// presentation options that were in effect before it engaged and
+    /// surfaces any ordinary windows that were hidden when lockout started.
     func release() {
-        guard isEngaged else { return }
-        isEngaged = false
+        guard let released = hold else { return }
+        hold = nil
         for observer in observers {
             center.removeObserver(observer)
         }
         observers.removeAll()
-        system.setPresentationOptions(restoredOptions)
-        system.restoreOrdinaryWindows()
+        if released == .lock {
+            system.setPresentationOptions(restoredOptions)
+            system.restoreOrdinaryWindows()
+        }
     }
 
     /// Yields while the rest screensaver owns the display.

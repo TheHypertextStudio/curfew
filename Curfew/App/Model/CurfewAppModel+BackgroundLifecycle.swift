@@ -56,7 +56,7 @@ extension CurfewAppModel {
             unlockDate: nil
         )
         reconcileEnforcementOwnership()
-        overlayCoordinator.updateOverlays(for: state, model: self)
+        curfewStage.follow(self)
         shutDownPresence()
         browserNativeRuntime.stop()
         mcpRequestMonitor.stop()

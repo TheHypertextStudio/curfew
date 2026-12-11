@@ -30,6 +30,12 @@ extension CurfewAppModel {
     func beginDisplayClock() {
         guard timer == nil else { return }
         displayTick()
+        // The stage follows the beat from here on, armed or not, so an open
+        // Sunrise gate is drawn even while enforcement is disarmed. A demo
+        // starts following when its scenario sets the scene.
+        if !isDemoSession {
+            curfewStage.follow(self)
+        }
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] timer in
             MainActor.assumeIsolated { self?.handleTimerFire(timer) }
         }

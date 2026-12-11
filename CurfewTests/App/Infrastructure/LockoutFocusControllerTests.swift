@@ -143,4 +143,34 @@ struct LockoutFocusControllerTests {
         #expect(spy.restoredOrdinaryCount == 1)
         #expect(spy.optionWrites.count == 2)
     }
+
+    @Test("A gate holds the keyboard without kiosk options or hiding windows")
+    func gateHoldsKeyboardOnly() {
+        let spy = SystemSpy()
+        let center = NotificationCenter()
+        let controller = makeController(spy: spy, center: center)
+        controller.engage(.gate)
+        #expect(controller.hold == .gate)
+        #expect(spy.activations == 1)
+        #expect(spy.optionWrites.isEmpty)
+        #expect(spy.hiddenOrdinaryCount == 0)
+        center.post(name: NSApplication.didResignActiveNotification, object: nil)
+        #expect(spy.activations == 2)
+        controller.release()
+        #expect(spy.optionWrites.isEmpty)
+        #expect(spy.restoredOrdinaryCount == 0)
+        center.post(name: NSApplication.didResignActiveNotification, object: nil)
+        #expect(spy.activations == 2)
+    }
+
+    @Test("The night arriving over a gate switches to the kiosk hold")
+    func gateToLock() {
+        let spy = SystemSpy()
+        let controller = makeController(spy: spy, center: NotificationCenter())
+        controller.engage(.gate)
+        controller.engage(.lock)
+        #expect(controller.hold == .lock)
+        #expect(spy.optionWrites == [LockoutFocusController.kioskOptions])
+        #expect(spy.hiddenOrdinaryCount == 1)
+    }
 }

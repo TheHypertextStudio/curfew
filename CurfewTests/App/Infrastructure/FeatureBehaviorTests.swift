@@ -73,7 +73,7 @@ struct WarningNotificationManagerTests {
 struct OverlayWindowConfigurationTests {
     @Test("Early warning notices accept dismissal above fullscreen apps")
     func earlyNoticeWindowConfiguration() {
-        let configuration = WarningNoticeCoordinator.windowConfiguration
+        let configuration = DuskNoticeLayer.windowConfiguration
         #expect(configuration.level == NSWindow.Level.screenSaver)
         #expect(!configuration.ignoresMouseEvents)
         // A window on every Space is hidden for the whole Space slide; one
@@ -86,7 +86,7 @@ struct OverlayWindowConfigurationTests {
 
     @Test("Warning overlay windows stay visible above fullscreen apps without capturing input")
     func warningWindowConfiguration() {
-        let configuration = OverlayCoordinator.warningWindowConfiguration
+        let configuration = CurfewStage.warningWindowConfiguration
         #expect(configuration.styleMask == [.borderless, .nonactivatingPanel])
         #expect(configuration.level == NSWindow.Level.screenSaver)
         #expect(configuration.ignoresMouseEvents)
@@ -110,7 +110,7 @@ struct OverlayWindowConfigurationTests {
 
     @Test("Notice windows appear without animation and cast their own shadow")
     func noticeWindowIsStill() {
-        let window = WarningNoticeCoordinator.makeWindow(
+        let window = DuskNoticeLayer.makeWindow(
             frame: NSRect(x: 0, y: 0, width: 32, height: 32), screen: nil,
             state: WarningNoticeState()
         )
@@ -123,9 +123,9 @@ struct OverlayWindowConfigurationTests {
 
     @Test("Lockout windows sit above screenSaver level and capture input")
     func lockoutWindowConfiguration() {
-        let configuration = OverlayCoordinator.lockoutWindowConfiguration
+        let configuration = CurfewStage.lockoutWindowConfiguration
         #expect(configuration.styleMask == [.borderless, .nonactivatingPanel])
-        #expect(configuration.level == OverlayCoordinator.lockoutWindowLevel)
+        #expect(configuration.level == CurfewStage.lockoutWindowLevel)
         #expect(!configuration.ignoresMouseEvents)
         // A window on every Space is hidden for the whole Space slide, which
         // uncovered the desktop under the lock mid-swipe.
@@ -141,8 +141,8 @@ struct OverlayWindowConfigurationTests {
 
     @Test("The morning screen keeps one window per Space like the lock it replaces")
     func daybreakWindowConfiguration() {
-        let configuration = OverlayCoordinator.daybreakWindowConfiguration
-        #expect(configuration.level == OverlayCoordinator.lockoutWindowLevel)
+        let configuration = CurfewStage.daybreakWindowConfiguration
+        #expect(configuration.level == CurfewStage.lockoutWindowLevel)
         #expect(!configuration.collectionBehavior
             .contains(NSWindow.CollectionBehavior.canJoinAllSpaces))
         #expect(configuration.collectionBehavior
@@ -158,8 +158,8 @@ struct OverlayWindowConfigurationTests {
             defer: false
         )
         defer { window.orderOut(nil) }
-        OverlayCoordinator().apply(
-            configuration: OverlayCoordinator.lockoutWindowConfiguration, to: window
+        CurfewStage().apply(
+            configuration: CurfewStage.lockoutWindowConfiguration, to: window
         )
         #expect(!window.canHide)
     }

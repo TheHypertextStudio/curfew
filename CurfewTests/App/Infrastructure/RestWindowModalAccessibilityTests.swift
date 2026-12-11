@@ -6,10 +6,10 @@ import Testing
 struct RestWindowModalAccessibilityTests {
     @Test("Screen-covering rest windows expose their modal accessibility semantics")
     func restWindowsExposeModalAccessibility() {
-        let coordinator = OverlayCoordinator()
+        let coordinator = CurfewStage()
         for configuration in [
-            OverlayCoordinator.lockoutWindowConfiguration,
-            OverlayCoordinator.daybreakWindowConfiguration
+            CurfewStage.lockoutWindowConfiguration,
+            CurfewStage.daybreakWindowConfiguration
         ] {
             let window = OverlayWindowReconciler.makeDaybreakWindow(
                 frame: NSRect(x: 0, y: 0, width: 32, height: 32), screen: nil
@@ -26,9 +26,9 @@ struct RestWindowModalAccessibilityTests {
 
     @Test("Click-through warning windows remain nonmodal for accessibility")
     func warningAndTimerRemainNonmodal() {
-        let coordinator = OverlayCoordinator()
+        let coordinator = CurfewStage()
         for configuration in [
-            OverlayCoordinator.warningWindowConfiguration
+            CurfewStage.warningWindowConfiguration
         ] {
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 32, height: 32),

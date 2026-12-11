@@ -25,11 +25,13 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     }
 }
 
-/// Presents the warning notice on every display and every Space the person
-/// visits, without activating Curfew or stealing focus from the person's
-/// current full-screen task.
+/// The stage's foreground during dusk: the corner notice on every display
+/// and every Space the person visits, shown without activating Curfew or
+/// taking focus from a full-screen task. Whether it shows is the beat's
+/// call; this layer only reports when an early notice steps aside after
+/// 20 seconds and when the countdown runs out, so the beat can drop it.
 @MainActor
-final class WarningNoticeCoordinator {
+final class DuskNoticeLayer {
     static let windowConfiguration = OverlayWindowConfiguration(
         styleMask: [.borderless, .nonactivatingPanel],
         level: .screenSaver,
@@ -44,26 +46,36 @@ final class WarningNoticeCoordinator {
     /// How far the notice slides as it arrives and leaves.
     static let travel: CGFloat = 8
 
-    private var windows = SpaceWindows<ObjectIdentifier, NSPanel>()
-    private var lastRequest: WarningNoticeRequest?
-    private var visibility = WarningNoticeVisibility()
-    private let state = WarningNoticeState()
+    private let environment: StageEnvironment
+    private var windows: SpaceWindows<CGDirectDisplayID, NSPanel>
+    let state = WarningNoticeState()
     private var presentedStage: WarningStage?
     private var scheduledCurfew: Date?
-    /// The curfew whose countdown ran out; its late ticks must not re-show it.
-    private var expiredCurfew: Date?
     private var isAttended = false
     private var expiryTask: Task<Void, Never>?
     private var autoDismissTask: Task<Void, Never>?
+    /// The person closed the notice, or an early notice stepped aside.
+    var onDismiss: (WarningStage) -> Void = { _ in }
+    /// The countdown ran out for this curfew.
+    var onExpire: (Date) -> Void = { _ in }
 
-    init() {
+    init(environment: StageEnvironment) {
+        self.environment = environment
+        self.windows = SpaceWindows(isOnActiveSpace: { environment.isOnActiveSpace($0) })
         state.onDismiss = { [weak self] in
             guard let self else { return }
-            dismiss(stage: state.stage)
+            onDismiss(state.stage)
         }
         state.onAttentionChange = { [weak self] attended in
             self?.attentionChanged(attended)
         }
+    }
+
+    /// Displays with a notice on the Space the person is on.
+    var shownDisplays: Set<CGDirectDisplayID> {
+        Set(windows.keys.filter { id in
+            windows.windows(for: id).contains(where: { environment.isOnActiveSpace($0) })
+        })
     }
 
     /// Points the notice's controls at the model. A demo binds them to
@@ -83,42 +95,29 @@ final class WarningNoticeCoordinator {
         state.onCallItADay = { [weak model] in _ = model?.callItADay() }
     }
 
-    func update(_ request: WarningNoticeRequest) {
-        let now = request.pinnedNow ?? Date()
-        guard visibility.shouldShow(request.stage),
-              WarningNoticeLifetime.isLive(curfew: request.curfew, now: now),
-              request.curfew != expiredCurfew
-        else {
-            hide()
-            return
-        }
+    func show(_ request: WarningNoticeRequest) {
         state.apply(request)
-        lastRequest = request
         let isNewStage = presentedStage != request.stage
-
-        let screens = NSScreen.screens
-        let connected = Set(screens.map(ObjectIdentifier.init))
-        for stale in windows.removeDisplays(except: connected) {
+        let displays = environment.displays()
+        for stale in windows.removeDisplays(except: Set(displays.map(\.id))) {
             stale.orderOut(nil)
         }
-        for screen in screens {
-            let key = ObjectIdentifier(screen)
-            for window in windows.windows(for: key) {
-                let frame = Self.noticeFrame(for: screen, window: window)
+        for display in displays {
+            for window in windows.windows(for: display.id) {
+                let frame = Self.noticeFrame(for: display, window: window)
                 if window.frame != frame {
                     window.animator().setFrame(frame, display: true)
                 }
             }
-            let placed = windows.windowOnActiveSpace(for: key) {
-                let window = Self.makeWindow(frame: .zero, screen: screen, state: state)
-                present(window, at: Self.noticeFrame(for: screen, window: window))
+            let placed = windows.windowOnActiveSpace(for: display.id) {
+                let window = Self.makeWindow(frame: .zero, screen: nil, state: state)
+                present(window, at: Self.noticeFrame(for: display, window: window))
                 return window
             }
             if isNewStage, !placed.isNew {
-                placed.window.orderFrontRegardless()
+                environment.orderFront(placed.window)
             }
         }
-
         if isNewStage {
             presentedStage = request.stage
             scheduleAutoDismiss()
@@ -126,18 +125,6 @@ final class WarningNoticeCoordinator {
         if let curfew = request.curfew, curfew != scheduledCurfew {
             scheduleExpiry(curfew: curfew, pinned: request.pinnedNow != nil)
         }
-    }
-
-    /// Puts the notice on a Space the person just arrived on, if it is up.
-    func activeSpaceChanged() {
-        guard !windows.isEmpty, let lastRequest else { return }
-        update(lastRequest)
-    }
-
-    func reset() {
-        visibility.reset()
-        expiredCurfew = nil
-        hide()
     }
 
     /// Sends every notice away. Each window fades and slides off on its own,
@@ -150,7 +137,6 @@ final class WarningNoticeCoordinator {
         scheduledCurfew = nil
         presentedStage = nil
         isAttended = false
-        lastRequest = nil
         for window in windows.removeAll() {
             leave(window)
         }
@@ -158,8 +144,8 @@ final class WarningNoticeCoordinator {
 
     /// One display's notice window on one Space, so it slides in with the
     /// Space during a switch (see ``SpaceWindows``). The system never
-    /// animates it (the coordinator fades it in itself), and its panel is
-    /// opaque, so nothing behind it is re-sampled mid-transition.
+    /// animates it (the layer fades it in itself), and its panel is opaque,
+    /// so nothing behind it is re-sampled mid-transition.
     static func makeWindow(frame: CGRect, screen: NSScreen?, state: WarningNoticeState) -> NSPanel {
         let window = WarningNoticePanel(
             contentRect: frame,
@@ -196,7 +182,7 @@ final class WarningNoticeCoordinator {
         window.setFrame(
             reduceMotion ? frame : frame.offsetBy(dx: 0, dy: Self.travel), display: false
         )
-        window.orderFrontRegardless()
+        environment.orderFront(window)
         NSAnimationContext.runAnimationGroup { context in
             context.duration = reduceMotion ? 0.15 : 0.28
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
@@ -221,11 +207,6 @@ final class WarningNoticeCoordinator {
         }
     }
 
-    private func dismiss(stage: WarningStage) {
-        visibility.dismiss(stage)
-        hide()
-    }
-
     private func attentionChanged(_ attended: Bool) {
         guard isAttended != attended else { return }
         isAttended = attended
@@ -247,7 +228,7 @@ final class WarningNoticeCoordinator {
         autoDismissTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
-            self?.dismiss(stage: stage)
+            self?.onDismiss(stage)
         }
     }
 
@@ -262,16 +243,15 @@ final class WarningNoticeCoordinator {
         let start = WarningNoticeLifetime.leaveStart(curfew: curfew, reduceMotion: reduceMotion)
         expiryTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(max(0, start.timeIntervalSinceNow)))
-            guard !Task.isCancelled, let self else { return }
-            expiredCurfew = curfew
-            hide()
+            guard !Task.isCancelled else { return }
+            self?.onExpire(curfew)
         }
     }
 
-    private static func noticeFrame(for screen: NSScreen, window: NSPanel) -> CGRect {
+    private static func noticeFrame(for display: RestDisplay, window: NSPanel) -> CGRect {
         noticeFrame(
-            for: screen.frame, visibleFrame: screen.visibleFrame,
-            safeAreaTopInset: screen.safeAreaInsets.top,
+            for: display.frame, visibleFrame: display.visibleFrame,
+            safeAreaTopInset: display.safeAreaTopInset,
             height: window.contentView?.fittingSize.height ?? size.height
         )
     }

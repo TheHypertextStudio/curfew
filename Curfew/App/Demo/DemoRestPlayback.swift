@@ -61,10 +61,7 @@
             if !Calendar.current.isDate(previous, inSameDayAs: currentTime) {
                 resetReflectionGatesForNewDay()
             }
-            overlayCoordinator.updateOverlays(
-                for: state,
-                model: self
-            )
+            curfewStage.follow(self)
         }
 
         /// A finite synthetic clock for typing-through-midnight acceptance.

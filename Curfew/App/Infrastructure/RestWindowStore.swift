@@ -4,13 +4,30 @@ import AppKit
 struct RestDisplay: Equatable {
     let id: CGDirectDisplayID
     let frame: NSRect
+    /// The frame without the menu bar and Dock, where the dusk notice anchors.
+    var visibleFrame: NSRect
+    /// The notch's height on a display that has one.
+    var safeAreaTopInset: CGFloat
+
+    init(
+        id: CGDirectDisplayID, frame: NSRect, visibleFrame: NSRect? = nil,
+        safeAreaTopInset: CGFloat = 0
+    ) {
+        self.id = id
+        self.frame = frame
+        self.visibleFrame = visibleFrame ?? frame
+        self.safeAreaTopInset = safeAreaTopInset
+    }
 
     @MainActor
     static var connected: [RestDisplay] {
         NSScreen.screens.compactMap { screen in
             guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")]
                 as? NSNumber else { return nil }
-            return RestDisplay(id: number.uint32Value, frame: screen.frame)
+            return RestDisplay(
+                id: number.uint32Value, frame: screen.frame, visibleFrame: screen.visibleFrame,
+                safeAreaTopInset: screen.safeAreaInsets.top
+            )
         }
     }
 }

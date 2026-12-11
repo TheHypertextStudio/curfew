@@ -154,7 +154,7 @@ extension CurfewAppModel {
         // The visible, input-capturing screen must be ordered before shortcuts
         // are swallowed. Otherwise fullscreen work appears to stop responding
         // while Curfew is still drawing its lockout window.
-        overlayCoordinator.updateOverlays(for: state, model: self)
+        curfewStage.follow(self)
         // Interception refreshes permission before acting; health is polled on
         // the immediately following line so the banner sees the resulting tap
         // without polling Accessibility twice per tick.

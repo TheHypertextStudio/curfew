@@ -134,7 +134,7 @@ struct WarningNoticeInteractionTests {
 
     @Test("The notice takes the first click and keyboard focus without activating Curfew")
     func noticeWindowIsInteractive() {
-        let window = WarningNoticeCoordinator.makeWindow(
+        let window = DuskNoticeLayer.makeWindow(
             frame: NSRect(x: 0, y: 0, width: 32, height: 32), screen: nil,
             state: WarningNoticeState()
         )

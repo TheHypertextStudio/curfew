@@ -8,10 +8,10 @@ struct RestWindowAppearanceTests {
     @Test(arguments: [NSAppearance.Name.aqua.rawValue, NSAppearance.Name.darkAqua.rawValue])
     func restWindowsAndHostsUseDarkAppearance(suppliedName: String) throws {
         let supplied = try #require(NSAppearance(named: NSAppearance.Name(rawValue: suppliedName)))
-        let coordinator = OverlayCoordinator()
+        let coordinator = CurfewStage()
         for configuration in [
-            OverlayCoordinator.lockoutWindowConfiguration,
-            OverlayCoordinator.daybreakWindowConfiguration
+            CurfewStage.lockoutWindowConfiguration,
+            CurfewStage.daybreakWindowConfiguration
         ] {
             let window = makeWindow()
             defer { window.orderOut(nil) }
@@ -34,9 +34,9 @@ struct RestWindowAppearanceTests {
     @Test(arguments: [NSAppearance.Name.aqua.rawValue, NSAppearance.Name.darkAqua.rawValue])
     func warningAndTimerPreserveSuppliedAppearance(suppliedName: String) throws {
         let supplied = try #require(NSAppearance(named: NSAppearance.Name(rawValue: suppliedName)))
-        let coordinator = OverlayCoordinator()
+        let coordinator = CurfewStage()
         for configuration in [
-            OverlayCoordinator.warningWindowConfiguration
+            CurfewStage.warningWindowConfiguration
         ] {
             let window = makeWindow()
             defer { window.orderOut(nil) }
