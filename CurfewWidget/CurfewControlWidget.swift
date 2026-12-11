@@ -24,11 +24,10 @@ struct CurfewControlWidget: ControlWidget {
     }
 }
 
-/// Stable Control Center widget `kind`. Flavor-suffixed so a development build
-/// stays distinct from production, mirroring ``CurfewWidgetIdentity``.
+/// Stable Control Center widget `kind`, shared with the app so it can reload
+/// the control.
 enum CurfewControlIdentity {
-    static let kind =
-        "studio.hypertext.curfew\(CurfewFlavor.current.storageIdentifierSuffix).control"
+    static let kind = CurfewWidgetIdentity.controlKind
 }
 
 /// Supplies the control's display value, recomputed each time Control Center
@@ -46,61 +45,26 @@ struct CurfewControlValueProvider: ControlValueProvider {
         Value(label: "Curfew", symbolName: "sun.horizon")
     }
 
-    /// Live value pulled from the shared snapshot at refresh time.
-    ///
-    /// Prefers the live ``WidgetEnforcementSnapshot`` the app writes on every
-    /// phase/warning-stage transition — it reflects active extensions and
-    /// overrides, which the settings-only estimate below cannot. Without
-    /// this, the doc comment's promise that "the control, the timeline
-    /// widget, and the app never disagree" didn't hold: this control
-    /// recomputed independently with `extensionMinutesGrantedToday: 0,
-    /// overrideUntil: nil`, so it could show "Locked" while an active
-    /// extension had the rest of the app at "Working".
+    /// Live value pulled from the shared snapshot at refresh time, through
+    /// the same forecast the timeline widget draws from, so the control shows
+    /// the same countdown, extensions and overrides included.
     func currentValue() async throws -> Value {
         let now = Date()
-        if let live = WidgetSharedStateStore().loadEnforcement(),
-           now.timeIntervalSince(live.updatedAt) < 90 * 60,
-           let phase = EnforcementPhase(widgetToken: live.phase) {
-            return value(for: phase, minutesRemaining: live.minutesRemaining)
-        }
-
-        let settings = WidgetSharedStateStore().loadSettings()
-        let eval = CurfewEnforcementEngine().evaluate(
-            at: now,
-            schedule: settings.schedule,
-            extensionMinutesGrantedToday: 0,
-            overrideUntil: nil,
-            warningIntervals: settings.warningIntervals
-        )
-        return value(for: eval.phase, minutesRemaining: eval.minutesRemaining)
+        let moment = CurfewWidgetProvider.forecast(at: now).moment(at: now)
+        return value(for: moment.phase, minutesRemaining: moment.minutesRemaining)
     }
 
-    private func value(for phase: EnforcementPhase, minutesRemaining: Int) -> Value {
+    private func value(for phase: String, minutesRemaining: Int) -> Value {
         switch phase {
-        case .locked:
+        case "locked":
             Value(label: "Locked", symbolName: "lock.fill")
-        case .dayOff:
+        case "day_off":
             Value(label: "Day off", symbolName: "sun.max")
-        case .working, .warning:
+        default:
             Value(
                 label: CurfewWidgetPresentation.countdown(minutes: minutesRemaining),
                 symbolName: "sun.horizon"
             )
-        }
-    }
-}
-
-private extension EnforcementPhase {
-    /// Maps the lowercase string token `WidgetEnforcementSnapshot`/
-    /// `CurfewWidgetEntry` carry back to the real enum, mirroring
-    /// `CurfewWidgetProvider.phaseToken(_:)` in reverse.
-    init?(widgetToken: String) {
-        switch widgetToken {
-        case "working": self = .working
-        case "warning": self = .warning
-        case "locked": self = .locked
-        case "day_off": self = .dayOff
-        default: return nil
         }
     }
 }

@@ -16,35 +16,48 @@ struct CurfewWidgetProvider: TimelineProvider {
     /// settings so the gallery mirrors the user's real schedule.
     func getSnapshot(in _: Context, completion: @escaping (CurfewWidgetEntry) -> Void) {
         let now = Date()
-        let timeline = timeline(at: now)
-        completion(timeline.moment(at: now).map(CurfewWidgetEntry.init) ?? .placeholder)
+        completion(CurfewWidgetEntry(Self.forecast(at: now).moment(at: now)))
     }
 
     func getTimeline(in _: Context, completion: @escaping (Timeline<CurfewWidgetEntry>) -> Void) {
-        let timeline = timeline(at: Date())
+        let now = Date()
+        let (settings, live) = Self.mirroredState()
+        let timeline = CurfewWidgetTimeline(
+            now: now,
+            schedule: settings.schedule,
+            warningIntervals: settings.warningIntervals,
+            live: live
+        )
         completion(Timeline(
             entries: timeline.moments.map(CurfewWidgetEntry.init),
             policy: .after(timeline.reloadDate)
         ))
     }
 
-    private func timeline(at now: Date) -> CurfewWidgetTimeline {
+    /// What the widget shows at any moment, from the state the app last
+    /// mirrored. The Control Center control reads the same.
+    static func forecast(at now: Date) -> CurfewWidgetForecast {
+        let (settings, live) = mirroredState()
+        return CurfewWidgetForecast(
+            now: now,
+            schedule: settings.schedule,
+            warningIntervals: settings.warningIntervals,
+            live: live
+        )
+    }
+
+    private static func mirroredState() -> (CurfewSettings, CurfewWidgetLiveState?) {
         let store = WidgetSharedStateStore()
-        let settings = store.loadSettings()
         let live = store.loadEnforcement().map {
             CurfewWidgetLiveState(
                 phase: $0.phase,
                 minutesRemaining: $0.minutesRemaining,
                 lockDate: $0.lockDate,
                 unlockDate: $0.unlockDate,
-                updatedAt: $0.updatedAt
+                updatedAt: $0.updatedAt,
+                deadline: $0.deadline
             )
         }
-        return CurfewWidgetTimeline(
-            now: now,
-            schedule: settings.schedule,
-            warningIntervals: settings.warningIntervals,
-            live: live
-        )
+        return (store.loadSettings(), live)
     }
 }

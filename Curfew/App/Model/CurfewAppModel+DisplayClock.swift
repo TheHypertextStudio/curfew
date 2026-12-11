@@ -78,6 +78,7 @@ extension CurfewAppModel {
         if !isEnforcementRunning, !privilegedHelperManager.maintenancePaused {
             publishDeviceStatusHeartbeatIfDue()
         }
+        mirrorWidgetState()
     }
 
     /// Publish only the state this process actually settled, never a schedule
@@ -168,11 +169,10 @@ extension CurfewAppModel {
     }
 
     /// Re-evaluate after a user action that changes enforcement inputs
-    /// (extension, snooze, override). Then refreshes the widget's live
-    /// snapshot so its deadline reflects the change immediately.
+    /// (extension, snooze, override), so the change takes effect, and reaches
+    /// the widget, now rather than on the next tick.
     func refreshAfterUserAction() {
         runTickCycle()
-        syncWidgetEnforcementSnapshot()
     }
 
     /// Timer-target bridge. Swift `Timer` requires a `@objc` selector, and the

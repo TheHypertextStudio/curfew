@@ -172,6 +172,9 @@ final class CurfewAppModel: NSObject {
     let lockoutDeadlineStore: LockoutDeadlineStore
     let observedStatusPublisher: CurfewObservedStatusPublisher
     let observedStatusPublisherWasInjected: Bool
+    /// Keeps the desktop widget in step with every tick. Nil while the widget
+    /// is off. See ``mirrorWidgetState()``.
+    @ObservationIgnored let widgetMirror: WidgetMirror?
     /// Abstraction over "activate + show Settings". Tests substitute a spy.
     let appRouter: AppRouting
 
@@ -269,9 +272,8 @@ final class CurfewAppModel: NSObject {
     /// can re-evaluate on day boundaries without observing the 1 Hz clock.
     var currentDayToken = ""
 
-    /// Last-evaluated warning stage — drives widget timeline reloads on
-    /// sub-phase escalations (T-15 → T-5), not only phase transitions.
-    @ObservationIgnored var previousWarningStage: WarningStage = .none
+    // Last-evaluated warning stage — drives widget timeline reloads on
+    // sub-phase escalations (T-15 → T-5), not only phase transitions.
 
     /// The phase the armed `tick()` last acted on — distinct from `state.phase`,
     /// which the disarmed `displayTick()` may silently re-derive meanwhile.
@@ -385,7 +387,8 @@ final class CurfewAppModel: NSObject {
         enforcementClock: @escaping () -> Date = Date.init,
         wallClockSource: WallClockSource? = nil,
         backgroundAcceptance: Bool = false,
-        shutdownController: (any ShutdownControlling)? = nil
+        shutdownController: (any ShutdownControlling)? = nil,
+        widgetMirrorSink: (any WidgetMirrorSink)? = nil
     ) {
         let isolatedDemo = Self.permitsDemoIsolation(isDemoSession)
         self.isDemoSession = isolatedDemo
@@ -451,6 +454,11 @@ final class CurfewAppModel: NSObject {
             }
         )
         self.observedStatusPublisherWasInjected = observedStatusPublisher != nil
+        self.widgetMirror = Self.makeWidgetMirror(
+            sink: widgetMirrorSink,
+            widgetEnabled: self.featureFlags.widgetKitEnabled,
+            isDemo: isolatedDemo
+        )
         self.accountWakeLedgerStore = accountWakeLedgerStore
         self.accountWakeLedger = accountWakeLedgerStore.load() ?? AccountWakeLedger()
         self.accountRemoteOverride = nil
@@ -524,7 +532,7 @@ final class CurfewAppModel: NSObject {
         super.init()
         self.lastEnforcedPhase = state.phase
         persistRuntimeState()
-        completeInitialization(with: loadedSettings)
+        completeInitialization()
     }
 
     // swiftlint:enable function_body_length
