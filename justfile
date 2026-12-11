@@ -1,40 +1,20 @@
 # Curfew task runner.
 #
-# Centralises every repo-level command so contributors (and the CI
-# workflow) never have to memorise xcodebuild invocations. Keep recipes
-# thin — any non-trivial logic belongs in a script under scripts/ that
-# a recipe calls into.
+# Local development conveniences. The checks, builds and releases that CI runs
+# come from the shared Studio pipeline through `./run` (see
+# Documentation/RELEASE.md); these recipes never replace it.
 #
 # Run `just --list` to see every available recipe.
 
 project := "Curfew.xcodeproj"
 scheme := "Curfew"
 destination := "platform=macOS"
-source_dirs := "Curfew CurfewTests CurfewUITests CurfewScreenSaver CurfewKit/Sources CurfewKit/Tests"
 # Optional command-line Xcode build settings for CI-only validation (for
 # example, unsigned fork-safe builds). Local developer commands remain signed.
 xcodebuild_settings := env_var_or_default("CURFEW_XCODEBUILD_SETTINGS", "")
 
-# Default recipe when no target is given. Mirrors the ship-gate from
-
-# AGENTS.md: format check + strict lint + full unit suite + Debug build.
+# Default recipe when no target is given: the same checks CI runs.
 default: check
-
-# -----------------------------------------------------------------------
-# Formatting and lint
-# -----------------------------------------------------------------------
-
-# Apply SwiftFormat fixes in place.
-format:
-    ./scripts/swiftformat.sh {{ source_dirs }}
-
-# Verify formatting without rewriting files. Non-zero exit on drift.
-format-check:
-    ./scripts/swiftformat.sh {{ source_dirs }} --lint
-
-# SwiftLint in strict mode — warnings become errors.
-lint:
-    swiftlint lint --strict
 
 # -----------------------------------------------------------------------
 # Tests
@@ -59,7 +39,7 @@ test-ui:
         -scheme {{ scheme }} \
         -allowProvisioningUpdates \
         -destination '{{ destination }}' \
-        -only-testing:CurfewUITests {{ xcodebuild_settings }}
+        -testPlan CurfewUITests {{ xcodebuild_settings }}
 
 # Run one test case or method (e.g. `just test-one ActivityStoreTests` or
 
@@ -70,7 +50,6 @@ test-one target:
         -scheme {{ scheme }} \
         -allowProvisioningUpdates \
         -destination '{{ destination }}' \
-        -skip-testing:CurfewUITests \
         -only-testing:CurfewTests/{{ target }}
 
 # Run the full unit suite with code coverage enabled. Writes the
@@ -87,16 +66,9 @@ test-coverage:
         -allowProvisioningUpdates \
         -destination '{{ destination }}' \
         -only-testing:CurfewTests \
-        -skip-testing:CurfewUITests \
         -enableCodeCoverage YES \
         -resultBundlePath build/Coverage.xcresult
     xcrun xccov view --report build/Coverage.xcresult
-
-# Report documentation gaps via SwiftLint's `missing_docs` analyzer rule.
-# `missing_docs` is opt-in in `.swiftlint.yml`; this recipe runs only
-# that rule so the output isn't drowned by normal style warnings.
-docs-coverage:
-    swiftlint lint --config .swiftlint-docs.yml --only-rule missing_docs --strict --reporter emoji
 
 # -----------------------------------------------------------------------
 # Build
@@ -111,7 +83,7 @@ build:
         -configuration Debug \
         -destination '{{ destination }}' {{ xcodebuild_settings }}
 
-# Release build. Does not sign / notarise; the release workflow handles that.
+# Release build. Does not sign or notarize; the shared pipeline's candidate job does.
 build-release:
     xcodebuild build \
         -project {{ project }} \
@@ -119,40 +91,6 @@ build-release:
         -allowProvisioningUpdates \
         -configuration Release \
         -destination '{{ destination }}' {{ xcodebuild_settings }}
-
-# Archive the Release configuration for packaging. Output goes to
-# `release/Curfew.xcarchive`. Signing + notarisation happen downstream.
-archive:
-    mkdir -p release
-    xcodebuild archive \
-        -project {{ project }} \
-        -scheme {{ scheme }} \
-        -allowProvisioningUpdates \
-        -configuration Release \
-        -destination '{{ destination }}' \
-        -archivePath release/Curfew.xcarchive
-
-# Build a local (unsigned) DMG to preview the branded installer window —
-# background art, volume icon, and drag-to-Applications layout. Picks up the
-# assets under scripts/dmg-assets/ when present. Pass a version for the file
-# name (default "dev"). The signed/notarised DMG in CI uses the same
-# scripts/build-dmg.sh; this recipe is for eyeballing the chrome.
-dmg version="dev":
-    mkdir -p release
-    rm -rf release/dmg-build release/dmg-export-app
-    xcodebuild build \
-        -project {{ project }} \
-        -scheme {{ scheme }} \
-        -allowProvisioningUpdates \
-        -configuration Release \
-        -destination '{{ destination }}' \
-        -derivedDataPath release/dmg-build \
-        CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
-    cp -R release/dmg-build/Build/Products/Release/Curfew.app release/dmg-export-app
-    rm -f "release/Curfew-{{ version }}.dmg"
-    bash scripts/build-dmg.sh release/dmg-export-app "release/Curfew-{{ version }}.dmg"
-    rm -rf release/dmg-export-app
-    open "release/Curfew-{{ version }}.dmg"
 
 # -----------------------------------------------------------------------
 # Run
@@ -209,7 +147,6 @@ snapshot:
         -configuration Debug \
         -destination '{{ destination }}' \
         -derivedDataPath build \
-        -skip-testing:CurfewUITests \
         -only-testing:CurfewTests/DestinationSnapshotTests \
         -only-testing:CurfewTests/HorizonSnapshotTests \
         -only-testing:CurfewTests/LockSnapshotTests \
@@ -242,21 +179,6 @@ landing-static port="8765":
     pnpm --dir landing build
     python3 -m http.server {{ port }} --directory landing/dist --bind 127.0.0.1
 
-# Publish the marketing Worker through its native production configuration.
-# Requires separate production authorization.
-deploy-landing:
-    pnpm deploy:worker:production
-
-# One-shot infrastructure setup — Cloudflare + Stripe. Deploys the Worker (with
-# its custom domain), generates + uploads the signing keypair, creates the Stripe
-# product/prices/payment-links/webhook and wires the secrets, injects live values
-# into the repo. Website deployment uses deploy-landing. Dry-runs
-# unless `--yes --live` is passed. Requires a live STRIPE_API_KEY in the environment.
-# It stops when the app already embeds a license key; SKIP_KEYPAIR=1 keeps that key.
-# See the header of scripts/setup.mjs for all env options.
-setup *flags:
-    node scripts/setup.mjs {{ flags }}
-
 # -----------------------------------------------------------------------
 # Localization
 # -----------------------------------------------------------------------
@@ -286,23 +208,10 @@ install-hooks:
 # -----------------------------------------------------------------------
 # Composite gates
 # -----------------------------------------------------------------------
-# Assert that the signed v0.1 configuration does not accidentally request
-# CloudKit or APNs before those deferred integrations are provisioned.
-release-policy:
-    node --test scripts/release-entitlements.test.mjs
-    node --test scripts/release-candidate.test.mjs scripts/release-configuration.test.mjs scripts/local-release.test.mjs scripts/publication.test.mjs
-    node --test scripts/landing-contract.test.mjs
-
-# Ship-gate alias — the exact chain AGENTS.md requires before any
-# completion claim. Fails loudly on the first problem rather than
-# reporting all four at once, because the fixes usually build on each
-# other.
-check: release-policy format-check lint test build
-
-# Quick pre-commit sanity — lint + unit tests only, skips the Debug
-# build. Useful when you've just written pure-logic code and don't want
-# to wait for Xcode to link.
-quick: format-check lint test
+# The exact checks CI runs for every component: SwiftFormat and SwiftLint with
+# the shared configuration, the default test plan, and each component's build.
+check:
+    ./run check
 
 # -----------------------------------------------------------------------
 # Cleanup

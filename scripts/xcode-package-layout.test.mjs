@@ -40,11 +40,3 @@ for (const label of ['studio.hypertext.curfew.daemon', 'studio.hypertext.apps.cu
   });
 }
 
-test('Formatting checks include real shared-package directories', () => {
-  const recipe = readFileSync(new URL('../justfile', import.meta.url), 'utf8');
-  const directories = /source_dirs := "([^"]+)"/.exec(recipe)[1].split(' ');
-  for (const directory of directories) assert.ok(existsSync(new URL(`../${directory}`, import.meta.url)), directory);
-  assert.ok(directories.includes('CurfewKit/Sources'));
-  assert.ok(directories.includes('CurfewKit/Tests'));
-});
-

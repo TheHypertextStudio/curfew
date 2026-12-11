@@ -1,0 +1,42 @@
+schema: 1
+product: curfew
+repository: TheHypertextStudio/curfew
+owner_repository: TheHypertextStudio/curfew
+components:
+  - id: app
+    kind: macos
+    path: .
+    distribution: direct
+    project: Curfew.xcodeproj
+    scheme: Curfew
+    test_plan: CurfewTests
+    bundle_id: studio.hypertext.apps.curfew
+    entitlements:
+      direct: Curfew/Curfew-Release.entitlements
+    nested_binaries:
+      Contents/PlugIns/CurfewWidget.appex: CurfewWidget/CurfewWidget.entitlements
+    macos:
+      app_name: Curfew
+      min_system_version: '26.0'
+  - id: kit
+    kind: swiftpm
+    path: CurfewKit
+  - id: license
+    kind: cloudflare-worker
+    path: web/worker
+    health_url: https://license.thecurfew.app/health
+  - id: extension
+    kind: pnpm
+    path: web/extension
+  - id: website
+    kind: static-site
+    path: landing
+    health_url: https://thecurfew.app/
+release:
+  required_checks: [app, kit, license, extension, website]
+  macos:
+    team_id: T95VDD3A4W
+    developer_id: 'Developer ID Application: Hypertext Studio, LLC (T95VDD3A4W)'
+    sparkle:
+      feed_url: https://thecurfew.app/appcast.xml
+      public_key: '/nTixzbNLaV9ZMpWlLHn6E03k4FDhWp+rolbmGAV8Is='

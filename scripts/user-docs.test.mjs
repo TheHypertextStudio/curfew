@@ -159,10 +159,6 @@ test('upcoming Plus guides identify their launch status', async () => {
   }
 });
 
-test('documentation regressions run in repository CI', async () => {
-  assert.match(await read('.github/workflows/ci.yml'), /node --test scripts\/user-docs\.test\.mjs/);
-});
-
 test('disconnect help requires removing assistant configuration, not just the app toggle', async () => {
   for (const page of ['mcp-guide', 'privacy']) {
     const content = await read(`web/docs/${page}.mdx`);
