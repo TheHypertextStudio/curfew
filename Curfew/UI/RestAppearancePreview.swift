@@ -150,8 +150,8 @@ struct RestAppearancePreview: View {
         notice.palette = model.horizonPalette
     }
 
-    private static func visibleDisplay() -> RestDisplayPresentation {
-        let display = RestDisplayPresentation()
+    private static func visibleDisplay() -> DisplayReveal {
+        let display = DisplayReveal()
         display.isVisible = true
         return display
     }

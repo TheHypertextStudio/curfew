@@ -20,7 +20,7 @@ final class CoveringLayer {
     /// The scene every covering window shares, from the first window until
     /// the windows have faded away.
     private(set) var scene: LockScene?
-    private var displayStates: [CGDirectDisplayID: RestDisplayPresentation] = [:]
+    private var displayStates: [CGDirectDisplayID: DisplayReveal] = [:]
     private(set) var beat: CurfewBeat = .offstage
     /// The beat the windows draw. It keeps the last covering beat while the
     /// windows fade, so the scene leaves as itself.
@@ -204,11 +204,11 @@ extension CoveringLayer {
     /// The display's shared presentation. Only the display's first window
     /// waits to be seen; a window made later for another Space joins the
     /// scene already showing instead of replaying its reveal on every Space.
-    private func presentation(for id: CGDirectDisplayID) -> RestDisplayPresentation {
+    private func presentation(for id: CGDirectDisplayID) -> DisplayReveal {
         if let presentation = displayStates[id] {
             return presentation
         }
-        let presentation = RestDisplayPresentation()
+        let presentation = DisplayReveal()
         displayStates[id] = presentation
         return presentation
     }

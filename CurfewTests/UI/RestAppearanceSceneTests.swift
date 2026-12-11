@@ -17,7 +17,7 @@ struct RestAppearanceSceneTests {
         )
         let scene = RestScreenView(
             model: model,
-            display: RestDisplayPresentation(),
+            display: DisplayReveal(),
             scene: LockScene()
         ).sceneSnapshot
         #expect(scene.lockDate == nil)
@@ -39,7 +39,7 @@ struct RestAppearanceSceneTests {
         )
         let scene = RestScreenView(
             model: model,
-            display: RestDisplayPresentation(),
+            display: DisplayReveal(),
             scene: LockScene()
         ).sceneSnapshot
         #expect(scene.lockDate == interval.start)
