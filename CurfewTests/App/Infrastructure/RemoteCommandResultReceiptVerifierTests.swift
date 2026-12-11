@@ -55,7 +55,7 @@ struct RemoteCommandResultReceiptVerifierTests {
             ])
         )
 
-        #expect(throws: RemoteCommandResultReceiptVerificationError.resultMismatch) {
+        #expect(throws: RemoteCommandReceiptVerificationError.resultMismatch) {
             try verifier.verify(receipt, for: result, at: now)
         }
     }
@@ -79,7 +79,7 @@ struct RemoteCommandResultReceiptVerifierTests {
         result: RemoteCommandResult,
         digest: String,
         key: P256.Signing.PrivateKey
-    ) throws -> CoordinatorSignedRemoteCommandResultReceiptEnvelope {
+    ) throws -> CoordinatorRemoteCommandReceiptEnvelope {
         let header = try JSONSerialization.data(
             withJSONObject: [
                 "alg": "ES256",
@@ -102,7 +102,7 @@ struct RemoteCommandResultReceiptVerifierTests {
         )
         let signingInput = "\(base64URL(header)).\(base64URL(payload))"
         let signature = try key.signature(for: Data(signingInput.utf8)).rawRepresentation
-        return CoordinatorSignedRemoteCommandResultReceiptEnvelope(
+        return CoordinatorRemoteCommandReceiptEnvelope(
             compactJWS: "\(signingInput).\(base64URL(signature))"
         )
     }

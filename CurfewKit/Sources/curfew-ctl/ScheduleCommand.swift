@@ -77,10 +77,8 @@ struct ScheduleShowCommand: ParsableCommand {
                 settings.schedule.reviewLines.joined(separator: "\n")
             ]
             if let pending = settings.pendingScheduleChange {
-                lines
-                    .append(
-                        "Pending change effective: \(pending.effectiveAt.formatted(date: .abbreviated, time: .shortened))"
-                    )
+                let effective = pending.effectiveAt.formatted(date: .abbreviated, time: .shortened)
+                lines.append("Pending change effective: \(effective)")
                 lines.append(pending.proposedSchedule.reviewLines.joined(separator: "\n"))
             }
             try CLIText.print(

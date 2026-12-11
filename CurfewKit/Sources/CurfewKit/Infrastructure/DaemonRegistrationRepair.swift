@@ -9,28 +9,48 @@ public final class DaemonRegistrationRepair {
     public typealias Step = @MainActor () async throws -> Void
     public private(set) var state: State = .idle
 
+    /// One repair's steps, run in declaration order.
+    public struct Steps {
+        public let quiesce: Step
+        public let admit: Step
+        public let unregister: Step
+        public let register: Step
+        public let verify: Step
+        public let resume: @MainActor () -> Void
+
+        public init(
+            quiesce: @escaping Step, admit: @escaping Step, unregister: @escaping Step,
+            register: @escaping Step, verify: @escaping Step,
+            resume: @escaping @MainActor () -> Void
+        ) {
+            self.quiesce = quiesce
+            self.admit = admit
+            self.unregister = unregister
+            self.register = register
+            self.verify = verify
+            self.resume = resume
+        }
+    }
+
     public init() {}
 
-    public func run(
-        quiesce: Step, admit: Step, unregister: Step, register: Step,
-        verify: Step, resume: @MainActor () -> Void
-    ) async throws {
+    public func run(_ steps: Steps) async throws {
         guard state != .repairing else { throw RepairError.alreadyRepairing }
         state = .repairing
         do {
-            try await quiesce()
+            try await steps.quiesce()
             try Task.checkCancellation()
-            try await admit()
+            try await steps.admit()
             try Task.checkCancellation()
-            try await unregister()
+            try await steps.unregister()
             // Once removal has happened, attempt replacement even if the caller
             // cancelled meanwhile. Never activate producers for a cancelled run.
-            try await register()
+            try await steps.register()
             try Task.checkCancellation()
-            try await verify()
+            try await steps.verify()
             try Task.checkCancellation()
             // An atomic MainActor commit cannot partially resume then throw.
-            resume()
+            steps.resume()
             state = .ready
         } catch {
             state = .failed

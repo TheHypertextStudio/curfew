@@ -249,8 +249,10 @@ private extension AccountOAuthEnrollmentService {
             finishAuthentication(with: .success(callback))
         } else {
             let failure = error as NSError?
+            let failureDomain = failure?.domain ?? "none"
+            let failureCode = failure?.code ?? 0
             accountOAuthLogger.error(
-                "OAuth browser session failed: domain=\(failure?.domain ?? "none", privacy: .public) code=\(failure?.code ?? 0)"
+                "OAuth browser session failed: domain=\(failureDomain, privacy: .public) code=\(failureCode)"
             )
             finishAuthentication(with: .failure(
                 error ?? AccountOAuthEnrollmentError.authorizationRejected

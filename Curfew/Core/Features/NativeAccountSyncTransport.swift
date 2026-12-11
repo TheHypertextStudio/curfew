@@ -59,7 +59,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     var resultPublicationGeneration = 0
     var publishedResults: [(
         result: CurfewKit.RemoteCommandResult,
-        receipt: CoordinatorSignedRemoteCommandResultReceiptEnvelope
+        receipt: CoordinatorRemoteCommandReceiptEnvelope
     )] = []
     private nonisolated(unsafe) var statusPublicationTask: Task<Void, Never>?
     private var statusPublications = AccountStatusPublicationLedger()

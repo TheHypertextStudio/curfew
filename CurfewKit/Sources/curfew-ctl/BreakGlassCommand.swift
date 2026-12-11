@@ -94,7 +94,8 @@ struct BreakGlassCommand: ParsableCommand {
         var lines: [String] = []
 
         if dryRun, revoke {
-            return "break-glass: would remove \(store.recordURL.path). Enforcement would resume on the next daemon tick."
+            return "break-glass: would remove \(store.recordURL.path). "
+                + "Enforcement would resume on the next daemon tick."
         }
 
         if revoke {
@@ -107,8 +108,10 @@ struct BreakGlassCommand: ParsableCommand {
         if dryRun {
             lines.append("break-glass: would write \(store.recordURL.path)")
             lines.append("break-glass: reason — \(trimmed)")
+            let cancelVerb = isRoot ? "cancel" : "NOT cancel"
+            let runningAs = isRoot ? "root" : "a normal user"
             lines.append(
-                "break-glass: would \(isRoot ? "cancel" : "NOT cancel") a pending /sbin/shutdown (running as \(isRoot ? "root" : "a normal user"))"
+                "break-glass: would \(cancelVerb) a pending /sbin/shutdown (running as \(runningAs))"
             )
             return lines.joined(separator: "\n")
         }

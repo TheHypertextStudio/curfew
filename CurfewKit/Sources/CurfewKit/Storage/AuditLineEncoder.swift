@@ -163,8 +163,8 @@ public enum AuditLineEncoder {
         if let from = record.from {
             parts.append("\"from\":" + AuditJSON.quote(from))
         }
-        if let to = record.to {
-            parts.append("\"to\":" + AuditJSON.quote(to))
+        if let toState = record.toState {
+            parts.append("\"to\":" + AuditJSON.quote(toState))
         }
         if !record.detail.isEmpty {
             parts.append("\"detail\":" + detailObject(record.detail))

@@ -164,7 +164,12 @@ extension NativeAccountSyncTransportTests {
         let startsAt = "2026-09-05T08:30:00.000Z"
         NativeTransportURLProtocol.handler = { request in
             if request.url?.path == "/sync/remote-overrides/active" {
-                let json = #"{"authorizedBy":"mcp_preauthorized_client","durationMinutes":30,"overrideId":"018f4f45-cafe-7f00-9a82-e47805fb4d36","reason":"Finish an active remote maintenance session.","requestId":"018f4f45-cafe-7f00-9a82-e47805fb4d37","startsAt":"\#(startsAt)","status":"active","targetDeviceIds":["\#(fixture.deviceID.uuidString.lowercased())"]}"#
+                let json = #"{"authorizedBy":"mcp_preauthorized_client","durationMinutes":30,"#
+                    + #""overrideId":"018f4f45-cafe-7f00-9a82-e47805fb4d36","#
+                    + #""reason":"Finish an active remote maintenance session.","#
+                    + #""requestId":"018f4f45-cafe-7f00-9a82-e47805fb4d37","startsAt":"\#(startsAt)","#
+                    + #""status":"active","#
+                    + #""targetDeviceIds":["\#(fixture.deviceID.uuidString.lowercased())"]}"#
                 return (200, Data(json.utf8))
             }
             return try Self.pollingResponse(for: request)

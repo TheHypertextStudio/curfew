@@ -10,9 +10,9 @@ struct HorizonHushTests {
 
     @Test("No hush leaves the field exactly as the model draws it")
     func noneIsIdentity() {
-        for x in stride(from: 0.0, through: 1, by: 0.1) {
-            for y in stride(from: 0.3, through: 1, by: 0.1) {
-                let point = HorizonPoint(x: x, y: y)
+        for horizontal in stride(from: 0.0, through: 1, by: 0.1) {
+            for vertical in stride(from: 0.3, through: 1, by: 0.1) {
+                let point = HorizonPoint(x: horizontal, y: vertical)
                 #expect(HorizonField.brightness(at: point, aspect: 1.6, frame: frame)
                     == HorizonField.brightness(at: point, aspect: 1.6, frame: frame, hush: .none))
             }

@@ -177,13 +177,13 @@ public final class AuditLogWriter: AuditLogWriting, @unchecked Sendable {
 
     private func openDescriptor() throws {
         let path = activeFileURL.path
-        let fd = open(path, O_WRONLY | O_APPEND | O_CREAT, mode_t(filePermissions))
-        guard fd >= 0 else {
+        let opened = open(path, O_WRONLY | O_APPEND | O_CREAT, mode_t(filePermissions))
+        guard opened >= 0 else {
             throw AuditLogWriterError.cannotOpen(path: path, errno: errno)
         }
-        descriptor = fd
+        descriptor = opened
         var status = stat()
-        bytesWritten = fstat(fd, &status) == 0 ? Int(status.st_size) : 0
+        bytesWritten = fstat(opened, &status) == 0 ? Int(status.st_size) : 0
     }
 
     /// Issues one `write(2)` and retries only on a short write or `EINTR`.

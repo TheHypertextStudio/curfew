@@ -201,7 +201,8 @@ struct BrowserNativeStoreTests {
     private func reviewRequest() throws -> BrowserNativeRequest {
         let json = """
         {"schemaVersion":"browser-host/1","requestId":"review-1","type":"review_destination",
-         "sessionId":"00000000-0000-0000-0000-000000000001","destination":{"origin":"https://example.com","path":"/private"},
+         "sessionId":"00000000-0000-0000-0000-000000000001",\
+        "destination":{"origin":"https://example.com","path":"/private"},
          "justification":"private justification","challengeAnswer":"private answer"}
         """
         return try BrowserNativeRequest.decode(Data(json.utf8))

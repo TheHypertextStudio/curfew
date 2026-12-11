@@ -3,6 +3,13 @@ import Foundation
 import Testing
 
 struct NewInstallScheduleTests {
+    private struct BoundarySample {
+        let day: Int
+        let hour: Int
+        let minute: Int
+        let phase: EnforcementPhase
+    }
+
     @Test(
         "Fresh local settings cross the 22:00 and 06:00 enforcement boundaries",
         arguments: [false, true]
@@ -18,12 +25,12 @@ struct NewInstallScheduleTests {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
         let engine = CurfewEnforcementEngine(calendar: calendar)
-        let cases: [(day: Int, hour: Int, minute: Int, phase: EnforcementPhase)] = [
-            (13, 18, 0, .working),
-            (13, 21, 59, .warning),
-            (13, 22, 0, .locked),
-            (14, 5, 59, .locked),
-            (14, 6, 0, .working)
+        let cases: [BoundarySample] = [
+            BoundarySample(day: 13, hour: 18, minute: 0, phase: .working),
+            BoundarySample(day: 13, hour: 21, minute: 59, phase: .warning),
+            BoundarySample(day: 13, hour: 22, minute: 0, phase: .locked),
+            BoundarySample(day: 14, hour: 5, minute: 59, phase: .locked),
+            BoundarySample(day: 14, hour: 6, minute: 0, phase: .working)
         ]
 
         for sample in cases {

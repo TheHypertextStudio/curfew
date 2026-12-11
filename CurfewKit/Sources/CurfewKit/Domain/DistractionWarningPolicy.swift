@@ -85,17 +85,34 @@ public struct DistractionWarningPolicy: Equatable, Sendable {
         self.repeatSeconds = TimeInterval(Self.clampRepeat(repeatSeconds))
     }
 
+    /// The three moments one decision compares.
+    public struct Timeline: Equatable, Sendable {
+        /// When the current presence state began. Compared against `now` to
+        /// measure how long the distraction has lasted.
+        public let stateEnteredAt: Date
+
+        /// When the last nudge was delivered, or ``Date/distantPast`` if none
+        /// has been. A sentinel rather than an optional so the repeat-window
+        /// arithmetic needs no special case.
+        public let lastWarnedAt: Date
+
+        /// The moment being evaluated.
+        public let now: Date
+
+        public init(stateEnteredAt: Date, lastWarnedAt: Date, now: Date) {
+            self.stateEnteredAt = stateEnteredAt
+            self.lastWarnedAt = lastWarnedAt
+            self.now = now
+        }
+    }
+
     /// Decides whether to nudge.
     ///
     /// - Parameters:
     ///   - state: The fused presence state right now.
     ///   - phase: The current enforcement phase.
-    ///   - stateEnteredAt: When `state` began. Compared against `now` to
-    ///     measure how long the distraction has lasted.
-    ///   - lastWarnedAt: When the last nudge was delivered, or
-    ///     ``Date/distantPast`` if none has been. A sentinel rather than an
-    ///     optional so the repeat-window arithmetic needs no special case.
-    ///   - now: The moment being evaluated.
+    ///   - timeline: When the state began, when the last nudge went out, and
+    ///     the moment being evaluated.
     ///   - isEnabled: Whether the user wants nudges *and* presence detection
     ///     is actually running. A caller must fold both in; this policy will
     ///     not infer consent from the presence state.
@@ -103,9 +120,7 @@ public struct DistractionWarningPolicy: Equatable, Sendable {
     public func decide(
         state: PresenceState,
         phase: EnforcementPhase,
-        stateEnteredAt: Date,
-        lastWarnedAt: Date,
-        now: Date,
+        timeline: Timeline,
         isEnabled: Bool
     ) -> Verdict {
         guard isEnabled else {
@@ -117,10 +132,10 @@ public struct DistractionWarningPolicy: Equatable, Sendable {
         guard Self.isEligible(phase) else {
             return .hold(.phaseNotEligible)
         }
-        guard now.timeIntervalSince(stateEnteredAt) >= sustainedSeconds else {
+        guard timeline.now.timeIntervalSince(timeline.stateEnteredAt) >= sustainedSeconds else {
             return .hold(.tooBrief)
         }
-        guard now.timeIntervalSince(lastWarnedAt) >= repeatSeconds else {
+        guard timeline.now.timeIntervalSince(timeline.lastWarnedAt) >= repeatSeconds else {
             return .hold(.recentlyWarned)
         }
         return .warn

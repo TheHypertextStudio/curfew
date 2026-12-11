@@ -199,9 +199,11 @@ public struct CurfewEnforcementEngine {
             window: window,
             rule: rule,
             at: date,
-            workedMinutesToday: workedMinutesToday,
-            extensionMinutesGrantedToday: extensionMinutesGrantedToday,
-            lockoutStartedAt: lockoutStartedAt
+            usage: HoursUsage(
+                workedMinutesToday: workedMinutesToday,
+                extensionMinutesGrantedToday: extensionMinutesGrantedToday,
+                lockoutStartedAt: lockoutStartedAt
+            )
         )
 
         let intervals = warningIntervals.normalized
@@ -232,6 +234,13 @@ public struct CurfewEnforcementEngine {
         )
     }
 
+    /// Today's work and extension totals that feed the hours budget.
+    private struct HoursUsage {
+        let workedMinutesToday: Int
+        let extensionMinutesGrantedToday: Int
+        let lockoutStartedAt: Date?
+    }
+
     /// For `.hours` and `.combined` rules, recomputes the effective lock
     /// time from accumulated work minutes. For `.time` rules returns the
     /// original window and `.time` trigger unchanged.
@@ -255,9 +264,7 @@ public struct CurfewEnforcementEngine {
         window: ScheduleWindow,
         rule: DayRule,
         at date: Date,
-        workedMinutesToday: Int,
-        extensionMinutesGrantedToday: Int,
-        lockoutStartedAt: Date?
+        usage: HoursUsage
     ) -> (window: ScheduleWindow, trigger: EnforcementTrigger) {
         guard rule.mode != .time,
               let hoursLimit = rule.hoursLimitMinutes,
@@ -265,10 +272,10 @@ public struct CurfewEnforcementEngine {
         else {
             return (window, .time)
         }
-        let effectiveLimit = hoursLimit + max(0, extensionMinutesGrantedToday)
-        let minutesLeft = max(0, effectiveLimit - workedMinutesToday)
+        let effectiveLimit = hoursLimit + max(0, usage.extensionMinutesGrantedToday)
+        let minutesLeft = max(0, effectiveLimit - usage.workedMinutesToday)
         let hoursDeadline = if minutesLeft == 0 {
-            min(date, lockoutStartedAt ?? date)
+            min(date, usage.lockoutStartedAt ?? date)
         } else {
             date.addingTimeInterval(TimeInterval(minutesLeft * 60))
         }

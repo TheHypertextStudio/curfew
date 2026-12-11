@@ -110,7 +110,8 @@ struct CurfewMCPAccessTests {
 
         let call = try response(
             from: server.handle(
-                line: #"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"curfew_get_reflections","arguments":{}}}"#
+                line: #"{"jsonrpc":"2.0","id":2,"method":"tools/call","#
+                    + #""params":{"name":"curfew_get_reflections","arguments":{}}}"#
             )
         )
         let error = try #require(call["error"] as? [String: Any])

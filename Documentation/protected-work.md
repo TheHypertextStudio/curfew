@@ -320,7 +320,9 @@ The daemon now separates the decision from the effects:
   `DaemonEnforcementEffects` protocol that tests replace with a recorder.
 
 `Sources/curfew-daemon/main.swift` reads files, calls those two, and logs. It
-decides nothing and touches the machine only through `effects`.
+decides nothing and touches the machine only through `effects`, which
+`Sources/curfew-daemon/SystemDaemonEffects.swift` implements along with the
+persisted deferral marker.
 
 The app half got the same treatment: `CurfewAppModel.protectedWorkContext()`
 assembles the carve-out's three inputs in one named function, and

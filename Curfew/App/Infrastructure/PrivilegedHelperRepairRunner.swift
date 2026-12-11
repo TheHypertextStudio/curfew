@@ -43,7 +43,7 @@ enum PrivilegedHelperRepairRunner {
             guard contextIsCurrent() else { throw HelperMaintenanceError.changedState }
         }
         do {
-            try await manager.registrationRepair.run(
+            try await manager.registrationRepair.run(.init(
                 quiesce: {
                     try await admit()
                     try await quiesce()
@@ -69,7 +69,7 @@ enum PrivilegedHelperRepairRunner {
                     )
                 },
                 resume: resume
-            )
+            ))
             guard contextIsCurrent() else { throw HelperMaintenanceError.changedState }
             manager.maintenancePaused = false
         } catch {
@@ -93,7 +93,7 @@ enum PrivilegedHelperRepairRunner {
         defer { manager.repairInProgress = false }
         var removalStarted = false
         do {
-            try await manager.registrationRepair.run(
+            try await manager.registrationRepair.run(.init(
                 quiesce: {},
                 admit: {
                     do {
@@ -117,7 +117,7 @@ enum PrivilegedHelperRepairRunner {
                     try await verifyRepairedConnection(manager: manager, contextIsCurrent: { true })
                 },
                 resume: {}
-            )
+            ))
         } catch {
             manager.refreshStatus()
             if manager.daemonStatus == .enabled {

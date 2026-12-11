@@ -179,7 +179,10 @@ public struct ProtectedWorkStore {
 
             try save(claims)
             protectedWorkLogger.info(
-                "protected-work claim \(stored.id.uuidString, privacy: .public) held for \(granted, privacy: .public) min"
+                """
+                protected-work claim \(stored.id.uuidString, privacy: .public) \
+                held for \(granted, privacy: .public) min
+                """
             )
             return stored
         }

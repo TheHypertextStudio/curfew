@@ -86,7 +86,7 @@ struct DaemonAuditObserverTests {
         #expect(writer.records(ofType: .breakGlassObserved).count == 1)
         let cleared = try #require(writer.first(.breakGlassCleared))
         #expect(cleared.from == active.id.uuidString)
-        #expect(cleared.to == "none")
+        #expect(cleared.toState == "none")
         #expect(cleared.actor.token == "daemon")
     }
 

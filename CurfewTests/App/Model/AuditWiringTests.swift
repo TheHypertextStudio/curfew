@@ -70,8 +70,8 @@ struct AuditWiringTests {
         #expect(detailString(record, "classification") == "weaker")
         #expect(detailString(record, "changedDays") == "mon")
         #expect(record.detail["effectiveAt"] != nil)
-        #expect(record.from != record.to)
-        #expect(record.to == AuditScheduleSummary.digest(proposed))
+        #expect(record.from != record.toState)
+        #expect(record.toState == AuditScheduleSummary.digest(proposed))
     }
 
     @Test("A schedule change requested over MCP is attributed to the MCP client")

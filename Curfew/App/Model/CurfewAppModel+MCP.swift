@@ -121,8 +121,10 @@ extension CurfewAppModel {
             return try mcpRequestQueueStore.acknowledge(request)
         } catch {
             let logger = Logger(subsystem: "studio.hypertext.curfew", category: "mcp-queue")
+            let requestID = request.id
+            let reason = error.localizedDescription
             logger.error(
-                "failed to persist MCP decision for \(request.id, privacy: .public): \(error.localizedDescription, privacy: .public)"
+                "failed to persist MCP decision for \(requestID, privacy: .public): \(reason, privacy: .public)"
             )
             return false
         }

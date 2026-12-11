@@ -142,8 +142,9 @@ private struct ShellUninstallFixture {
         self.development = development
         self.home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         self.bundle = home.appendingPathComponent("Fixture.app")
+        let storageSuffix = development ? CurfewFlavor.development.storageDisplaySuffix : ""
         self.state = home.appendingPathComponent(
-            "Library/Application Support/Curfew\(development ? CurfewFlavor.development.storageDisplaySuffix : "")/enforcement-runtime.json"
+            "Library/Application Support/Curfew\(storageSuffix)/enforcement-runtime.json"
         )
         let executable = bundle.appendingPathComponent("Contents/MacOS/Curfew")
         try FileManager.default.createDirectory(

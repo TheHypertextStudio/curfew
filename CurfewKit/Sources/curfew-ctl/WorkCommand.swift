@@ -86,7 +86,8 @@ struct WorkClaimCommand: ParsableCommand {
                     "path": store.recordURL.path
                 ])
             }
-            return "Would \(claimID == nil ? "create" : "renew") a protected-work claim in \(store.recordURL.path) for \(granted) minutes."
+            let verb = claimID == nil ? "create" : "renew"
+            return "Would \(verb) a protected-work claim in \(store.recordURL.path) for \(granted) minutes."
         }
 
         let claim = try store.claim(

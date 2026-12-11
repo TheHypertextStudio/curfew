@@ -130,8 +130,8 @@ public struct RemoteCommandJWK: Codable, Equatable, Sendable {
     public let algorithm: String
     public let use: String
     public let keyID: String
-    public let x: String
-    public let y: String
+    public let xCoordinate: String
+    public let yCoordinate: String
 
     public init(
         keyType: String = "EC",
@@ -139,31 +139,31 @@ public struct RemoteCommandJWK: Codable, Equatable, Sendable {
         algorithm: String = "ES256",
         use: String = "sig",
         keyID: String,
-        x: String,
-        y: String
+        xCoordinate: String,
+        yCoordinate: String
     ) {
         self.keyType = keyType
         self.curve = curve
         self.algorithm = algorithm
         self.use = use
         self.keyID = keyID
-        self.x = x
-        self.y = y
+        self.xCoordinate = xCoordinate
+        self.yCoordinate = yCoordinate
     }
 
     public init(keyID: String, publicKey: P256.Signing.PublicKey) {
         let representation = publicKey.x963Representation
         self.init(
             keyID: keyID,
-            x: Base64URL.encode(representation[1 ..< 33]),
-            y: Base64URL.encode(representation[33 ..< 65])
+            xCoordinate: Base64URL.encode(representation[1 ..< 33]),
+            yCoordinate: Base64URL.encode(representation[33 ..< 65])
         )
     }
 
     public var signingPublicKey: P256.Signing.PublicKey? {
         guard keyType == "EC", curve == "P-256", algorithm == "ES256", use == "sig",
-              let xData = Base64URL.decode(x), xData.count == 32,
-              let yData = Base64URL.decode(y), yData.count == 32
+              let xData = Base64URL.decode(xCoordinate), xData.count == 32,
+              let yData = Base64URL.decode(yCoordinate), yData.count == 32
         else { return nil }
         return try? P256.Signing.PublicKey(
             x963Representation: Data([0x04]) + xData + yData
@@ -176,8 +176,8 @@ public struct RemoteCommandJWK: Codable, Equatable, Sendable {
         case algorithm = "alg"
         case use
         case keyID = "kid"
-        case x
-        case y
+        case xCoordinate = "x"
+        case yCoordinate = "y"
     }
 }
 

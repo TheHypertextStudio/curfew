@@ -110,7 +110,7 @@ struct PresenceAuditWiringTests {
 
         let records = harness.writer.records(ofType: .presenceStateChanged)
         let last = try #require(records.last)
-        #expect(last.to == "present_idle")
+        #expect(last.toState == "present_idle")
         #expect(last.actor.token == "system")
         #expect(harness.detailString(last, "personSignal") == "detected")
         #expect(harness.detailBool(last, "hidIdle") == true)
@@ -125,7 +125,7 @@ struct PresenceAuditWiringTests {
         harness.model.tick()
 
         let legacy = try #require(harness.writer.first(.presenceChanged))
-        #expect(legacy.to == "idle")
+        #expect(legacy.toState == "idle")
         #expect(legacy.detail["thresholdSeconds"] != nil)
         // The fused record is additive, not a replacement — a parser written
         // against `presence.changed` keeps working.
@@ -181,7 +181,7 @@ struct PresenceAuditWiringTests {
 
         let record = try #require(harness.writer.first(.presenceCameraAuthorizationChanged))
         #expect(record.from == "authorized")
-        #expect(record.to == "denied")
+        #expect(record.toState == "denied")
         #expect(record.actor.token == "system")
     }
 }

@@ -13,7 +13,7 @@ import Foundation
 @available(
     *,
     deprecated,
-    message: "Counts lockouts, not what the person did. The Journal reads JournalDayRecord and JournalSummary; the Journal pull request removes this."
+    message: "Counts lockouts, not what the person did. Read JournalDayRecord and JournalSummary instead."
 )
 public struct DailyActivityRollup: Equatable {
     /// Start-of-day moment this rollup bucket is keyed on. Stored as a
@@ -49,7 +49,7 @@ public struct DailyActivityRollup: Equatable {
 @available(
     *,
     deprecated,
-    message: "Counts lockouts, not what the person did. The Journal reads JournalDayRecord and JournalSummary; the Journal pull request removes this."
+    message: "Counts lockouts, not what the person did. Read JournalDayRecord and JournalSummary instead."
 )
 public struct WeeklyActivityRollup: Equatable {
     /// Per-day rollups in chronological order, length always 7.
@@ -87,7 +87,7 @@ public struct WeeklyActivityRollup: Equatable {
 @available(
     *,
     deprecated,
-    message: "Counts lockouts, not what the person did. The Journal reads JournalDayRecord and JournalSummary; the Journal pull request removes this."
+    message: "Counts lockouts, not what the person did. Read JournalDayRecord and JournalSummary instead."
 )
 public enum ActivityRollups {
     /// Width of the rollup window in days.

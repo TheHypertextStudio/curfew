@@ -35,8 +35,10 @@ struct BudgetCommand: ParsableCommand {
             print(output)
         } else {
             let lines = [
-                "Extensions: \(trackers.extensions.remaining)/\(settings.extensionWeeklyLimit) remaining (\(settings.extensionDurationMinutes) min each)",
-                "Overrides: \(trackers.overrides.remaining)/\(settings.overrideWeeklyLimit) remaining (\(settings.overrideDurationMinutes) min each)",
+                "Extensions: \(trackers.extensions.remaining)/\(settings.extensionWeeklyLimit) remaining "
+                    + "(\(settings.extensionDurationMinutes) min each)",
+                "Overrides: \(trackers.overrides.remaining)/\(settings.overrideWeeklyLimit) remaining "
+                    + "(\(settings.overrideDurationMinutes) min each)",
                 "Resets: \(settings.resetWeekday.shortName)"
             ]
             try CLIText.print(
