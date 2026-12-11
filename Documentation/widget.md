@@ -39,8 +39,10 @@ WidgetKit reload. The last step of every tick, armed or not, hands it what the
 tick settled: the settings with the schedule in force, the evaluation, the
 countdown's deadline, whether Curfew is armed, the day, and the time zone. It
 writes `widget-settings.json` and `widget-enforcement.json` and reloads the
-widget and the control only when that differs from what it last published. A
-tick that changes nothing writes nothing.
+widget and the control only when that differs from what it last published. Of
+the settings, only the schedule and the warning intervals count, because the
+widget reads nothing else. A tick that changes nothing the widget draws writes
+nothing.
 
 As a result, a schedule or settings edit, more time, an override or its end,
 Call it a day, the lock and the unlock, Sunrise, arming or disarming, a new day

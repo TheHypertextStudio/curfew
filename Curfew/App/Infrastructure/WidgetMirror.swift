@@ -62,13 +62,14 @@ struct WidgetPublication {
         )
     }
 
-    /// Whether the widget would build the same timeline from both. Times
-    /// within a minute of each other count as the same: an hours-mode curfew
-    /// creeps by seconds as the work total rounds, and the widget shows whole
-    /// minutes, so republishing each second would only spend WidgetKit's
-    /// reload budget.
+    /// Whether the widget would build the same timeline from both. Only the
+    /// settings the widget reads count, so a sync or limit change elsewhere
+    /// in settings does not spend WidgetKit's reload budget. Times within a
+    /// minute of each other count as the same: an hours-mode curfew creeps by
+    /// seconds as the work total rounds, and the widget shows whole minutes.
     func drawsLike(_ other: WidgetPublication) -> Bool {
-        settings == other.settings
+        settings.schedule == other.settings.schedule
+            && settings.warningIntervals == other.settings.warningIntervals
             && evaluation.phase == other.evaluation.phase
             && enforcementRunning == other.enforcementRunning
             && day == other.day
