@@ -6,7 +6,6 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { verifyEmbeddedToolPackaging } from './release-candidate.mjs';
 
 const tools = [
   'curfew-ctl', 'curfew-mcp', 'curfew-daemon', 'studio.hypertext.curfew.browser', 'curfew-supervisor',
@@ -92,7 +91,7 @@ else if (args.includes('--product')) fs.copyFileSync(p.join(root, source), p.joi
       assert.equal(result.status, 0, result.stderr);
       for (const tool of tools) {
         const actual = execFileSync('/usr/bin/lipo', [
-          '-archs', join(root, 'Fixture.app/Contents/Resources', tool),
+          '-archs', join(root, 'CurfewCLITools', tool),
         ], { encoding: 'utf8' }).trim().split(/\s+/).sort();
         assert.deepEqual(actual, archs.split(' ').sort(), `${tool} must match the app's requested slices`);
       }
@@ -110,28 +109,29 @@ else if (args.includes('--product')) fs.copyFileSync(p.join(root, source), p.joi
   });
 }
 
-test('final artifact verification rejects every missing tool slice and a narrowed app', async () => {
-  const root = fixture();
-  try {
-    const app = join(root, 'Curfew.app');
-    mkdirSync(join(app, 'Contents/MacOS'), { recursive: true });
-    mkdirSync(join(app, 'Contents/Resources'), { recursive: true });
-    const main = join(app, 'Contents/MacOS/Curfew');
-    copyFileSync(join(root, 'universal'), main);
-    for (const tool of tools) copyFileSync(join(root, 'universal'), join(app, 'Contents/Resources', tool));
-    assert.deepEqual(await verifyEmbeddedToolPackaging(app), tools);
-    for (const arch of ['arm64', 'x86_64']) {
-      for (const tool of tools) {
-        const path = join(app, 'Contents/Resources', tool);
-        copyFileSync(join(root, arch), path);
-        await assert.rejects(() => verifyEmbeddedToolPackaging(app), new RegExp(`${tool}.*${arch === 'arm64' ? 'x86_64' : 'arm64'}`));
-        copyFileSync(join(root, 'universal'), path);
-      }
-      copyFileSync(join(root, arch), main);
-      await assert.rejects(() => verifyEmbeddedToolPackaging(app), new RegExp(`Curfew.*${arch === 'arm64' ? 'x86_64' : 'arm64'}`));
-      copyFileSync(join(root, 'universal'), main);
-    }
-  } finally { rmSync(root, { recursive: true, force: true }); }
+test('Xcode embeds and signs every staged tool with the target identity', () => {
+  const project = JSON.parse(execFileSync('plutil', [
+    '-convert', 'json', '-o', '-', 'Curfew.xcodeproj/project.pbxproj',
+  ], { encoding: 'utf8' }));
+  const objects = project.objects;
+  const [id, embed] = Object.entries(objects).find(
+    ([, o]) => o.isa === 'PBXCopyFilesBuildPhase' && o.name === 'Embed CLI Tools',
+  );
+  assert.equal(embed.dstSubfolderSpec, '7', 'tools land in Contents/Resources');
+  const embedded = embed.files.map((file) => {
+    const build = objects[file];
+    assert.ok(build.settings.ATTRIBUTES.includes('CodeSignOnCopy'));
+    const reference = objects[build.fileRef];
+    assert.equal(reference.sourceTree, 'BUILT_PRODUCTS_DIR');
+    return reference.path;
+  });
+  assert.deepEqual(embedded.sort(), tools.map((tool) => `CurfewCLITools/${tool}`).sort());
+  const app = Object.values(objects).find((o) => o.isa === 'PBXNativeTarget' && o.name === 'Curfew');
+  const bundle = Object.entries(objects).find(
+    ([, o]) => o.isa === 'PBXShellScriptBuildPhase' && o.name === 'Bundle CLI Tools',
+  )[0];
+  assert.ok(app.buildPhases.indexOf(bundle) < app.buildPhases.indexOf(id), 'staging runs before embedding');
+  assert.doesNotMatch(readFileSync('scripts/bundle-cli-tools.sh', 'utf8'), /codesign/);
 });
 
 test('the bundle phase rejects absent architectures and staging in Release before building', () => {
