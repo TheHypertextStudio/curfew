@@ -67,6 +67,13 @@ final class CurfewStage {
     private let backdrop: DuskBackdropLayer
     private let notice: DuskNoticeLayer
     private let covering: CoveringLayer
+
+    /// The beat the covering windows draw, which outlasts the beat while
+    /// they fade.
+    var coveringPresentation: StagePresentation {
+        covering.stagePresentation
+    }
+
     private weak var model: CurfewAppModel?
     private(set) var renderedBeat: CurfewBeat = .offstage
     /// Recovery attempts since the stage last matched its beat.

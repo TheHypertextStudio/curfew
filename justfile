@@ -196,7 +196,8 @@ capture-hero:
 capture-video seconds="18":
     scripts/capture-video.sh {{ seconds }}
 
-# Headless SwiftUI snapshots of the main-window destinations. Renders via
+# Headless SwiftUI snapshots of the main-window destinations and every beat
+# of the stage (dusk, the night, Sunrise and the evening). Renders via
 # in-process NSWindow frames in a plain unit test — no UI-test runner, no Screen Recording,
 # no desktop takeover, CI-friendly. Output: build/screenshots/curfew-*.png.
 snapshot:
@@ -211,7 +212,9 @@ snapshot:
         -skip-testing:CurfewUITests \
         -only-testing:CurfewTests/DestinationSnapshotTests \
         -only-testing:CurfewTests/HorizonSnapshotTests \
-        -only-testing:CurfewTests/LockSnapshotTests
+        -only-testing:CurfewTests/LockSnapshotTests \
+        -only-testing:CurfewTests/SunriseSnapshotTests \
+        -only-testing:CurfewTests/StageSnapshotTests
 
 # The web monorepo lives in `web/` (pnpm + Turborepo), kept separate so it can be
 # extracted into its own repo. These recipes drive it from the repo root.

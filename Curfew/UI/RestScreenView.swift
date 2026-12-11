@@ -53,6 +53,8 @@ struct RestScreenView: View {
     let scene: LockScene
     /// Set by the theme editor: draw a still preview instead of the live lock.
     var preview: RestScreenPreview?
+    /// The stage's covering beat. Without a stage the view draws the model's.
+    var stage: StagePresentation?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var backgroundImage: CGImage?
@@ -63,16 +65,22 @@ struct RestScreenView: View {
 
     init(
         model: CurfewAppModel, display: RestDisplayPresentation, scene: LockScene,
-        preview: RestScreenPreview? = nil
+        preview: RestScreenPreview? = nil, stage: StagePresentation? = nil
     ) {
         self.model = model
         self.display = display
         self.scene = scene
         self.preview = preview
+        self.stage = stage
         _coverOpacity = State(initialValue: display.isVisible || preview != nil ? 0 : 1)
         _previousContent = State(
-            initialValue: preview == nil ? model.restPresentation.layout : .quiet
+            initialValue: preview == nil ? (stage?.beat ?? model.beat).restContent : .quiet
         )
+    }
+
+    /// The covering beat this scene draws.
+    private var beat: CurfewBeat {
+        stage?.beat ?? model.beat
     }
 
     private var choreography: RestAppearance.Transition {
@@ -86,16 +94,16 @@ struct RestScreenView: View {
     }
 
     private var content: RestContentState {
-        preview == nil ? model.restPresentation.layout : .quiet
+        preview == nil ? beat.restContent : .quiet
     }
 
     private var showsMorning: Bool {
-        preview == nil && content == .morning && !model.isEnforcingLockout
+        preview == nil && beat.isSunrise
     }
 
     /// Whether the scene shows the screen saver's clock instead of the lock.
     private var isAmbient: Bool {
-        preview.map { $0.subject == .screenSaver } ?? model.restHandoffIsAmbient
+        preview.map { $0.subject == .screenSaver } ?? beat.isAmbient
     }
 
     private var clockDesign: Font.Design {
@@ -153,6 +161,7 @@ struct RestScreenView: View {
             )
         }
         .environment(model)
+        .environment(\.curfewBeat, preview == nil ? beat : nil)
         .opacity(isAmbient ? 0 : 1)
         .accessibilityHidden(isAmbient)
         .allowsHitTesting(interactive)
@@ -236,7 +245,7 @@ struct RestScreenView: View {
     }
 
     private var interactive: Bool {
-        preview == nil && display.isVisible && coverOpacity == 0 && !model.restHandoffIsAmbient
+        preview == nil && display.isVisible && coverOpacity == 0 && !beat.isAmbient
     }
 
     /// The morning keeps its own layout; the Sunrise gate owns its content.
@@ -244,7 +253,7 @@ struct RestScreenView: View {
         ScrollView {
             VStack(spacing: 18) {
                 Spacer(minLength: 0)
-                if !model.restHandoffIsAmbient {
+                if !beat.isAmbient {
                     morningClock
                 }
                 SunriseGateView()
@@ -260,8 +269,8 @@ struct RestScreenView: View {
         }
         .scrollIndicators(.hidden)
         .environment(model)
-        .opacity(model.restHandoffIsAmbient ? 0 : 1)
-        .accessibilityHidden(model.restHandoffIsAmbient)
+        .opacity(beat.isAmbient ? 0 : 1)
+        .accessibilityHidden(beat.isAmbient)
         .allowsHitTesting(interactive)
     }
 

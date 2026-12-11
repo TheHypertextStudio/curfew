@@ -29,6 +29,9 @@ final class CoveringLayer {
     private var hiddenAt: TimeInterval = 0
     private var sessionIsActive = true
     private(set) var beat: CurfewBeat = .offstage
+    /// The beat the windows draw. It keeps the last covering beat while the
+    /// windows fade, so the scene leaves as itself.
+    let stagePresentation = StagePresentation()
     private weak var model: CurfewAppModel?
     private lazy var visibilityObserver = RestWindowVisibilityObserver { [weak self] in
         self?.reconcileVisibility()
@@ -82,6 +85,9 @@ final class CoveringLayer {
     func show(_ beat: CurfewBeat, model: CurfewAppModel) {
         self.beat = beat
         self.model = model
+        if stagePresentation.beat != beat {
+            stagePresentation.beat = beat
+        }
         let scene = currentScene(model: model)
         let displays = environment.displays()
         let connected = Set(displays.map(\.id))
@@ -98,7 +104,8 @@ final class CoveringLayer {
             window.delegate = visibilityObserver
             CurfewStage.apply(configuration: CurfewStage.lockoutWindowConfiguration, to: window)
             window.contentView = OverlayWindowReconciler.makeRestContentView(
-                model: model, display: presentation(for: display.id), scene: scene
+                model: model, display: presentation(for: display.id), scene: scene,
+                presentation: stagePresentation
             )
             return window
         }

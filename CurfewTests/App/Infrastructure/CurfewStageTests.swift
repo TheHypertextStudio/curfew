@@ -207,6 +207,21 @@ struct CurfewStageTests {
         #expect(stage.report == stage.expectedReport)
     }
 
+    @Test("Sunrise leaves as Sunrise: its windows draw it until they are gone")
+    func departingSceneKeepsItsBeat() throws {
+        let rig = StageRig()
+        let model = try sunrise.makeModel()
+        let stage = CurfewStage(environment: rig.environment)
+        stage.follow(model)
+        #expect(stage.coveringPresentation.beat.isSunrise)
+
+        model.skipReflection(gate: .morning)
+        stage.follow(model)
+
+        #expect(stage.renderedBeat == .offstage)
+        #expect(stage.coveringPresentation.beat.isSunrise)
+    }
+
     @Test("A lock follows the phase while no tick runs, as during helper maintenance")
     func lockFollowsPhaseWithoutTick() async throws {
         let rig = StageRig()
