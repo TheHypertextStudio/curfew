@@ -68,9 +68,9 @@ Device-specific and all-device lock scopes remain distinct; unlock permissions
 are separate. The MCP App uses the official extension SDK. The daemon composes
 local and remote command backends behind the shared backend interface; the
 versioned wire contracts remain independent of macOS UI and helper machinery.
-Relevant source and coverage are linked through `Documentation/todo-test-matrix.md`
-and the coordinator's architecture notes. These source/test observations do not
-claim a Windows implementation or production-provider acceptance.
+The coordinator's architecture notes describe the backend side of this
+boundary. These source/test observations do not claim a Windows implementation
+or production-provider acceptance.
 
 The earlier Apple callback correction was accepted by the owner, who confirmed
 Apple sign-in worked. Authenticator setup and recovery-code saving were already

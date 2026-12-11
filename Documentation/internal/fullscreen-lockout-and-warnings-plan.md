@@ -10,12 +10,12 @@ This plan covers every remaining engineering, integration, and release task for 
 
 Workers must build on top of this baseline instead of duplicating it:
 
-| Work | Status | Summary |
-| --- | --- | --- |
-| Pass 1 + PR #175 | Merged on `main` | `OverlayPanel`, `FullScreenLockoutMode`, `LockoutCoverageEvaluator`, `LockoutCoverageMonitor`, `FullScreenLockoutTests`, `pmset displaysleepnow` recovery, and `LockoutShortcutPolicy` (`Ctrl+Option+Arrow` VoiceOver preservation + `Ctrl+Cmd+F`/`Fn+F` blocking). |
-| PR #179 + `13e98589` + `0c7b11f4` | Merged on `main` | `WarningNotificationManager` foreground `willPresent` (`[.banner, .list, .sound]`), `.timeSensitive` + `relevanceScore = 1` for `<= 5` minutes, opaque `WarningNoticeCoordinator` corner panel with `WarningNoticeTone` (`steady`, `closing`, `final`), and neutral black `OverlayCoordinator.warningDim`. |
-| PR #182 (`d507289f`) | Merged on `main` | `SecureInputProbe` (`IsSecureEventInputEnabled()`), `EnforcementHealth.degradedSecureInput`, `lockout.secure_input_detected` audit event, `SettingsFullScreenLockoutPanel` picker in Settings → Warnings and Limits, `LockoutFocusController` ordinary-window hiding, `AutomationModeUI` allowlisting, and `MarketingCaptureTests` 100pt height fix. |
-| Wave 1 & Wave 2 (`immersive-warnings`) | Delivered | Full-screen Space notice re-attachment with inline extension (`track-a-notice`), neutral black radial vignette + 10 s border pulse (`track-b-vignette`), local fallback chime + Settings toggle (`track-c-chime`), trackpad Space-swipe gesture blocking (`track-d-gestures`), coordinator/model wiring, and warning snapshot coverage. Only Wave 3 entitlement and real-Mac hardware gates remain. |
+| Work                                   | Status           | Summary                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pass 1 + PR #175                       | Merged on `main` | `OverlayPanel`, `FullScreenLockoutMode`, `LockoutCoverageEvaluator`, `LockoutCoverageMonitor`, `FullScreenLockoutTests`, `pmset displaysleepnow` recovery, and `LockoutShortcutPolicy` (`Ctrl+Option+Arrow` VoiceOver preservation + `Ctrl+Cmd+F`/`Fn+F` blocking).                                                                                                                                 |
+| PR #179 + `13e98589` + `0c7b11f4`      | Merged on `main` | `WarningNotificationManager` foreground `willPresent` (`[.banner, .list, .sound]`), `.timeSensitive` + `relevanceScore = 1` for `<= 5` minutes, opaque `WarningNoticeCoordinator` corner panel with `WarningNoticeTone` (`steady`, `closing`, `final`), and neutral black `OverlayCoordinator.warningDim`.                                                                                          |
+| PR #182 (`d507289f`)                   | Merged on `main` | `SecureInputProbe` (`IsSecureEventInputEnabled()`), `EnforcementHealth.degradedSecureInput`, `lockout.secure_input_detected` audit event, `SettingsFullScreenLockoutPanel` picker in Settings → Warnings and Limits, `LockoutFocusController` ordinary-window hiding, `AutomationModeUI` allowlisting, and `MarketingCaptureTests` 100pt height fix.                                                |
+| Wave 1 & Wave 2 (`immersive-warnings`) | Delivered        | Full-screen Space notice re-attachment with inline extension (`track-a-notice`), neutral black radial vignette + 10 s border pulse (`track-b-vignette`), local fallback chime + Settings toggle (`track-c-chime`), trackpad Space-swipe gesture blocking (`track-d-gestures`), coordinator/model wiring, and warning snapshot coverage. Only Wave 3 entitlement and real-Mac hardware gates remain. |
 
 **Base branch rule for workers:** Before spawning Wave 1 worktrees, check `gh pr view 182 --json state --jq .state`. Branch from `origin/main` once PR #182 is `MERGED`, or branch from `origin/immersive-warnings` (which already sits on top of `origin/macos_fullscreen_lockout_bug`) if PR #182 is still `OPEN`.
 
@@ -64,13 +64,13 @@ flowchart LR
     W2 --> W3["Wave 3: Entitlement + real-Mac hardware matrix"]
 ```
 
-| Track | Branch | Worktree Path | Exclusive Files | Target Test Command |
-| --- | --- | --- | --- | --- |
-| Wave 1 · Track A | `immersive-warnings/track-a-notice` | `/Volumes/BuildStorage/worktrees/curfew-track-a-notice` | `Curfew/App/Infrastructure/WarningNoticeCoordinator.swift`, `CurfewTests/App/Infrastructure/WarningNoticeCoordinatorTests.swift` | `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/WarningNoticeCoordinatorTests -only-testing:CurfewTests/WarningNoticeVisibilityTests` |
-| Wave 1 · Track B | `immersive-warnings/track-b-vignette` | `/Volumes/BuildStorage/worktrees/curfew-track-b-vignette` | `CurfewKit/Sources/CurfewKit/Domain/WarningStage.swift`, `Curfew/UI/WarningOverlayView.swift`, `CurfewTests/App/Infrastructure/ImmersiveWarningOverlayTests.swift` | `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/ImmersiveWarningOverlayTests -only-testing:CurfewTests/FeatureBehaviorTests` |
-| Wave 1 · Track C | `immersive-warnings/track-c-chime` | `/Volumes/BuildStorage/worktrees/curfew-track-c-chime` | `CurfewKit/Sources/CurfewKit/Settings/CurfewSettingsStore.swift`, `Curfew/App/Infrastructure/WarningSoundPlayer.swift`, `Curfew/UI/Settings/SettingsEnforcementPanels.swift`, `CurfewTests/App/Infrastructure/WarningSoundPlayerTests.swift` | `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/WarningSoundPlayerTests -only-testing:CurfewTests/FullScreenSettingsPresentationTests` |
-| Wave 1 · Track D | `immersive-warnings/track-d-gestures` | `/Volumes/BuildStorage/worktrees/curfew-track-d-gestures` | `Curfew/App/Infrastructure/LockoutKeyInterceptor.swift`, `CurfewTests/App/Infrastructure/LockoutKeyInterceptorTests.swift` | `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/LockoutKeyInterceptorTests` |
-| Wave 2 · Integrate | `immersive-warnings` | `/Volumes/BuildStorage/worktrees/curfew-immersive-warnings` | `Curfew/App/Infrastructure/OverlayCoordinator.swift`, `Curfew/App/Model/CurfewAppModel.swift`, `Curfew/App/Model/CurfewAppModel+Lifecycle.swift`, `CurfewTests/Snapshots/LockSnapshotTests.swift`, `Documentation/*` | Full `CurfewTests`, Debug build, `just snapshot`, format, lint |
+| Track              | Branch                                | Worktree Path                                               | Exclusive Files                                                                                                                                                                                                                              | Target Test Command                                                                                                                                                                                      |
+| ------------------ | ------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wave 1 · Track A   | `immersive-warnings/track-a-notice`   | `/Volumes/BuildStorage/worktrees/curfew-track-a-notice`     | `Curfew/App/Infrastructure/WarningNoticeCoordinator.swift`, `CurfewTests/App/Infrastructure/WarningNoticeCoordinatorTests.swift`                                                                                                             | `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/WarningNoticeCoordinatorTests -only-testing:CurfewTests/WarningNoticeVisibilityTests`  |
+| Wave 1 · Track B   | `immersive-warnings/track-b-vignette` | `/Volumes/BuildStorage/worktrees/curfew-track-b-vignette`   | `CurfewKit/Sources/CurfewKit/Domain/WarningStage.swift`, `Curfew/UI/WarningOverlayView.swift`, `CurfewTests/App/Infrastructure/ImmersiveWarningOverlayTests.swift`                                                                           | `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/ImmersiveWarningOverlayTests -only-testing:CurfewTests/FeatureBehaviorTests`           |
+| Wave 1 · Track C   | `immersive-warnings/track-c-chime`    | `/Volumes/BuildStorage/worktrees/curfew-track-c-chime`      | `CurfewKit/Sources/CurfewKit/Settings/CurfewSettingsStore.swift`, `Curfew/App/Infrastructure/WarningSoundPlayer.swift`, `Curfew/UI/Settings/SettingsEnforcementPanels.swift`, `CurfewTests/App/Infrastructure/WarningSoundPlayerTests.swift` | `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/WarningSoundPlayerTests -only-testing:CurfewTests/FullScreenSettingsPresentationTests` |
+| Wave 1 · Track D   | `immersive-warnings/track-d-gestures` | `/Volumes/BuildStorage/worktrees/curfew-track-d-gestures`   | `Curfew/App/Infrastructure/LockoutKeyInterceptor.swift`, `CurfewTests/App/Infrastructure/LockoutKeyInterceptorTests.swift`                                                                                                                   | `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/LockoutKeyInterceptorTests`                                                            |
+| Wave 2 · Integrate | `immersive-warnings`                  | `/Volumes/BuildStorage/worktrees/curfew-immersive-warnings` | `Curfew/App/Infrastructure/OverlayCoordinator.swift`, `Curfew/App/Model/CurfewAppModel.swift`, `Curfew/App/Model/CurfewAppModel+Lifecycle.swift`, `CurfewTests/Snapshots/LockSnapshotTests.swift`, `Documentation/*`                         | Full `CurfewTests`, Debug build, `just snapshot`, format, lint                                                                                                                                           |
 
 ---
 
@@ -81,13 +81,16 @@ Launch Tracks A, B, C, and D concurrently in four separate agent sessions.
 ### Track A (`track-a-notice`): Full-Screen Warning Notice Re-Attachment, Anchoring, and Inline Extension
 
 **Exclusive files:**
+
 - `Curfew/App/Infrastructure/WarningNoticeCoordinator.swift`
 - `CurfewTests/App/Infrastructure/WarningNoticeCoordinatorTests.swift` (new)
 
 **Do not touch:** `OverlayCoordinator.swift`, `CurfewAppModel*.swift`, `LockSnapshotTests.swift`.
 
 #### Red phase (`WarningNoticeCoordinatorTests.swift`)
+
 Write tests covering:
+
 1. `WarningNoticeCoordinator.windowConfiguration.collectionBehavior` contains `.ignoresCycle`, `.canJoinAllSpaces`, `.fullScreenAuxiliary`, and `.stationary`.
 2. Pure `WarningNoticeCoordinator.noticeFrame(for:visibleFrame:safeAreaTopInset:)` anchors against `screen.frame` with notch/menu-bar top clearance so entering or leaving a full-screen Space produces consistent top-right coordinates without jumping below a shrinking `visibleFrame`.
 3. Observing `NSWorkspace.activeSpaceDidChangeNotification` while notices are shown re-orders an off-Space notice window (`!window.isOnActiveSpace` or injected Space check) and stops observing after `hide()`.
@@ -96,6 +99,7 @@ Write tests covering:
 Run the targeted test command and confirm it fails before modifying `WarningNoticeCoordinator.swift`.
 
 #### Green phase (`WarningNoticeCoordinator.swift`)
+
 1. Add `.ignoresCycle` to `WarningNoticeCoordinator.windowConfiguration.collectionBehavior`.
 2. Add pure testable `static func noticeFrame(for screenFrame: CGRect, visibleFrame: CGRect, safeAreaTopInset: CGFloat) -> CGRect` that computes `topClearance = max(max(0, screenFrame.maxY - visibleFrame.maxY), safeAreaTopInset)` (falling back cleanly in full screen where `visibleFrame.maxY == screenFrame.maxY` by preserving menu-bar/notch clearance or `safeAreaTopInset`) and anchors top-right relative to `screenFrame` with `CurfewSpacing.xLarge`. Call `noticeFrame(for: screen.frame, visibleFrame: screen.visibleFrame, safeAreaTopInset: screen.safeAreaInsets.top)` from `noticeFrame(for:)`.
 3. Add a lightweight active-Space observer registered when at least one notice window is visible and torn down in `hide()` and `deinit`. When `activeSpaceDidChangeNotification` fires on `@MainActor`, call `reattachVisibleNotices()` which re-asserts off-Space panels via `orderOut(nil)` then `orderFrontRegardless()` (injectable notification center / `isOnActiveSpace` check so unit tests stay deterministic).
@@ -114,6 +118,7 @@ Run the targeted test command and confirm it fails before modifying `WarningNoti
 ### Track B (`track-b-vignette`): Immersive Peripheral Warning Overlay (`WarningStage` + `WarningOverlayView`)
 
 **Exclusive files:**
+
 - `CurfewKit/Sources/CurfewKit/Domain/WarningStage.swift`
 - `Curfew/UI/WarningOverlayView.swift` (new)
 - `CurfewTests/App/Infrastructure/ImmersiveWarningOverlayTests.swift` (new)
@@ -121,7 +126,9 @@ Run the targeted test command and confirm it fails before modifying `WarningNoti
 **Do not touch:** `OverlayCoordinator.swift`, `FeatureBehaviorTests.swift`, `LockSnapshotTests.swift`.
 
 #### Red phase (`ImmersiveWarningOverlayTests.swift`)
+
 Write tests covering:
+
 1. `WarningStage.overlayOpacity` retains exact existing values (`0`, `0.10`, `0.25`, `0.40`, `1.0`).
 2. New `WarningStage` properties:
    - `showsEntryShimmer`: `true` for `.thirtyMinutes` and `.fifteenMinutes`, `false` elsewhere.
@@ -136,6 +143,7 @@ Write tests covering:
 Run the targeted test command and confirm failure first.
 
 #### Green phase
+
 1. Add `showsEntryShimmer`, `vignetteCenterOpacity`, `vignetteEdgeOpacity`, and `showsFinalBorder` to `WarningStage.swift`. Keep `overlayOpacity` unchanged.
 2. Create `Curfew/UI/WarningOverlayView.swift` containing:
    - `@Observable @MainActor final class WarningOverlayState` (`var stage: WarningStage = .none`, `var secondsRemaining: Int = 0`, `var entryGeneration: Int = 0`).
@@ -151,6 +159,7 @@ Run the targeted test command and confirm failure first.
 ### Track C (`track-c-chime`): Fallback Warning Chime and Local Settings Toggle
 
 **Exclusive files:**
+
 - `CurfewKit/Sources/CurfewKit/Settings/CurfewSettingsStore.swift`
 - `Curfew/App/Infrastructure/WarningSoundPlayer.swift` (new)
 - `Curfew/UI/Settings/SettingsEnforcementPanels.swift`
@@ -159,7 +168,9 @@ Run the targeted test command and confirm failure first.
 **Do not touch:** `CurfewAppModel*.swift`, `curfew-protocols`.
 
 #### Red phase (`WarningSoundPlayerTests.swift`)
+
 Write tests covering:
+
 1. `CurfewSettings` JSON decoding without `warningFallbackSoundEnabled` defaults to `true`, and encoding/decoding with `false` round-trips `false`.
 2. `WarningSoundPolicy` (`enum WarningSoundCue: Equatable { case fiveMinutes, oneMinute, finalTenSeconds }`):
    - Returns `nil` when `enabled == false` or `notificationsAuthorized == true`.
@@ -170,6 +181,7 @@ Write tests covering:
 Run the targeted test command and confirm failure first.
 
 #### Green phase
+
 1. In `CurfewSettingsStore.swift`, add `public var warningFallbackSoundEnabled: Bool` defaulting to `true` across `CodingKeys`, memberwise `init` (default parameter `warningFallbackSoundEnabled: Bool = true`), and `init(from:)` using `decodeIfPresent(Bool.self, forKey: .warningFallbackSoundEnabled) ?? true`. Leave existing `.default` static preset working seamlessly.
 2. Create `Curfew/App/Infrastructure/WarningSoundPlayer.swift`:
    - `WarningSoundCue`, `WarningSoundPolicy`, `protocol WarningSoundPlaying: AnyObject` with `func update(enabled: Bool, stage: WarningStage, secondsRemaining: Int, now: Date)`, `NoOpWarningSoundPlayer`, and `@MainActor final class SystemWarningSoundPlayer: WarningSoundPlaying`.
@@ -181,13 +193,16 @@ Run the targeted test command and confirm failure first.
 ### Track D (`track-d-gestures`): Trackpad Space-Swipe Gesture Interception During Lockout
 
 **Exclusive files:**
+
 - `Curfew/App/Infrastructure/LockoutKeyInterceptor.swift`
 - `CurfewTests/App/Infrastructure/LockoutKeyInterceptorTests.swift`
 
 **Do not touch:** `LockoutFocusController.swift`, `LockoutCoverageMonitor*.swift`.
 
 #### Red phase (`LockoutKeyInterceptorTests.swift`)
+
 Add a `LockoutGesturePolicyTests` struct verifying:
+
 1. `LockoutGesturePolicy.gestureEventTypeRawValue == 29` (`NSEvent.EventType.gesture`).
 2. `LockoutGesturePolicy.shouldBlockEventType(29) == true`.
 3. `LockoutGesturePolicy.shouldBlockEventType(CGEventType.scrollWheel.rawValue) == false`, `leftMouseDown` is `false`, `mouseMoved` is `false`, and `keyDown` is `false`.
@@ -196,6 +211,7 @@ Add a `LockoutGesturePolicyTests` struct verifying:
 Run the targeted test command and confirm failure first.
 
 #### Green phase (`LockoutKeyInterceptor.swift`)
+
 1. Add `enum LockoutGesturePolicy` with `static let gestureEventTypeRawValue: UInt32 = 29` and `static func shouldBlockEventType(_ rawValue: UInt32) -> Bool` returning `rawValue == gestureEventTypeRawValue`.
 2. Add `static var lockoutEventMask: CGEventMask` on `LockoutKeyInterceptor` combining `.keyDown`, `.flagsChanged`, and `LockoutGesturePolicy.gestureEventTypeRawValue` (never `.mouseMoved`), and use it in `installTap()`.
 3. Update `eventCallback` so `LockoutGesturePolicy.shouldBlockEventType(type.rawValue)` returns `nil` cleanly before the keycode check. Keep `TapPortBox` and `CGEvent.tapEnable` re-enabling untouched.
@@ -221,9 +237,9 @@ Execute Wave 2 only after all four Wave 1 tracks report green targeted tests, cl
    - `CurfewTests/Snapshots/LockSnapshotTests.swift`:
      - Add snapshot renders for `T-30` and `T-15` notices showing `"15 more minutes"` inline beside `"Dismiss"`.
      - Add `testRenderWarningOverlays()` rendering 1440x900 PNGs of `ImmersiveWarningOverlayView` for `T-5`, `T-2`, `T-1`, `T-10s`, and Reduce Transparency (`build/screenshots/curfew-warning-*.png`).
-   - `Documentation/fullscreen-lockout-and-warnings.md`, `Documentation/todos.md`, and `Documentation/todo-test-matrix.md`:
+   - `Documentation/fullscreen-lockout-and-warnings.md` and `Documentation/todos.md`:
      - Document the neutral black radial vignette, inline notice extension action, fallback chime setting/behavior, and trackpad gesture blocking.
-     - Update checkbox `[x]` for `"Add immersive Horizon dusk warning visuals and optional fallback chimes."` in `Documentation/todos.md` and register all new test suites in `Documentation/todo-test-matrix.md`.
+     - Update checkbox `[x]` for `"Add immersive Horizon dusk warning visuals and optional fallback chimes."` in `Documentation/todos.md`.
 4. **Full Verification Gate:**
    ```bash
    ./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests CurfewKit/Sources CurfewKit/Tests
@@ -266,13 +282,17 @@ These cannot be completed headlessly inside a single Wave 1 worker and stay open
 Copy and send one prompt per worker session simultaneously (replacing `<BASE_BRANCH>` with `origin/main` once PR #182 merges, or `origin/immersive-warnings` right now):
 
 ### Worker A (`track-a-notice`)
+
 > Execute **Wave 1 · Track A (`track-a-notice`)** from `Documentation/internal/fullscreen-lockout-and-warnings-plan.md` in repo `/Users/williecubed/Projects/TheHypertextStudio/curfew`. Create worktree `/Volumes/BuildStorage/worktrees/curfew-track-a-notice` on branch `immersive-warnings/track-a-notice` from `<BASE_BRANCH>` and run `./bootstrap worktree prepare` if needed. Follow Red-Green-Refactor strictly, touch ONLY `Curfew/App/Infrastructure/WarningNoticeCoordinator.swift` and `CurfewTests/App/Infrastructure/WarningNoticeCoordinatorTests.swift`, pass SwiftFormat (`--lint`), `swiftlint lint --strict`, and `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/WarningNoticeCoordinatorTests -only-testing:CurfewTests/WarningNoticeVisibilityTests`, then commit atomically on `immersive-warnings/track-a-notice` and report your commit hash and test output.
 
 ### Worker B (`track-b-vignette`)
+
 > Execute **Wave 1 · Track B (`track-b-vignette`)** from `Documentation/internal/fullscreen-lockout-and-warnings-plan.md` in repo `/Users/williecubed/Projects/TheHypertextStudio/curfew`. Create worktree `/Volumes/BuildStorage/worktrees/curfew-track-b-vignette` on branch `immersive-warnings/track-b-vignette` from `<BASE_BRANCH>` and run `./bootstrap worktree prepare` if needed. Follow Red-Green-Refactor strictly, touch ONLY `CurfewKit/Sources/CurfewKit/Domain/WarningStage.swift`, `Curfew/UI/WarningOverlayView.swift`, and `CurfewTests/App/Infrastructure/ImmersiveWarningOverlayTests.swift`, keep warnings neutral black (no amber wash) with zero 60 fps `TimelineView`, pass SwiftFormat (`--lint`), `swiftlint lint --strict`, and `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/ImmersiveWarningOverlayTests -only-testing:CurfewTests/FeatureBehaviorTests`, then commit atomically on `immersive-warnings/track-b-vignette` and report your commit hash and test output.
 
 ### Worker C (`track-c-chime`)
+
 > Execute **Wave 1 · Track C (`track-c-chime`)** from `Documentation/internal/fullscreen-lockout-and-warnings-plan.md` in repo `/Users/williecubed/Projects/TheHypertextStudio/curfew`. Create worktree `/Volumes/BuildStorage/worktrees/curfew-track-c-chime` on branch `immersive-warnings/track-c-chime` from `<BASE_BRANCH>` and run `./bootstrap worktree prepare` if needed. Follow Red-Green-Refactor strictly, touch ONLY `CurfewKit/Sources/CurfewKit/Settings/CurfewSettingsStore.swift`, `Curfew/App/Infrastructure/WarningSoundPlayer.swift`, `Curfew/UI/Settings/SettingsEnforcementPanels.swift`, and `CurfewTests/App/Infrastructure/WarningSoundPlayerTests.swift`, keep `warningFallbackSoundEnabled` local-only with backward-compatible `decodeIfPresent` defaulting to `true`, pass SwiftFormat (`--lint`), `swiftlint lint --strict`, and `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/WarningSoundPlayerTests -only-testing:CurfewTests/FullScreenSettingsPresentationTests`, then commit atomically on `immersive-warnings/track-c-chime` and report your commit hash and test output.
 
 ### Worker D (`track-d-gestures`)
+
 > Execute **Wave 1 · Track D (`track-d-gestures`)** from `Documentation/internal/fullscreen-lockout-and-warnings-plan.md` in repo `/Users/williecubed/Projects/TheHypertextStudio/curfew`. Create worktree `/Volumes/BuildStorage/worktrees/curfew-track-d-gestures` on branch `immersive-warnings/track-d-gestures` from `<BASE_BRANCH>` and run `./bootstrap worktree prepare` if needed. Follow Red-Green-Refactor strictly, touch ONLY `Curfew/App/Infrastructure/LockoutKeyInterceptor.swift` and `CurfewTests/App/Infrastructure/LockoutKeyInterceptorTests.swift`, never register `.mouseMoved` in the tap mask, pass SwiftFormat (`--lint`), `swiftlint lint --strict`, and `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests/LockoutKeyInterceptorTests`, then commit atomically on `immersive-warnings/track-d-gestures` and report your commit hash and test output.

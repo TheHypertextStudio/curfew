@@ -39,7 +39,7 @@
 
 ### Task 1: Native account reconnect and current staging presence — owner: primary agent
 
-**Files:** `Curfew/Core/Features/AccountEnrollmentController+ReadyReauthorization.swift`, `AccountOAuthEnrollment.swift` and related status/diagnostic code; `CurfewTests/Core/Sync/ReadyAccountReauthorizationSafetyTests.swift`; `Documentation/todos.md`, `Documentation/todo-test-matrix.md`, `Documentation/remote-mcp-acceptance.md`.
+**Files:** `Curfew/Core/Features/AccountEnrollmentController+ReadyReauthorization.swift`, `AccountOAuthEnrollment.swift` and related status/diagnostic code; `CurfewTests/Core/Sync/ReadyAccountReauthorizationSafetyTests.swift`; `Documentation/todos.md`, `Documentation/remote-mcp-acceptance.md`.
 
 - [x] Add a regression for browser-complete/native-connection-failed while preserving the existing enrolled Mac and refresh token; observe its failure in isolated CI.
 - [ ] Make the smallest state/copy correction and add privacy-safe boundary diagnostics for callback, token exchange, userinfo, credential commit, and status publication. Log stage/status only, never code, token, URL, recovery data, or account ID.

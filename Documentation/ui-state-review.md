@@ -12,25 +12,25 @@ visible at the decision. Preserve all enforcement policy and stored identifiers.
 Each row defines the states to exercise, the information users need, and the next
 action. Transitions must update while the window remains open.
 
-| Surface | Reachable states | Required presentation and next action |
-| --- | --- | --- |
-| Setup | Welcome, schedule unreviewed/reviewed, budget, Accessibility missing/granted/revoked, confirmation, returning user | One step title and next action. Schedule review and live Accessibility trust still gate completion. Back and dismissal preserve existing semantics. |
-| Today / menu bar | Setup incomplete, off/on, day off, countdown, warning, locked, extended, overridden | Show actual phase and next lock/unlock time. Readiness must not imply Curfew is on. Open Schedule for missing schedule; setup for incomplete setup. |
-| Protection | Healthy, missing Accessibility, interrupted event tap, helper unavailable/unauthorized/stale/registration failed | Healthy is “Ready to enforce.” Degraded states explain the problem and appropriate repair, without suggesting Accessibility repairs a helper signature. |
+| Surface               | Reachable states                                                                                                                          | Required presentation and next action                                                                                                                               |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Setup                 | Welcome, schedule unreviewed/reviewed, budget, Accessibility missing/granted/revoked, confirmation, returning user                        | One step title and next action. Schedule review and live Accessibility trust still gate completion. Back and dismissal preserve existing semantics.                 |
+| Today / menu bar      | Setup incomplete, off/on, day off, countdown, warning, locked, extended, overridden                                                       | Show actual phase and next lock/unlock time. Readiness must not imply Curfew is on. Open Schedule for missing schedule; setup for incomplete setup.                 |
+| Protection            | Healthy, missing Accessibility, interrupted event tap, helper unavailable/unauthorized/stale/registration failed                          | Healthy is “Ready to enforce.” Degraded states explain the problem and appropriate repair, without suggesting Accessibility repairs a helper signature.             |
 | Background protection | Not installed/not found, needs approval, registered; connection ready/unavailable/unauthorized/stale/registration failed; operation error | Install, approve in System Settings, remove, or review troubleshooting as appropriate. Registration does not mean connected. Keep diagnostics available separately. |
-| Startup | Login item not registered/not found, needs approval, enabled, operation failure | Open at login; approval action when needed; inline error on failure. |
-| Limits | Weekly counts zero/nonzero, durations at bounds, budgets available/exhausted, reset day | Separate weekly allowance from duration. Explain extension versus override once. Preserve ranges and reset semantics. |
-| Schedule | Normal/overnight/day off, pending stricter/weaker edit, applied confirmation | Work ends / Work resumes. Show effective time for pending edits and preserve cooldowns. |
-| Warnings | Every warning stage, interval bounds | Distinct stage labels with minutes; normalization and ordering preserved. |
-| Shutdown | Unavailable, off/on, scheduled/retry, denied/failed/completed | Delay shown only when enabled. State unsaved-work risk and permission requirement. Never execute shutdown in capture fixtures. |
-| Assistants | Build disabled, off/on, Claude absent/unconfigured/replacement/configured, registration failure/restart needed, copied | Hide unavailable setup. Show journal read access and consent behavior. Copy feedback; refresh registration after action; disclose manual configuration. |
-| AI requests | Queue/automatic/read-only; no pending/one/multiple; approved/denied/dismissed/execution failure | Review opens the real request. Preserve signed-request restrictions and default approval policy. Dismissal denies through existing path. |
-| Calendar | Build hidden, Plus locked, permission unknown/granted/denied/restricted, events empty/populated | No disabled-build advertising. Permission action and accurate event count; no claim that events change schedules. |
-| Devices / sync | Build hidden/local only, empty/local/remote devices; idle/syncing/synced/failed/iCloud unavailable | Hide nonfunctional setup advice. Show real sync status; readable error with details. |
-| Plus | No key/empty draft/invalid key, lifetime/subscription active, expired, deactivated | Offer only build-enabled benefits. Activation disabled for empty key. “Active until” never “renews.” |
-| Journal | Entries empty/populated, prompts empty/populated/editing; reflection text/rating/mood, missing required answers/submitted/skipped | Clear empty-state action; one submission action; preserve required-answer validation and local storage. |
-| Activity / export | Empty/populated, Markdown/JSON/CSV, save cancelled/succeeded/failed | Explain empty history without implying failure. Preserve format choice; failure remains actionable. |
-| Removal | Confirmation/cancel, helper removal failure, complete/partial data removal | Explicit irreversible consequences and retained cloud data; never perform deletion in capture fixtures. |
+| Startup               | Login item not registered/not found, needs approval, enabled, operation failure                                                           | Open at login; approval action when needed; inline error on failure.                                                                                                |
+| Limits                | Weekly counts zero/nonzero, durations at bounds, budgets available/exhausted, reset day                                                   | Separate weekly allowance from duration. Explain extension versus override once. Preserve ranges and reset semantics.                                               |
+| Schedule              | Normal/overnight/day off, pending stricter/weaker edit, applied confirmation                                                              | Work ends / Work resumes. Show effective time for pending edits and preserve cooldowns.                                                                             |
+| Warnings              | Every warning stage, interval bounds                                                                                                      | Distinct stage labels with minutes; normalization and ordering preserved.                                                                                           |
+| Shutdown              | Unavailable, off/on, scheduled/retry, denied/failed/completed                                                                             | Delay shown only when enabled. State unsaved-work risk and permission requirement. Never execute shutdown in capture fixtures.                                      |
+| Assistants            | Build disabled, off/on, Claude absent/unconfigured/replacement/configured, registration failure/restart needed, copied                    | Hide unavailable setup. Show journal read access and consent behavior. Copy feedback; refresh registration after action; disclose manual configuration.             |
+| AI requests           | Queue/automatic/read-only; no pending/one/multiple; approved/denied/dismissed/execution failure                                           | Review opens the real request. Preserve signed-request restrictions and default approval policy. Dismissal denies through existing path.                            |
+| Calendar              | Build hidden, Plus locked, permission unknown/granted/denied/restricted, events empty/populated                                           | No disabled-build advertising. Permission action and accurate event count; no claim that events change schedules.                                                   |
+| Devices / sync        | Build hidden/local only, empty/local/remote devices; idle/syncing/synced/failed/iCloud unavailable                                        | Hide nonfunctional setup advice. Show real sync status; readable error with details.                                                                                |
+| Plus                  | No key/empty draft/invalid key, lifetime/subscription active, expired, deactivated                                                        | Offer only build-enabled benefits. Activation disabled for empty key. “Active until” never “renews.”                                                                |
+| Journal               | Entries empty/populated, prompts empty/populated/editing; reflection text/rating/mood, missing required answers/submitted/skipped         | Clear empty-state action; one submission action; preserve required-answer validation and local storage.                                                             |
+| Activity / export     | Empty/populated, Markdown/JSON/CSV, save cancelled/succeeded/failed                                                                       | Explain empty history without implying failure. Preserve format choice; failure remains actionable.                                                                 |
+| Removal               | Confirmation/cancel, helper removal failure, complete/partial data removal                                                                | Explicit irreversible consequences and retained cloud data; never perform deletion in capture fixtures.                                                             |
 
 ## Visual acceptance protocol
 
@@ -208,7 +208,7 @@ state may unlock the UI while durable completion retries; the local deadline is
 removed only after root acknowledgement. Remote authority remains independent.
 These are substantive integration changes, so the color-only rollback note above
 must not be applied to daemon/account integration files. See the current integration
-sections in `todos.md` and `todo-test-matrix.md` for coverage and remaining acceptance.
+sections in `todos.md` for remaining acceptance.
 
 ## Contradictory combinations reviewed
 
@@ -271,7 +271,6 @@ with a past scheduled lock shows “Curfew is off. Review your schedule.” inst
 of “0:00.” The state-consistency capture runs first to expose fixture failures
 early. `PresentationStateTests.lockedCountdown` and the remote capture both cover
 this presentation-only correction; enforcement and stored schedules are unchanged.
-
 
 Returning setup review now derives its content from the saved setup state instead
 of the walkthrough cursor. A revoked Accessibility grant immediately shows its

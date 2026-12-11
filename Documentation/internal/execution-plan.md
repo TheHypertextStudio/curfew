@@ -131,5 +131,4 @@ No large integration targets should start before Milestone A and B acceptance cr
 ## Tracking
 
 - Source backlog remains `Documentation/todos.md`.
-- Test mapping remains `Documentation/todo-test-matrix.md`.
 - This file defines execution order and release gating.

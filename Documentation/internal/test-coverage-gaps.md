@@ -1,6 +1,6 @@
 # Test Coverage Gaps
 
-This document enumerates all remaining test coverage gaps as of the current `Documentation/todos.md` and `Documentation/todo-test-matrix.md`.
+This document enumerates all remaining test coverage gaps as of the current `Documentation/todos.md`.
 
 ## Summary
 
