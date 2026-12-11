@@ -17,8 +17,8 @@ struct RestScreenSaverBundleTests {
         try companion.loadAndReturnError()
         let principal = try #require(companion.principalClass as? NSObject.Type)
         #expect(principal.isSubclass(of: ScreenSaverView.self))
-        // Xcode's test destination builds a native slice. Universal distribution
-        // is checked against the actual artifact by verify-release-artifact.sh.
+        // Xcode's test destination builds only the native slice, so this test
+        // cannot see the universal slices of a distribution build.
         #if arch(arm64)
             let hostArchitecture = NSBundleExecutableArchitectureARM64
         #elseif arch(x86_64)

@@ -34,8 +34,9 @@ xcodebuild build \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
     >/dev/null
 
-# Fail closed if an unexpected signing override produced an installed-app identity.
-if /usr/bin/codesign -dv --verbose=4 "$APP" 2>&1 | /usr/bin/grep -Eq '^TeamIdentifier=[A-Z0-9]{10}$'; then
+# Fail closed if an unexpected signing override signed the bundle. An unsigned
+# build never gets a bundle seal, so any seal means some identity signed it.
+if [[ -e "$APP/Contents/_CodeSignature" ]]; then
     echo "Capture requires an unsigned fixture build; refusing to launch a signed app." >&2
     exit 1
 fi

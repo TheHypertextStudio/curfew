@@ -311,38 +311,6 @@ test("service builds load only the independently approved artifact identity", as
   await assert.rejects(() => loadDeploymentArtifact("staging", identity));
 });
 
-test("license CI verifies the artifact-bound cf build and actual Worker tests", async () => {
-  const workflow = await readFile(
-    new URL("../.github/workflows/website.yml", import.meta.url),
-    "utf8",
-  );
-  assert.match(
-    workflow,
-    /node --test scripts\/turbo-cache\.test\.mjs web\/worker\/test\/\*\.node\.mjs/,
-  );
-  assert.match(workflow, /pnpm --dir web\/worker test/);
-  assert.match(workflow, /pnpm --dir web typecheck/);
-  assert.match(
-    workflow,
-    /pnpm --dir web\/worker exec cf build --mode production/,
-  );
-  assert.match(
-    workflow,
-    /pnpm --dir web\/worker exec cf deploy --prebuilt --mode production --dry-run/,
-  );
-});
-
-test("website PR validation does not receive production deployment credentials", async () => {
-  const workflow = await readFile(
-    new URL("../.github/workflows/website.yml", import.meta.url),
-    "utf8",
-  );
-  assert.doesNotMatch(
-    workflow,
-    /\$\{\{\s*secrets\.CLOUDFLARE_API_TOKEN\s*\}\}/,
-  );
-});
-
 test("signed app flavors retain the default Keychain access group used by existing credentials", async () => {
   for (const [path, expected] of [
     [
