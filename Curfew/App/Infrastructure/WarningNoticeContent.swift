@@ -61,6 +61,21 @@ enum WarningNoticeLifetime {
 
 /// The notice's words: the countdown to curfew and the stage line.
 enum WarningNoticeContent {
+    /// Whole seconds to curfew for the tick, the chime and the overlay.
+    /// `minutesRemaining` is `Int.max` while idle or locked, and multiplying
+    /// it by 60 traps, so both inputs are clamped to a day first.
+    static func secondsRemaining(
+        lockDate: Date?,
+        minutesRemaining: Int,
+        now: Date
+    ) -> Int {
+        if let lockDate {
+            let interval = min(max(0, lockDate.timeIntervalSince(now).rounded(.up)), 86400)
+            return Int(interval)
+        }
+        return min(max(0, minutesRemaining), 1440) * 60
+    }
+
     /// The time to curfew: whole minutes, rounded up, until the final
     /// minute, then minutes and seconds. A seconds count ticking in the
     /// corner of the screen for half an hour pulls the eye every second.

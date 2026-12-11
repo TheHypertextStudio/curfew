@@ -57,14 +57,12 @@ struct TapWatchdogDecisionTests {
 /// Unit tests for trackpad gesture interception policy and the tap's event
 /// mask during lockout.
 struct LockoutGesturePolicyTests {
-    @Test("Gesture event type raw value matches NSEvent.EventType.gesture (29)")
-    func gestureEventTypeRawValueIs29() {
-        #expect(LockoutGesturePolicy.gestureEventTypeRawValue == 29)
-    }
-
-    @Test("Gesture events (rawValue 29) are blocked during lockout")
-    func blocksGestureEventType() {
-        #expect(LockoutGesturePolicy.shouldBlockEventType(29) == true)
+    @Test("The whole Dock gesture stream (29, 30, 31) is blocked during lockout")
+    func blocksDockGestureStream() {
+        #expect(LockoutGesturePolicy.dockGestureEventTypes == [29, 30, 31])
+        for raw: UInt32 in [29, 30, 31] {
+            #expect(LockoutGesturePolicy.shouldBlockEventType(raw))
+        }
     }
 
     @Test("Scroll wheel, mouse clicks, mouse moves, and keyDown are not blocked as gestures")
@@ -96,13 +94,14 @@ struct LockoutGesturePolicyTests {
         let mask = LockoutKeyInterceptor.lockoutEventMask
         let keyDownBit = CGEventMask(1) << CGEventType.keyDown.rawValue
         let flagsChangedBit = CGEventMask(1) << CGEventType.flagsChanged.rawValue
-        let gestureBit = CGEventMask(1) << 29
         let mouseMovedBit = CGEventMask(1) << CGEventType.mouseMoved.rawValue
         let scrollWheelBit = CGEventMask(1) << CGEventType.scrollWheel.rawValue
 
         #expect((mask & keyDownBit) != 0)
         #expect((mask & flagsChangedBit) != 0)
-        #expect((mask & gestureBit) != 0)
+        for raw: UInt32 in [29, 30, 31] {
+            #expect((mask & (CGEventMask(1) << raw)) != 0)
+        }
         #expect((mask & mouseMovedBit) == 0)
         #expect((mask & scrollWheelBit) == 0)
     }

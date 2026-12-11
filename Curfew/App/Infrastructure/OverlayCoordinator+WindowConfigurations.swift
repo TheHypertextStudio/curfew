@@ -52,4 +52,22 @@ extension OverlayCoordinator {
         isMovable: false,
         hidesOnDeactivate: false
     )
+
+    func apply(configuration: OverlayWindowConfiguration, to window: NSWindow) {
+        let coversScreen = !configuration.ignoresMouseEvents
+        window.isReleasedWhenClosed = false
+        window.setAccessibilityModal(coversScreen)
+        window.isOpaque = coversScreen
+        window.backgroundColor = coversScreen ? .black : .clear
+        if coversScreen {
+            window.appearance = NSAppearance(named: .darkAqua)
+        }
+        window.hasShadow = false
+        window.level = configuration.level
+        window.ignoresMouseEvents = configuration.ignoresMouseEvents
+        window.collectionBehavior = configuration.collectionBehavior
+        window.isMovable = configuration.isMovable
+        window.hidesOnDeactivate = configuration.hidesOnDeactivate
+        window.canHide = configuration.canHide
+    }
 }

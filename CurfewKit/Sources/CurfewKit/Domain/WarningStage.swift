@@ -197,49 +197,13 @@ public enum WarningStage: Equatable {
 
     /// `true` when entering this stage triggers the top-edge entry shimmer
     /// (`T-30` and `T-15` only). Earlier and later stages omit the shimmer so
-    /// the radial vignette can carry urgency from `T-5` onward.
+    /// the continuous dusk dim can carry urgency from `T-5` onward.
     public var showsEntryShimmer: Bool {
         switch self {
         case .thirtyMinutes, .fifteenMinutes:
             true
         case .none, .fiveMinutes, .twoMinutes, .oneMinute, .lockout:
             false
-        }
-    }
-
-    /// Neutral black opacity at the center of the radial warning vignette
-    /// (`0`–`1`). Remains `0` through `T-15`, ramps softly from `T-5` to `T-1`
-    /// so active work stays readable, and reaches `1.0` at lockout.
-    public var vignetteCenterOpacity: Double {
-        switch self {
-        case .none, .thirtyMinutes, .fifteenMinutes:
-            0
-        case .fiveMinutes:
-            0.02
-        case .twoMinutes:
-            0.08
-        case .oneMinute:
-            0.18
-        case .lockout:
-            1.0
-        }
-    }
-
-    /// Neutral black opacity at the outer screen edge of the radial warning
-    /// vignette (`0`–`1`). Remains `0` through `T-15`, deepens across `T-5`,
-    /// `T-2`, and `T-1`, and reaches `1.0` at lockout.
-    public var vignetteEdgeOpacity: Double {
-        switch self {
-        case .none, .thirtyMinutes, .fifteenMinutes:
-            0
-        case .fiveMinutes:
-            0.24
-        case .twoMinutes:
-            0.42
-        case .oneMinute:
-            0.62
-        case .lockout:
-            1.0
         }
     }
 
