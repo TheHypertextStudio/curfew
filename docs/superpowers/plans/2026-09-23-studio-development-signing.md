@@ -18,7 +18,7 @@
 - Keep app and protocol versions in `0.0.x`; avoid a protocol schema change unless a demonstrated wire-format need forces the three-repository release ceremony.
 - Do not install an unsigned or colliding bundle, invoke production `scripts/uninstall.sh` for StudioDev, merge or squash commits, or clear another flavor's state.
 - Keep one cohesive implementation commit with a high-level subject, explanatory body, and `Co-authored-by: Codex <noreply@openai.com>`; the user's instruction against many small versioned commits overrides the skill's default per-task commits.
-- Update `Documentation/todos.md` and `Documentation/todo-test-matrix.md` with implementation, test, operational, risk, and rollback notes.
+- Update `Documentation/todos.md` with implementation, test, operational, risk, and rollback notes.
 
 ## Review Focus
 
@@ -79,7 +79,7 @@
 
 ### Task 4: Complete repository gates as one implementation change
 
-**Files:** Update `Documentation/todos.md`, `Documentation/todo-test-matrix.md`, and the spec/plan only when a tested behavior changes. Commit code and docs together; do not bump a package or app version.
+**Files:** Update `Documentation/todos.md` and the spec/plan only when a tested behavior changes. Commit code and docs together; do not bump a package or app version.
 
 **Interfaces:** Existing Debug and Release build settings and outputs remain the same; StudioDev is additive.
 

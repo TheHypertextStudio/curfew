@@ -28,7 +28,7 @@
 
 ## Task 1: Retire Superseded Blocker Operations
 
-**Files:** `web/extension/src/controller.ts`, `web/extension/test/controller.test.ts`, `Documentation/chrome-extension.md`, `Documentation/todos.md`, `Documentation/todo-test-matrix.md`.
+**Files:** `web/extension/src/controller.ts`, `web/extension/test/controller.test.ts`, `Documentation/chrome-extension.md`, `Documentation/todos.md`.
 
 - [x] Add controlled storage-read/write barriers to the existing test dependency harness.
 - [x] Observe failing regressions for newer navigation, tab closure, newer blocked navigation, and session completion; retain passing same-navigation and other-tab controls. Parent cloud verified the exact r2 kit: baseline 46/46; expanded 54 total, 48 pass and six exact failures, no skips; typecheck exit 0.

@@ -1,6 +1,6 @@
 # System permission recovery
 
-This note is for Curfew maintainers changing permission checks or enforcement. Preserve the checks at the action boundary and run the regression tests in `todo-test-matrix.md` before shipping.
+This note is for Curfew maintainers changing permission checks or enforcement. Preserve the checks at the action boundary and run the permission regression tests before shipping.
 
 ## Accessibility
 

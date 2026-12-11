@@ -76,6 +76,10 @@ that future endpoint or sender changes need no edits to this local configuration
 This file supports local tooling only and does not change hosted resources or
 send email. Roll back a manifest change by restoring it and regenerating.
 
+`node scripts/license-worker.mjs render-config --output <local-path>` fills the
+committed `web/worker/wrangler.toml.example` template with the selected Worker,
+KV namespace and hostname. Do not commit the rendered file.
+
 Deploy with the pinned native `cf` CLI and
 `web/worker/cloudflare.config.ts`. It consumes the same immutable endpoint
 artifact as the app, website, and account service. A rendered Wrangler file is

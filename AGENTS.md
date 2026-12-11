@@ -40,8 +40,6 @@ Primary code and docs locations:
 - `CurfewUITests/` UI tests
 - `Documentation/plan.md` product requirements
 - `Documentation/curfew-sync.md` Curfew Sync product design (the coordinator's external contract — backend internals live in the `curfew-sync` repo)
-- `Documentation/todos.md` implementation backlog and status
-- `Documentation/todo-test-matrix.md` behavior-to-test mapping
 
 ## Non-Negotiable Rules
 
@@ -173,21 +171,13 @@ Hard prohibitions:
 
 ## Mandatory Documentation Workflow (Comprehensive Gate)
 
-Every substantive change must update docs in the same change set.
+Every substantive change must leave docs accurate in the same change set.
 
 Required updates:
 
-1. `Documentation/todos.md`
+- Add or update behavior notes, architecture notes, operational guidance, or release notes content under `Documentation/` when the change affects those areas.
 
-- Update item status (`[ ]`, `[-]`, `[x]`) and relevant notes.
-
-2. `Documentation/todo-test-matrix.md`
-
-- Add or adjust mappings from changed behavior/todo items to automated tests.
-
-3. Additional docs under `Documentation/` when needed
-
-- Add or update behavior notes, architecture notes, operational guidance, or release notes content when the change affects those areas.
+Open or deferred work is tracked as Docket tasks, not in repository files.
 
 Doc verification commands:
 
@@ -196,14 +186,13 @@ Doc verification commands:
 git diff --name-only -- Documentation/
 
 # review exact doc edits before completion claim
-git diff -- Documentation/todos.md Documentation/todo-test-matrix.md
+git diff -- Documentation/
 ```
 
 Documentation content requirements for substantive work:
 
 - What changed and why
 - Behavioral impact and user-visible impact
-- Test coverage impact
 - Operational/release impact
 - Risk and rollback notes (if applicable)
 

@@ -17,7 +17,7 @@
 - Presentation, a request to wake a display, and permission to unlock are separate decisions.
 - Preserve schedule evaluation, override validation, deadline persistence, enforcement ownership, helper recovery, and shortcut interception.
 - No new dependencies, remote schemas, entitlement changes, full customization editor, or power-management implementation in the core visual refactor.
-- No production code before an observed failing test. Every implementation slice updates `Documentation/todos.md` and `Documentation/todo-test-matrix.md`.
+- No production code before an observed failing test. Every implementation slice updates `Documentation/todos.md`.
 - Repository staging/commit rule: `git restore --staged . && git add <explicit-paths> && git commit -F <message-file>` in one invocation. Never stage unrelated work.
 - Preserve unrelated edits. Before execution, inspect active worktrees and use a suitable isolated checkout when needed.
 
@@ -33,20 +33,20 @@
 
 Paths below are existing unless marked new. New types stay app-local; do not add them to the cross-device protocol.
 
-| File | Responsibility |
-| --- | --- |
-| `Curfew/App/Infrastructure/OverlayCoordinator.swift` | Persistent per-display hosts, reconciliation, coverage and input policy |
-| `Curfew/App/Model/CurfewAppModel+Reflection.swift` | Session-scoped reflection lifecycle and shared in-memory drafts |
-| `Curfew/App/Model/CurfewAppModel+Lifecycle.swift` | Preserve accounting reset; propagate authoritative transitions |
-| `Curfew/App/Model/CurfewAppModel+Sky.swift` | Supply retained scheduled interval to atmospheric calculation |
-| New `Curfew/App/Model/RestPresentation.swift` | Pure semantic snapshot, interval, content identity and appearance values |
-| New `Curfew/UI/RestScreenView.swift` | Shared sky/clock/status/content/action composition |
-| `Curfew/UI/LockoutScreenView.swift`, `Curfew/UI/DaybreakReflectionView.swift` | Reuse their meaningful content inside that composition; remove duplicate full-screen ownership |
-| `Curfew/UI/ReflectionFormView.swift` | Bind editable answers to shared session state |
-| `Curfew/UI/Sundown/SkyMoment.swift`, `Curfew/UI/Sundown/SundownSky.swift` | Continuous atmosphere and visibility-aware ambient rendering |
-| New `Curfew/App/Infrastructure/RestDisplayLifecycle.swift` | Visibility/reveal policy, display identity, notification coalescing |
-| `Curfew/App/Model/CurfewAppModel+Reassertion.swift` | Refresh state and connect lifecycle without weakening enforcement |
-| `Curfew/App/Demo/DemoFixture.swift`, `CurfewUITests/MarketingCaptureTests.swift` | Safe repeatable overnight/morning/transition captures |
+| File                                                                             | Responsibility                                                                                 |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `Curfew/App/Infrastructure/OverlayCoordinator.swift`                             | Persistent per-display hosts, reconciliation, coverage and input policy                        |
+| `Curfew/App/Model/CurfewAppModel+Reflection.swift`                               | Session-scoped reflection lifecycle and shared in-memory drafts                                |
+| `Curfew/App/Model/CurfewAppModel+Lifecycle.swift`                                | Preserve accounting reset; propagate authoritative transitions                                 |
+| `Curfew/App/Model/CurfewAppModel+Sky.swift`                                      | Supply retained scheduled interval to atmospheric calculation                                  |
+| New `Curfew/App/Model/RestPresentation.swift`                                    | Pure semantic snapshot, interval, content identity and appearance values                       |
+| New `Curfew/UI/RestScreenView.swift`                                             | Shared sky/clock/status/content/action composition                                             |
+| `Curfew/UI/LockoutScreenView.swift`, `Curfew/UI/DaybreakReflectionView.swift`    | Reuse their meaningful content inside that composition; remove duplicate full-screen ownership |
+| `Curfew/UI/ReflectionFormView.swift`                                             | Bind editable answers to shared session state                                                  |
+| `Curfew/UI/Sundown/SkyMoment.swift`, `Curfew/UI/Sundown/SundownSky.swift`        | Continuous atmosphere and visibility-aware ambient rendering                                   |
+| New `Curfew/App/Infrastructure/RestDisplayLifecycle.swift`                       | Visibility/reveal policy, display identity, notification coalescing                            |
+| `Curfew/App/Model/CurfewAppModel+Reassertion.swift`                              | Refresh state and connect lifecycle without weakening enforcement                              |
+| `Curfew/App/Demo/DemoFixture.swift`, `CurfewUITests/MarketingCaptureTests.swift` | Safe repeatable overnight/morning/transition captures                                          |
 
 ## Task 1: Persistent display hosts and interaction continuity
 

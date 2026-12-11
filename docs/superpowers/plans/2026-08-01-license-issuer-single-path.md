@@ -22,12 +22,14 @@
 ### Task 1: Establish the single-issuer regression boundary
 
 **Files:**
+
 - Modify: `scripts/license-worker.test.mjs`
 - Delete: `scripts/issue-license.ts`
 - Delete: `scripts/gen-license-keypair.sh`
 - Delete: `wrangler.toml`
 
 **Interfaces:**
+
 - Consumes: the committed canonical bootstrap entry point `scripts/license-worker.mjs` and canonical template `web/worker/wrangler.toml.example`.
 - Produces: a Node test that fails whenever a root legacy issuer artifact returns.
 
@@ -36,16 +38,16 @@
 Add this test to `scripts/license-worker.test.mjs`:
 
 ```js
-test("only the envelope-v2 Worker bootstrap remains deployable", async () => {
+test('only the envelope-v2 Worker bootstrap remains deployable', async () => {
   for (const legacyPath of [
-    "scripts/issue-license.ts",
-    "scripts/gen-license-keypair.sh",
-    "wrangler.toml",
+    'scripts/issue-license.ts',
+    'scripts/gen-license-keypair.sh',
+    'wrangler.toml',
   ]) {
     await assert.rejects(access(legacyPath));
   }
-  await access("scripts/license-worker.mjs");
-  await access("web/worker/wrangler.toml.example");
+  await access('scripts/license-worker.mjs');
+  await access('web/worker/wrangler.toml.example');
 });
 ```
 
@@ -86,12 +88,13 @@ git restore --staged . && git -c advice.detachedHead=false add scripts/license-w
 ### Task 2: Reconcile operator and release documentation
 
 **Files:**
+
 - Modify: `scripts/release-checklist.md`
 - Modify: `Documentation/todos.md`
-- Modify: `Documentation/todo-test-matrix.md`
 - Modify: `Documentation/RELEASE.md`
 
 **Interfaces:**
+
 - Consumes: `Documentation/license-worker-bootstrap.md` and the commands exposed by `scripts/license-worker.mjs`.
 - Produces: one reproducible production/staging deployment guide without legacy `curfew-pro`, root `wrangler.toml`, or shell-script keygen instructions.
 
@@ -100,19 +103,18 @@ git restore --staged . && git -c advice.detachedHead=false add scripts/license-w
 Create `scripts/license-worker-documentation.test.mjs`:
 
 ```js
-import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import test from "node:test";
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
 
-const operatorDocs = await Promise.all([
-  "scripts/release-checklist.md",
-  "Documentation/todos.md",
-  "Documentation/todo-test-matrix.md",
-  "Documentation/RELEASE.md",
-].map(path => readFile(path, "utf8")));
+const operatorDocs = await Promise.all(
+  ['scripts/release-checklist.md', 'Documentation/todos.md', 'Documentation/RELEASE.md'].map(
+    (path) => readFile(path, 'utf8'),
+  ),
+);
 
-test("operator docs name only the envelope-v2 issuer bootstrap", () => {
-  const text = operatorDocs.join("\\n");
+test('operator docs name only the envelope-v2 issuer bootstrap', () => {
+  const text = operatorDocs.join('\\n');
   assert.match(text, /scripts\/license-worker\.mjs/);
   assert.match(text, /web\/worker\/wrangler\.toml\.example/);
   assert.doesNotMatch(text, /scripts\/issue-license\.ts/);
@@ -139,7 +141,6 @@ Make these exact policy changes:
 - In `scripts/release-checklist.md`, replace legacy keygen/config/deploy steps with `node scripts/license-worker.mjs keygen`, `validate-config`, `render-config`, `dry-run`, and the documented `pnpm exec wrangler deploy --config /secure/user-owned/wrangler.toml` production action.
 - State that the canonical product is `curfew-plus` envelope-v2; do not publish a payment link or ungate `landing/index.html` until live delivery is proven.
 - In `Documentation/todos.md`, replace the legacy `wrangler.toml` completion claim and stale Curfew Pro wording with the canonical Worker/template and the remaining external production-delivery gate.
-- In `Documentation/todo-test-matrix.md`, map the new documentation contract test to the single-path requirement.
 - In `Documentation/RELEASE.md`, replace references to the removed bootstrap artifacts with `Documentation/license-worker-bootstrap.md` and distinguish the staging Curfew hostname from the production rollout.
 
 - [ ] **Step 4: Re-run the documentation contract**
@@ -159,16 +160,18 @@ Expected: test PASS; search returns no operator-facing legacy references.
 Commit `scripts/license-worker-documentation.test.mjs`, the four documentation files, and no runtime credentials:
 
 ```sh
-git restore --staged . && git -c advice.detachedHead=false add scripts/license-worker-documentation.test.mjs scripts/release-checklist.md Documentation/todos.md Documentation/todo-test-matrix.md Documentation/RELEASE.md && git commit -F /private/tmp/curfew-license-issuer-docs-message.txt
+git restore --staged . && git -c advice.detachedHead=false add scripts/license-worker-documentation.test.mjs scripts/release-checklist.md Documentation/todos.md Documentation/RELEASE.md && git commit -F /private/tmp/curfew-license-issuer-docs-message.txt
 ```
 
 ### Task 3: Run the full local release-readiness verification
 
 **Files:**
+
 - Modify: none unless a verification failure identifies a defect.
 - Test: `scripts/license-worker.test.mjs`, `scripts/license-worker-documentation.test.mjs`, `web/worker/test/crypto.test.ts`, `CurfewTests/`
 
 **Interfaces:**
+
 - Consumes: the single issuer boundary and reconciled documentation from Tasks 1–2.
 - Produces: evidence that the Worker and macOS app retain their tested envelope-v2 path without enabling production checkout.
 

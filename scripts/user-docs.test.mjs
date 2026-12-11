@@ -295,12 +295,7 @@ test('release help uses public download and restore entry points without private
 });
 
 test('CLI beta status is explicit in public and internal guidance', async () => {
-  for (const path of [
-    'README.md',
-    'web/docs/cli.mdx',
-    'landing/src/pages/docs.astro',
-    'Documentation/todos.md',
-  ]) {
+  for (const path of ['README.md', 'web/docs/cli.mdx', 'landing/src/pages/docs.astro']) {
     assert.match(
       await read(path),
       /CLI[^\n]*[Bb]eta|[Bb]eta[^\n]*CLI|curfew-ctl[^\n]*[Bb]eta/,
@@ -314,7 +309,10 @@ test('CLI install and upgrade use the public Homebrew tap and retain schedule ed
     const content = await read(path);
     assert.match(content, /^brew install --cask thehypertextstudio\/tap\/curfew$/m);
     assert.match(content, /^brew upgrade --cask thehypertextstudio\/tap\/curfew$/m);
-    assert.match(content, /^curfew-ctl schedule set all --lock 22:00 --unlock 05:00( --day-off false)? --dry-run$/m);
+    assert.match(
+      content,
+      /^curfew-ctl schedule set all --lock 22:00 --unlock 05:00( --day-off false)? --dry-run$/m,
+    );
     assert.doesNotMatch(
       content,
       /brew tap thehypertextstudio\/curfew|\/Applications\/Curfew\.app\/Contents\/Resources\/curfew-ctl/,
