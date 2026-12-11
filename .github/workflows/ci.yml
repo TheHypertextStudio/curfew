@@ -14,6 +14,12 @@ on:
         default: full
         required: true
 
+# A new push to a pull request replaces its older run, which only holds runners
+# for a result nobody needs. Runs on main keep going so every merge is checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   purchases:
     if: github.event_name != 'workflow_dispatch' || inputs.capture_scope == 'full'
