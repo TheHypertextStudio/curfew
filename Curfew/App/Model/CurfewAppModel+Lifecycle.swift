@@ -3,7 +3,6 @@ import EventKit
 import Foundation
 import OSLog
 import UserNotifications
-import WidgetKit
 
 // Enforcement order is documented and kept in one lifecycle review unit.
 // swiftlint:disable file_length
@@ -137,6 +136,9 @@ extension CurfewAppModel {
         // After the durable lockout is reconciled, so a tick that enters a
         // lockout never repairs a helper.
         recoverHelpersAfterUpgradeIfNeeded()
+        // Last, after the durable lockout may have swapped `state` back to
+        // `.locked`, so the widget never sees a phase this tick abandoned.
+        mirrorWidgetState()
     }
 
     /// Settle who owns enforcement this tick, then apply every effect that
@@ -190,23 +192,6 @@ extension CurfewAppModel {
             // nothing about the lockout this line is reporting.
             publishDeviceStatus(trigger: .enforcementPhase)
         }
-        // Reload widget timelines on both phase transitions and warning-
-        // stage transitions. The old behaviour only covered phase, so a
-        // widget viewed during warning escalation stayed on stale copy
-        // until the lockout moment. Per-stage reloads keep the ring and
-        // the label in sync with what the app thinks is happening.
-        if previousPhase != state.phase || previousWarningStage != state.warningStage {
-            // Refresh the live snapshot on the same events that reload the
-            // widget — phase *and* warning-stage transitions — so the widget's
-            // authoritative deadline/phase never lags the app by a stage.
-            // (Extension/override grants sync it directly from their actions.)
-            // Written before the reload so the new timeline reads this state.
-            syncWidgetEnforcementSnapshot()
-            if featureFlags.widgetKitEnabled {
-                WidgetCenter.shared.reloadTimelines(ofKind: CurfewWidgetIdentity.kind)
-            }
-        }
-        previousWarningStage = state.warningStage
         toggleRespawnGuardIfPhaseChanged(previousPhase: previousPhase)
     }
 
@@ -233,7 +218,6 @@ extension CurfewAppModel {
     /// sites so future batching / coalescing can plug in here.
     func persistSettings() {
         settingsStore.save(settings)
-        syncWidgetSharedState()
         mirrorProtectedWorkPolicy()
     }
 

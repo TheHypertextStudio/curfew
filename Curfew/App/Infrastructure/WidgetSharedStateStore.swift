@@ -7,10 +7,10 @@ private let widgetSharedStateLogger = Logger(
     category: "widget-shared-state"
 )
 
-/// Live enforcement snapshot the widget can read between timeline pulls.
-/// Mirrors the subset of ``CurfewEvaluation`` the widget renders — phase
-/// label, minutes remaining, and whether an extension request is offered —
-/// so the timeline doesn't have to re-derive them from raw settings.
+/// Live enforcement snapshot the widget builds its timeline from. Mirrors the
+/// subset of ``CurfewEvaluation`` the widget renders, plus the exact moment
+/// the countdown ends, so an extension, override or Call it a day holds in
+/// the widget for as long as it holds in the app.
 public struct WidgetEnforcementSnapshot: Codable, Equatable {
     public var phase: String
     public var minutesRemaining: Int
@@ -18,6 +18,10 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
     public var lockDate: Date?
     public var unlockDate: Date?
     public var updatedAt: Date
+    /// When the countdown reaches zero: the curfew, or the end of an override
+    /// that locks the Mac again tonight. Absent from files written before
+    /// 0.0.27.
+    public var deadline: Date?
 
     public init(
         phase: String,
@@ -25,7 +29,8 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         canRequestExtension: Bool,
         lockDate: Date?,
         unlockDate: Date?,
-        updatedAt: Date
+        updatedAt: Date,
+        deadline: Date? = nil
     ) {
         self.phase = phase
         self.minutesRemaining = minutesRemaining
@@ -33,6 +38,7 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         self.lockDate = lockDate
         self.unlockDate = unlockDate
         self.updatedAt = updatedAt
+        self.deadline = deadline
     }
 }
 
@@ -94,10 +100,8 @@ struct WidgetSharedStateStore {
         return (try? decoder.decode(CurfewSettings.self, from: data)) ?? .default
     }
 
-    /// Persists the live enforcement snapshot the widget renders. Called on
-    /// every phase transition so the timeline ring/label reflect the same
-    /// state the menu bar and overlays do, not a stale settings-derived
-    /// estimate. Failures are logged but not fatal.
+    /// Persists the live enforcement snapshot the widget renders. The
+    /// ``WidgetMirror`` writes it whenever what the widget draws changes.
     func sync(enforcement snapshot: WidgetEnforcementSnapshot) throws {
         try fileManager.createDirectory(
             at: enforcementURL.deletingLastPathComponent(),

@@ -8,6 +8,25 @@ struct CurfewWidgetLiveState: Equatable {
     var lockDate: Date?
     var unlockDate: Date?
     var updatedAt: Date
+    /// When the countdown reaches zero: the curfew, or the end of an override
+    /// that locks the Mac again tonight. Apps before 0.0.27 did not write it.
+    var deadline: Date?
+
+    init(
+        phase: String,
+        minutesRemaining: Int,
+        lockDate: Date?,
+        unlockDate: Date?,
+        updatedAt: Date,
+        deadline: Date? = nil
+    ) {
+        self.phase = phase
+        self.minutesRemaining = minutesRemaining
+        self.lockDate = lockDate
+        self.unlockDate = unlockDate
+        self.updatedAt = updatedAt
+        self.deadline = deadline
+    }
 }
 
 /// What the widget shows from one moment on, free of WidgetKit.
@@ -23,27 +42,24 @@ struct CurfewWidgetMoment: Equatable {
     let dayMinutes: Int
 }
 
-/// The widget's timeline: the moments it shows and when it asks for more.
+/// What the widget shows at any moment, worked out from the app's live state
+/// and the schedule in force.
 ///
-/// The deadline is resolved once, at `now`, and every moment up to the unlock
-/// counts down to it, so an extension or override the app reported holds for
-/// the whole timeline. Moments land on each minute the countdown changes for
-/// the next hour, then every fifth minute up to curfew, so even a reload that
-/// macOS defers leaves the widget at most five minutes behind.
-struct CurfewWidgetTimeline {
-    let moments: [CurfewWidgetMoment]
-    let reloadDate: Date
-
-    /// How long WidgetKit shows this timeline before asking for a new one.
-    static let refreshInterval: TimeInterval = 60 * 60
-    /// The app writes its live state only on phase and warning changes, so
-    /// after this long the schedule is the better guess.
-    static let liveStateLifetime: TimeInterval = 90 * 60
-
-    private enum Deadline {
-        case window(lock: Date, unlock: Date)
+/// The app's live state wins until the window it describes ends, because it
+/// carries extensions, overrides and Call it a day, which the schedule cannot
+/// know about. The app rewrites it on every change, so its age says nothing
+/// about whether it still holds.
+struct CurfewWidgetForecast {
+    private enum Window {
+        case countdown(deadline: Date, unlock: Date)
         case dayOff
     }
+
+    private let schedule: WeeklySchedule
+    private let warnsWithin: Int
+    private let warningIntervals: WarningIntervals
+    private let calendar: Calendar
+    private let live: (deadline: Date, unlock: Date)?
 
     init(
         now: Date,
@@ -52,63 +68,122 @@ struct CurfewWidgetTimeline {
         live: CurfewWidgetLiveState?,
         calendar: Calendar = .current
     ) {
-        let engine = CurfewEnforcementEngine(calendar: calendar)
-        func evaluate(at date: Date) -> CurfewEvaluation {
-            engine.evaluate(
-                at: date,
-                schedule: schedule,
-                extensionMinutesGrantedToday: 0,
-                overrideUntil: nil,
-                warningIntervals: warningIntervals,
-                workedMinutesToday: 0
-            )
+        self.schedule = schedule
+        self.warningIntervals = warningIntervals
+        self.warnsWithin = warningIntervals.normalized.thirtyMinutes
+        self.calendar = calendar
+        let scheduledUnlock = Self.evaluate(
+            at: now, schedule: schedule, warningIntervals: warningIntervals, calendar: calendar
+        ).unlockDate
+        self.live = live.flatMap {
+            Self.resolve($0, now: now, scheduledUnlock: scheduledUnlock)
         }
-        func dayMinutes(endingAt lock: Date) -> Int {
-            Self.dayMinutes(endingAt: lock, schedule: schedule, calendar: calendar)
-        }
+    }
 
-        let deadline = Self.resolve(now: now, live: live, evaluation: evaluate(at: now))
-        let warnsWithin = warningIntervals.normalized.thirtyMinutes
-
-        func moment(at date: Date) -> CurfewWidgetMoment {
-            if case .window(let lock, let unlock) = deadline, date < unlock {
-                let minutes = Self.minutes(from: date, to: lock)
-                return CurfewWidgetMoment(
-                    date: date,
-                    phase: minutes == 0 ? "locked" : minutes <= warnsWithin ? "warning" : "working",
-                    minutesRemaining: minutes,
-                    lockDate: lock,
-                    unlockDate: unlock,
-                    dayMinutes: dayMinutes(endingAt: lock)
-                )
-            }
-            let eval = evaluate(at: date)
+    /// What the widget shows at `date`.
+    func moment(at date: Date) -> CurfewWidgetMoment {
+        switch window(at: date) {
+        case .countdown(let deadline, let unlock) where date < deadline:
+            let minutes = Self.minutes(from: date, to: deadline)
             return CurfewWidgetMoment(
                 date: date,
-                phase: Self.token(eval.phase),
-                minutesRemaining: eval.phase == .dayOff ? 0 : max(0, eval.minutesRemaining),
-                lockDate: eval.lockDate,
-                unlockDate: eval.unlockDate,
-                dayMinutes: eval.lockDate.map(dayMinutes(endingAt:)) ?? Self.fallbackDayMinutes
+                phase: minutes <= warnsWithin ? "warning" : "working",
+                minutesRemaining: minutes,
+                lockDate: deadline,
+                unlockDate: unlock,
+                dayMinutes: dayMinutes(endingAt: deadline)
+            )
+        case .countdown(let deadline, let unlock):
+            return CurfewWidgetMoment(
+                date: date,
+                phase: "locked",
+                minutesRemaining: 0,
+                lockDate: deadline,
+                unlockDate: unlock,
+                dayMinutes: dayMinutes(endingAt: deadline)
+            )
+        case .dayOff:
+            return CurfewWidgetMoment(
+                date: date,
+                phase: "day_off",
+                minutesRemaining: 0,
+                lockDate: nil,
+                unlockDate: nil,
+                dayMinutes: Self.fallbackDayMinutes
             )
         }
-
-        self.moments = Self.entryDates(now: now, deadline: deadline, calendar: calendar)
-            .map(moment(at:))
-        self.reloadDate = now.addingTimeInterval(Self.refreshInterval)
     }
 
-    /// The moment WidgetKit shows at `date`: the last one that has begun.
-    func moment(at date: Date) -> CurfewWidgetMoment? {
-        moments.last { $0.date <= date }
+    /// The first moment after `date` at which the widget shows something
+    /// different: the next whole minute of the countdown, the curfew, the
+    /// unlock, or midnight on a day off.
+    func nextChange(after date: Date) -> Date {
+        let next: Date? = switch window(at: date) {
+        case .countdown(let deadline, _) where date < deadline:
+            // The countdown rounds up, so it drops a minute each time the
+            // time left reaches a whole number of minutes.
+            deadline.addingTimeInterval(
+                -TimeInterval((Self.minutes(from: date, to: deadline) - 1) * 60)
+            )
+        case .countdown(_, let unlock):
+            unlock
+        case .dayOff:
+            calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date))
+        }
+        guard let next, next > date else { return date.addingTimeInterval(60) }
+        return next
     }
 
-    static func token(_ phase: EnforcementPhase) -> String {
-        switch phase {
-        case .working: "working"
-        case .warning: "warning"
-        case .locked: "locked"
-        case .dayOff: "day_off"
+    private func window(at date: Date) -> Window {
+        if let live, date < live.unlock {
+            return .countdown(deadline: live.deadline, unlock: live.unlock)
+        }
+        let evaluation = Self.evaluate(
+            at: date, schedule: schedule, warningIntervals: warningIntervals, calendar: calendar
+        )
+        guard evaluation.phase != .dayOff,
+              let lock = evaluation.lockDate,
+              let unlock = evaluation.unlockDate else { return .dayOff }
+        return .countdown(deadline: lock, unlock: unlock)
+    }
+
+    private static func evaluate(
+        at date: Date,
+        schedule: WeeklySchedule,
+        warningIntervals: WarningIntervals,
+        calendar: Calendar
+    ) -> CurfewEvaluation {
+        CurfewEnforcementEngine(calendar: calendar).evaluate(
+            at: date,
+            schedule: schedule,
+            extensionMinutesGrantedToday: 0,
+            overrideUntil: nil,
+            warningIntervals: warningIntervals,
+            workedMinutesToday: 0
+        )
+    }
+
+    /// The window the app's live state describes, while it lasts.
+    private static func resolve(
+        _ live: CurfewWidgetLiveState,
+        now: Date,
+        scheduledUnlock: Date?
+    ) -> (deadline: Date, unlock: Date)? {
+        guard let unlock = live.unlockDate ?? scheduledUnlock,
+              unlock > now else { return nil }
+        switch live.phase {
+        case "locked":
+            return (min(live.lockDate ?? now, now), unlock)
+        case "working", "warning":
+            // Apps before 0.0.27 did not write the deadline. During an
+            // override their reported lock has already passed, and the
+            // countdown runs to the override's end instead.
+            let deadline = live.deadline ?? live.lockDate.flatMap { $0 > now ? $0 : nil }
+                ?? live.updatedAt.addingTimeInterval(TimeInterval(live.minutesRemaining * 60))
+            guard deadline > now, deadline < unlock else { return nil }
+            return (deadline, unlock)
+        default:
+            return nil
         }
     }
 
@@ -124,11 +199,7 @@ struct CurfewWidgetTimeline {
     /// Minutes from the unlock that began this waking day to `lock`. The
     /// previous night's window ends at that unlock; without one (the day
     /// before was off), the day starts at midnight.
-    static func dayMinutes(
-        endingAt lock: Date,
-        schedule: WeeklySchedule,
-        calendar: Calendar
-    ) -> Int {
+    private func dayMinutes(endingAt lock: Date) -> Int {
         let previous = schedule.scheduleWindow(
             for: lock.addingTimeInterval(-24 * 60 * 60), calendar: calendar
         )
@@ -136,68 +207,51 @@ struct CurfewWidgetTimeline {
             ?? calendar.startOfDay(for: lock)
         return max(1, Int(lock.timeIntervalSince(start) / 60))
     }
+}
 
-    /// Trusts the app's live state while it is fresh, since it carries
-    /// extensions and overrides the schedule cannot know about.
-    private static func resolve(
+/// The widget's timeline: one moment for every change the face shows over
+/// the next day, so it stays exact to the minute however long macOS waits to
+/// reload it.
+///
+/// The app reloads the timeline whenever anything it was built from changes,
+/// so the reload WidgetKit schedules only ever extends the horizon.
+struct CurfewWidgetTimeline {
+    let moments: [CurfewWidgetMoment]
+    let reloadDate: Date
+
+    /// How far ahead the timeline is exact without a reload.
+    static let horizon: TimeInterval = 24 * 60 * 60
+    /// When WidgetKit should ask for the next timeline: early enough that a
+    /// reload macOS defers by many hours still lands inside the horizon.
+    static let refreshInterval: TimeInterval = 6 * 60 * 60
+
+    init(
         now: Date,
+        schedule: WeeklySchedule,
+        warningIntervals: WarningIntervals = .default,
         live: CurfewWidgetLiveState?,
-        evaluation: CurfewEvaluation
-    ) -> Deadline {
-        let scheduled: Deadline = if evaluation.phase != .dayOff,
-                                     let lock = evaluation.lockDate,
-                                     let unlock = evaluation.unlockDate {
-            .window(lock: lock, unlock: unlock)
-        } else {
-            .dayOff
+        calendar: Calendar = .current
+    ) {
+        let forecast = CurfewWidgetForecast(
+            now: now,
+            schedule: schedule,
+            warningIntervals: warningIntervals,
+            live: live,
+            calendar: calendar
+        )
+        let end = now.addingTimeInterval(Self.horizon)
+        var moments: [CurfewWidgetMoment] = []
+        var date = now
+        while date <= end {
+            moments.append(forecast.moment(at: date))
+            date = forecast.nextChange(after: date)
         }
-        guard let live, now.timeIntervalSince(live.updatedAt) < liveStateLifetime else {
-            return scheduled
-        }
-        let unlock = live.unlockDate ?? evaluation.unlockDate
-        switch live.phase {
-        case "locked":
-            guard let unlock, unlock > now else { return scheduled }
-            return .window(lock: min(live.lockDate ?? now, now), unlock: unlock)
-        case "working", "warning":
-            // During an override the reported lock has already passed and the
-            // countdown runs to the override's end instead.
-            let lock = if let reported = live.lockDate, reported > now {
-                reported
-            } else {
-                live.updatedAt.addingTimeInterval(TimeInterval(live.minutesRemaining * 60))
-            }
-            guard lock > now, let unlock, unlock > lock else { return scheduled }
-            return .window(lock: lock, unlock: unlock)
-        default:
-            return scheduled
-        }
+        self.moments = moments
+        self.reloadDate = now.addingTimeInterval(Self.refreshInterval)
     }
 
-    private static func entryDates(now: Date, deadline: Deadline, calendar: Calendar) -> [Date] {
-        var dates: Set<Date> = [now]
-        let exactUntil = now.addingTimeInterval(refreshInterval)
-        if case .window(let lock, let unlock) = deadline {
-            var minutesBefore = 0
-            var date = lock
-            while date > now, minutesBefore <= 48 * 60 {
-                if date <= exactUntil || minutesBefore % 5 == 0 {
-                    dates.insert(date)
-                }
-                minutesBefore += 1
-                date = lock.addingTimeInterval(-TimeInterval(minutesBefore * 60))
-            }
-            if unlock > now {
-                dates.insert(unlock)
-            }
-        }
-        if let midnight = calendar.date(
-            byAdding: .day,
-            value: 1,
-            to: calendar.startOfDay(for: now)
-        ) {
-            dates.insert(midnight)
-        }
-        return dates.sorted()
+    /// The moment WidgetKit shows at `date`: the last one that has begun.
+    func moment(at date: Date) -> CurfewWidgetMoment? {
+        moments.last { $0.date <= date }
     }
 }

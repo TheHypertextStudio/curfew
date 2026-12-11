@@ -1,0 +1,186 @@
+import AppKit
+import CurfewKit
+import Foundation
+import OSLog
+import WidgetKit
+
+private let widgetMirrorLogger = Logger(
+    subsystem: "studio.hypertext.curfew",
+    category: "widget-mirror"
+)
+
+/// Where the app's widget state goes: the App Group files the widget reads,
+/// and WidgetKit's reload. Tests substitute a recorder.
+@MainActor
+protocol WidgetMirrorSink: AnyObject {
+    func write(settings: CurfewSettings) throws
+    func write(enforcement snapshot: WidgetEnforcementSnapshot) throws
+    func reloadTimelines()
+}
+
+/// Everything the widget computes its timeline from, as the app sees it on
+/// one tick.
+struct WidgetPublication {
+    /// The settings the widget reads, with the schedule in force: no curfew
+    /// while the weekly schedule is off or setup is unfinished.
+    var settings: CurfewSettings
+    var evaluation: CurfewEvaluation
+    /// When the countdown reaches zero: the curfew, or the end of an override
+    /// that locks the Mac again tonight.
+    var deadline: Date?
+    var enforcementRunning: Bool
+    var now: Date
+    var day: Date
+    var timeZone: TimeZone
+
+    init(
+        settings: CurfewSettings,
+        evaluation: CurfewEvaluation,
+        deadline: Date?,
+        enforcementRunning: Bool,
+        now: Date,
+        calendar: Calendar
+    ) {
+        self.settings = settings
+        self.evaluation = evaluation
+        self.deadline = deadline
+        self.enforcementRunning = enforcementRunning
+        self.now = now
+        self.day = calendar.startOfDay(for: now)
+        self.timeZone = calendar.timeZone
+    }
+
+    var snapshot: WidgetEnforcementSnapshot {
+        WidgetEnforcementSnapshot(
+            phase: Self.token(evaluation.phase),
+            minutesRemaining: evaluation.phase == .dayOff ? 0 : max(0, evaluation.minutesRemaining),
+            canRequestExtension: evaluation.canRequestExtension,
+            lockDate: evaluation.lockDate,
+            unlockDate: evaluation.unlockDate,
+            updatedAt: now,
+            deadline: deadline
+        )
+    }
+
+    /// Whether the widget would build the same timeline from both. Times
+    /// within a minute of each other count as the same: an hours-mode curfew
+    /// creeps by seconds as the work total rounds, and the widget shows whole
+    /// minutes, so republishing each second would only spend WidgetKit's
+    /// reload budget.
+    func drawsLike(_ other: WidgetPublication) -> Bool {
+        settings == other.settings
+            && evaluation.phase == other.evaluation.phase
+            && enforcementRunning == other.enforcementRunning
+            && day == other.day
+            && timeZone.identifier == other.timeZone.identifier
+            && Self.sameMinute(deadline, other.deadline)
+            && Self.sameMinute(evaluation.lockDate, other.evaluation.lockDate)
+            && Self.sameMinute(evaluation.unlockDate, other.evaluation.unlockDate)
+    }
+
+    /// The `curfew.status` vocabulary, so the widget reads the same labels an
+    /// AI assistant would.
+    private static func token(_ phase: EnforcementPhase) -> String {
+        switch phase {
+        case .working: "working"
+        case .warning: "warning"
+        case .locked: "locked"
+        case .dayOff: "day_off"
+        }
+    }
+
+    private static func sameMinute(_ lhs: Date?, _ rhs: Date?) -> Bool {
+        switch (lhs, rhs) {
+        case (nil, nil): true
+        case (let lhs?, let rhs?): abs(lhs.timeIntervalSince(rhs)) < 60
+        default: false
+        }
+    }
+}
+
+/// Keeps the widget in step with the app. The app hands it what it sees on
+/// every tick, and it writes the App Group files and reloads the widget only
+/// when that differs from what it last published. So every change reaches the
+/// widget within a tick, whichever feature made it, and none has to remember
+/// to reload it.
+@MainActor
+final class WidgetMirror {
+    private let sink: any WidgetMirrorSink
+    private var published: WidgetPublication?
+    private var lastFailure: String?
+    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+
+    init(sink: any WidgetMirrorSink) {
+        self.sink = sink
+    }
+
+    /// Publishes `publication` unless the widget already shows the same.
+    func publish(_ publication: WidgetPublication) {
+        if let published, published.drawsLike(publication) {
+            return
+        }
+        do {
+            try sink.write(settings: publication.settings)
+            try sink.write(enforcement: publication.snapshot)
+        } catch {
+            // Left unpublished so the next tick tries again; logged once per
+            // distinct failure so a container that stays unwritable does not
+            // log every second.
+            let message = error.localizedDescription
+            if message != lastFailure {
+                widgetMirrorLogger.error(
+                    "failed to mirror widget state: \(message, privacy: .public)"
+                )
+                lastFailure = message
+            }
+            return
+        }
+        lastFailure = nil
+        published = publication
+        sink.reloadTimelines()
+    }
+
+    /// Republishes on the next tick even if nothing the app sees changed.
+    func invalidate() {
+        published = nil
+    }
+
+    /// Republishes after the Mac wakes or someone sets its clock. Neither
+    /// changes what the app sees, but the widget may have stopped on a
+    /// timeline WidgetKit built before.
+    func observeSystemEvents() {
+        guard observers.isEmpty, !RuntimeEnvironment.isUnitTestHost else { return }
+        let events: [(NotificationCenter, Notification.Name)] = [
+            (NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification),
+            (.default, .NSSystemClockDidChange),
+            (.default, .NSSystemTimeZoneDidChange)
+        ]
+        for (center, name) in events {
+            let token = center.addObserver(
+                forName: name, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.invalidate() }
+            }
+            observers.append((center, token))
+        }
+    }
+}
+
+/// The App Group files and WidgetKit itself.
+@MainActor
+final class SystemWidgetMirrorSink: WidgetMirrorSink {
+    private let store = WidgetSharedStateStore()
+
+    func write(settings: CurfewSettings) throws {
+        try store.sync(settings: settings)
+    }
+
+    func write(enforcement snapshot: WidgetEnforcementSnapshot) throws {
+        try store.sync(enforcement: snapshot)
+    }
+
+    func reloadTimelines() {
+        WidgetCenter.shared.reloadTimelines(ofKind: CurfewWidgetIdentity.kind)
+        ControlCenter.shared.reloadControls(ofKind: CurfewWidgetIdentity.controlKind)
+    }
+}

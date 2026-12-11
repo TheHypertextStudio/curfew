@@ -6,4 +6,9 @@ public enum CurfewWidgetIdentity {
     /// same flavor (the widget's `…curfew.dev.widget` bundle id still carries
     /// the `dev` segment), so the two sides always agree on the value.
     public static let kind = "studio.hypertext.curfew\(CurfewFlavor.current.storageIdentifierSuffix).widget"
+
+    /// Control Center control `kind`, flavor-suffixed the same way, so the app
+    /// can reload the control alongside the widget.
+    public static let controlKind =
+        "studio.hypertext.curfew\(CurfewFlavor.current.storageIdentifierSuffix).control"
 }

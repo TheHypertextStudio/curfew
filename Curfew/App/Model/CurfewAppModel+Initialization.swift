@@ -7,18 +7,13 @@ import Foundation
 /// (which must run after `super.init()`) lives in one obvious place.
 @MainActor
 extension CurfewAppModel {
-    /// Finishes constructing the model after `super.init()`: pushes the initial
-    /// widget snapshot, wires the idle-state callback, and installs the
-    /// notification, MCP, CloudKit, and license-change wiring.
-    ///
-    /// - Parameter loadedSettings: The settings loaded during init, forwarded
-    ///   to the first widget shared-state sync.
-    func completeInitialization(with loadedSettings: CurfewSettings) {
+    /// Finishes constructing the model after `super.init()`: watches for wake
+    /// and clock changes on the widget's behalf, wires the idle-state
+    /// callback, and installs the notification, MCP, CloudKit, and
+    /// license-change wiring.
+    func completeInitialization() {
         guard !isDemoSession else { return }
-        // No-op unless the widget is enabled (`syncWidgetSharedState` guards
-        // `widgetKitEnabled` internally), so a default install — and every
-        // demo / capture launch — never touches the App Group container here.
-        syncWidgetSharedState(loadedSettings)
+        widgetMirror?.observeSystemEvents()
 
         idleWatcher.onIdleStateChanged = { [weak self] idle in
             self?.setIdleState(idle)
