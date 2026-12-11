@@ -57,7 +57,7 @@ extension CurfewAppModel {
     var menuBarGlyphState: HorizonMenuBarGlyph.State {
         HorizonMenuBarGlyph.State.resolve(
             isLocked: state.phase == .locked,
-            isSunrise: reflectionState.isDaybreakPresented,
+            isSunrise: beat.isSunrise,
             minutesToCurfew: isEnforcementRunning
                 ? upcomingCurfew.map { $0.timeIntervalSince(currentTime) / 60 } : nil
         )

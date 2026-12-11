@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Which warnings show the notice. The thirty and fifteen minute notices can
 /// be dismissed without silencing the next stage; the last five minutes stay.
-struct WarningNoticeVisibility {
+struct WarningNoticeVisibility: Equatable {
     private var dismissedStage: WarningStage?
 
     static func isDismissible(_ stage: WarningStage) -> Bool {
