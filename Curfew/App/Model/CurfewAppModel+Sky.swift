@@ -21,13 +21,6 @@ extension CurfewAppModel {
         (accountReleaseOverrideUntil() ?? overrideUntil).map { $0 > currentTime } ?? false
     }
 
-    var isContinuingEveningReflection: Bool {
-        reflectionState.isEveningReflectionPending
-            && !reflectionState.eveningDraft.values.isEmpty
-            && (state.phase == .working || state.phase == .dayOff)
-            && !isTemporaryRestRelease
-    }
-
     var restRestrictionStatus: RestRestrictionStatus {
         let end = reflectionState.scheduledInterval?.end ?? state.unlockDate
         return RestRestrictionStatus.resolve(
@@ -36,8 +29,10 @@ extension CurfewAppModel {
         )
     }
 
+    /// Whether a covering beat (the night, Sunrise or the evening carried
+    /// past the unlock) is on screen.
     var shouldPresentRestScreen: Bool {
-        isEnforcingLockout || reflectionState.isDaybreakPresented || isContinuingEveningReflection
+        beat.isCovering
     }
 
     /// The sky's inputs right now: the working day, the effective curfew
@@ -77,17 +72,6 @@ extension CurfewAppModel {
     }
 
     var restPresentation: RestPresentationSnapshot {
-        let hasDraft = !reflectionState.eveningDraft.values.isEmpty
-        let content: RestContentState = if reflectionState.isDaybreakPresented,
-                                           !isEnforcingLockout {
-            // Last night's unfinished close-out keeps its draft and follows.
-            .morning
-        } else if reflectionState.isEveningReflectionPending,
-                  isEnforcingLockout || hasDraft {
-            .evening
-        } else {
-            reflectionState.isDaybreakPresented ? .morning : .quiet
-        }
         let interval = reflectionState.scheduledInterval
         return RestPresentationSnapshot.resolve(
             now: currentTime,
@@ -95,7 +79,7 @@ extension CurfewAppModel {
                 lockDate: interval?.start ?? state.lockDate,
                 unlockDate: interval?.end ?? state.unlockDate
             ),
-            isRestricted: isEnforcingLockout, content: content
+            isRestricted: isEnforcingLockout, content: beat.restContent
         )
     }
 }
