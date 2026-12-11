@@ -138,7 +138,7 @@ struct LockTransitionTests {
         let before = model.horizonFrame
         let scene = LockScene()
         scene.begin(at: model.currentTime, startingFrame: before)
-        let view = RestScreenView(model: model, display: RestDisplayPresentation(), scene: scene)
+        let view = RestScreenView(model: model, display: DisplayReveal(), scene: scene)
         let fallback = HorizonMoment.restingNight(at: model.currentTime).frame
         #expect(view.lockFrame(fallback: fallback, at: model.currentTime) == before)
         scene.seen(at: model.currentTime, reduceMotion: false)

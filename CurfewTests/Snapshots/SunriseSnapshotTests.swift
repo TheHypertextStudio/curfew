@@ -58,7 +58,7 @@ import CurfewKit
             _ model: CurfewAppModel, named name: String,
             width: CGFloat = 1440, height: CGFloat = 900
         ) throws {
-            let display = RestDisplayPresentation()
+            let display = DisplayReveal()
             display.isVisible = true
             let scene = LockScene()
             scene.settle(at: model.currentTime)

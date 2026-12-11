@@ -40,7 +40,7 @@
 
         /// The full lock window for `model`, settled.
         static func lockWindow(_ model: CurfewAppModel) -> some View {
-            let display = RestDisplayPresentation()
+            let display = DisplayReveal()
             display.isVisible = true
             let scene = LockScene()
             scene.settle(at: model.currentTime)

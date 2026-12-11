@@ -49,7 +49,7 @@ struct RestScreenPreview: Equatable {
 /// without replacing the window, sky or editing session.
 struct RestScreenView: View {
     let model: CurfewAppModel
-    @Bindable var display: RestDisplayPresentation
+    @Bindable var display: DisplayReveal
     let scene: LockScene
     /// Set by the theme editor: draw a still preview instead of the live lock.
     var preview: RestScreenPreview?
@@ -64,7 +64,7 @@ struct RestScreenView: View {
     @State private var previousContent: RestContentState
 
     init(
-        model: CurfewAppModel, display: RestDisplayPresentation, scene: LockScene,
+        model: CurfewAppModel, display: DisplayReveal, scene: LockScene,
         preview: RestScreenPreview? = nil, stage: StagePresentation? = nil
     ) {
         self.model = model
@@ -245,7 +245,13 @@ struct RestScreenView: View {
     }
 
     private var interactive: Bool {
-        preview == nil && display.isVisible && coverOpacity == 0 && !beat.isAmbient
+        Self.acceptsInput(isPreview: preview != nil, isAmbient: beat.isAmbient, display: display)
+    }
+
+    /// Input never waits on the reveal: a reveal that fails to run may leave
+    /// the arrival unplayed, but it must not leave a gate that ignores clicks.
+    static func acceptsInput(isPreview: Bool, isAmbient: Bool, display _: DisplayReveal) -> Bool {
+        !isPreview && !isAmbient
     }
 
     /// The morning keeps its own layout; the Sunrise gate owns its content.
@@ -300,7 +306,12 @@ struct RestScreenView: View {
             withAnimation(.easeOut(duration: motion.revealDuration)) {
                 coverOpacity = 0
             }
-        } catch { /* A later lifecycle event owns the next reveal. */ }
+        } catch {
+            // A cancelled fade must not leave an awake display under black.
+            if display.isVisible {
+                coverOpacity = 0
+            }
+        }
     }
 }
 

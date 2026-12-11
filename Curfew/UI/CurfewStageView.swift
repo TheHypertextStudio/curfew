@@ -33,7 +33,7 @@ struct CurfewStageView: View {
         case backdrop(WarningOverlayState)
         case notice(WarningNoticeState)
         case scene(
-            model: CurfewAppModel, display: RestDisplayPresentation, scene: LockScene,
+            model: CurfewAppModel, display: DisplayReveal, scene: LockScene,
             presentation: StagePresentation
         )
     }

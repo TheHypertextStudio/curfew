@@ -161,7 +161,7 @@
 
         /// The covering scene as a stage window hosts it, settled.
         func scene(_ model: CurfewAppModel) -> some View {
-            let display = RestDisplayPresentation()
+            let display = DisplayReveal()
             display.isVisible = true
             let scene = LockScene()
             scene.settle(at: model.currentTime)

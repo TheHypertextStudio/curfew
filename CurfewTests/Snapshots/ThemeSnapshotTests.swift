@@ -79,7 +79,7 @@ import CurfewKit
         }
 
         private func renderThemeRest(_ model: CurfewAppModel, named name: String) throws {
-            let display = RestDisplayPresentation()
+            let display = DisplayReveal()
             display.isVisible = true
             let scene = LockScene()
             scene.settle(at: model.currentTime)
