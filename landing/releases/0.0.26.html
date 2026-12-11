@@ -1,36 +1,29 @@
 <h1>Curfew 0.0.26</h1>
 <p class="lede">
-  Sunrise can no longer get stuck over your screen. Warnings are calmer and you can act on them, the
-  lock screen stays put when you switch Spaces, and the menu bar icon opens a proper Mac menu.
+  This update fixes Sunrise getting stuck on screen and reworks the curfew warnings. Warnings now
+  have buttons, the screen dims gradually before the lock, and the lock screen stays put when you
+  switch Spaces.
 </p>
+<h2>Sunrise and lockouts</h2>
+<ul>
+  <li>Fixed Sunrise sometimes leaving a black screen that ignored clicks and typing.</li>
+  <li>Fixed the lock screen and Sunrise disappearing when you switch Spaces.</li>
+  <li>
+    Swiping between Spaces and pressing Control-number no longer work while you’re locked out.
+  </li>
+  <li>Settings now shows when Secure Keyboard Entry stops Curfew from blocking shortcuts.</li>
+</ul>
 <h2>Warnings</h2>
 <ul>
-  <li>
-    The warning has buttons now: take 15 more minutes or call it a day. Click the rest of it to open
-    Curfew.
-  </li>
-  <li>The screen fades darker over the last five minutes instead of jumping at each warning.</li>
-  <li>Warnings follow you to other Spaces and show up over full-screen apps.</li>
-  <li>If notifications are off, Curfew can chime instead.</li>
-</ul>
-<h2>Lockouts</h2>
-<ul>
-  <li>
-    Fixed Sunrise sometimes covering the screen in black and ignoring every click and key. It now
-    shows up right away and takes your typing.
-  </li>
-  <li>Curfew never covers your screen once you're allowed to use your Mac.</li>
-  <li>The lock screen and Sunrise no longer vanish when you switch Spaces.</li>
-  <li>Swiping between Spaces or pressing Control-number does nothing while you're locked out.</li>
-  <li>Settings tells you when Secure Keyboard Entry stops Curfew from blocking shortcuts.</li>
+  <li>Warnings now have “15 more minutes” and “Call it a day” buttons.</li>
+  <li>The screen now dims gradually over the last five minutes.</li>
+  <li>Warnings now appear on every Space and over full-screen apps.</li>
+  <li>Curfew can play a chime when notifications are off.</li>
 </ul>
 <h2>Other changes</h2>
 <ul>
-  <li>The menu bar icon opens a real Mac menu, with Today's sky at the top.</li>
-  <li>Settings looks like the main window now and puts anything that needs you at the top.</li>
-  <li>Connect a Mac you only reach over SSH with <code>Curfew --ssh-enroll</code>.</li>
-  <li>
-    Curfew declines assistant requests that expired or can't be approved, so you never see an
-    Approve button that doesn't work.
-  </li>
+  <li>The menu bar icon now opens a standard Mac menu.</li>
+  <li>Settings now matches the main window.</li>
+  <li>You can now connect a Mac over SSH with <code>Curfew --ssh-enroll</code>.</li>
+  <li>Curfew now declines assistant requests that have expired or can’t be approved.</li>
 </ul>
