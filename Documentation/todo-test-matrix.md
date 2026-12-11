@@ -536,7 +536,7 @@ public-retention approval, unsigned quality checks versus signed archive, Studio
 identity, browser-host packaging, real Ed25519 update signatures, and evidence
 substitution. `scripts/release-configuration.test.mjs` binds existing source inputs,
 resolved production feed, public key and commit; a new domain is rejected.
-`release-entitlements.test.mjs` requires matching exact published 0.0.13 consumers.
+`release-entitlements.test.mjs` requires matching exact published 0.0.16 consumers.
 Actual signed/provider/device and production acceptance remain separate gates.
 The credential-cleanup workflow regression executes the actual cleanup script on
 synthetic files, with only the external Keychain command replaced. Successful

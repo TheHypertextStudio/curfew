@@ -69,7 +69,7 @@ test('app and command-line tools pin the same exact 0.0.x protocol release', () 
   );
   assert.equal(
     swiftPin[1],
-    '0.0.13',
+    '0.0.16',
     'candidate must consume the reviewed published protocol contract',
   );
 });
