@@ -24,7 +24,8 @@ protocol IdleTimeSource: AnyObject {
 /// 1 Hz `tick()` in `CurfewAppModel`.
 final class IdleWatcher {
     /// Seconds of inactivity required before the watcher reports idle.
-    /// Default matches the todos.md §11 specification (>5 min).
+    /// Default matches the hours-mode rule in `Documentation/plan.md`: idle
+    /// periods longer than five minutes do not count as active time.
     static let defaultIdleThresholdSeconds: TimeInterval = 5 * 60
 
     /// Source of the current idle duration.

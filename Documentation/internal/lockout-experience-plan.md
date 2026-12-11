@@ -17,7 +17,7 @@
 - Presentation, a request to wake a display, and permission to unlock are separate decisions.
 - Preserve schedule evaluation, override validation, deadline persistence, enforcement ownership, helper recovery, and shortcut interception.
 - No new dependencies, remote schemas, entitlement changes, full customization editor, or power-management implementation in the core visual refactor.
-- No production code before an observed failing test. Every implementation slice updates `Documentation/todos.md`.
+- No production code before an observed failing test. Every implementation slice updates its Docket task.
 - Repository staging/commit rule: `git restore --staged . && git add <explicit-paths> && git commit -F <message-file>` in one invocation. Never stage unrelated work.
 - Preserve unrelated edits. Before execution, inspect active worktrees and use a suitable isolated checkout when needed.
 

@@ -118,7 +118,7 @@ Keep deferred while MVP polish and reliability complete:
 - CLI tooling
 - packaging/distribution automation
 
-These stay tracked in `Documentation/todos.md`.
+These stay tracked in Docket.
 
 ## Delivery Order
 
@@ -130,5 +130,5 @@ No large integration targets should start before Milestone A and B acceptance cr
 
 ## Tracking
 
-- Source backlog remains `Documentation/todos.md`.
+- The backlog lives in Docket.
 - This file defines execution order and release gating.

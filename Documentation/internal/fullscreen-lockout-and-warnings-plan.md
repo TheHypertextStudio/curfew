@@ -237,9 +237,9 @@ Execute Wave 2 only after all four Wave 1 tracks report green targeted tests, cl
    - `CurfewTests/Snapshots/LockSnapshotTests.swift`:
      - Add snapshot renders for `T-30` and `T-15` notices showing `"15 more minutes"` inline beside `"Dismiss"`.
      - Add `testRenderWarningOverlays()` rendering 1440x900 PNGs of `ImmersiveWarningOverlayView` for `T-5`, `T-2`, `T-1`, `T-10s`, and Reduce Transparency (`build/screenshots/curfew-warning-*.png`).
-   - `Documentation/fullscreen-lockout-and-warnings.md` and `Documentation/todos.md`:
+   - `Documentation/fullscreen-lockout-and-warnings.md`:
      - Document the neutral black radial vignette, inline notice extension action, fallback chime setting/behavior, and trackpad gesture blocking.
-     - Update checkbox `[x]` for `"Add immersive Horizon dusk warning visuals and optional fallback chimes."` in `Documentation/todos.md`.
+     - Close the Docket task for immersive Horizon dusk warning visuals and optional fallback chimes.
 4. **Full Verification Gate:**
    ```bash
    ./scripts/swiftformat.sh Curfew CurfewTests CurfewUITests CurfewKit/Sources CurfewKit/Tests
