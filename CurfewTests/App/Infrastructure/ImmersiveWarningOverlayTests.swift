@@ -1,5 +1,6 @@
 @testable import Curfew
 @testable import CurfewKit
+import Foundation
 import Testing
 
 struct ImmersiveWarningOverlayTests {
@@ -35,31 +36,43 @@ struct ImmersiveWarningOverlayTests {
         #expect(!WarningStage.lockout.showsEntryShimmer)
     }
 
-    @Test("Vignette center and edge opacities match escalation ramp and stay monotonic")
-    func vignetteOpacities() {
-        #expect(WarningStage.none.vignetteCenterOpacity == 0)
-        #expect(WarningStage.thirtyMinutes.vignetteCenterOpacity == 0)
-        #expect(WarningStage.fifteenMinutes.vignetteCenterOpacity == 0)
-        #expect(WarningStage.fiveMinutes.vignetteCenterOpacity == 0.02)
-        #expect(WarningStage.twoMinutes.vignetteCenterOpacity == 0.08)
-        #expect(WarningStage.oneMinute.vignetteCenterOpacity == 0.18)
-        #expect(WarningStage.lockout.vignetteCenterOpacity == 1.0)
+    @Test("Overlay windows show while the dim, the shimmer or the border has something to draw")
+    func overlayVisibility() {
+        #expect(!ImmersiveWarningOverlayPolicy.isVisible(stage: .none))
+        #expect(ImmersiveWarningOverlayPolicy.isVisible(stage: .thirtyMinutes))
+        #expect(ImmersiveWarningOverlayPolicy.isVisible(stage: .fifteenMinutes))
+        #expect(ImmersiveWarningOverlayPolicy.isVisible(stage: .fiveMinutes))
+        #expect(ImmersiveWarningOverlayPolicy.isVisible(stage: .oneMinute))
+        #expect(!ImmersiveWarningOverlayPolicy.isVisible(stage: .lockout))
+    }
 
-        #expect(WarningStage.none.vignetteEdgeOpacity == 0)
-        #expect(WarningStage.thirtyMinutes.vignetteEdgeOpacity == 0)
-        #expect(WarningStage.fifteenMinutes.vignetteEdgeOpacity == 0)
-        #expect(WarningStage.fiveMinutes.vignetteEdgeOpacity == 0.24)
-        #expect(WarningStage.twoMinutes.vignetteEdgeOpacity == 0.42)
-        #expect(WarningStage.oneMinute.vignetteEdgeOpacity == 0.62)
-        #expect(WarningStage.lockout.vignetteEdgeOpacity == 1.0)
+    @Test("A window made on another Space after the stage began does not replay the shimmer")
+    @MainActor
+    func shimmerPlaysOnlyOnStageEntry() {
+        let entered = Date(timeIntervalSince1970: 1_800_000_000)
+        let state = WarningOverlayState()
+        #expect(!state.isFreshEntry(at: entered))
+        state.entryStartedAt = entered
+        #expect(state.isFreshEntry(at: entered.addingTimeInterval(0.5)))
+        #expect(!state.isFreshEntry(at: entered.addingTimeInterval(30)))
+    }
 
-        for (previous, next) in zip(Self.orderedStages, Self.orderedStages.dropFirst()) {
-            #expect(previous.vignetteCenterOpacity <= next.vignetteCenterOpacity)
-            #expect(previous.vignetteEdgeOpacity <= next.vignetteEdgeOpacity)
-        }
-        for stage in Self.orderedStages {
-            #expect(stage.vignetteCenterOpacity <= stage.vignetteEdgeOpacity)
-        }
+    @Test("Overlay dusk follows the curfew continuously and honors a pinned demo clock")
+    @MainActor
+    func overlayDuskIsContinuous() {
+        let curfew = Date(timeIntervalSince1970: 1_800_000_000)
+        let state = WarningOverlayState()
+        #expect(state.dusk(at: curfew) == 0)
+
+        state.curfew = curfew
+        #expect(state.dusk(at: curfew.addingTimeInterval(-600)) == 0)
+        let earlier = state.dusk(at: curfew.addingTimeInterval(-200))
+        let later = state.dusk(at: curfew.addingTimeInterval(-199))
+        #expect(earlier > 0 && earlier < later)
+        #expect(state.dusk(at: curfew) == 1)
+
+        state.pinnedNow = curfew.addingTimeInterval(-150)
+        #expect(state.dusk(at: curfew) == WarningDusk.progress(secondsRemaining: 150))
     }
 
     @Test("Final perimeter border is active only during the one-minute stage")
