@@ -1,3 +1,4 @@
+import './repository-root.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -10,7 +11,7 @@ const pages = config.navigation.groups.flatMap((group) => group.pages);
 test('documentation uses the homepage typefaces with local licensed font assets', async () => {
   const styles = await read('landing/public/site-assets/design/tokens.css');
   const source = JSON.parse(await read('web/docs/docs.site.json'));
-  const family = (role) => styles.match(new RegExp(`--${role}:\\s*"([^"]+)"`))?.[1];
+  const family = (role) => styles.match(new RegExp(`--${role}:\\s*['"]([^'"]+)['"]`))?.[1];
   assert.equal(
     source.fonts?.body?.family,
     family('body'),
@@ -54,7 +55,7 @@ test('documentation uses the homepage typefaces with local licensed font assets'
 
 test('documentation colors follow the homepage light and dark tokens', async () => {
   const styles = await read('landing/public/site-assets/design/tokens.css');
-  const [light, dark] = styles.split(':root[data-theme="dark"]');
+  const [light, dark] = styles.split(/:root\[data-theme=['"]dark['"]\]/);
   const token = (scope, role) => scope.match(new RegExp(`--${role}:\\s*([^;]+);`))?.[1];
   assert.equal(config.colors.primary, token(light, 'primary'));
   assert.equal(config.colors.dark, token(light, 'docs-control'));
@@ -121,7 +122,7 @@ test('every public page has reader metadata and working local page links', async
         new URL('/docs/mcp', deployment.production.siteOrigin).href,
       );
     }
-    for (const match of content.matchAll(/(?:\]\(|href=")[\/]([^"\s)#]+)(?:#[^"\s)]+)?[)"]/g)) {
+    for (const match of content.matchAll(/(?:\]\(|href=")\/([^"\s)#]+)(?:#[^"\s)]+)?[)"]/g)) {
       const target = match[1];
       if (target.includes('.')) continue;
       assert.ok(pages.includes(target), `${page} links to missing page ${target}`);

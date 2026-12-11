@@ -5,6 +5,11 @@ import type { Env } from '../src/types.js';
 import { atomic, LicenseTransaction, TransactionConflict } from '../src/transaction-store.js';
 import { SQLiteD1 } from './support/sqlite-d1.js';
 
+type Activation = { license_key: string; activation_token: string };
+type SentMail = EmailMessage | EmailMessageBuilder;
+// The issuer composes restore mail; a raw MIME message has no readable text.
+const mailText = (message: SentMail) => ('text' in message ? message.text : undefined);
+
 class LegacyKV {
   values = new Map<string, string>();
   writes = 0;
@@ -33,7 +38,7 @@ describe('public transactional fulfillment', () => {
   let env: Env & { LICENSE_DB?: D1Database };
   let db: SQLiteD1;
   let kv: LegacyKV;
-  let mail: any[];
+  let mail: SentMail[];
   const created = 1793200000;
   const end = 1824736000;
   beforeEach(async () => {
@@ -52,7 +57,7 @@ describe('public transactional fulfillment', () => {
       LICENSE_KV: kv as unknown as KVNamespace,
       LICENSE_DB: db as unknown as D1Database,
       EMAIL: {
-        async send(message: any) {
+        async send(message: SentMail) {
           mail.push(message);
           return { messageId: 'fixture' } as EmailSendResult;
         },
@@ -71,7 +76,7 @@ describe('public transactional fulfillment', () => {
       },
     };
   });
-  async function event(id: string, type: string, object: any) {
+  async function event(id: string, type: string, object: unknown) {
     const body = JSON.stringify({ id, type, created, livemode: false, data: { object } });
     const t = Math.floor(Date.now() / 1000);
     const secret = await crypto.subtle.importKey(
@@ -191,10 +196,10 @@ describe('public transactional fulfillment', () => {
   it('keeps a durable email with the same ticket across delivery failure and scheduled retry', async () => {
     await event('evt_paid', 'checkout.session.completed', checkout());
     const send = env.EMAIL!.send;
-    let attempted: any;
+    const attempted: SentMail[] = [];
     env.EMAIL = {
       async send(message) {
-        attempted = message;
+        attempted.push(message);
         throw new Error('provider unavailable');
       },
     };
@@ -202,7 +207,7 @@ describe('public transactional fulfillment', () => {
     expect(mail).toHaveLength(0);
     const queued = db.sqlite
       .prepare("SELECT key,value FROM curfew_license_record WHERE key LIKE 'outbox:%'")
-      .get() as any;
+      .get() as { key: string; value: string };
     expect(queued).toBeDefined();
     const body = JSON.parse(queued.value);
     body.leaseUntil = 0;
@@ -212,13 +217,15 @@ describe('public transactional fulfillment', () => {
     env.EMAIL = { send };
     await worker.scheduled({} as ScheduledController, env);
     expect(mail).toHaveLength(1);
-    expect(mail[0].text).toBe(attempted.text);
+    expect(mailText(mail[0])).toBe(mailText(attempted[0]));
     expect(
       db.sqlite
         .prepare("SELECT count(*) AS n FROM curfew_license_record WHERE key LIKE 'outbox:%'")
         .get()!.n,
     ).toBe(0);
-    const token = new URL(mail[0].text.match(/https:\/\/\S+/)[0]).hash.slice('#token='.length);
+    const token = new URL(mailText(mail[0])!.match(/https:\/\/\S+/)![0]).hash.slice(
+      '#token='.length,
+    );
     expect((await post('/license/redeem', { token })).status).toBe(200);
   });
   it('consumes each external rate limit once when a transaction conflicts', async () => {
@@ -287,7 +294,7 @@ describe('public transactional fulfillment', () => {
       ),
     );
     await event('evt_paid_invoice', 'invoice.paid', invoice());
-    const first = ((await (await activate()).json()) as any).license_key;
+    const first = ((await (await activate()).json()) as Activation).license_key;
     expect(typeof first).toBe('string');
     const before = decoded(first).refresh_token;
     await event(
@@ -295,9 +302,9 @@ describe('public transactional fulfillment', () => {
       'checkout.session.completed',
       checkout('cs_order', 'subscription', null),
     );
-    expect(decoded(((await (await activate()).json()) as any).license_key).refresh_token).toBe(
-      before,
-    );
+    expect(
+      decoded(((await (await activate()).json()) as Activation).license_key).refresh_token,
+    ).toBe(before);
     expect(
       db.sqlite
         .prepare("SELECT value FROM curfew_license_record WHERE key='subtoken:sub_order'")
@@ -390,14 +397,17 @@ describe('public transactional fulfillment', () => {
     expect(responses.every((response) => response.status === 200)).toBe(true);
     expect(kv.writes).toBe(0);
     const keys = await Promise.all(
-      Array.from({ length: 4 }, async () => ((await (await activate()).json()) as any).license_key),
+      Array.from(
+        { length: 4 },
+        async () => ((await (await activate()).json()) as Activation).license_key,
+      ),
     );
     expect(new Set(keys).size).toBe(1);
     expect(typeof keys[0]).toBe('string');
   });
   it('never restores a fully refunded lifetime payment through any online delivery path', async () => {
     await event('evt_checkout', 'checkout.session.completed', checkout());
-    const first = (await (await activate()).json()) as any;
+    const first = (await (await activate()).json()) as Activation;
     await event('evt_refund', 'charge.refunded', refund());
     await event('evt_replay', 'checkout.session.completed', checkout());
     expect((await activate()).status).toBe(404);
@@ -407,7 +417,9 @@ describe('public transactional fulfillment', () => {
     ).toBe(404);
     expect((await post('/license/redeem', { token: first.activation_token })).status).toBe(404);
     await post('/license/restore', { email: 'buyer@example.com' });
-    const token = new URL(mail[0].text.match(/https:\/\/\S+/)[0]).hash.slice('#token='.length);
+    const token = new URL(mailText(mail[0])!.match(/https:\/\/\S+/)![0]).hash.slice(
+      '#token='.length,
+    );
     expect((await post('/license/redeem', { token })).status).toBe(404);
   });
   it('keeps a refund that arrives before checkout and concurrent replay terminal', async () => {
@@ -438,7 +450,7 @@ describe('public transactional fulfillment', () => {
     );
     expect((await activate()).status).toBe(404);
     await event('evt_invoice', 'invoice.paid', invoice());
-    const key = ((await (await activate()).json()) as any).license_key;
+    const key = ((await (await activate()).json()) as Activation).license_key;
     expect(decoded(key).expires_at).toBe(
       new Date((end + 3 * 86400) * 1000).toISOString().replace('.000Z', 'Z'),
     );
@@ -452,7 +464,7 @@ describe('public transactional fulfillment', () => {
   });
   it('removes a refunded renewal from refresh and recovery while retaining the previous paid period', async () => {
     await subscription();
-    const original = ((await (await activate()).json()) as any).license_key;
+    const original = ((await (await activate()).json()) as Activation).license_key;
     const token = decoded(original).refresh_token;
     await event(
       'evt_renewal',
@@ -466,13 +478,13 @@ describe('public transactional fulfillment', () => {
       invoice('in_renewal', end + 365 * 86400, 'pi_renewal'),
     );
     await event('evt_cancel', 'customer.subscription.deleted', { id: 'sub_order' });
-    const restored = ((await (await activate()).json()) as any).license_key;
+    const restored = ((await (await activate()).json()) as Activation).license_key;
     expect(decoded(restored).expires_at).toBe(decoded(original).expires_at);
     const refreshed = await worker.fetch(
       new Request(`https://issuer.example/license/refresh?token=${token}`),
       env,
     );
-    expect(decoded(((await refreshed.json()) as any).license_key).expires_at).toBe(
+    expect(decoded(((await refreshed.json()) as Activation).license_key).expires_at).toBe(
       decoded(original).expires_at,
     );
   });

@@ -1,7 +1,7 @@
 import core from './core.js';
 import { drainOutbox, transactionalRequest } from './transaction-store.js';
 import { authenticateStripeWebhook } from './stripe.js';
-import type { Env } from './types.js';
+import type { Env, StripeEvent } from './types.js';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -32,7 +32,7 @@ export default {
         headers: response.headers,
       });
     }
-    let event: Record<string, any> | undefined;
+    let event: StripeEvent | undefined;
     if (request.method === 'POST' && path === '/') {
       const authenticated = await authenticateStripeWebhook(request.clone(), env);
       if (authenticated instanceof Response) return authenticated;

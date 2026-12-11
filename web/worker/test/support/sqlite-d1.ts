@@ -1,5 +1,16 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqlite';
 import { readFileSync, existsSync } from 'node:fs';
+
+type SQLiteRow = Record<string, SQLOutputValue>;
+
+/** The D1 prepared-statement surface the license store uses, backed by node:sqlite. */
+export interface SQLiteStatement {
+  bind(...values: SQLInputValue[]): SQLiteStatement;
+  first(): Promise<SQLiteRow | null>;
+  all(): Promise<{ results: SQLiteRow[]; success: boolean }>;
+  run(): Promise<{ success: boolean; meta: { changes: number } }>;
+  execute(): SQLiteRow[];
+}
 
 export class SQLiteD1 {
   readonly sqlite = new DatabaseSync(':memory:');
@@ -15,30 +26,29 @@ export class SQLiteD1 {
       this.sqlite.exec('UPDATE curfew_license_meta SET ready=1');
     }
   }
-  prepare(query: string) {
-    const database = this;
-    const statement = (values: unknown[] = []): any => ({
-      bind: (...bound: unknown[]) => statement(bound),
+  prepare(query: string): SQLiteStatement {
+    const statement = (values: SQLInputValue[] = []): SQLiteStatement => ({
+      bind: (...bound) => statement(bound),
       first: async () => {
-        database.reads++;
-        return database.sqlite.prepare(query).get(...(values as any[])) ?? null;
+        this.reads++;
+        return this.sqlite.prepare(query).get(...values) ?? null;
       },
       all: async () => {
-        database.reads++;
-        return { results: database.sqlite.prepare(query).all(...(values as any[])), success: true };
+        this.reads++;
+        return { results: this.sqlite.prepare(query).all(...values), success: true };
       },
       run: async () => {
-        const result = database.sqlite.prepare(query).run(...(values as any[]));
+        const result = this.sqlite.prepare(query).run(...values);
         return { success: true, meta: { changes: Number(result.changes) } };
       },
       execute: () => {
         if (values.length > 100) throw new Error('D1 statement parameter limit');
-        return database.sqlite.prepare(query).all(...(values as any[]));
+        return this.sqlite.prepare(query).all(...values);
       },
     });
     return statement();
   }
-  async batch(statements: any[]) {
+  async batch(statements: SQLiteStatement[]) {
     this.batches += 1;
     this.beforeBatch?.();
     this.sqlite.exec('BEGIN');

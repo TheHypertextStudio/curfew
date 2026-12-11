@@ -1,4 +1,4 @@
-import type { LicenseRequest } from './types.js';
+import type { LicenseRequest, StripeEvent, StripeObject } from './types.js';
 const signatureToleranceSeconds = 5 * 60;
 const encoder = new TextEncoder();
 
@@ -37,7 +37,7 @@ export async function verifyStripeSignature(
   return signatures.some((signature) => constantTimeEqual(signature, expected));
 }
 
-export function subscriptionIDFromInvoice(invoice: any): string {
+export function subscriptionIDFromInvoice(invoice: StripeObject): string {
   return String(
     invoice.subscription ??
       invoice.parent?.subscription_details?.subscription ??
@@ -46,7 +46,7 @@ export function subscriptionIDFromInvoice(invoice: any): string {
   );
 }
 
-export function invoicePeriodEnd(invoice: any): number {
+export function invoicePeriodEnd(invoice: StripeObject): number {
   const candidate = Number(invoice.lines?.data?.[0]?.period?.end ?? invoice.period_end ?? 0);
   return Number.isFinite(candidate) && candidate > 0 ? candidate : 0;
 }
@@ -63,7 +63,7 @@ function constantTimeEqual(left: string, right: string): boolean {
 export async function authenticateStripeWebhook(
   request: LicenseRequest,
   env: { STRIPE_WEBHOOK_SECRET: string; STRIPE_MODE?: string },
-): Promise<Record<string, any> | Response> {
+): Promise<StripeEvent | Response> {
   const reader = request.body?.getReader();
   if (!reader) return new Response('Invalid webhook', { status: 400 });
   const decoder = new TextDecoder();
@@ -89,19 +89,27 @@ export async function authenticateStripeWebhook(
     return new Response('Invalid signature', { status: 400 });
   if (env.STRIPE_MODE !== 'live' && env.STRIPE_MODE !== 'test')
     return new Response('Stripe mode is not configured', { status: 503 });
-  let event: any;
+  let event: unknown;
   try {
     event = JSON.parse(body);
   } catch {
     return new Response('Invalid webhook JSON', { status: 400 });
   }
-  if (
-    !event ||
-    typeof event.id !== 'string' ||
-    typeof event.type !== 'string' ||
-    typeof event.livemode !== 'boolean' ||
-    event.livemode !== (env.STRIPE_MODE === 'live')
-  )
+  if (!isStripeEvent(event, env.STRIPE_MODE === 'live'))
     return new Response('Stripe event environment does not match this issuer', { status: 400 });
   return event;
+}
+
+/** Checks the envelope; the signature already vouches for Stripe's nesting. */
+function isStripeEvent(event: unknown, livemode: boolean): event is StripeEvent {
+  return (
+    typeof event === 'object' &&
+    event !== null &&
+    'id' in event &&
+    typeof event.id === 'string' &&
+    'type' in event &&
+    typeof event.type === 'string' &&
+    'livemode' in event &&
+    event.livemode === livemode
+  );
 }

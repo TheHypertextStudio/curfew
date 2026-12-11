@@ -69,7 +69,7 @@ the next app artifact; do not keep using the exposed signer.
 
 Run `node scripts/deployment-config.mjs generate` after changing the canonical
 manifest. It also refreshes the sender, email binding allowlist and purchase
-portal in `web/worker/wrangler.local.jsonc` from the local environment. The local
+portal in `web/worker/wrangler.local.json` from the local environment. The local
 file retains test payment mode, its dummy KV namespace and disabled public
 deployment. CI rejects a stale generated file; alternate-manifest tests verify
 that future endpoint or sender changes need no edits to this local configuration.

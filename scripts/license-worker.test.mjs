@@ -1,3 +1,4 @@
+import './repository-root.mjs';
 import assert from 'node:assert/strict';
 import { access, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

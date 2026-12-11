@@ -133,7 +133,7 @@ export async function generateDeployment(root = fileURLToPath(new URL('../', imp
   }).trim();
   const artifact = createArtifact(manifest, sourceCommit);
   const local = resolveEnvironment(manifest.environments.local, 'local');
-  const localLicensePath = resolve(root, 'web/worker/wrangler.local.jsonc');
+  const localLicensePath = resolve(root, 'web/worker/wrangler.local.json');
   const localLicense = JSON.parse(await readFile(localLicensePath, 'utf8'));
   const localEmail = localLicense.send_email.find((binding) => binding.name === 'EMAIL');
   if (!localEmail) throw new Error('Local license email binding is missing');

@@ -1,3 +1,4 @@
+import './repository-root.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, mkdtemp, writeFile, rm, mkdir, copyFile } from 'node:fs/promises';
@@ -23,7 +24,7 @@ const fixture = {
 };
 test('local license tooling uses its canonical sender and purchase portal', async () => {
   const manifest = JSON.parse(await readFile('deployment/environments.json', 'utf8'));
-  const local = JSON.parse(await readFile('web/worker/wrangler.local.jsonc', 'utf8'));
+  const local = JSON.parse(await readFile('web/worker/wrangler.local.json', 'utf8'));
   assert.equal(local.vars.RESTORE_EMAIL_FROM, manifest.environments.local.recoveryEmailFrom);
   assert.deepEqual(
     local.send_email.find((binding) => binding.name === 'EMAIL').allowed_sender_addresses,
@@ -297,11 +298,11 @@ test('deployment generation preserves the retained Keychain group when rewriting
     'Curfew/Curfew.entitlements',
     'landing/public/sitemap.xml',
     'landing/public/robots.txt',
-    'web/worker/wrangler.local.jsonc',
+    'web/worker/wrangler.local.json',
   ])
     await copyFile(path, join(root, path));
   await generateDeployment(root);
-  const local = JSON.parse(await readFile(join(root, 'web/worker/wrangler.local.jsonc'), 'utf8'));
+  const local = JSON.parse(await readFile(join(root, 'web/worker/wrangler.local.json'), 'utf8'));
   assert.equal(local.vars.RESTORE_EMAIL_FROM, 'accounts@updated.example.net');
   assert.deepEqual(local.send_email[0].allowed_sender_addresses, ['accounts@updated.example.net']);
   assert.equal(local.vars.PURCHASE_PORTAL_URL, 'http://localhost:5433');

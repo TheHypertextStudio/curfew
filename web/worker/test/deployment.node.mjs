@@ -17,8 +17,10 @@ test('license cf configuration rejects an unapproved build', async (t) => {
   const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   for (const key of keys) delete process.env[key];
   t.after(() => {
-    for (const key of keys)
-      saved[key] === undefined ? delete process.env[key] : (process.env[key] = saved[key]);
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
   });
   await assert.rejects(() => licenseConfig({ mode: 'production' }));
 });
@@ -27,8 +29,10 @@ test('license cf configuration uses the shared artifact and retains resource ide
   const directory = await mkdtemp(join(tmpdir(), 'curfew-license-deployment-'));
   const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   t.after(async () => {
-    for (const key of keys)
-      saved[key] === undefined ? delete process.env[key] : (process.env[key] = saved[key]);
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
     await rm(directory, { recursive: true, force: true });
   });
   const artifact = createArtifact(
@@ -114,8 +118,10 @@ for (const [mode, sender, stripeMode] of [
     const directory = await mkdtemp(join(tmpdir(), 'curfew-restore-sender-'));
     const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
     t.after(async () => {
-      for (const key of keys)
-        saved[key] === undefined ? delete process.env[key] : (process.env[key] = saved[key]);
+      for (const key of keys) {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      }
       await rm(directory, { recursive: true, force: true });
     });
     const manifest = JSON.parse(

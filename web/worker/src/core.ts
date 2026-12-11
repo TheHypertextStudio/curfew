@@ -7,7 +7,7 @@ import {
 import { fullRefund, recordCheckoutFunding } from './funding.js';
 import { licensePublicKey } from './crypto.js';
 import { subscriptionIDFromInvoice, authenticateStripeWebhook } from './stripe.js';
-import type { Env, LicenseRequest } from './types.js';
+import type { Env, LicenseRequest, StripeEvent } from './types.js';
 import {
   currentSubscriptionKey,
   currentKey,
@@ -25,7 +25,7 @@ export default {
   async fetch(
     request: LicenseRequest,
     env: Env,
-    authenticatedEvent?: Record<string, any>,
+    authenticatedEvent?: StripeEvent,
   ): Promise<Response> {
     const url = new URL(request.url);
     if ((JSON.parse(env.RETIRED_LICENSE_HOSTS || '[]') as string[]).includes(url.hostname)) {
@@ -112,7 +112,7 @@ export default {
       return new Response('ok');
     }
 
-    let handled = false;
+    let handled: boolean;
     switch (event.type) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded':

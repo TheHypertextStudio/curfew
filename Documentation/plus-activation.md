@@ -222,7 +222,7 @@ keys as part of this change. Add `EMAIL` with an approved sender allowlist,
 `RESTORE_EMAIL_FROM`, an HTTPS `PURCHASE_PORTAL_URL` for the corresponding website,
 `RESTORE_IP_LIMIT` (5 requests/60 seconds), and `RESTORE_EMAIL_LIMIT`
 (1 request/60 seconds). Use distinct rate-limit namespace IDs per environment.
-`web/worker/wrangler.local.jsonc` is a local-only, no-secret example and the source
+`web/worker/wrangler.local.json` is a local-only, no-secret example and the source
 for generated binding types; never deploy its zero KV ID or localhost URL.
 Missing recovery bindings fail with 503 while existing manual activation and
 legacy GET license delivery continue working.
