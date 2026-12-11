@@ -21,6 +21,11 @@
 		CF5A00000000000000000022 /* HorizonSkyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5A00000000000000000020 /* Curfew/UI/Horizon/HorizonSkyView.swift */; };
 		CF5A00000000000000000023 /* HorizonSky.metallib in Resources */ = {isa = PBXBuildFile; fileRef = CF5A00000000000000000021 /* Curfew/UI/Horizon/HorizonSky.metallib */; };
 		CF5A00000000000000000026 /* HorizonShaderLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5A00000000000000000025 /* Curfew/UI/Horizon/HorizonShaderLibrary.swift */; };
+		C0FE0000000000000000C200 /* curfew-ctl in Embed CLI Tools */ = {isa = PBXBuildFile; fileRef = C0FE0000000000000000C100 /* curfew-ctl */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		C0FE0000000000000000C201 /* curfew-mcp in Embed CLI Tools */ = {isa = PBXBuildFile; fileRef = C0FE0000000000000000C101 /* curfew-mcp */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		C0FE0000000000000000C202 /* curfew-daemon in Embed CLI Tools */ = {isa = PBXBuildFile; fileRef = C0FE0000000000000000C102 /* curfew-daemon */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		C0FE0000000000000000C203 /* curfew-supervisor in Embed CLI Tools */ = {isa = PBXBuildFile; fileRef = C0FE0000000000000000C103 /* curfew-supervisor */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		C0FE0000000000000000C204 /* studio.hypertext.curfew.browser in Embed CLI Tools */ = {isa = PBXBuildFile; fileRef = C0FE0000000000000000C104 /* studio.hypertext.curfew.browser */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -60,9 +65,29 @@
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0FE0000000000000000C300 /* Embed CLI Tools */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 7;
+			files = (
+				C0FE0000000000000000C200 /* curfew-ctl in Embed CLI Tools */,
+				C0FE0000000000000000C201 /* curfew-mcp in Embed CLI Tools */,
+				C0FE0000000000000000C202 /* curfew-daemon in Embed CLI Tools */,
+				C0FE0000000000000000C203 /* curfew-supervisor in Embed CLI Tools */,
+				C0FE0000000000000000C204 /* studio.hypertext.curfew.browser in Embed CLI Tools */,
+			);
+			name = "Embed CLI Tools";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C0FE0000000000000000C100 /* curfew-ctl */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "CurfewCLITools/curfew-ctl"; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0FE0000000000000000C101 /* curfew-mcp */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "CurfewCLITools/curfew-mcp"; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0FE0000000000000000C102 /* curfew-daemon */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "CurfewCLITools/curfew-daemon"; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0FE0000000000000000C103 /* curfew-supervisor */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "CurfewCLITools/curfew-supervisor"; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0FE0000000000000000C104 /* studio.hypertext.curfew.browser */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "CurfewCLITools/studio.hypertext.curfew.browser"; sourceTree = BUILT_PRODUCTS_DIR; };
 		9BD3FB822F4D4584007B2E95 /* Curfew.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Curfew.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9BD3FB912F4D4587007B2E95 /* CurfewTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CurfewTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9BD3FB9B2F4D4587007B2E95 /* CurfewUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CurfewUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -214,6 +239,11 @@
 				C0FE00000000000000000004 /* CurfewWidget.appex */,
 				9BD3FB912F4D4587007B2E95 /* CurfewTests.xctest */,
 				9BD3FB9B2F4D4587007B2E95 /* CurfewUITests.xctest */,
+				C0FE0000000000000000C100 /* curfew-ctl */,
+				C0FE0000000000000000C101 /* curfew-mcp */,
+				C0FE0000000000000000C102 /* curfew-daemon */,
+				C0FE0000000000000000C103 /* curfew-supervisor */,
+				C0FE0000000000000000C104 /* studio.hypertext.curfew.browser */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -264,6 +294,7 @@
 				C0FE00000000000000000003 /* Embed App Extensions */,
 				C0FE0000000000000000ABCD /* Require Signed Build */,
 				9BD3FBCC2F4D4584007B2E95 /* Bundle CLI Tools */,
+				C0FE0000000000000000C300 /* Embed CLI Tools */,
 			);
 			buildRules = (
 			);
@@ -507,11 +538,11 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(BUILT_PRODUCTS_DIR)/$(CONTENTS_FOLDER_PATH)/Resources/curfew-ctl",
-				"$(BUILT_PRODUCTS_DIR)/$(CONTENTS_FOLDER_PATH)/Resources/curfew-mcp",
-				"$(BUILT_PRODUCTS_DIR)/$(CONTENTS_FOLDER_PATH)/Resources/curfew-daemon",
-				"$(BUILT_PRODUCTS_DIR)/$(CONTENTS_FOLDER_PATH)/Resources/curfew-supervisor",
-				"$(BUILT_PRODUCTS_DIR)/$(CONTENTS_FOLDER_PATH)/Resources/studio.hypertext.curfew.browser",
+				"$(BUILT_PRODUCTS_DIR)/CurfewCLITools/curfew-ctl",
+				"$(BUILT_PRODUCTS_DIR)/CurfewCLITools/curfew-mcp",
+				"$(BUILT_PRODUCTS_DIR)/CurfewCLITools/curfew-daemon",
+				"$(BUILT_PRODUCTS_DIR)/CurfewCLITools/curfew-supervisor",
+				"$(BUILT_PRODUCTS_DIR)/CurfewCLITools/studio.hypertext.curfew.browser",
 				"$(BUILT_PRODUCTS_DIR)/$(CONTENTS_FOLDER_PATH)/Library/LaunchDaemons/$(CURFEW_DAEMON_PLIST_NAME)",
 			);
 			runOnlyForDeploymentPostprocessing = 0;

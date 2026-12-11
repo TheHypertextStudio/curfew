@@ -36,18 +36,18 @@ if [[ -n "${CURFEW_SERVICE_SWIFT_FLAG:-}" ]]; then
 fi
 
 contents="$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH"
-mkdir -p "$contents/Resources" "$contents/Library/LaunchDaemons" "$contents/Library/LaunchAgents"
+# The "Embed CLI Tools" copy phase moves these into Contents/Resources and signs
+# them with the target's identity and hardened runtime, so this script never signs.
+staging="$BUILT_PRODUCTS_DIR/CurfewCLITools"
+mkdir -p "$staging" "$contents/Library/LaunchDaemons" "$contents/Library/LaunchAgents"
 for tool in curfew-ctl curfew-mcp curfew-daemon studio.hypertext.curfew.browser curfew-supervisor; do
     swift "${build_args[@]}" --product "$tool"
     bin_path=$(swift "${build_args[@]}" --product "$tool" --show-bin-path)
     for arch in "${architectures[@]}"; do
         /usr/bin/lipo "$bin_path/$tool" -verify_arch "$arch"
     done
-    cp "$bin_path/$tool" "$contents/Resources/$tool"
-    echo "Bundled $tool architectures: $(/usr/bin/lipo -archs "$contents/Resources/$tool") (Xcode ARCHS: $ARCHS)"
-    if [[ "${CODE_SIGNING_ALLOWED:-}" != NO ]]; then
-        /usr/bin/codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" --options runtime "$contents/Resources/$tool"
-    fi
+    cp "$bin_path/$tool" "$staging/$tool"
+    echo "Staged $tool architectures: $(/usr/bin/lipo -archs "$staging/$tool") (Xcode ARCHS: $ARCHS)"
 done
 cp "Curfew/Resources/LaunchDaemons/$CURFEW_DAEMON_PLIST_NAME" "$contents/Library/LaunchDaemons/$CURFEW_DAEMON_PLIST_NAME"
 
