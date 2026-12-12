@@ -104,10 +104,10 @@ import CurfewKit
                     year: 2026, month: 12, day: 11, hour: hour, minute: minute, second: second
                 )) ?? .distantPast
             }
-            let nightly = WeeklySchedule(rules: Dictionary(uniqueKeysWithValues: Weekday.allCases
-                    .map {
-                        ($0, DayRule(isDayOff: false, lockMinutes: 22 * 60, unlockMinutes: 5 * 60))
-                    }))
+            let night = DayRule(isDayOff: false, lockMinutes: 22 * 60, unlockMinutes: 5 * 60)
+            let nightly = WeeklySchedule(
+                rules: Dictionary(uniqueKeysWithValues: Weekday.allCases.map { ($0, night) })
+            )
             let timeline = CurfewWidgetTimeline(
                 now: at(7, 0), schedule: nightly, live: nil, calendar: calendar
             )
