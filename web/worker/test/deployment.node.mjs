@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { createArtifact } from '../../../scripts/deployment-config.mjs';
 import licenseConfig from '../cloudflare.config.ts';
 
@@ -13,7 +14,7 @@ const keys = [
   'CURFEW_LICENSE_KV_NAMESPACE_ID',
   'CURFEW_LICENSE_WORKER_NAME',
 ];
-test('license cf configuration rejects an unapproved build', async (t) => {
+test('license cf configuration builds both environments from the committed manifest alone', async (t) => {
   const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   for (const key of keys) delete process.env[key];
   t.after(() => {
@@ -22,7 +23,14 @@ test('license cf configuration rejects an unapproved build', async (t) => {
       else process.env[key] = saved[key];
     }
   });
-  await assert.rejects(() => licenseConfig({ mode: 'production' }));
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const production = await licenseConfig({ mode: 'production' });
+  assert.equal(production.worker.name, 'curfew-issue-license');
+  assert.equal(production.worker.env.CONFIGURATION_COMMIT?.value, head);
+  const staging = await licenseConfig({ mode: 'staging' });
+  assert.equal(staging.worker.name, 'curfew-issue-license-staging');
+  assert.equal(staging.worker.env.LICENSE_KV.id, 'f533e31c946f4960898e09ef285bd743');
+  await assert.rejects(() => licenseConfig({ mode: 'preview' }));
 });
 
 test('license cf configuration uses the shared artifact and retains resource identity', async (t) => {

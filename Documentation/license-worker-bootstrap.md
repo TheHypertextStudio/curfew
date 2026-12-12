@@ -93,9 +93,10 @@ Use the reviewed `environment-artifact.json` through
 approved Cloudflare account and existing profile or protected runner credential.
 Keep credentials out of source, command arguments, and build output.
 
-For staging, set `CURFEW_LICENSE_WORKER_NAME` to the existing
-`curfew-issue-license-staging` Worker and `CURFEW_LICENSE_KV_NAMESPACE_ID` to its
-existing namespace from inventory. The selected artifact derives
+Staging builds use the existing `curfew-issue-license-staging` Worker and its
+`curfew-license-keys-staging` KV namespace, which `web/worker/cloudflare.config.ts`
+names directly. Set `CURFEW_LICENSE_WORKER_NAME` and
+`CURFEW_LICENSE_KV_NAMESPACE_ID` only to point a build at a disposable copy. The selected artifact derives
 `license-staging.thecurfew.app`, `https://staging.thecurfew.app`, and the canonical
 sender. It sets Stripe mode to `test` and restricts the email binding to that
 sender. Production selects its existing Worker and KV, `license.thecurfew.app`,
