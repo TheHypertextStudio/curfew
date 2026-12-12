@@ -54,6 +54,7 @@ xcodebuild_arguments=(
     test
     -project Curfew.xcodeproj
     -scheme Curfew
+    -testPlan CurfewCaptures
     -configuration Debug
     -destination 'platform=macOS'
     -derivedDataPath build
