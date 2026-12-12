@@ -8,13 +8,13 @@ The relocated licensing guide remains in the Use Curfew navigation group.
 
 ## Choose the page
 
-| Page | Include |
-| --- | --- |
-| Overview | Purpose, capabilities, limits, and links to the next useful task |
-| Quickstart | Minimum prerequisites, one complete path to a useful result, and confirmation |
-| Guide | One task, prerequisites, ordered steps, expected result, recovery, and related reference |
-| Reference | Exact interface, inputs, outputs, authorization, errors, and working examples |
-| Changelog | Date/version, observable changes, compatibility, and any required user action |
+| Page       | Include                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------- |
+| Overview   | Purpose, capabilities, limits, and links to the next useful task                         |
+| Quickstart | Minimum prerequisites, one complete path to a useful result, and confirmation            |
+| Guide      | One task, prerequisites, ordered steps, expected result, recovery, and related reference |
+| Reference  | Exact interface, inputs, outputs, authorization, errors, and working examples            |
+| Changelog  | Date/version, observable changes, compatibility, and any required user action            |
 
 Use the existing product navigation groups. Add a page's extensionless path to `docs.site.json`, then run `pnpm docs:config`. Keep established URLs and heading anchors stable. When a page moves, add a product redirect and update local links in the same change.
 

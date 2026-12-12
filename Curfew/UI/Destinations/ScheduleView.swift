@@ -102,8 +102,10 @@ struct ScheduleContent: View {
                 }
             }
             .buttonStyle(CurfewSecondaryButtonStyle())
-            .disabled(model.settings.pendingScheduleChange != nil || model
-                .schedulePersistenceError != nil)
+            .disabled(
+                model.settings.pendingScheduleChange != nil || model
+                    .schedulePersistenceError != nil
+            )
         }
     }
 

@@ -41,8 +41,10 @@ struct JournalTimeCardCalendar: Equatable, Sendable {
         format: JournalFormat
     ) {
         let calendar = format.calendar
-        let early = Set(records.filter { $0.outcome == .stoppedBeforeCurfew }
-            .map { calendar.startOfDay(for: $0.day) })
+        let early = Set(
+            records.filter { $0.outcome == .stoppedBeforeCurfew }
+                .map { calendar.startOfDay(for: $0.day) }
+        )
         let recorded = Set(records.map { Weekday(from: $0.day, calendar: calendar) })
         let order = (0 ..< 7)
             .compactMap { Weekday(rawValue: (calendar.firstWeekday - 1 + $0) % 7 + 1) }

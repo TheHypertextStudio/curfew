@@ -225,9 +225,11 @@ struct SettingsCurfewHelperPanel: View {
         }
         .disabled(helper.installationInProgress || helper.repairInProgress)
         .onAppear { restart.refreshStatus() }
-        .onReceive(NotificationCenter.default
-            .publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                restart.refreshStatus()
+        .onReceive(
+            NotificationCenter.default
+                .publisher(for: NSApplication.didBecomeActiveNotification)
+        ) { _ in
+            restart.refreshStatus()
         }
     }
 

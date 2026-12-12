@@ -30,8 +30,10 @@
                 named: "marketing-schedule", width: 1080, height: 720, to: directory
             )
             try render(
-                LockSnapshotTests.lockWindow(LockSnapshotTests.lockedModel(now: model.currentTime
-                        .addingTimeInterval(7 * 3600))),
+                LockSnapshotTests.lockWindow(LockSnapshotTests.lockedModel(
+                    now: model.currentTime
+                        .addingTimeInterval(7 * 3600)
+                )),
                 named: "marketing-lockout", width: 960, height: 600, to: directory
             )
         }
@@ -57,15 +59,17 @@
             appearance: NSAppearance.Name = .aqua,
             to directory: URL
         ) throws {
-            let host = NSHostingView(rootView: view.environment(
-                \.colorScheme, appearance == .darkAqua ? .dark : .light
+            let host = NSHostingView(
+                rootView: view.environment(
+                    \.colorScheme, appearance == .darkAqua ? .dark : .light
+                )
+                // Headless rasterisers do not run the sky's Metal shader; draw the
+                // same scene with the CPU reference renderer so captures are true.
+                .environment(\.horizonSkyRendering, .reference)
+                .frame(
+                    width: width, height: height, alignment: .topLeading
+                )
             )
-            // Headless rasterisers do not run the sky's Metal shader; draw the
-            // same scene with the CPU reference renderer so captures are true.
-            .environment(\.horizonSkyRendering, .reference)
-            .frame(
-                width: width, height: height, alignment: .topLeading
-            ))
             let frame = NSRect(x: 0, y: 0, width: width, height: height)
             let window = NSWindow(
                 contentRect: frame,

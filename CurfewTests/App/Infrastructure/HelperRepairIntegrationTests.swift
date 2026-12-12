@@ -61,8 +61,10 @@ struct HelperRepairIntegrationTests {
         let manager = PrivilegedHelperManager(
             daemonService: daemon,
             loginItemService: StubAppService(status: .notRegistered),
-            daemonRPC: StubDaemonRPC(statusResult: .failure(PrivilegedEnforcementError
-                    .activeLockout))
+            daemonRPC: StubDaemonRPC(statusResult: .failure(
+                PrivilegedEnforcementError
+                    .activeLockout
+            ))
         )
         var stopped = false
         await manager.reconnectBackgroundProtection(

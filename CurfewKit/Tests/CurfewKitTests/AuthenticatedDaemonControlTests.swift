@@ -64,8 +64,10 @@ struct AuthenticatedDaemonControlTests {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = PrivilegedDaemonStateStore(stateURL: directory
-            .appendingPathComponent("state.json"))
+        let store = PrivilegedDaemonStateStore(
+            stateURL: directory
+                .appendingPathComponent("state.json")
+        )
         var control = AuthenticatedDaemonControl()
         let wake = record(kind: .accountWakeCampaign)
         try control.arm(wake, now: now)

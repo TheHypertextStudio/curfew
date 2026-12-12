@@ -33,8 +33,10 @@ final class HeadlessAccountEnrollment {
             }
             if controller.state == previous,
                controller.requiresReauthorization == wasReauthorizing {
-                return fail(controller.enrollmentRetryError
-                    ?? "The connection did not finish. Try again.")
+                return fail(
+                    controller.enrollmentRetryError
+                        ?? "The connection did not finish. Try again."
+                )
             }
         }
         return fail("The connection did not finish. Try again.")

@@ -96,7 +96,7 @@ struct SunriseWakeSchedulerTests {
     }
 
     @Test("Native rejection retains identity for recovery without reporting scheduled")
-    func rejectionRemainsRecoverable() throws {
+    func rejectionRemainsRecoverable() {
         let effects = Effects()
         effects.rejectSchedule = true
         #expect(throws: Failure.rejected) {
@@ -107,7 +107,7 @@ struct SunriseWakeSchedulerTests {
     }
 
     @Test("Journal failure prevents an untracked native event")
-    func persistenceFailureHasNoNativeEffect() throws {
+    func persistenceFailureHasNoNativeEffect() {
         let effects = Effects()
         effects.rejectSave = true
         #expect(throws: Failure.rejected) {
@@ -133,7 +133,7 @@ struct SunriseWakeSchedulerTests {
     }
 
     @Test("Failed cancellation retains old identity and blocks replacement")
-    func cancellationFailureBlocksReplacement() throws {
+    func cancellationFailureBlocksReplacement() {
         let old = plan()
         let effects = Effects(record: .init(plan: old, phase: .scheduled))
         effects.rejectCancel = true
@@ -170,7 +170,7 @@ extension SunriseWakeSchedulerTests {
     }
 
     @Test("Battery exclusion prevents scheduling even a matching authorized plan")
-    func rejectsBattery() throws {
+    func rejectsBattery() {
         let effects = Effects()
         #expect(throws: SunriseWakeScheduler.Rejection.batteryExcluded) {
             try scheduler(effects).reconcile(
@@ -181,7 +181,7 @@ extension SunriseWakeSchedulerTests {
     }
 
     @Test("Battery transition cancels recovered AC-only identity before rejecting")
-    func batteryTransitionCancelsRecoveredPlan() throws {
+    func batteryTransitionCancelsRecoveredPlan() {
         for phase in [SunriseWakeScheduler.Record.Phase.pending, .scheduled] {
             let effects = Effects(record: .init(plan: plan(), phase: phase))
             #expect(throws: SunriseWakeScheduler.Rejection.batteryExcluded) {
@@ -215,7 +215,7 @@ extension SunriseWakeSchedulerTests {
     }
 
     @Test("Unauthorized battery request cannot cancel a previously owned event")
-    func unauthorizedBatteryRequestHasNoEffects() throws {
+    func unauthorizedBatteryRequestHasNoEffects() {
         let record = SunriseWakeScheduler.Record(plan: plan(), phase: .scheduled)
         let effects = Effects(record: record)
         #expect(throws: SunriseWakeScheduler.Rejection.unauthorizedPlan) {
@@ -231,7 +231,7 @@ extension SunriseWakeSchedulerTests {
     }
 
     @Test("Foreign journal never authorizes cancelling another owner's event")
-    func rejectsForeignJournal() throws {
+    func rejectsForeignJournal() {
         let foreign = SunriseWakePlan(
             owner: "other.app", occurrenceID: occurrenceID,
             wakeAt: plan().wakeAt, holdUntil: plan().holdUntil, allowsBattery: false
@@ -244,7 +244,7 @@ extension SunriseWakeSchedulerTests {
     }
 
     @Test("Matching authority does not admit an elapsed wake timestamp")
-    func rejectsExpiredPlan() throws {
+    func rejectsExpiredPlan() {
         let effects = Effects()
         #expect(throws: SunriseWakeScheduler.Rejection.expired) {
             try apply(scheduler(effects), desired: plan(offset: -1))
@@ -253,7 +253,7 @@ extension SunriseWakeSchedulerTests {
     }
 
     @Test("Matching authority does not admit nonfinite or inverted timestamps")
-    func rejectsInvalidTimestamps() throws {
+    func rejectsInvalidTimestamps() {
         let invalid = [
             SunriseWakePlan(
                 owner: owner, occurrenceID: occurrenceID,

@@ -35,8 +35,10 @@ struct WallClockCompensationTests {
             appRouter: AppRouterSpy(),
             flavor: .production,
             activityRecorder: NullActivityRecording(),
-            lockoutDeadlineStore: LockoutDeadlineStore(recordURL: FileManager.default
-                .temporaryDirectory.appendingPathComponent("curfew-clock-\(UUID()).json")),
+            lockoutDeadlineStore: LockoutDeadlineStore(
+                recordURL: FileManager.default
+                    .temporaryDirectory.appendingPathComponent("curfew-clock-\(UUID()).json")
+            ),
             accessibilityAuthorization: FakeAccessibilityAuthorization(trusted: true),
             enforcementClock: { clock.wall },
             wallClockSource: WallClockSource(

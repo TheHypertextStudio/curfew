@@ -178,11 +178,13 @@
             to directory: URL
         ) throws {
             let frame = NSRect(x: 0, y: 0, width: 1440, height: 900)
-            let host = NSHostingView(rootView: view
-                .environment(\.horizonSkyRendering, .reference)
-                .environment(\._accessibilityReduceTransparency, reduceTransparency)
-                .transaction { $0.disablesAnimations = true }
-                .frame(width: frame.width, height: frame.height))
+            let host = NSHostingView(
+                rootView: view
+                    .environment(\.horizonSkyRendering, .reference)
+                    .environment(\._accessibilityReduceTransparency, reduceTransparency)
+                    .transaction { $0.disablesAnimations = true }
+                    .frame(width: frame.width, height: frame.height)
+            )
             let window = NSWindow(
                 contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false
             )

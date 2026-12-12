@@ -8,8 +8,10 @@ extension CurfewUITests {
         XCTAssertTrue(destination.waitForExistence(timeout: 8))
         destination.click()
 
-        XCTAssertTrue(app.descendants(matching: .any)["rest-appearance-preview"]
-            .waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["rest-appearance-preview"]
+                .waitForExistence(timeout: 5)
+        )
         let screenshot = app.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = "curfew-rest-settings"

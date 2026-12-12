@@ -31,7 +31,7 @@ struct MCPRequestPruneTests {
     }
 
     @Test("A preview with unavailable authority creates no parent or sidecar lock")
-    func unavailablePreview() throws {
+    func unavailablePreview() {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

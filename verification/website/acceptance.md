@@ -13,25 +13,25 @@ historical MCP redirect; the layout now preserves that page's original metadata.
 
 ## Observed local checks
 
-| Command or check | Observed result |
-| --- | --- |
-| `pnpm exec ./run setup` | Passed shared bootstrap and frontend frozen install against exact local package tarballs |
-| `pnpm exec ./run doctor` | All tool/runtime checks passed with declared managed Node 24.20.0 |
-| `pnpm exec ./run check` | Shared conformance, site validation and native Mintlify checks passed |
-| `pnpm exec ./run build` | Assembled prebuilt modules/assets/config with pinned Wrangler local dry run; no deploy |
-| Worker and existing landing contract tests | 12 passed, including POST search, upstream failure, credential/header boundaries and release identity |
-| Astro typecheck | 11 files; no errors, warnings or hints |
-| Shared ESLint/Prettier configuration | Passed for new Worker, tooling, config and shared layout |
-| Original-content parity | Nine pages retain text, anchors, links, metadata, image attributes, body classes and inline-script hashes; four original CSS/image assets retain exact bytes |
-| `pnpm site:test:acceptance` | 18 Chromium/Firefox/WebKit scenarios passed against the prebuilt candidate in local workerd with bundling disabled |
-| `pnpm docs:config:check`, `pnpm docs:check` | Deterministic config, native Mintlify build, links/anchors/redirects/snippets and accessibility passed |
-| `pnpm --dir landing peers check` | No peer dependency issues |
-| `actionlint .github/workflows/website.yml` | Passed |
-| Original/Astro screenshot comparison | All 12 full-page Chromium PNG comparisons byte-identical; see `visual-comparison.json` |
-| `swiftformat Curfew CurfewTests CurfewUITests Sources Tests --lint` | 0/375 files require formatting, 6 skipped; formatter application also changed zero files |
-| `swiftlint lint --strict` | Zero violations in 272 files |
-| `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests -derivedDataPath build/website-native-check CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO` | TEST SUCCEEDED; 937 passing test-case observations in the retained log |
-| `xcodebuild build -project Curfew.xcodeproj -scheme Curfew -configuration Debug -destination 'platform=macOS' -derivedDataPath build/website-native-check CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO` | BUILD SUCCEEDED |
+| Command or check                                                                                                                                                                                                | Observed result                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm exec ./run setup`                                                                                                                                                                                         | Passed shared bootstrap and frontend frozen install against exact local package tarballs                                                                     |
+| `pnpm exec ./run doctor`                                                                                                                                                                                        | All tool/runtime checks passed with declared managed Node 24.20.0                                                                                            |
+| `pnpm exec ./run check`                                                                                                                                                                                         | Shared conformance, site validation and native Mintlify checks passed                                                                                        |
+| `pnpm exec ./run build`                                                                                                                                                                                         | Assembled prebuilt modules/assets/config with pinned Wrangler local dry run; no deploy                                                                       |
+| Worker and existing landing contract tests                                                                                                                                                                      | 12 passed, including POST search, upstream failure, credential/header boundaries and release identity                                                        |
+| Astro typecheck                                                                                                                                                                                                 | 11 files; no errors, warnings or hints                                                                                                                       |
+| Shared ESLint/Prettier configuration                                                                                                                                                                            | Passed for new Worker, tooling, config and shared layout                                                                                                     |
+| Original-content parity                                                                                                                                                                                         | Nine pages retain text, anchors, links, metadata, image attributes, body classes and inline-script hashes; four original CSS/image assets retain exact bytes |
+| `pnpm site:test:acceptance`                                                                                                                                                                                     | 18 Chromium/Firefox/WebKit scenarios passed against the prebuilt candidate in local workerd with bundling disabled                                           |
+| `pnpm docs:config:check`, `pnpm docs:check`                                                                                                                                                                     | Deterministic config, native Mintlify build, links/anchors/redirects/snippets and accessibility passed                                                       |
+| `pnpm --dir landing peers check`                                                                                                                                                                                | No peer dependency issues                                                                                                                                    |
+| `actionlint .github/workflows/website.yml`                                                                                                                                                                      | Passed                                                                                                                                                       |
+| Original/Astro screenshot comparison                                                                                                                                                                            | All 12 full-page Chromium PNG comparisons byte-identical; see `visual-comparison.json`                                                                       |
+| `swiftformat Curfew CurfewTests CurfewUITests Sources Tests --lint`                                                                                                                                             | 0/375 files require formatting, 6 skipped; formatter application also changed zero files                                                                     |
+| `swiftlint lint --strict`                                                                                                                                                                                       | Zero violations in 272 files                                                                                                                                 |
+| `xcodebuild test -project Curfew.xcodeproj -scheme Curfew -destination 'platform=macOS' -only-testing:CurfewTests -derivedDataPath build/website-native-check CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO` | TEST SUCCEEDED; 937 passing test-case observations in the retained log                                                                                       |
+| `xcodebuild build -project Curfew.xcodeproj -scheme Curfew -configuration Debug -destination 'platform=macOS' -derivedDataPath build/website-native-check CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO`     | BUILD SUCCEEDED                                                                                                                                              |
 
 Mintlify reports the approved primary orange `#b25e30` at 4.63:1 on white, which
 meets WCAG AA. It recommends AAA contrast as a warning; native MDX accessibility
@@ -115,7 +115,6 @@ Browser/native product code is unchanged from the acceptance above, so their pas
 evidence is retained. Registry publication/frozen installation and provider/auth/cutover
 acceptance remain open; this pin update does not satisfy them.
 
-
 ## v0.1.8 marketing declaration and retained archive
 
 The published pin updater verified v0.1.8 against the actual release assets and
@@ -163,7 +162,6 @@ retention. The existing backend staging host cannot satisfy marketing acceptance
 Context7 again reported monthly quota exhaustion; its login/API-key upgrade remains
 available. Installed exact contracts and official Workers references were inspected.
 
-
 The v0.1.8 `./run doctor`, `./run check`, and `./run build` pass on the retained
 local graph. Canonical fresh registry setup remains blocked by the unpublished
 intended 0.0.1 registry dependencies. Native checks also rerun successfully: SwiftFormat changed
@@ -174,7 +172,6 @@ and the Debug build completed with `BUILD SUCCEEDED` using the existing isolated
 logs remain under `.studio/acceptance/`; these do not prove signed distribution.
 The marketing product release version remains 0.1.0; the 0.0.1 release decision
 applies to the three consumed shared packages.
-
 
 ## Actual 0.0.1 shipping-package acceptance
 
@@ -207,7 +204,6 @@ This establishes local consumption of the actual intended shipping bytes. Packag
 publication, a registry-backed lock and fresh frozen setup, hosted caller checks,
 provider preview/recovery, Mintlify publishing, and cutover remain separate gates.
 
-
 ## Published initial shared release
 
 The user approved the exact 0.0.1 manifest above. Promotion `38116605945`
@@ -217,7 +213,6 @@ and clean Astro/Next builds; registry integrity matches every reviewed tarball.
 This supersedes earlier publication-pending notes. Curfew package-read access,
 its actual canonical registry lock and fresh hosted setup/CI remain unverified.
 No Curfew source behavior, package pins, provider routing or credentials changed.
-
 
 ## Native Curfew registry lock adoption
 
@@ -259,7 +254,6 @@ the workflow source, and the hosted registry checks above cover its actual token
 and dependency graph. Revert the lock and this CI selection change to return to
 artifact-only proposal mode. No main merge or provider write is included.
 
-
 ## First full native CI after registry adoption
 
 Run `38119975204` correctly selected the tracked canonical lock and skipped fresh
@@ -270,7 +264,6 @@ because the workflow invoked Playwright from the root facade, where it is not a
 dependency. The workflow now runs the same pinned CLI from its owning `landing/`
 workspace. No manifest, lock, browser cases or product behavior changed. Full
 three-browser acceptance remains pending a successful subsequent hosted run.
-
 
 ## Current main source reconciliation — October 11
 

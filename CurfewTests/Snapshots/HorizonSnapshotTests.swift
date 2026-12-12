@@ -40,8 +40,10 @@
                     frame: Self.moment(name).frame, bandPhase: HorizonBandPhase.resting,
                     pixelWidth: Self.width, pixelHeight: Self.height
                 ))
-                let png = try XCTUnwrap(NSBitmapImageRep(cgImage: image)
-                    .representation(using: .png, properties: [:]))
+                let png = try XCTUnwrap(
+                    NSBitmapImageRep(cgImage: image)
+                        .representation(using: .png, properties: [:])
+                )
                 try png.write(to: directory.appendingPathComponent("curfew-horizon-\(name).png"))
             }
             print("==> Horizon scenes written to \(directory.path)")

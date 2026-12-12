@@ -41,8 +41,10 @@ struct SunriseGateTests {
             reflectionState: ReflectionRuntimeState(recorder: reflections),
             licenseGate: LicenseGate(defaults: defaults),
             lockoutDeadlineStore: .ephemeralForTesting(),
-            accountWakeLedgerStore: AccountWakeLedgerStore(recordURL: FileManager.default
-                .temporaryDirectory.appendingPathComponent("sunrise-gate-\(UUID()).json")),
+            accountWakeLedgerStore: AccountWakeLedgerStore(
+                recordURL: FileManager.default
+                    .temporaryDirectory.appendingPathComponent("sunrise-gate-\(UUID()).json")
+            ),
             runtimeNow: now,
             enforcementClock: { now }
         )

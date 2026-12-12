@@ -5,7 +5,7 @@ import Testing
 
 @MainActor
 struct BrowserNativeStartupTests {
-    @Test func studioDevelopmentNeverClaimsChromeNativeHost() throws {
+    @Test func studioDevelopmentNeverClaimsChromeNativeHost() {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

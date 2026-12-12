@@ -2,10 +2,10 @@
 
 There are two supported apps:
 
-| App | Configuration | Bundle ID | Service environment |
-| --- | --- | --- | --- |
-| Curfew | Release | `studio.hypertext.apps.curfew` | Production |
-| Curfew Dev | Debug | `studio.hypertext.apps.curfew.dev` | Staging |
+| App        | Configuration | Bundle ID                          | Service environment |
+| ---------- | ------------- | ---------------------------------- | ------------------- |
+| Curfew     | Release       | `studio.hypertext.apps.curfew`     | Production          |
+| Curfew Dev | Debug         | `studio.hypertext.apps.curfew.dev` | Staging             |
 
 The development widget appends `.widget`. Both app configurations use the Studio
 signing team. Debug produces `Curfew Dev.app`; it must never overwrite `Curfew.app`.

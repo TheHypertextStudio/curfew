@@ -182,7 +182,7 @@ struct SunriseDisplayDeliveryTests {
 
 extension SunriseDisplayDeliveryTests {
     @Test("Nonfinite time and inverted plan cannot activate display")
-    func invalidTime() throws {
+    func invalidTime() {
         let invalidPlans = [
             SunriseWakePlan(
                 owner: "curfew.test",
@@ -228,7 +228,7 @@ extension SunriseDisplayDeliveryTests {
     }
 
     @Test("Native activity and acquisition failures propagate without false active state")
-    func activationFailures() throws {
+    func activationFailures() {
         for activityFailure in [true, false] {
             let effects = Effects()
             effects.failActivity = activityFailure

@@ -300,12 +300,14 @@ struct CurfewApp: App {
         }
         .defaultSize(width: 1080, height: 720)
         .windowStyle(.hiddenTitleBar)
-        .defaultLaunchBehavior(CurfewLaunchBehavior.mainWindowLaunchBehavior(
-            suppressesOrdinaryWindows: Self.suppressesOrdinaryWindows,
-            // Launch-time constants only: reading observed settings here would
-            // re-evaluate the scenes whenever settings change.
-            setupPending: model.shouldOpenSettingsOnLaunch && !model.isDemoSession
-        ).sceneBehavior)
+        .defaultLaunchBehavior(
+            CurfewLaunchBehavior.mainWindowLaunchBehavior(
+                suppressesOrdinaryWindows: Self.suppressesOrdinaryWindows,
+                // Launch-time constants only: reading observed settings here would
+                // re-evaluate the scenes whenever settings change.
+                setupPending: model.shouldOpenSettingsOnLaunch && !model.isDemoSession
+            ).sceneBehavior
+        )
         .restorationBehavior(Self.backgroundLaunch ? .disabled : .automatic)
         .commands {
             MainWorkspaceCommands(delegate: appDelegate, model: model)

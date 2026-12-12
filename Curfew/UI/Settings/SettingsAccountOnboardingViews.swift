@@ -60,9 +60,11 @@ struct AccountOnboardingControlsView: View {
                     }
                 }
             }
-            .disabled(accountEnrollment.isFinishingEnrollment
-                || (accountEnrollment.requiresReauthorization
-                    && !accountEnrollment.canReauthorizeSavedEnrollment))
+            .disabled(
+                accountEnrollment.isFinishingEnrollment
+                    || (accountEnrollment.requiresReauthorization
+                        && !accountEnrollment.canReauthorizeSavedEnrollment)
+            )
         case .finishRecoverySetup:
             SettingsActionRow(
                 title: "Recovery setup isn't finished",
@@ -84,9 +86,11 @@ struct AccountOnboardingControlsView: View {
                     }
                 }
             }
-            .disabled(accountEnrollment.isFinishingEnrollment
-                || (accountEnrollment.requiresReauthorization
-                    && !accountEnrollment.canReauthorizeSavedEnrollment))
+            .disabled(
+                accountEnrollment.isFinishingEnrollment
+                    || (accountEnrollment.requiresReauthorization
+                        && !accountEnrollment.canReauthorizeSavedEnrollment)
+            )
         case .saveRecoveryKey(let key, _):
             saveRecoveryKeyControls(key: key)
         case .enterRecoveryKey:
@@ -169,11 +173,13 @@ struct AccountOnboardingControlsView: View {
             .textFieldStyle(.roundedBorder)
         enrollmentRetryStatus
         if accountEnrollment.requiresReauthorization {
-            Text("Sign in again with the same Curfew account, then restore your "
-                + "encrypted data with this Mac’s Recovery Key.")
-                .font(CurfewTypography.bodyEmphasis(13))
-                .foregroundStyle(CurfewTheme.warning)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "Sign in again with the same Curfew account, then restore your "
+                    + "encrypted data with this Mac’s Recovery Key."
+            )
+            .font(CurfewTypography.bodyEmphasis(13))
+            .foregroundStyle(CurfewTheme.warning)
+            .fixedSize(horizontal: false, vertical: true)
             Button("Sign in again to restore") {
                 Task { await accountEnrollment.reauthorizeSavedEnrollment() }
             }
@@ -195,8 +201,10 @@ struct AccountOnboardingControlsView: View {
             }
         }
         .buttonStyle(CurfewPrimaryButtonStyle())
-        .disabled(accountRecoveryKey.isEmpty
-            || accountEnrollment.requiresReauthorization)
+        .disabled(
+            accountRecoveryKey.isEmpty
+                || accountEnrollment.requiresReauthorization
+        )
     }
 
     /// A retry problem replaces the row's explanation rather than adding a row.

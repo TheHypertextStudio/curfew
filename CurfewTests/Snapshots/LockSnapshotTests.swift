@@ -216,11 +216,13 @@
             appearance: NSAppearance.Name = .darkAqua, reduceTransparency: Bool = true,
             to directory: URL
         ) throws {
-            let host = NSHostingView(rootView: view
-                .environment(\.horizonSkyRendering, .reference)
-                .environment(\._accessibilityReduceTransparency, reduceTransparency)
-                .transaction { $0.disablesAnimations = true }
-                .frame(width: width, height: height))
+            let host = NSHostingView(
+                rootView: view
+                    .environment(\.horizonSkyRendering, .reference)
+                    .environment(\._accessibilityReduceTransparency, reduceTransparency)
+                    .transaction { $0.disablesAnimations = true }
+                    .frame(width: width, height: height)
+            )
             let frame = NSRect(x: 0, y: 0, width: width, height: height)
             let window = NSWindow(
                 contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false

@@ -146,8 +146,10 @@ extension NativeAccountSyncTransportTests {
                     compactJws: Self.syntheticReceiptJWS
                 ).jsonData())
             case "/sync/remote-control/commands":
-                try events.append(exchange.pendingReceipt(for: result) == nil
-                    ? "commands-before-receipt" : "commands-after-receipt")
+                try events.append(
+                    exchange.pendingReceipt(for: result) == nil
+                        ? "commands-before-receipt" : "commands-after-receipt"
+                )
                 Task { @MainActor in fetched.fulfill() }
                 return try Self.pollingResponse(for: request)
             default: return try Self.pollingResponse(for: request)

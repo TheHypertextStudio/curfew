@@ -598,8 +598,10 @@ private func wireDate(_ date: Date) -> String {
 private func randomData(count: Int) -> Data {
     var bytes = Data(count: count)
     bytes.withUnsafeMutableBytes { pointer in
-        precondition(SecRandomCopyBytes(kSecRandomDefault, count, pointer.baseAddress!) ==
-            errSecSuccess)
+        precondition(
+            SecRandomCopyBytes(kSecRandomDefault, count, pointer.baseAddress!) ==
+                errSecSuccess
+        )
     }
     return bytes
 }

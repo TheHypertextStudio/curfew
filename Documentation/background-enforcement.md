@@ -100,11 +100,11 @@ The app stays while a lockout, a warning, Sunrise or an open Curfew window would
 
 Helpers shipped through 0.0.22 never exit on their own, and launchd can leave a replaced supervisor failing with `EX_CONFIG` (78). The Release app repairs both from its enforcement tick, at most once per app version:
 
-| Helper | Fault, seen without interruption | Action |
-| --- | --- | --- |
-| Supervisor without a fresh health record | 90 seconds | Unregister and register the agent |
-| Supervisor checking in from another version | 90 seconds | Unregister and register the agent |
-| Daemon enabled but unreachable | 120 seconds | Confirm it is still unreachable, then unregister and register |
+| Helper                                      | Fault, seen without interruption | Action                                                        |
+| ------------------------------------------- | -------------------------------- | ------------------------------------------------------------- |
+| Supervisor without a fresh health record    | 90 seconds                       | Unregister and register the agent                             |
+| Supervisor checking in from another version | 90 seconds                       | Unregister and register the agent                             |
+| Daemon enabled but unreachable              | 120 seconds                      | Confirm it is still unreachable, then unregister and register |
 
 Nothing is removed during a warning or a lockout, and the app asks again immediately before each removal. A gap of more than 15 seconds between observations restarts the clock, so a Mac waking from sleep does not mistake a healthy helper for a silent one. A running app whose own bundle has changed on disk repairs nothing.
 

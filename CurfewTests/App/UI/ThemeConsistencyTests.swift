@@ -330,8 +330,9 @@ extension ThemeConsistencyTests {
         let source = try String(contentsOf: root.appendingPathComponent(
             "Curfew/UI/LockOverrideComposer.swift"
         ), encoding: .utf8)
-        let editor = try #require(source.components(separatedBy:
-            "TextEditor(text: $model.overrideReasonDraft)").last)
+        let editor = try #require(source.components(
+            separatedBy: "TextEditor(text: $model.overrideReasonDraft)"
+        ).last)
             .components(separatedBy: "Text(").first ?? ""
         #expect(editor.contains(".foregroundStyle(SundownPalette.warmWhite)"))
         #expect(editor.contains("SundownPalette.inputSurface("))

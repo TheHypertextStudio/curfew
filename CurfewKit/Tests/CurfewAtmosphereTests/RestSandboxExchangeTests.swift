@@ -6,8 +6,10 @@ import Testing
 struct RestSandboxExchangeTests {
     private let now = Date(timeIntervalSince1970: 2_000_000_000)
 
-    private func withStores(_ body: (UserDefaults, UserDefaults, RestPresentationFiles) throws
-        -> Void) throws {
+    private func withStores(
+        _ body: (UserDefaults, UserDefaults, RestPresentationFiles) throws
+            -> Void
+    ) throws {
         let appName = "RestSandboxApp.\(UUID().uuidString)"
         let hostName = "RestSandboxHost.\(UUID().uuidString)"
         let app = try #require(UserDefaults(suiteName: appName))

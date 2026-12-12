@@ -391,8 +391,10 @@ final class CurfewAppModel: NSObject {
         self.isDemoSession = isolatedDemo
         self.isBackgroundAcceptanceSession = self.isDemoSession && backgroundAcceptance
         self.settingsStore = settingsStore
-        let restAppearanceStore = RestAppearancePreferencesStore(defaults: settingsStore
-            .storageDefaults)
+        let restAppearanceStore = RestAppearancePreferencesStore(
+            defaults: settingsStore
+                .storageDefaults
+        )
         self.restAppearance = restAppearanceStore.load()
         self.runtimeStateStore = runtimeStateStore
         let queue = mcpRequestQueueStore ?? Self.queueStore(forDemo: isolatedDemo)

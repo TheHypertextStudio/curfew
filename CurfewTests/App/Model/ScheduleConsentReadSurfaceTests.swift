@@ -9,8 +9,10 @@ struct ScheduleConsentReadSurfaceTests {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("curfew-intent-status-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = CurfewObservedStatusStore(fileURL: directory
-            .appendingPathComponent("status.json"))
+        let store = CurfewObservedStatusStore(
+            fileURL: directory
+                .appendingPathComponent("status.json")
+        )
         let now = Date()
         try store.save(CurfewObservedStatus(
             evaluation: .locked(

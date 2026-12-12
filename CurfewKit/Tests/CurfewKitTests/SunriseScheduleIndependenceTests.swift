@@ -116,8 +116,10 @@ struct SunriseScheduleIndependenceTests {
     private func fixture(activeRecord: LockoutDeadlineRecord?) throws -> Fixture {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
-        let store = PrivilegedDaemonStateStore(stateURL: directory
-            .appendingPathComponent("state.json"))
+        let store = PrivilegedDaemonStateStore(
+            stateURL: directory
+                .appendingPathComponent("state.json")
+        )
         try store.saveControl(AuthenticatedDaemonControl(persisted: PrivilegedDaemonStatus(
             activeRecord: activeRecord, lastHeartbeatAt: now, shutdownIssued: false
         )))

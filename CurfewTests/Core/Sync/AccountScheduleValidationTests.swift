@@ -16,8 +16,10 @@ extension NativeAccountSyncTransportTests {
 
     private func assertScheduleRejected(_ payload: some Encodable) async throws {
         let fixture = try makeFixture(accessToken: "resource-bound-access-token")
-        let keys = try XCTUnwrap(AccountDeviceKeyStore(secretStore: fixture.secrets)
-            .load(deviceID: fixture.deviceID))
+        let keys = try XCTUnwrap(
+            AccountDeviceKeyStore(secretStore: fixture.secrets)
+                .load(deviceID: fixture.deviceID)
+        )
         let record = try AccountRecordCrypto().seal(
             payload, namespace: .accountSettings,
             recordID: XCTUnwrap(UUID(uuidString: "018f4f45-cafe-7f00-9a82-e47805fb4d36")),

@@ -49,8 +49,10 @@ public enum MCPRequestQueue {
     }
 
     /// Strict reads distinguish an absent queue from damaged or inaccessible state.
-    public static func loadChecked(from url: URL = SharedPaths
-        .mcpRequestQueue) throws -> [MCPPendingRequest] {
+    public static func loadChecked(
+        from url: URL = SharedPaths
+            .mcpRequestQueue
+    ) throws -> [MCPPendingRequest] {
         guard let data = try BoundedRegularFileReader.read(url, maximumBytes: maximumBytes)
         else { return [] }
         return try decoder.decode([MCPPendingRequest].self, from: data)

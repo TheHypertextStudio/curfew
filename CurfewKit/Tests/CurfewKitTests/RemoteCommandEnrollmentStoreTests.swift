@@ -11,10 +11,12 @@ final class RemoteCommandEnrollmentStoreTests: XCTestCase {
         let recordURL = root.appendingPathComponent("enrollment.json")
         try Data("{not valid json".utf8).write(to: recordURL)
 
-        XCTAssertThrowsError(try RemoteCommandEnrollmentStore(recordURL: recordURL)
-            .load()) { error in
-                XCTAssertTrue(error is RemoteCommandEnrollmentStoreError)
-            }
+        XCTAssertThrowsError(
+            try RemoteCommandEnrollmentStore(recordURL: recordURL)
+                .load()
+        ) { error in
+            XCTAssertTrue(error is RemoteCommandEnrollmentStoreError)
+        }
     }
 
     func testOversizedSavedIdentityHasTerminalStoreError() throws {
@@ -24,10 +26,12 @@ final class RemoteCommandEnrollmentStoreTests: XCTestCase {
         let recordURL = root.appendingPathComponent("enrollment.json")
         try Data(repeating: 0x41, count: 65537).write(to: recordURL)
 
-        XCTAssertThrowsError(try RemoteCommandEnrollmentStore(recordURL: recordURL)
-            .load()) { error in
-                XCTAssertTrue(error is RemoteCommandEnrollmentStoreError)
-            }
+        XCTAssertThrowsError(
+            try RemoteCommandEnrollmentStore(recordURL: recordURL)
+                .load()
+        ) { error in
+            XCTAssertTrue(error is RemoteCommandEnrollmentStoreError)
+        }
     }
 
     func testUnsafeSavedIdentityEntryHasTerminalStoreError() throws {
@@ -37,10 +41,12 @@ final class RemoteCommandEnrollmentStoreTests: XCTestCase {
         let recordURL = root.appendingPathComponent("enrollment.json")
         try FileManager.default.createDirectory(at: recordURL, withIntermediateDirectories: true)
 
-        XCTAssertThrowsError(try RemoteCommandEnrollmentStore(recordURL: recordURL)
-            .load()) { error in
-                XCTAssertTrue(error is RemoteCommandEnrollmentStoreError)
-            }
+        XCTAssertThrowsError(
+            try RemoteCommandEnrollmentStore(recordURL: recordURL)
+                .load()
+        ) { error in
+            XCTAssertTrue(error is RemoteCommandEnrollmentStoreError)
+        }
     }
 
     func testTemporarilyUnreadableRegularIdentityStaysRetryable() throws {

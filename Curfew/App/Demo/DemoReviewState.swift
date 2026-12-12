@@ -62,8 +62,10 @@
         case shutdownFailed = "shutdown-failed"
 
         static var current: DemoReviewState {
-            DemoReviewState(rawValue: ProcessInfo.processInfo
-                .environment["CURFEW_DEMO_STATE"] ?? "") ?? .normal
+            DemoReviewState(
+                rawValue: ProcessInfo.processInfo
+                    .environment["CURFEW_DEMO_STATE"] ?? ""
+            ) ?? .normal
         }
 
         var settingsSection: SettingsSection {

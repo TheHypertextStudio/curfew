@@ -13,9 +13,7 @@
         "https://curfew-account.hypertext.studio",
         "https://curfew-sync.hypertext.studio"
       ],
-      "retiredLicenseOrigins": [
-        "https://curfew-license.hypertext.studio"
-      ]
+      "retiredLicenseOrigins": ["https://curfew-license.hypertext.studio"]
     },
     "staging": {
       "siteOrigin": "https://staging.thecurfew.app",
@@ -31,9 +29,7 @@
         "https://curfew-sync-staging.hypertext.studio",
         "https://curfew-staging.hypertext.studio"
       ],
-      "retiredLicenseOrigins": [
-        "https://curfew-license-staging.hypertext.studio"
-      ]
+      "retiredLicenseOrigins": ["https://curfew-license-staging.hypertext.studio"]
     },
     "local": {
       "siteOrigin": "http://localhost:4321",

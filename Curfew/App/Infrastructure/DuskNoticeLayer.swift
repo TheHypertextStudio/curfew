@@ -166,9 +166,11 @@ final class DuskNoticeLayer {
         window.hidesOnDeactivate = Self.windowConfiguration.hidesOnDeactivate
         window.becomesKeyOnlyIfNeeded = true
         window.appearance = NSAppearance(named: .darkAqua)
-        window.contentView = FirstMouseHostingView(rootView: CurfewStageView(layer: .notice(state))
-            .frame(width: size.width)
-            .fixedSize(horizontal: false, vertical: true))
+        window.contentView = FirstMouseHostingView(
+            rootView: CurfewStageView(layer: .notice(state))
+                .frame(width: size.width)
+                .fixedSize(horizontal: false, vertical: true)
+        )
         return window
     }
 

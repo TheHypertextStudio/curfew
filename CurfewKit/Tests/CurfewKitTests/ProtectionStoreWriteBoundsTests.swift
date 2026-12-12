@@ -32,8 +32,10 @@ struct ProtectionStoreWriteBoundsTests {
     @Test("An oversized renewal preserves a readable claim that can still be released")
     func oversizedRenewalPreservesClaim() throws {
         try withStoreDirectory { directory in
-            let store = ProtectedWorkStore(recordURL: directory
-                .appendingPathComponent("claims.json"))
+            let store = ProtectedWorkStore(
+                recordURL: directory
+                    .appendingPathComponent("claims.json")
+            )
             let now = Date(timeIntervalSince1970: 1_800_000_000)
             let claim = try store.claim(
                 label: "Build release",
@@ -58,8 +60,10 @@ struct ProtectionStoreWriteBoundsTests {
     @Test("The claims bound applies to the complete encoded collection")
     func oversizedCollectionPreservesClaims() throws {
         try withStoreDirectory { directory in
-            let store = ProtectedWorkStore(recordURL: directory
-                .appendingPathComponent("claims.json"))
+            let store = ProtectedWorkStore(
+                recordURL: directory
+                    .appendingPathComponent("claims.json")
+            )
             let now = Date(timeIntervalSince1970: 1_800_000_000)
             let label = String(repeating: "a", count: 530_000)
             let claim = try store.claim(label: label, source: .cli, now: now, policy: .default)

@@ -13,8 +13,8 @@ The short version, for a reader who stops here:
   person clicking a switch in Curfew's own Settings window turns it on.
 - Frames exist in memory for the length of one Vision call and are never
   written to disk, never encoded, and never sent anywhere.
-- The only thing that outlives a frame is one boolean — *was a human shape
-  visible* — and the time it was taken.
+- The only thing that outlives a frame is one boolean — _was a human shape
+  visible_ — and the time it was taken.
 - Curfew detects a human shape. It does not identify one. There is no face print,
   no template, no enrolment, and nothing to compare a face against.
 
@@ -44,12 +44,12 @@ determining what they are doing.
 Curfew combines two inputs into four states. The rule lives in
 `Sources/CurfewKit/Domain/PresenceState.swift` as `PresenceFusion.resolve`.
 
-| HID idle? | Camera says | Fused state       | Meaning |
-|-----------|-------------|-------------------|---------|
-| no        | anything    | `working`         | Keyboard or pointer input arrived within the idle threshold. |
-| yes       | `detected`  | `present_idle`    | No recent input; the camera detected a human shape. |
-| yes       | `not_detected` | `absent`       | No recent input; the camera did not detect a human shape. |
-| yes       | `unavailable`  | `unknown`      | No recent input; no camera observation is available. |
+| HID idle? | Camera says    | Fused state    | Meaning                                                      |
+| --------- | -------------- | -------------- | ------------------------------------------------------------ |
+| no        | anything       | `working`      | Keyboard or pointer input arrived within the idle threshold. |
+| yes       | `detected`     | `present_idle` | No recent input; the camera detected a human shape.          |
+| yes       | `not_detected` | `absent`       | No recent input; the camera did not detect a human shape.    |
+| yes       | `unavailable`  | `unknown`      | No recent input; no camera observation is available.         |
 
 `unknown` is not a degraded `absent`. It is the
 **steady state on a default install**, where the camera is off. Any consumer
@@ -80,12 +80,12 @@ rejected, so a backwards clock step cannot extend a reading's life.
 
 ## What is captured, derived, and retained
 
-| Stage | What exists | Where | For how long |
-|-------|-------------|-------|--------------|
-| Captured | Video frames from the default camera at the `.medium` preset (roughly 480×360), 32-bit BGRA | RAM, inside `CameraPresenceEngine`'s capture queue | The duration of one `VNImageRequestHandler.perform` call. Frames arriving between analyses are never read. |
-| Derived | Human bounding boxes with confidences, from `VNDetectHumanRectanglesRequest` | RAM, inside one function body | Until the next statement. The boxes, the count, and the confidences are reduced to one `Bool` and discarded. |
-| Retained | `PersonObservation`: one `PersonSignal` (`detected` / `not_detected` / `unavailable`) plus a `Date` | RAM, one instance | Until the next observation replaces it, or until the camera stops — `stop()` resets it to `PersonObservation.never`. |
-| Recorded | Fused state transitions, camera start/stop, authorization changes, nudges delivered | `~/Library/Logs/Curfew/curfew-app.jsonl` | 90 days (the audit log's normal retention) |
+| Stage    | What exists                                                                                         | Where                                              | For how long                                                                                                         |
+| -------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Captured | Video frames from the default camera at the `.medium` preset (roughly 480×360), 32-bit BGRA         | RAM, inside `CameraPresenceEngine`'s capture queue | The duration of one `VNImageRequestHandler.perform` call. Frames arriving between analyses are never read.           |
+| Derived  | Human bounding boxes with confidences, from `VNDetectHumanRectanglesRequest`                        | RAM, inside one function body                      | Until the next statement. The boxes, the count, and the confidences are reduced to one `Bool` and discarded.         |
+| Retained | `PersonObservation`: one `PersonSignal` (`detected` / `not_detected` / `unavailable`) plus a `Date` | RAM, one instance                                  | Until the next observation replaces it, or until the camera stops — `stop()` resets it to `PersonObservation.never`. |
+| Recorded | Fused state transitions, camera start/stop, authorization changes, nudges delivered                 | `~/Library/Logs/Curfew/curfew-app.jsonl`           | 90 days (the audit log's normal retention)                                                                           |
 
 **Never written anywhere:** an image, a crop, a thumbnail, a bounding box, a
 confidence score, a person count, a face descriptor, an identity.
@@ -108,7 +108,7 @@ transmission possible are absent from
 `Curfew/Core/Features/CameraPresenceSensor.swift` by design, and that absence is
 part of the contract the file's header documents.
 
-The detection confidence floor is 0.5. A false *present* observation could
+The detection confidence floor is 0.5. A false _present_ observation could
 trigger a reminder without a person present. The threshold filters
 low-confidence detections but cannot eliminate false positives.
 
@@ -142,7 +142,7 @@ feature on, and never at launch or speculatively.
 
 `PresenceMonitor` is the only object in the app that calls
 `PersonPresenceSensing.start()`, and it calls it only when the user's setting is
-on *and* macOS reports access granted. `PresenceMonitorTests` asserts this from
+on _and_ macOS reports access granted. `PresenceMonitorTests` asserts this from
 four directions: the setting off across fifty ticks, each of the three
 non-granted authorization states, revocation mid-session, and app termination.
 
@@ -161,7 +161,7 @@ and turn their camera on to do it.
 
 macOS draws its own green light next to the lens, and that light is the
 authoritative one — Curfew cannot suppress it and does not try. The in-app
-indicator exists because the system light says only that *some* app is using
+indicator exists because the system light says only that _some_ app is using
 the camera.
 
 `CameraLiveIndicator` renders only while a session is live, so its presence on
@@ -191,7 +191,7 @@ The interesting decisions are the ones that produce silence:
 - **At most one every ten minutes** thereafter, so a long meeting produces a
   handful of banners across an afternoon rather than one every three minutes.
 
-Both windows are user-adjustable and clamped on construction *and* on decode, so
+Both windows are user-adjustable and clamped on construction _and_ on decode, so
 a hand-edited settings file cannot disable the feature by arithmetic or turn it
 into a notification storm.
 
@@ -207,13 +207,13 @@ to record, and they are written under the same envelope and redaction rules as
 everything else. Five event types, documented in full in
 [`audit-log.md`](audit-log.md#presence--stream-app):
 
-| Event | What it bounds |
-|-------|----------------|
-| `presence.state_changed` | The fused verdict moving between `working`, `present_idle`, `absent`, and `unknown` |
-| `presence.camera_started` | The camera coming on. Written before the first frame can be analysed. |
-| `presence.camera_stopped` | The camera going off, with the reason |
-| `presence.camera_authorization_changed` | Consent given, refused, or withdrawn |
-| `presence.distraction_warned` | A nudge delivered |
+| Event                                   | What it bounds                                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------------- |
+| `presence.state_changed`                | The fused verdict moving between `working`, `present_idle`, `absent`, and `unknown` |
+| `presence.camera_started`               | The camera coming on. Written before the first frame can be analysed.               |
+| `presence.camera_stopped`               | The camera going off, with the reason                                               |
+| `presence.camera_authorization_changed` | Consent given, refused, or withdrawn                                                |
+| `presence.distraction_warned`           | A nudge delivered                                                                   |
 
 The camera start/stop pair is deliberately redundant with the state records. An
 auditor asking "when could this app have been watching me?" should be able to
@@ -244,15 +244,15 @@ The signals have these limits:
 
 ## Implementation
 
-| Concern | File |
-|---------|------|
-| Fused state, person signal, observation freshness | `Sources/CurfewKit/Domain/PresenceState.swift` |
-| Nudge cadence and eligibility | `Sources/CurfewKit/Domain/DistractionWarningPolicy.swift` |
-| User settings and their defaults | `Sources/CurfewKit/Settings/PresenceDetectionPolicy.swift` |
-| Capture, Vision, and the "off means off" teardown | `Curfew/Core/Features/CameraPresenceSensor.swift` |
-| Fusion, the consent gate, transition publishing | `Curfew/Core/Features/PresenceMonitor.swift` |
-| Model wiring, tick integration, nudge delivery | `Curfew/App/Model/CurfewAppModel+Presence.swift` |
-| Audit emitters | `Curfew/App/Model/CurfewAppModel+AuditPresence.swift` |
-| Consent UI and the data statement | `Curfew/UI/Settings/SettingsPresencePanel.swift` |
-| Camera-live indicator | `Curfew/UI/CameraLiveIndicator.swift` |
-| Nudge copy and category | `Curfew/App/Infrastructure/WarningNotificationManager.swift` |
+| Concern                                           | File                                                         |
+| ------------------------------------------------- | ------------------------------------------------------------ |
+| Fused state, person signal, observation freshness | `Sources/CurfewKit/Domain/PresenceState.swift`               |
+| Nudge cadence and eligibility                     | `Sources/CurfewKit/Domain/DistractionWarningPolicy.swift`    |
+| User settings and their defaults                  | `Sources/CurfewKit/Settings/PresenceDetectionPolicy.swift`   |
+| Capture, Vision, and the "off means off" teardown | `Curfew/Core/Features/CameraPresenceSensor.swift`            |
+| Fusion, the consent gate, transition publishing   | `Curfew/Core/Features/PresenceMonitor.swift`                 |
+| Model wiring, tick integration, nudge delivery    | `Curfew/App/Model/CurfewAppModel+Presence.swift`             |
+| Audit emitters                                    | `Curfew/App/Model/CurfewAppModel+AuditPresence.swift`        |
+| Consent UI and the data statement                 | `Curfew/UI/Settings/SettingsPresencePanel.swift`             |
+| Camera-live indicator                             | `Curfew/UI/CameraLiveIndicator.swift`                        |
+| Nudge copy and category                           | `Curfew/App/Infrastructure/WarningNotificationManager.swift` |

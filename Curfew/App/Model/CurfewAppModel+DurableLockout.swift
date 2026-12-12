@@ -258,8 +258,7 @@ extension CurfewAppModel {
         state = enforcementEngine.evaluate(
             at: currentTime,
             schedule: effectiveSchedule,
-            extensionMinutesGrantedToday:
-            extensionMinutesGrantedToday + snoozeMinutesGrantedToday,
+            extensionMinutesGrantedToday: extensionMinutesGrantedToday + snoozeMinutesGrantedToday,
             overrideUntil: currentTime,
             warningIntervals: settings.warningIntervals,
             workedMinutesToday: workedMinutesToday(at: currentTime),
