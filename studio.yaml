@@ -60,6 +60,8 @@ components:
     path: scripts
     platform: macos
 release:
+  # Curfew stays on 0.0.x until the owner approves a 0.1 release.
+  next_version: 0.0.27
   required_checks: [app, kit, license, extension, website, tooling]
   macos:
     team_id: T95VDD3A4W
