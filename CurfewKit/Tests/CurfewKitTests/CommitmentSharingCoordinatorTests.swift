@@ -8,6 +8,7 @@ struct CommitmentSharingCoordinatorTests {
     private let now = ISO8601DateFormatter().date(from: "2026-11-02T15:00:00Z")!
 
     @Test("An explicit share prepares the next occurrence once")
+    // swiftlint:disable:next function_body_length
     func sharesNextOccurrence() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)

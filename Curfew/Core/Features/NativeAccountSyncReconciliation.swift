@@ -2,11 +2,6 @@ import CurfewKit
 import CurfewProtocolBridge
 import CurfewProtocols
 import Foundation
-import OSLog
-
-private let commitmentSyncLogger = Logger(
-    subsystem: "studio.hypertext.curfew", category: "commitment-verification"
-)
 
 @MainActor
 extension NativeAccountSyncTransport {
@@ -147,10 +142,6 @@ extension NativeAccountSyncTransport {
         generation: Int
     ) async throws {
         guard isCurrentConnection(generation) else { return }
-        if channel == .results, try resultExchangeStore.pendingResults().isEmpty,
-           try encryptedOutbox(deviceID: deviceID).pending().isEmpty {
-            return
-        }
         switch channel {
         case .overrides:
             let remoteOverride = try await fetchRemoteOverride(deviceID: deviceID)
@@ -159,8 +150,7 @@ extension NativeAccountSyncTransport {
         case .commitments:
             try await refreshCommitmentResults(deviceID: deviceID, generation: generation)
         case .results:
-            try await publishEncryptedRecords(deviceID: deviceID, generation: generation)
-            try await reconcilePendingResults(deviceID: deviceID, generation: generation)
+            try await reconcileResults(deviceID: deviceID, generation: generation)
         case .peers:
             let credentials = try currentCredentials(deviceID: deviceID)
             try await distributeRootKey(
@@ -178,25 +168,6 @@ extension NativeAccountSyncTransport {
         case .settings:
             try await readSettingsRecords(deviceID: deviceID, generation: generation)
         }
-    }
-
-    private func refreshCommitmentResults(deviceID: UUID, generation: Int) async throws {
-        let failures = try await commitmentScheduler.refresh(deviceID: deviceID, at: now()) { id in
-            guard self.isCurrentConnection(generation) else { throw CancellationError() }
-            guard let enrollment = try CurfewSettingsStore.production().loadChecked()
-                .accountSync.enrollment, enrollment.deviceID == deviceID
-            else { throw NativeAccountSyncError.invalidResponse }
-            try await self.commitmentPublisher.enqueue(occurrenceID: id, enrollment: enrollment) {
-                self.isCurrentConnection(generation)
-            }
-        }
-        let failed = failures > 0
-        if failed, !commitmentVerificationFailed {
-            commitmentSyncLogger.error("Could not refresh one or more commitment observations.")
-        } else if !failed, commitmentVerificationFailed {
-            commitmentSyncLogger.info("Commitment observations recovered or are no longer active.")
-        }
-        commitmentVerificationFailed = failed
     }
 
     private func readSettingsRecords(deviceID: UUID, generation: Int) async throws {
@@ -266,77 +237,7 @@ extension NativeAccountSyncTransport {
         return try ledger.check(decoded) == .apply ? (decoded, schedule) : nil
     }
 
-    private func encryptedOutbox(deviceID: UUID) -> EncryptedRecordOutbox {
-        EncryptedRecordOutbox(
-            url: SharedPaths.applicationSupport
-                .appendingPathComponent("encrypted-record-outbox.json"),
-            writerDeviceID: deviceID
-        )
-    }
-
-    private func publishEncryptedRecords(deviceID: UUID, generation: Int) async throws {
-        let outbox = encryptedOutbox(deviceID: deviceID)
-        guard try !outbox.pending().isEmpty else { return }
-        if encryptedRecordSender?.deviceID != deviceID {
-            encryptedRecordSender = (deviceID, EncryptedRecordOutboxSender(outbox: outbox))
-        }
-        guard let sender = encryptedRecordSender?.sender
-        else { throw NativeAccountSyncError.invalidResponse }
-        let credentials = try currentCredentials(deviceID: deviceID)
-        try await sender.flush { entry in
-            guard self.isCurrentConnection(generation) else { throw CancellationError() }
-            let queued = try JSONDecoder().decode(
-                CurfewProtocols.EncryptedRecord.self,
-                from: entry.encryptedRecord
-            )
-            guard try ProtocolV2Bridge.matchesEncryptedRecord(
-                queued, queued: entry.encryptedRecord, recordID: entry.recordID,
-                counter: entry.counter, writerDeviceID: deviceID
-            ) else { throw NativeAccountSyncError.invalidResponse }
-            let response: Data
-            do {
-                response = try await self.authorizedHTTP.post(
-                    path: "/sync/records", body: entry.encryptedRecord, deviceID: deviceID,
-                    accessToken: credentials.accessToken,
-                    signingPrivateKey: credentials.keys.signingPrivateKey
-                )
-            } catch NativeAccountSyncError.rejected(409) {
-                guard try await self.alreadyAccepted(
-                    entry, deviceID: deviceID, generation: generation, credentials: credentials
-                ) else { throw NativeAccountSyncError.invalidResponse }
-                return
-            }
-            guard self.isCurrentConnection(generation),
-                  try ProtocolV2Bridge.matchesEncryptedRecordAcceptance(
-                      response,
-                      queued: entry.encryptedRecord,
-                      recordID: entry.recordID,
-                      counter: entry.counter,
-                      writerDeviceID: deviceID
-                  ) else { throw NativeAccountSyncError.invalidResponse }
-        }
-    }
-
-    private func alreadyAccepted(
-        _ entry: EncryptedRecordOutbox.Entry, deviceID: UUID, generation: Int,
-        credentials: (accessToken: String, keys: AccountDeviceKeyMaterial)
-    ) async throws -> Bool {
-        guard let data = try await authorizedHTTP.get(
-            path: "/sync/records", deviceID: deviceID,
-            accessToken: credentials.accessToken,
-            signingPrivateKey: credentials.keys.signingPrivateKey
-        ), data.count <= 2_097_152 else { throw NativeAccountSyncError.invalidResponse }
-        let records = try JSONDecoder().decode([CurfewProtocols.EncryptedRecord].self, from: data)
-        guard isCurrentConnection(generation) else { throw CancellationError() }
-        return try records.contains {
-            try ProtocolV2Bridge.matchesEncryptedRecord(
-                $0, queued: entry.encryptedRecord, recordID: entry.recordID,
-                counter: entry.counter, writerDeviceID: deviceID
-            )
-        }
-    }
-
-    private func reconcilePendingResults(deviceID: UUID, generation: Int) async throws {
+    func reconcilePendingResults(deviceID: UUID, generation: Int) async throws {
         guard isCurrentConnection(generation) else { throw CancellationError() }
         if let resultPublicationTask {
             try await resultPublicationTask.value
