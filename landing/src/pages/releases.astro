@@ -19,14 +19,12 @@ import { releases } from '../lib/release-notes';
   <p class="lede">What’s changed in Curfew for Mac.</p>
   <div id="release-history">
     <ol class="release-list">
-      {
-        releases.map(({ version }, index) => (
-          <li>
-            <a href={`/releases/${version}`}>Curfew {version}</a>
-            {index === 0 && <span>Latest release</span>}
-          </li>
-        ))
-      }
+      {releases.map(({ version }, index) => (
+        <li>
+          <a href={`/releases/${version}`}>Curfew {version}</a>
+          {index === 0 && <span>Latest release</span>}
+        </li>
+      ))}
     </ol>
   </div>
   <p>
