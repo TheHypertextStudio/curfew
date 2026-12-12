@@ -47,6 +47,7 @@ components:
   - id: extension
     kind: pnpm
     path: web/extension
+    platform: macos
   - id: website
     kind: static-site
     path: landing
