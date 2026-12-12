@@ -139,24 +139,19 @@ import CurfewKit
                 func at(_ minutes: Int) -> Date {
                     curfew.addingTimeInterval(TimeInterval(minutes) * 60)
                 }
+                func ended(_ cause: DayEndCause, at stoppedAt: Date) -> ActivityEvent {
+                    DayEnding(cause: cause, stoppedAt: stoppedAt, scheduledCurfew: curfew)
+                        .activityEvent()
+                }
                 var events: [ActivityEvent] = []
                 let stop: Int
                 switch ending {
                 case .early(let minutes):
                     stop = minutes
-                    events.append(DayEnding(
-                        cause: .calledItADay, stoppedAt: at(minutes), scheduledCurfew: curfew
-                    ).activityEvent())
+                    events.append(ended(.calledItADay, at: at(minutes)))
                 case .lock:
                     stop = 0
-                    events.append(
-                        DayEnding(
-                            cause: .lock,
-                            stoppedAt: curfew,
-                            scheduledCurfew: curfew
-                        )
-                        .activityEvent()
-                    )
+                    events.append(ended(.lock, at: curfew))
                 case .extended(let minutes):
                     stop = minutes
                     for index in 0 ..< minutes / 15 {
@@ -165,24 +160,10 @@ import CurfewKit
                             kind: .extensionGranted, minutesValue: 15, note: nil
                         ))
                     }
-                    events.append(
-                        DayEnding(
-                            cause: .lock,
-                            stoppedAt: at(minutes),
-                            scheduledCurfew: curfew
-                        )
-                        .activityEvent()
-                    )
+                    events.append(ended(.lock, at: at(minutes)))
                 case .override(let minutes, let reason):
                     stop = minutes
-                    events.append(
-                        DayEnding(
-                            cause: .lock,
-                            stoppedAt: curfew,
-                            scheduledCurfew: curfew
-                        )
-                        .activityEvent()
-                    )
+                    events.append(ended(.lock, at: curfew))
                     events.append(ActivityEvent(
                         timestamp: at(6), gateKind: GateKind.curfew, kind: .overrideGranted,
                         minutesValue: minutes, note: reason

@@ -26,7 +26,9 @@ struct ProtectedWorkConcurrencyTests {
                 let finished = DispatchSemaphore(value: 0)
                 let errors = WorkThreadErrors()
                 let recordURL = store.recordURL
-                DispatchQueue.global().async {
+                // A dedicated thread, because parallel suites can occupy every shared
+                // GCD worker on a small CI Mac and stall this one past the timeout.
+                Thread {
                     started.signal()
                     do {
                         try mutation.apply(
@@ -37,7 +39,7 @@ struct ProtectedWorkConcurrencyTests {
                         errors.append(error)
                     }
                     finished.signal()
-                }
+                }.start()
                 #expect(started.wait(timeout: .now() + 2) == .success)
                 let early = finished.wait(timeout: .now() + 0.15)
                 #expect(early == .timedOut, "\(mutation.rawValue) must not bypass a held lock")
@@ -57,10 +59,9 @@ struct ProtectedWorkConcurrencyTests {
             let group = DispatchGroup()
             let errors = WorkThreadErrors()
             let recordURL = store.recordURL
-            let queue = DispatchQueue(label: "protected-work-test", attributes: .concurrent)
             for worker in 0 ..< 2 {
                 group.enter()
-                queue.async {
+                Thread {
                     gate.wait()
                     defer { group.leave() }
                     do {
@@ -76,7 +77,7 @@ struct ProtectedWorkConcurrencyTests {
                     } catch {
                         errors.append(error)
                     }
-                }
+                }.start()
             }
             gate.signal()
             gate.signal()
