@@ -31,13 +31,15 @@ final class AccountOAuthProcessLockTests: XCTestCase {
         setenv("CURFEW_TEST_OAUTH_LOCK_PATH", lock.path, 1)
         defer { unsetenv("CURFEW_TEST_OAUTH_LOCK_PATH") }
         let child = Process()
-        child.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-        child.arguments = ["-c", """
-        import fcntl,os,sys
-        fd=os.open(sys.argv[1],os.O_CREAT|os.O_RDWR,0o600)
-        fcntl.flock(fd,fcntl.LOCK_EX)
-        print('1',flush=True)
-        sys.stdin.read()
+        // Perl ships with macOS itself; /usr/bin/python3 is only a shim that
+        // fails on a Mac whose Xcode carries no Python, such as CI's.
+        child.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
+        child.arguments = ["-e", """
+        use Fcntl qw(:flock O_CREAT O_RDWR);
+        sysopen(my $fh, $ARGV[0], O_CREAT | O_RDWR, 0600) or die;
+        flock($fh, LOCK_EX) or die;
+        $| = 1; print "1";
+        my @rest = <STDIN>;
         """, lock.path]
         let output = Pipe()
         let input = Pipe()
