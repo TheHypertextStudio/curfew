@@ -9,7 +9,7 @@
 # the debug-only line tables and embedded sources.
 set -eu
 
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 horizon="$root/Curfew/UI/Horizon"
 source="$horizon/HorizonSky.metal"
 library="$horizon/HorizonSky.metallib"
