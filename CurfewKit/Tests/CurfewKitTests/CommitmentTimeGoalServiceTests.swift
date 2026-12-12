@@ -2,8 +2,11 @@
 import Foundation
 import Testing
 
+// swiftlint:disable file_length
+
 @Suite("Commitment time-goal refresh")
 @MainActor
+// swiftlint:disable:next type_body_length
 struct CommitmentTimeGoalServiceTests {
     private let now = ISO8601DateFormatter().date(from: "2026-11-02T16:00:00Z")!
 
@@ -74,6 +77,7 @@ struct CommitmentTimeGoalServiceTests {
     }
 
     @Test("Only the configured verifier can prepare a fresh result for an activated window")
+    // swiftlint:disable:next function_body_length
     func preparesBoundResult() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
@@ -131,6 +135,7 @@ struct CommitmentTimeGoalServiceTests {
     }
 
     @Test("A failed Docket check prepares an occurrence-bound unavailable result")
+    // swiftlint:disable:next function_body_length
     func preparesUnavailableResult() async throws {
         enum Failure: Error { case offline }
         let directory = FileManager.default.temporaryDirectory
@@ -263,6 +268,7 @@ struct CommitmentTimeGoalServiceTests {
     }
 
     @Test("Queueing rechecks the occurrence, writer, and saved revision before sealing")
+    // swiftlint:disable:next function_body_length
     func queuesOnlyCurrentResult() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
@@ -353,6 +359,7 @@ struct CommitmentTimeGoalServiceTests {
     }
 
     @Test("A device offer can only be queued for an authorized current occurrence")
+    // swiftlint:disable:next function_body_length
     func queuesDeviceOffer() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)

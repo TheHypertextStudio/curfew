@@ -1,8 +1,6 @@
-import AppKit
 import Combine
 import CurfewKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// Local drafts stay inactive until device restrictions are configured.
 struct CommitmentSettingsPanel: View {
@@ -18,8 +16,8 @@ struct CommitmentSettingsPanel: View {
     @State private var showsShareConfirmation = false
     @State private var title = ""
     @State private var weekdays: Set<Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
-    @State private var start = Self.time(8 * 60)
-    @State private var end = Self.time(18 * 60)
+    @State private var start = CommitmentDraftText.time(8 * 60)
+    @State private var end = CommitmentDraftText.time(18 * 60)
     @State private var timeZone = TimeZone.current.identifier
     @State private var minutes = 60
     @State private var limit: CommitmentTimeGoal.Limit = .minimum
@@ -120,12 +118,18 @@ struct CommitmentSettingsPanel: View {
         }
     }
 
+    /// A shared window can't be edited or deleted until it ends, because
+    /// Curfew can't withdraw what it already sent.
+    private func isLocked(_ goal: CommitmentTimeGoal) -> Bool {
+        sharing.busy || sharing.statusUnavailable || sharing.preparedGoalIDs.contains(goal.id)
+    }
+
     private func goalRow(_ goal: CommitmentTimeGoal) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 VStack(alignment: .leading) {
                     Text(goal.title).font(CurfewTypography.bodyEmphasis(13))
-                    Text(goalSummary(goal))
+                    Text(CommitmentDraftText.summary(goal, categories: controller.categories))
                         .foregroundStyle(CurfewTheme.mutedInk)
                     Text(
                         sharing.statusUnavailable ? "Sharing status unavailable" :
@@ -137,21 +141,15 @@ struct CommitmentSettingsPanel: View {
                 }
                 Spacer()
                 Button("Edit") { beginEditing(goal) }
-                    .disabled(
-                        sharing.busy || sharing.statusUnavailable || sharing.preparedGoalIDs
-                            .contains(goal.id)
-                    )
+                    .disabled(isLocked(goal))
                 Button("Delete") {
                     pendingRemoval = goal
                     showsRemovalConfirmation = true
                 }
-                .disabled(
-                    sharing.busy || sharing.statusUnavailable || sharing.preparedGoalIDs
-                        .contains(goal.id)
-                )
+                .disabled(isLocked(goal))
             }
             if let evaluation = controller.evaluations[goal.id] {
-                Text(progressText(evaluation, goal: goal))
+                Text(CommitmentDraftText.progress(evaluation, goal: goal))
                     .foregroundStyle(CurfewTheme.mutedInk)
             }
             Button("Check progress") { Task { await controller.check(goal) } }
@@ -173,8 +171,10 @@ struct CommitmentSettingsPanel: View {
         }
         .padding(.vertical, 4)
     }
+}
 
-    private var editor: some View {
+private extension CommitmentSettingsPanel {
+    var editor: some View {
         Section(editing == nil ? "New commitment" : "Edit commitment") {
             TextField("Name", text: $title)
             Picker("Time goal", selection: $limit) {
@@ -191,7 +191,8 @@ struct CommitmentSettingsPanel: View {
                     Text("Previously selected category").tag(categoryID)
                 }
                 ForEach(controller.categories) { category in
-                    Text(categoryTitle(category)).tag(category.id)
+                    Text(CommitmentDraftText.categoryTitle(category, in: controller.categories))
+                        .tag(category.id)
                 }
             }
             if editing?.filter.taskID != nil || editing?.filter.projectID != nil ||
@@ -227,7 +228,7 @@ struct CommitmentSettingsPanel: View {
                     Text(CommitmentTimeZoneDisplay.title(identifier)).tag(identifier)
                 }
             }
-            if Self.minute(start) == Self.minute(end) {
+            if CommitmentDraftText.minute(start) == CommitmentDraftText.minute(end) {
                 Text("Matching start and end times cover the full day.")
                     .foregroundStyle(CurfewTheme.mutedInk)
             }
@@ -267,15 +268,13 @@ struct CommitmentSettingsPanel: View {
             }
         }
     }
-}
 
-private extension CommitmentSettingsPanel {
     func beginEditing(_ goal: CommitmentTimeGoal?) {
         editing = goal
         title = goal?.title ?? ""
         weekdays = goal?.schedule.weekdays ?? [.monday, .tuesday, .wednesday, .thursday, .friday]
-        start = Self.time(goal?.schedule.startMinute ?? 8 * 60)
-        end = Self.time(goal?.schedule.endMinute ?? 18 * 60)
+        start = CommitmentDraftText.time(goal?.schedule.startMinute ?? 8 * 60)
+        end = CommitmentDraftText.time(goal?.schedule.endMinute ?? 18 * 60)
         timeZone = goal?.schedule.timeZoneIdentifier ?? TimeZone.current.identifier
         minutes = (goal?.targetMilliseconds ?? 3_600_000) / 60000
         limit = goal?.limit ?? .minimum
@@ -300,7 +299,8 @@ private extension CommitmentSettingsPanel {
         }
         do {
             let schedule = try CommitmentSchedule(
-                weekdays: weekdays, startMinute: Self.minute(start), endMinute: Self.minute(end),
+                weekdays: weekdays, startMinute: CommitmentDraftText.minute(start),
+                endMinute: CommitmentDraftText.minute(end),
                 timeZoneIdentifier: timeZone
             )
             let goal = try CommitmentTimeGoal(
@@ -325,77 +325,8 @@ private extension CommitmentSettingsPanel {
     }
 
     private func chooseApplications() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.applicationBundle]
-        panel.allowsMultipleSelection = true
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.treatsFilePackagesAsDirectories = false
-        panel.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
-        guard panel.runModal() == .OK else { return }
-        var rejected = false
-        for url in panel.urls {
-            guard let bundle = Bundle(url: url), let id = bundle.bundleIdentifier,
-                  !CommitmentProtectedApplications.contains(
-                      id, ownBundleIdentifier: Bundle.main.bundleIdentifier
-                  ),
-                  let app = try? CommitmentTimeGoal.Application(
-                      bundleIdentifier: id,
-                      name: FileManager.default.displayName(atPath: url.path)
-                  ) else {
-                rejected = true
-                continue
-            }
-            if !applications.contains(where: { $0.id.lowercased() == app.id.lowercased() }) {
-                applications.append(app)
-            }
-        }
-        editorMessage = rejected ? "Some selected apps can’t be restricted." : nil
-    }
-
-    private func categoryTitle(_ category: DocketTimeCategories.Category) -> String {
-        let prefix = category.parentID.flatMap { id in
-            controller.categories.first(where: { $0.id == id })?.name
-        }.map { "\($0) / " } ?? ""
-        return prefix + category.name + (category.archived ? " (archived)" : "")
-    }
-
-    private func progressText(
-        _ evaluation: CommitmentTimeGoal.Evaluation,
-        goal: CommitmentTimeGoal
-    ) -> String {
-        switch evaluation {
-        case .inactive: "Outside this commitment’s scheduled time."
-        case .unavailable: "Progress isn’t available. Try checking again."
-        case .measured(let elapsed, _):
-            "\(elapsed / 60000) of \(goal.targetMilliseconds / 60000) minutes tracked."
-        }
-    }
-
-    private func goalSummary(_ goal: CommitmentTimeGoal) -> String {
-        let direction = goal.limit == .minimum ? "At least" : "At most"
-        let days = Weekday.allCases.filter { goal.schedule.weekdays.contains($0) }
-            .map(\.shortName).joined(separator: ", ")
-        let category = goal.filter.categoryID.map { id in
-            controller.categories.first(where: { $0.id == id })
-                .map(categoryTitle) ?? "Selected category"
-        } ?? "All tracked time"
-        return "\(direction) \(goal.targetMilliseconds / 60000) min · \(category) · \(days)"
-    }
-
-    private static func minute(_ date: Date) -> Int {
-        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-    }
-
-    private static func time(_ minute: Int) -> Date {
-        var components = DateComponents()
-        components.calendar = Calendar.current
-        components.year = 2025
-        components.month = 1
-        components.day = 15
-        components.hour = minute / 60
-        components.minute = minute % 60
-        return components.date ?? Date()
+        guard let choice = CommitmentApplicationPicker.choose(adding: applications) else { return }
+        applications = choice.applications
+        editorMessage = choice.rejectedSome ? "Some selected apps can’t be restricted." : nil
     }
 }

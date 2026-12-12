@@ -7,11 +7,6 @@ public struct DocketTimeCategories: Decodable, Equatable, Sendable {
         public let name: String
         public let parentID: String?
         public let archived: Bool
-
-        private enum CodingKeys: String, CodingKey {
-            case id, name, archived
-            case parentID = "parentId"
-        }
     }
 
     public enum ValidationError: Error {
@@ -32,5 +27,20 @@ public struct DocketTimeCategories: Decodable, Equatable, Sendable {
               })
         else { throw ValidationError.invalidCategories }
         return result
+    }
+}
+
+extension DocketTimeCategories.Category {
+    private enum CodingKeys: String, CodingKey {
+        case id, name, archived
+        case parentID = "parentId"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(String.self, forKey: .id)
+        name = try values.decode(String.self, forKey: .name)
+        parentID = try values.decodeIfPresent(String.self, forKey: .parentID)
+        archived = try values.decode(Bool.self, forKey: .archived)
     }
 }

@@ -19,16 +19,6 @@ public struct CommitmentTimeGoal: Codable, Equatable {
             self.bundleIdentifier = bundleIdentifier
             self.name = trimmedName
         }
-
-        private enum CodingKeys: String, CodingKey { case bundleIdentifier, name }
-
-        public init(from decoder: Decoder) throws {
-            let values = try decoder.container(keyedBy: CodingKeys.self)
-            try self.init(
-                bundleIdentifier: values.decode(String.self, forKey: .bundleIdentifier),
-                name: values.decode(String.self, forKey: .name)
-            )
-        }
     }
 
     public enum ApplicationAccess: String, Codable, Hashable {
@@ -198,5 +188,25 @@ public struct CommitmentTimeGoal: Codable, Equatable {
             elapsedMilliseconds: observation.progress.elapsedMilliseconds,
             shouldRestrict: limit == .minimum ? !reached : reached
         )
+    }
+}
+
+/// Decoding runs the same validation as construction, so a tampered drafts
+/// file cannot smuggle in an unusable bundle identifier.
+public extension CommitmentTimeGoal.Application {
+    private enum CodingKeys: String, CodingKey { case bundleIdentifier, name }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        try self.init(
+            bundleIdentifier: values.decode(String.self, forKey: .bundleIdentifier),
+            name: values.decode(String.self, forKey: .name)
+        )
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(bundleIdentifier, forKey: .bundleIdentifier)
+        try values.encode(name, forKey: .name)
     }
 }
