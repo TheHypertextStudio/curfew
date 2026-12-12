@@ -39,6 +39,11 @@ struct FeatureFlags: Equatable {
     /// never requested. Also requires `LicenseGate.isPlusUnlocked`.
     var calendarEnabled: Bool
 
+    /// Whether Settings shows time-goal commitments. They save drafts, check
+    /// Docket and share windows, but nothing enforces them yet, so no build
+    /// turns this on. A developer opts in with `CURFEW_COMMITMENTS=1`.
+    var commitmentsEnabled = false
+
     /// Safe defaults for first launch: every deferred module off.
     ///
     /// Keep this permanently conservative — turning a flag on in `.default`
@@ -121,11 +126,12 @@ struct FeatureFlags: Equatable {
         stagingFeaturesEnabled: Bool = false,
         environment: [String: String]
     ) -> FeatureFlags {
-        guard releaseFeaturesEnabled || stagingFeaturesEnabled else { return .default }
         if environment["CURFEW_CONSERVATIVE_FLAGS"] == "1" {
             return .default
         }
-        return .shippingV1
+        var flags = releaseFeaturesEnabled || stagingFeaturesEnabled ? shippingV1 : .default
+        flags.commitmentsEnabled = environment["CURFEW_COMMITMENTS"] == "1"
+        return flags
     }
 }
 

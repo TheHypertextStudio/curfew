@@ -31,6 +31,14 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         [.advanced, .about]
     ]
 
+    /// The sidebar the running build shows. Commitments stay out of it until
+    /// ``FeatureFlags/commitmentsEnabled`` turns them on.
+    static func sidebarGroups(for flags: FeatureFlags) -> [[Self]] {
+        sidebarGroups.map { group in
+            group.filter { $0 != .commitments || flags.commitmentsEnabled }
+        }
+    }
+
     var id: String {
         rawValue
     }

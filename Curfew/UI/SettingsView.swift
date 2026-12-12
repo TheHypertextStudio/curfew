@@ -141,7 +141,7 @@ struct SettingsView: View {
                 }
             }
         )) {
-            ForEach(SettingsSection.sidebarGroups, id: \.self) { group in
+            ForEach(SettingsSection.sidebarGroups(for: model.featureFlags), id: \.self) { group in
                 Section {
                     navigationGroup(group)
                 }
