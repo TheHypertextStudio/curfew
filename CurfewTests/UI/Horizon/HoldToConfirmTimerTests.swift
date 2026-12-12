@@ -34,6 +34,24 @@ struct HoldToConfirmTimerTests {
         #expect(timer.update(at: start.addingTimeInterval(1.5)) == false)
     }
 
+    @Test("Letting go after the duration confirms even if no update ran during the hold")
+    func releaseAfterTheDurationConfirms() {
+        var timer = HoldToConfirmTimer(duration: 1.1)
+        timer.press(at: start)
+        // A stalled main thread can skip every update between press and release.
+        #expect(timer.release(at: start.addingTimeInterval(1.1)) == true)
+        #expect(timer.isConfirmed)
+        #expect(timer.update(at: start.addingTimeInterval(1.2)) == false)
+    }
+
+    @Test("Letting go before the duration does not report a confirmation")
+    func earlyReleaseReportsNothing() {
+        var timer = HoldToConfirmTimer(duration: 1.1)
+        timer.press(at: start)
+        #expect(timer.release(at: start.addingTimeInterval(1.0)) == false)
+        #expect(!timer.isConfirmed)
+    }
+
     @Test("A second press after release starts a fresh hold")
     func pressRestarts() {
         var timer = HoldToConfirmTimer(duration: 2)
