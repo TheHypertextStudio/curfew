@@ -250,13 +250,34 @@ test('service builds load only the independently approved artifact identity', as
       expectedHash: 'b'.repeat(64),
     }),
   );
-  await assert.rejects(() =>
-    loadDeploymentArtifact('production', {
-      ...identity,
-      artifactPath: undefined,
+  await assert.rejects(() => loadDeploymentArtifact('staging', identity));
+});
+
+test('a build without a supplied artifact binds the manifest committed at HEAD', async (t) => {
+  const { createArtifact, loadDeploymentArtifact } = await config();
+  const root = await mkdtemp(join(tmpdir(), 'curfew-artifact-checkout-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const manifest = { version: 1, environments: { production: fixture } };
+  await mkdir(join(root, 'deployment'));
+  await writeFile(join(root, 'deployment/environments.json'), JSON.stringify(manifest));
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  git('init', '-q');
+  git('add', 'deployment/environments.json');
+  git('-c', 'user.name=test', '-c', 'user.email=test@example.net', 'commit', '-qm', 'manifest');
+  const head = git('rev-parse', 'HEAD');
+  const checkout = { artifactPath: undefined, root };
+  const result = await loadDeploymentArtifact('production', checkout);
+  assert.equal(result.sourceCommit, head);
+  assert.equal(result.sha256, createArtifact(manifest, head).sha256);
+  assert.equal(result.licenseOrigin, fixture.licenseOrigin);
+  await writeFile(
+    join(root, 'deployment/environments.json'),
+    JSON.stringify({
+      version: 1,
+      environments: { production: { ...fixture, licenseOrigin: 'https://other.example.net' } },
     }),
   );
-  await assert.rejects(() => loadDeploymentArtifact('staging', identity));
+  await assert.rejects(() => loadDeploymentArtifact('production', checkout), /committed/);
 });
 
 test('signed app flavors retain the default Keychain access group used by existing credentials', async () => {

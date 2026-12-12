@@ -1,21 +1,27 @@
 import { bindings, defineConfig, triggers } from 'cf/config';
 import { loadDeploymentArtifact } from '../../scripts/deployment-config.mjs';
 
+// The provisioned Worker and KV namespace for each environment. The staging
+// variables still point a build at a disposable copy when one is set.
+const resources = {
+  production: { worker: 'curfew-issue-license', kv: '4313ea07769f4578a8fdd412620a412e' },
+  staging: { worker: 'curfew-issue-license-staging', kv: 'f533e31c946f4960898e09ef285bd743' },
+};
+
 export default defineConfig(async (ctx) => {
   if (!['production', 'staging'].includes(ctx.mode || ''))
     throw new Error('Explicit license deployment mode required');
   const config = await loadDeploymentArtifact(ctx.mode);
   const production = ctx.mode === 'production';
   const id = production
-    ? '4313ea07769f4578a8fdd412620a412e'
-    : process.env.CURFEW_LICENSE_KV_NAMESPACE_ID;
+    ? resources.production.kv
+    : (process.env.CURFEW_LICENSE_KV_NAMESPACE_ID ?? resources.staging.kv);
+  const workerName = production
+    ? resources.production.worker
+    : (process.env.CURFEW_LICENSE_WORKER_NAME ?? resources.staging.worker);
   if (!id || !/^[a-f0-9]{32}$/.test(id))
     throw new Error('Provisioned license KV namespace ID required');
-  if (
-    !production &&
-    (id === '4313ea07769f4578a8fdd412620a412e' ||
-      process.env.CURFEW_LICENSE_WORKER_NAME === 'curfew-issue-license')
-  )
+  if (!production && (id === resources.production.kv || workerName === resources.production.worker))
     throw new Error('Staging must not use production license resources');
   const databaseID = production
     ? process.env.CURFEW_LICENSE_PRODUCTION_DATABASE_ID
@@ -31,7 +37,7 @@ export default defineConfig(async (ctx) => {
   return {
     accountId: '2500680a3b2b0fe6a011c1c25fed5008',
     worker: {
-      name: production ? 'curfew-issue-license' : process.env.CURFEW_LICENSE_WORKER_NAME,
+      name: workerName,
       entrypoint: 'src/index.ts',
       compatibilityDate: '2026-07-31',
       workersDev: false,
