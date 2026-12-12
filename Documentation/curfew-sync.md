@@ -98,6 +98,12 @@ Encrypted records use optimistic versions and per-device writer counters. A
 stale writer receives a conflict and rebases after decrypting the current
 record. The coordinator never merges ciphertext.
 
+Time-goal commitment offers and Docket results travel as encrypted `policy`
+records through the same route. A Mac publishes them from one ordered outbox
+and acknowledges each only after the coordinator returns that exact record.
+[Time-goal commitments](commitments.md) describes the flow, which stays hidden
+behind a feature flag until commitments enforce.
+
 **Anti-bypass asymmetry (applied to sync):** schedule and budget deltas from the coordinator pass through the same `SchedulePolicyEngine` classification that already gates local edits.
 
 - _Strengthening_ deltas (earlier lock, fewer overrides, more day-on days) apply immediately on each device.

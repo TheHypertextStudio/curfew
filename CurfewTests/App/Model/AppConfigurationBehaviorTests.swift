@@ -13,6 +13,8 @@ import Foundation
 import Security
 import Testing
 
+// swiftlint:disable file_length
+
 struct AppConfigurationTests {
     @Test("Host app disables LSUIElement so it launches as a normal app window")
     func hostAppIsWindowed() throws {
@@ -214,6 +216,25 @@ struct FeatureFlagTests {
         )
     }
 
+    @Test("Commitments stay off in every build until a developer opts in")
+    func commitmentsAreOptIn() {
+        #expect(!FeatureFlags.default.commitmentsEnabled)
+        #expect(!FeatureFlags.shippingV1.commitmentsEnabled)
+        for release in [false, true] {
+            #expect(!FeatureFlags.resolve(releaseFeaturesEnabled: release, environment: [:])
+                .commitmentsEnabled)
+            let optedIn = FeatureFlags.resolve(
+                releaseFeaturesEnabled: release,
+                environment: ["CURFEW_COMMITMENTS": "1"]
+            )
+            #expect(optedIn.commitmentsEnabled)
+        }
+        #expect(!FeatureFlags.resolve(
+            releaseFeaturesEnabled: true,
+            environment: ["CURFEW_COMMITMENTS": "1", "CURFEW_CONSERVATIVE_FLAGS": "1"]
+        ).commitmentsEnabled)
+    }
+
     @Test("Resolved matches the build's acceptance surface")
     func resolvedMatchesBuild() {
         #if RELEASE_FEATURES || CURFEW_STAGING
@@ -375,14 +396,24 @@ struct SettingsSectionTests {
     func sectionSet() {
         #expect(SettingsSection.allCases.map(\.title) == [
             "Protection", "Warnings and limits", "Rest screen", "Sunrise", "Commitments",
-            "Presence",
-            "Shutdown", "Protected work",
+            "Presence", "Shutdown", "Protected work",
             "Account", "Integrations", "Advanced", "About"
         ])
         #expect(SettingsSection.enforcement.rawValue == "enforcement")
         #expect(SettingsSection.integrations.rawValue == "integrations")
         // Every page must be reachable from the sidebar, exactly once and in order.
         #expect(SettingsSection.sidebarGroups.flatMap(\.self) == SettingsSection.allCases)
+    }
+
+    @Test("Commitments appear in the sidebar only when the build enables them")
+    func commitmentsFollowTheFlag() {
+        var flags = FeatureFlags.default
+        #expect(!SettingsSection.sidebarGroups(for: flags).joined().contains(.commitments))
+        #expect(SettingsSection.sidebarGroups(for: flags).flatMap(\.self) ==
+            SettingsSection.allCases.filter { $0 != .commitments })
+        flags.commitmentsEnabled = true
+        #expect(SettingsSection.sidebarGroups(for: flags).flatMap(\.self) ==
+            SettingsSection.allCases)
     }
 }
 

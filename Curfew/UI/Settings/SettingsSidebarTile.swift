@@ -12,6 +12,7 @@ extension SettingsSection {
         case .enforcement: Self.color(sky.dusk[3])
         case .restScreen: Self.color(sky.night[3])
         case .sunrise: SundownPalette.Tile.sunrise
+        case .commitments: Self.color(sky.lastHour[0])
         case .presence: Self.color(sky.lastHour[1])
         case .shutdown: Self.color(sky.dusk[2])
         case .protectedWork: Self.color(sky.day[1])
