@@ -44,7 +44,8 @@ final class CurfewUITests: XCTestCase {
         let entry = app.buttons["override-entry"]
         XCTAssertTrue(entry.waitForExistence(timeout: 8))
         entry.tap()
-        XCTAssertTrue(app.textViews["override-reason"].waitForExistence(timeout: 3))
+        // A hosted Mac takes seconds to deliver the click and draw the animated lock scene.
+        XCTAssertTrue(app.textViews["override-reason"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["override-cooldown"].exists)
         let progress = app.staticTexts["override-progress"]
         XCTAssertTrue(progress.exists)

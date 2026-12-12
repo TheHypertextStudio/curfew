@@ -24,9 +24,14 @@ struct HoldToConfirmTimer: Equatable {
     }
 
     /// Ends the hold. Before the duration this cancels; after it, the
-    /// confirmation stands until ``reset()``.
-    mutating func release(at _: Date) {
+    /// confirmation stands until ``reset()``. Returns true when this release
+    /// is what confirmed the hold, because a busy main thread can skip every
+    /// ``update(at:)`` between a long press and its release.
+    @discardableResult
+    mutating func release(at date: Date) -> Bool {
+        let confirmedByRelease = update(at: date)
         pressedAt = nil
+        return confirmedByRelease
     }
 
     /// The fill from 0 to 1.
@@ -203,9 +208,12 @@ struct HoldToConfirmButton: View {
     }
 
     private func end() {
-        timer.release(at: Date())
+        let confirmedByRelease = timer.release(at: Date())
         if timer.isConfirmed {
             timer.reset()
+        }
+        if confirmedByRelease {
+            confirm()
         }
     }
 

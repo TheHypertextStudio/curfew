@@ -195,7 +195,7 @@ extension CurfewUITests {
         XCTAssertTrue(hold.exists, "A short hold must not authorize release.")
         hold.press(forDuration: 3.3)
         XCTAssertTrue(
-            hold.waitForNonExistence(timeout: 5),
+            hold.waitForNonExistence(timeout: 20),
             "A complete hold must survive clock updates."
         )
     }
