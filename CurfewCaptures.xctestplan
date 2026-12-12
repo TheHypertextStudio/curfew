@@ -1,0 +1,23 @@
+{
+  "configurations" : [
+    {
+      "id" : "3F0C2A51-7B7E-4C55-9C1A-6E2D7A4B9C10",
+      "name" : "Default",
+      "options" : {}
+    }
+  ],
+  "defaultOptions" : {},
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:Curfew.xcodeproj",
+        "identifier" : "9BD3FB9A2F4D4587007B2E95",
+        "name" : "CurfewUITests"
+      },
+      "selectedTests" : [
+        "MarketingCaptureTests"
+      ]
+    }
+  ],
+  "version" : 1
+}

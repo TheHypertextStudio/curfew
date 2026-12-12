@@ -8,6 +8,12 @@ struct CurfewUpdaterTests {
         #expect(CurfewUpdater.isAvailable)
     }
 
+    @Test("A demo fixture never starts Sparkle, so no update prompt covers the fixture")
+    func demoFixtureLeavesTheUpdaterStopped() {
+        #expect(!CurfewUpdater.startsUpdater(isDemoFixture: true))
+        #expect(CurfewUpdater.startsUpdater(isDemoFixture: false))
+    }
+
     @MainActor
     @Test("Update checks become available again after cancellation or failure")
     func updateAvailabilityFollowsTheWholeCheck() {

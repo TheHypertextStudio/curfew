@@ -36,6 +36,9 @@
          <TestPlanReference
             reference = "container:CurfewUITests.xctestplan">
          </TestPlanReference>
+         <TestPlanReference
+            reference = "container:CurfewCaptures.xctestplan">
+         </TestPlanReference>
       </TestPlans>
    </TestAction>
    <LaunchAction

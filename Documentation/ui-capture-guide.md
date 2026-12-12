@@ -4,6 +4,13 @@ Run `just capture` on a dedicated macOS GUI session. XCUITest controls the deskt
 The extractor exports successful attachments for diagnosis but returns failure if
 any capture assertion fails. A missing window never falls back to the desktop.
 
+The captures run from their own `CurfewCaptures` test plan, and the
+`CurfewUITests` acceptance plan skips `MarketingCaptureTests`. Each capture
+needs a display at least as large as its 1080-point window to record native
+pixels, and the hosted CI Mac has a 1024 by 768 display. A demo-fixture launch
+never starts Sparkle, so the first-launch "Check for updates automatically?"
+window cannot cover a fixture on a Mac that never answered it.
+
 The preserved pre-redesign app is local at `build/baseline/Curfew.app`; original
 screenshots are in `build/baseline/screenshots/`. Do not overwrite that directory.
 New screenshots are extracted to `build/screenshots/` with stable names containing

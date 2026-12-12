@@ -3,21 +3,20 @@
     {
       "id" : "6CB05850-1BA4-48EF-AEDA-34DCE25DE1C9",
       "name" : "Default",
-      "options" : {
-
-      }
+      "options" : {}
     }
   ],
-  "defaultOptions" : {
-
-  },
+  "defaultOptions" : {},
   "testTargets" : [
     {
       "target" : {
         "containerPath" : "container:Curfew.xcodeproj",
         "identifier" : "9BD3FB9A2F4D4587007B2E95",
         "name" : "CurfewUITests"
-      }
+      },
+      "skippedTests" : [
+        "MarketingCaptureTests"
+      ]
     }
   ],
   "version" : 1
