@@ -57,6 +57,7 @@ components:
   - id: tooling
     kind: scripts
     path: scripts
+    platform: macos
 release:
   required_checks: [app, kit, license, extension, website, tooling]
   macos:
