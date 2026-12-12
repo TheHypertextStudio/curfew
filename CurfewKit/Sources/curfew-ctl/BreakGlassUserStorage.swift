@@ -101,8 +101,8 @@ struct BreakGlassUserStorage {
             failures.append("Supplementary groups: \(error.localizedDescription)")
         }
         guard failures.isEmpty else {
-            throw BreakGlassCredentialError(message:
-                "Could not restore privileged recovery credentials. " +
+            throw BreakGlassCredentialError(
+                message: "Could not restore privileged recovery credentials. " +
                     "Recovery files may already have changed. " +
                     "Shutdown cancellation was not attempted. " + failures.joined(separator: " ")
             )

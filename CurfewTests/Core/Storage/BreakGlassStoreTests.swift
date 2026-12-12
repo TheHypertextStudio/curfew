@@ -65,7 +65,7 @@ struct BreakGlassStoreTests {
     }
 
     @Test("A thin reason is refused before anything is written")
-    func shortReasonIsRefused() throws {
+    func shortReasonIsRefused() {
         let (store, directory) = makeStore()
         defer { try? FileManager.default.removeItem(at: directory) }
 

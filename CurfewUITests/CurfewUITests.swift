@@ -21,8 +21,10 @@ final class CurfewUITests: XCTestCase {
         app.terminate()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 8))
         app = launchFixture("lockout")
-        XCTAssertTrue(app.descendants(matching: .any)["lockout-screen"]
-            .waitForExistence(timeout: 8))
+        XCTAssertTrue(
+            app.descendants(matching: .any)["lockout-screen"]
+                .waitForExistence(timeout: 8)
+        )
         XCTAssertTrue(app.buttons["override-entry"].waitForExistence(timeout: 5))
     }
 
@@ -135,13 +137,17 @@ final class CurfewUITests: XCTestCase {
     func testPromptEditorDoesNotAdvertiseFutureFeatures() {
         let app = launchFixture("this-week")
         app.buttons["journal-edit-prompts"].firstMatch.click()
-        XCTAssertTrue(app.staticTexts["Read your reflections in Claude"]
-            .waitForExistence(timeout: 3))
-        XCTAssertFalse(app.staticTexts.containing(NSPredicate(
-            format: "label CONTAINS %@",
-            "coming"
-        ))
-        .firstMatch.exists)
+        XCTAssertTrue(
+            app.staticTexts["Read your reflections in Claude"]
+                .waitForExistence(timeout: 3)
+        )
+        XCTAssertFalse(
+            app.staticTexts.containing(NSPredicate(
+                format: "label CONTAINS %@",
+                "coming"
+            ))
+            .firstMatch.exists
+        )
     }
 
     @MainActor
@@ -162,17 +168,21 @@ final class CurfewUITests: XCTestCase {
     @MainActor
     func testReadyFixtureDoesNotImplyCurfewIsOn() {
         let app = launchFixture("settings", state: "ready")
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(
-            format: "label CONTAINS %@ OR value CONTAINS %@",
-            "Curfew can block shortcuts during lockout.",
-            "Curfew can block shortcuts during lockout."
-        ))
-        .firstMatch.waitForExistence(timeout: 3))
-        XCTAssertFalse(app.staticTexts.containing(NSPredicate(
-            format: "label CONTAINS %@",
-            "Enforcement is active"
-        ))
-        .firstMatch.exists)
+        XCTAssertTrue(
+            app.staticTexts.containing(NSPredicate(
+                format: "label CONTAINS %@ OR value CONTAINS %@",
+                "Curfew can block shortcuts during lockout.",
+                "Curfew can block shortcuts during lockout."
+            ))
+            .firstMatch.waitForExistence(timeout: 3)
+        )
+        XCTAssertFalse(
+            app.staticTexts.containing(NSPredicate(
+                format: "label CONTAINS %@",
+                "Enforcement is active"
+            ))
+            .firstMatch.exists
+        )
     }
 
     @MainActor

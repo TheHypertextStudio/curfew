@@ -13,6 +13,7 @@
 ### Task 1: Lock the reduced interface contract
 
 **Files:**
+
 - Modify: `web/extension/test/build.test.ts`
 
 - [ ] **Step 1: Write the failing test**
@@ -20,8 +21,8 @@
 Add a build assertion that requires the Curfew icon, task heading, hostname, question, one answer field, and `Request access` action. Reject `DESTINATION HELD`, `ACTIVE TASK`, `Stop. Name the work.`, `Your plan and deliverable`, and the offline footer.
 
 ```ts
-it("builds one focused access request without self-narrating chrome", async () => {
-  const output = await build("production", TEST_PRODUCTION_IDENTITY);
+it('builds one focused access request without self-narrating chrome', async () => {
+  const output = await build('production', TEST_PRODUCTION_IDENTITY);
 
   expect(output.blocker).toContain('src="icons/icon-32.png"');
   expect(output.blocker).toContain('<h1 class="task" id="task-title"');
@@ -30,11 +31,11 @@ it("builds one focused access request without self-narrating chrome", async () =
   expect(output.blocker).toContain('id="justification"');
   expect(output.blocker).toContain('>Request access</button>');
   for (const narration of [
-    "DESTINATION HELD",
-    "ACTIVE TASK",
-    "Stop. Name the work.",
-    "Your plan and deliverable",
-    "Unknown destinations stay blocked",
+    'DESTINATION HELD',
+    'ACTIVE TASK',
+    'Stop. Name the work.',
+    'Your plan and deliverable',
+    'Unknown destinations stay blocked',
   ]) {
     expect(output.blocker).not.toContain(narration);
   }
@@ -55,6 +56,7 @@ Expected: the new interface assertion fails because the current document contain
 ### Task 2: Replace the blocker presentation
 
 **Files:**
+
 - Modify: `web/extension/blocker.html`
 - Modify: `web/extension/blocker.css`
 - Modify: `web/extension/src/blocker.ts`
@@ -65,7 +67,7 @@ Use this structure while preserving every script-owned identifier:
 
 ```html
 <main class="review" aria-labelledby="task-title">
-  <header class="brand"><img src="icons/icon-32.png" alt=""><span>Curfew</span></header>
+  <header class="brand"><img src="icons/icon-32.png" alt="" /><span>Curfew</span></header>
   <section class="request">
     <h1 class="task" id="task-title">Loading current task…</h1>
     <p class="host" id="target-host">Loading destination…</p>
@@ -104,6 +106,7 @@ Expected: the focused build tests pass.
 ### Task 3: Verify behavior and appearance
 
 **Files:**
+
 - Modify: `Documentation/chrome-extension.md`
 
 - [ ] **Step 1: Run the extension gate**

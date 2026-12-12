@@ -63,8 +63,10 @@ struct ReflectionCommand: ParsableCommand {
         let reflections = try store.reflections(in: rangeStart ... now)
             .filter { gateFilter == nil || $0.gate == gateFilter }
         if json {
-            try print(String(data: Self.jsonData(reflections: reflections), encoding: .utf8) ??
-                "{}")
+            try print(
+                String(data: Self.jsonData(reflections: reflections), encoding: .utf8) ??
+                    "{}"
+            )
         } else if reflections.isEmpty {
             try CLIText.print(
                 "No reflections in the last \(days) day\(days == 1 ? "" : "s").",

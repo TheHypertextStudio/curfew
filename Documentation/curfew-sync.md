@@ -53,7 +53,7 @@ continuing to claim that browser sign-in or 2FA is still pending.
 
 - No admin, parent, or manager role. The account model is single-user. Anything that lets account A control device B for a different person is out of scope and not a future feature of this design.
 - No second-party enforcement. Sync does not let a third party (employer, partner, clinician) install enforcement on someone else's device.
-- No MDM-style hardening. Sync does not resist uninstall, profile removal, or local "release me" actions. *Uninstall is a user right, not a bypass* — the same principle applies to exiting Sync.
+- No MDM-style hardening. Sync does not resist uninstall, profile removal, or local "release me" actions. _Uninstall is a user right, not a bypass_ — the same principle applies to exiting Sync.
 - No anti-bypass features beyond the existing 24h cooldown on weakening schedule changes that `SchedulePolicyEngine` already enforces locally.
 
 ### Architecture
@@ -61,7 +61,7 @@ continuing to claim that browser sign-in or 2FA is still pending.
 Three components:
 
 - **Coordinator service.** HTTPS API hosted by Hypertext Studio. Holds the user's account, device registry, encrypted schedule / budget / activity blobs, and pending MCP write requests. Publishes deltas to enrolled devices via long-poll or push.
-- **Per-device agent.** Lives inside the existing Curfew app (no new process). Subscribes to coordinator deltas, applies them locally subject to the anti-bypass asymmetry, and posts local state changes upstream. Retains *all* enforcement authority — see invariant below.
+- **Per-device agent.** Lives inside the existing Curfew app (no new process). Subscribes to coordinator deltas, applies them locally subject to the anti-bypass asymmetry, and posts local state changes upstream. Retains _all_ enforcement authority — see invariant below.
 - **Remote MCP endpoint.** Exposed by the coordinator at a public URL. AI hosts authenticate via OAuth 2.1, then call MCP tools that read or queue writes through the coordinator. Reads return current state; writes land in the same pending-request queue the device already processes for F9.
 
 **Topology:**
@@ -100,9 +100,9 @@ record. The coordinator never merges ciphertext.
 
 **Anti-bypass asymmetry (applied to sync):** schedule and budget deltas from the coordinator pass through the same `SchedulePolicyEngine` classification that already gates local edits.
 
-- *Strengthening* deltas (earlier lock, fewer overrides, more day-on days) apply immediately on each device.
-- *Weakening* deltas (later lock, more overrides, added day-off) wait out the existing 24h cooldown on the device they apply to. The cooldown is enforced locally, so a hostile coordinator cannot shorten it.
-- *No-change* deltas no-op.
+- _Strengthening_ deltas (earlier lock, fewer overrides, more day-on days) apply immediately on each device.
+- _Weakening_ deltas (later lock, more overrides, added day-off) wait out the existing 24h cooldown on the device they apply to. The cooldown is enforced locally, so a hostile coordinator cannot shorten it.
+- _No-change_ deltas no-op.
 
 This means a compromised coordinator cannot push a "lock window shrinks to zero" update and have it take effect; it must wait 24h on each device, and during that window the user has time to notice and pull the local emergency release.
 
@@ -263,10 +263,10 @@ can work while the user is away from the Mac.
 
 ### Local emergency release
 
-Every device retains a local *"Release me from Sync"* action that operates without coordinator approval. This lets the user remove the account binding even when the coordinator is unavailable or the account is compromised. The action follows these steps:
+Every device retains a local _"Release me from Sync"_ action that operates without coordinator approval. This lets the user remove the account binding even when the coordinator is unavailable or the account is compromised. The action follows these steps:
 
 - The action is reachable in Settings → Account without coordinator participation.
-- Invoking it kicks off a local cooldown (24h default; 72h is the longest the user can opt into). The cooldown is enforced device-locally; the coordinator can refuse to *strengthen* during the cooldown but cannot extend it, shorten it, or block release at the end.
+- Invoking it kicks off a local cooldown (24h default; 72h is the longest the user can opt into). The cooldown is enforced device-locally; the coordinator can refuse to _strengthen_ during the cooldown but cannot extend it, shorten it, or block release at the end.
 - When the cooldown elapses, the device removes its account binding locally, falls back to the standalone schedule it had before enrollment, and the next coordinator delta is rejected.
 
 This protects against two distinct threats: account compromise leading to indefinite remote lockout, and real-world coercion (a user must always be able to walk away from their account on their own device).
@@ -304,9 +304,9 @@ This protects against two distinct threats: account compromise leading to indefi
   arbitrary command signer.
 - **Devices panel.** Lists all enrolled devices with last-seen time, active-state pill from F15, and a per-device "Remove" action.
 - **Connected AI tools panel.** Lists every OAuth client (one row per token grant), with the granted scopes, last-used timestamp, and a "Revoke" button. New connections appear here within seconds of the OAuth flow completing.
-- **Sync status indicator.** Replaces F13's status string when Sync is enabled: *"Synced across 2 devices · 1 AI tool connected"*. Offline state: *"Sync offline — last synced 14 min ago"*.
+- **Sync status indicator.** Replaces F13's status string when Sync is enabled: _"Synced across 2 devices · 1 AI tool connected"_. Offline state: _"Sync offline — last synced 14 min ago"_.
 - **Remote-driven control surface.** When a remote MCP call locks the current device, Curfew enters its standard lockout and records the originating client in the activity log. A remote unlock request remains a separate, explicit approval flow; remote MCP cannot change the schedule or silently extend time.
-- **Emergency release UI.** A dedicated screen with the cooldown clearly visible: *"This device will exit Curfew Sync in 23h 47m. The coordinator cannot stop or extend this."* The user can cancel during the cooldown; cancellation is also local.
+- **Emergency release UI.** A dedicated screen with the cooldown clearly visible: _"This device will exit Curfew Sync in 23h 47m. The coordinator cannot stop or extend this."_ The user can cancel during the cooldown; cancellation is also local.
 
 ### Security & Privacy
 
@@ -325,12 +325,12 @@ content, or account-wide settings.
 
 **Threat model summary:**
 
-- *Account compromise* → mitigated by mandatory AAL2, separate E2EE recovery,
+- _Account compromise_ → mitigated by mandatory AAL2, separate E2EE recovery,
   per-device keys, revocation, and local deadline enforcement.
-- *Server compromise* → mitigated by E2E encryption; the server's worst-case disclosure is metadata.
-- *Coercion* → mitigated by local emergency release and the single-user-only account model.
-- *Operator subpoena* → mitigated by E2E encryption; Hypertext Studio cannot produce plaintext it does not have.
-- *Hostile AI host* → mitigated by per-scope OAuth grants, per-tool on-device consent, per-client rate limits, and one-tap revoke.
+- _Server compromise_ → mitigated by E2E encryption; the server's worst-case disclosure is metadata.
+- _Coercion_ → mitigated by local emergency release and the single-user-only account model.
+- _Operator subpoena_ → mitigated by E2E encryption; Hypertext Studio cannot produce plaintext it does not have.
+- _Hostile AI host_ → mitigated by per-scope OAuth grants, per-tool on-device consent, per-client rate limits, and one-tap revoke.
 
 **Single-user only.** Restated here because it's the single biggest stalkerware-prevention decision in the design. Any future "family" or "team" surface must be a separate product with its own design doc and its own threat model — not a flag on this one.
 

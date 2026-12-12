@@ -248,9 +248,11 @@ enum UninstallCoordinator {
     }
 
     static func appBundleURL(for flavor: CurfewFlavor) -> URL {
-        URL(fileURLWithPath: flavor == .development
-            ? "/Applications/Curfew Dev.app"
-            : "/Applications/Curfew.app")
+        URL(
+            fileURLWithPath: flavor == .development
+                ? "/Applications/Curfew Dev.app"
+                : "/Applications/Curfew.app"
+        )
     }
 
     private static func revokeBrowserInstallation(

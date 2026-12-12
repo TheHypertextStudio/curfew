@@ -163,8 +163,10 @@ struct RuntimeRestartTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let now = Date()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let activityStore = try ActivityStore(databaseURL: directory
-            .appendingPathComponent("activity.sqlite3"))
+        let activityStore = try ActivityStore(
+            databaseURL: directory
+                .appendingPathComponent("activity.sqlite3")
+        )
         let recorder = ActivityRecorder(store: activityStore)
         recorder.recordExtensionGranted(minutes: 15, at: now.addingTimeInterval(-30))
         let suite = "CurfewRuntimeMigration.\(UUID().uuidString)"

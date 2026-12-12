@@ -63,8 +63,7 @@ struct TaskBrowserEnforcementPanel: View {
         } label: {
             Label(
                 "Allowed destinations",
-                systemImage:
-                mappingsExpanded ? "chevron.down" : "chevron.right"
+                systemImage: mappingsExpanded ? "chevron.down" : "chevron.right"
             )
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())

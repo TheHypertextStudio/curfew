@@ -105,8 +105,10 @@ extension CurfewAppModel {
             ) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?
-                        .handleRestWake(displayDidWake: name == NSWorkspace
-                            .screensDidWakeNotification)
+                        .handleRestWake(
+                            displayDidWake: name == NSWorkspace
+                                .screensDidWakeNotification
+                        )
                 }
             }
             reassertionObservers.append(token)

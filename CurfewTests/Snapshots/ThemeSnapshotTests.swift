@@ -130,8 +130,10 @@ import CurfewKit
                         frame: frame, bandPhase: HorizonBandPhase.resting,
                         pixelWidth: 720, pixelHeight: 450, palette: HorizonPalette(choice)
                     ))
-                    let png = try XCTUnwrap(NSBitmapImageRep(cgImage: image)
-                        .representation(using: .png, properties: [:]))
+                    let png = try XCTUnwrap(
+                        NSBitmapImageRep(cgImage: image)
+                            .representation(using: .png, properties: [:])
+                    )
                     try png.write(to: directory.appendingPathComponent(
                         "curfew-theme-sky-\(paletteName)-\(momentName).png"
                     ))

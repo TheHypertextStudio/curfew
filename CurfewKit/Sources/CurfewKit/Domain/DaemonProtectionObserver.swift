@@ -40,8 +40,10 @@ public struct DaemonProtectionObserver {
                 .activeCoordinatorRelease(now: now)
         }
         let liveWork = live.observe(policy: policy)
-        let claims = ProtectedWorkStore(recordURL: directory
-            .appendingPathComponent("protected-work.json"))
+        let claims = ProtectedWorkStore(
+            recordURL: directory
+                .appendingPathComponent("protected-work.json")
+        )
         return Observation(
             breakGlass: release,
             hasProtectedWork: claims.hasActiveWork(now: now) || liveWork.isActive,

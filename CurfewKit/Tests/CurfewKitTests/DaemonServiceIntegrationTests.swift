@@ -36,8 +36,10 @@ struct DaemonServiceIntegrationTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         try Data().write(to: directory)
         let service = AuthenticatedDaemonService(
-            store: PrivilegedDaemonStateStore(stateURL: directory
-                .appendingPathComponent("state.json")),
+            store: PrivilegedDaemonStateStore(
+                stateURL: directory
+                    .appendingPathComponent("state.json")
+            ),
             readExternal: { _, _ in nil },
             evaluate: { _, _, _, _ in false },
             discover: {}

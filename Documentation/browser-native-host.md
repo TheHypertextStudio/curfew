@@ -48,7 +48,7 @@ The caller chooses a nonempty request ID of at most 128 UTF-8 bytes. Every
 response echoes it. Requests reject unknown fields. For example:
 
 ```json
-{"schemaVersion":"browser-host/1","requestId":"policy-1","type":"get_policy"}
+{ "schemaVersion": "browser-host/1", "requestId": "policy-1", "type": "get_policy" }
 ```
 
 `heartbeat` accepts only those three fields. `get_policy` also accepts an

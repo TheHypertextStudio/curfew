@@ -23,8 +23,10 @@ final class SignedInstallerAcceptanceTests: XCTestCase {
         // it rests, to reach the question.
         let skip = app.buttons["Skip intro"]
         (skip.waitForExistence(timeout: 15) ? skip : app.buttons["Set my curfew"]).click()
-        XCTAssertTrue(app.staticTexts["When should your day end?"]
-            .waitForExistence(timeout: 15))
+        XCTAssertTrue(
+            app.staticTexts["When should your day end?"]
+                .waitForExistence(timeout: 15)
+        )
         XCTAssertTrue(app.buttons["Use this schedule"].isEnabled)
         XCTAssertTrue(app.buttons["No schedule yet"].isHittable)
         attachScreenshot(of: app, named: "signed-installer-first-launch")

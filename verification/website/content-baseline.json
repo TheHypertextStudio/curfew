@@ -25,14 +25,7 @@
         "privacy.html"
       ],
       "images": [],
-      "ids": [
-        "main-content",
-        "overview",
-        "claude-desktop",
-        "access",
-        "command-line",
-        "local-http"
-      ],
+      "ids": ["main-content", "overview", "claude-desktop", "access", "command-line", "local-http"],
       "body_class": "docs-page",
       "metas": [
         {
@@ -76,14 +69,7 @@
           "height": "1964"
         }
       ],
-      "ids": [
-        "sky",
-        "how",
-        "reflect",
-        "mcp",
-        "plus",
-        "download"
-      ],
+      "ids": ["sky", "how", "reflect", "mcp", "plus", "download"],
       "body_class": "has-sky",
       "metas": [
         {
@@ -164,9 +150,7 @@
           "content": "https://curfew.hypertext.studio/images/og.png"
         }
       ],
-      "canonical": [
-        "https://curfew.hypertext.studio/"
-      ],
+      "canonical": ["https://curfew.hypertext.studio/"],
       "scripts": [
         "d2828c670dccf1b0a9eb9b06c13b6ffc38d9c480558bbebf17f042725d38c2fd",
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -189,9 +173,7 @@
     "mcp.html": {
       "text": "Curfew documentation Open Curfew documentation .",
       "title": "Curfew documentation",
-      "links": [
-        "/docs"
-      ],
+      "links": ["/docs"],
       "images": [],
       "ids": [],
       "body_class": null,
@@ -204,9 +186,7 @@
           "content": "0; url=/docs"
         }
       ],
-      "canonical": [
-        "https://curfew.hypertext.studio/docs"
-      ],
+      "canonical": ["https://curfew.hypertext.studio/docs"],
       "scripts": [],
       "script_attributes": []
     },
@@ -410,12 +390,8 @@
         }
       ],
       "canonical": [],
-      "scripts": [
-        "7bf14f79ff3aefbc1ea801d2194dacd2218c98ea0e3806491f184bc31eafe434"
-      ],
-      "script_attributes": [
-        {}
-      ]
+      "scripts": ["7bf14f79ff3aefbc1ea801d2194dacd2218c98ea0e3806491f184bc31eafe434"],
+      "script_attributes": [{}]
     },
     "terms.html": {
       "text": "Terms — Curfew Curfew Open Account Terms of Service These terms cover Curfew and the Curfew Plus license. The free app is open source under the MIT license; the terms below add the purchase and licensing details for Plus. Who you're buying from Curfew is made and sold by Hypertext Studio. Stripe is our payment processor and handles checkout, payment credentials, and receipts. Your card details are handled by Stripe and never touch our servers. Your license Depending on the offer shown at checkout, you may buy a lifetime license or subscription. A valid purchase grants you a non-exclusive, non-transferable license to use the included Curfew features on the supported devices you own or control. A lifetime license does not expire; subscription features remain available while the subscription is active. Signed offline license keys keep working without an account. What you may not do Resell, sublicense, or redistribute your license key. Circumvent or tamper with license verification. Use the software in violation of applicable law. The free, open-source portions of Curfew remain governed by their MIT license; nothing here restricts the rights that license grants. Updates Your Plus license includes updates to the current major version of Curfew. Future major versions may be offered separately. We may change, add, or retire Plus features over time as the product evolves. Accounts, recovery, and remote control A Curfew Account is optional. If you enable encrypted synchronization, you are responsible for saving the Curfew Recovery Key: sign-in backup codes cannot decrypt your data. Authorized remote unlocks are limited in duration but still weaken an active Curfew; review connected apps and revoke access you no longer need. No warranty Curfew is provided \"as is\", without warranty of any kind. Curfew is a self-control aid, not a security product — it does not guarantee that you cannot bypass it. To the fullest extent permitted by law, Hypertext Studio is not liable for any indirect or consequential damages arising from use of the software, and total liability is limited to the amount you paid for your license. Refunds See our refund policy for how and when you can request a refund. Contact Questions about these terms: hello@hypertext.studio Made by Hypertext Studio . MCP setup · Terms · Refund · Security · Retention · Privacy",

@@ -32,8 +32,10 @@ struct SettingsView: View {
             let showsBrowserFixture = environment["CURFEW_DEMO_FIXTURE"] == "1" &&
                 environment["CURFEW_DEMO_SCENARIO"] == DemoScenario.settings.rawValue
             _selection =
-                State(initialValue: initialSection ??
-                    (showsBrowserFixture ? .integrations : .enforcement))
+                State(
+                    initialValue: initialSection ??
+                        (showsBrowserFixture ? .integrations : .enforcement)
+                )
             self.initialShowsBrowserIntegration = showsBrowserFixture
         #else
             _selection = State(initialValue: initialSection ?? .enforcement)
@@ -107,9 +109,11 @@ struct SettingsView: View {
                 refreshSystemState()
             }
         }
-        .onReceive(NotificationCenter.default
-            .publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                refreshSystemState()
+        .onReceive(
+            NotificationCenter.default
+                .publisher(for: NSApplication.didBecomeActiveNotification)
+        ) { _ in
+            refreshSystemState()
         }
     }
 

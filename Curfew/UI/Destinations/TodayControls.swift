@@ -50,8 +50,10 @@ struct TodayActions: View {
                             .padding(.horizontal, size == .regular ? CurfewSpacing.small : 0)
                             .padding(.vertical, size == .regular ? CurfewSpacing.small : 0)
                     }
-                    .buttonStyle(size == .regular ? .horizonGlassProminent :
-                        .horizonGlassProminentCompact)
+                    .buttonStyle(
+                        size == .regular ? .horizonGlassProminent :
+                            .horizonGlassProminentCompact
+                    )
                 }
             }
         }
@@ -113,9 +115,12 @@ struct OneThingView: View {
         if let oneThing {
             Button { onDone(!oneThing.isDone) } label: {
                 HStack(alignment: .firstTextBaseline, spacing: size * 0.5) {
-                    Image(systemName: oneThing.isDone
-                        ? HorizonSymbol.oneThingDone.systemName : HorizonSymbol.oneThing.systemName)
-                        .contentTransition(.symbolEffect(.replace))
+                    Image(
+                        systemName: oneThing.isDone
+                            ? HorizonSymbol.oneThingDone.systemName : HorizonSymbol.oneThing
+                            .systemName
+                    )
+                    .contentTransition(.symbolEffect(.replace))
                     Text(oneThing.text)
                         .strikethrough(oneThing.isDone)
                         .opacity(oneThing.isDone ? 0.6 : 1)
@@ -189,10 +194,12 @@ struct TodayHealthBanner: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(CurfewTheme.warning)
-                    Text("Curfew needs Accessibility access to block bypass shortcuts "
-                        + "during lockout.")
-                        .font(SundownType.body(14))
-                        .foregroundStyle(CurfewTheme.ink)
+                    Text(
+                        "Curfew needs Accessibility access to block bypass shortcuts "
+                            + "during lockout."
+                    )
+                    .font(SundownType.body(14))
+                    .foregroundStyle(CurfewTheme.ink)
                     Spacer(minLength: 12)
                     Button("Grant Access", action: onResolve)
                         .buttonStyle(.plain)

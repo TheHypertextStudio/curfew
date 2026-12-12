@@ -160,8 +160,10 @@ struct SunriseDaemonServiceTests {
     ) throws -> Fixture {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
-        let store = PrivilegedDaemonStateStore(stateURL: directory
-            .appendingPathComponent("state.json"))
+        let store = PrivilegedDaemonStateStore(
+            stateURL: directory
+                .appendingPathComponent("state.json")
+        )
         // Uninstall currently checks the wall clock. A known-past occurrence
         // reaches cancellation regardless of the injected Sunrise fixture clock.
         let occurrenceReference = expired ? Date(timeIntervalSince1970: 3600) : now

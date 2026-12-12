@@ -2,9 +2,9 @@
 
 Curfew uses the Studio first-party app namespace for signed bundle identities:
 
-| Build | App | Widget |
-| --- | --- | --- |
-| Production | `studio.hypertext.apps.curfew` | `studio.hypertext.apps.curfew.widget` |
+| Build       | App                                | Widget                                    |
+| ----------- | ---------------------------------- | ----------------------------------------- |
+| Production  | `studio.hypertext.apps.curfew`     | `studio.hypertext.apps.curfew.widget`     |
 | Development | `studio.hypertext.apps.curfew.dev` | `studio.hypertext.apps.curfew.dev.widget` |
 
 Developer ID production profiles must match the production app and widget IDs

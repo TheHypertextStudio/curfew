@@ -12,8 +12,10 @@ extension NativeAccountSyncTransportTests {
         )
         let root = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
-        let enrollment = RemoteCommandEnrollmentStore(recordURL: root
-            .appendingPathComponent("enrollment.json"))
+        let enrollment = RemoteCommandEnrollmentStore(
+            recordURL: root
+                .appendingPathComponent("enrollment.json")
+        )
         try enrollment.save(RemoteCommandEnrollment(
             userID: "account_018f4f45cafe7f009a82e47805fb4d34", deviceID: fixture.deviceID
         ))

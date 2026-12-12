@@ -28,7 +28,7 @@ will reject.
 ## Operator flow
 
 1. Install locked Worker dependencies with `pnpm install --dir web
-   --frozen-lockfile`.
+--frozen-lockfile`.
 2. Generate a keypair with `license-worker.mjs keygen` into a caller-owned
    mode-0600 path; commit only the public verifier as part of a separately
    reviewed app release.
@@ -60,4 +60,3 @@ will reject.
 - Documentation search finds no legacy issuer command or `curfew-pro` rollout
   reference outside historical release notes, if any.
 - Full Curfew unit tests, format, lint, and Debug build remain green.
-

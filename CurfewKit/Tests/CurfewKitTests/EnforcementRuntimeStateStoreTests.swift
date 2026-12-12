@@ -46,8 +46,10 @@ struct EnforcementRuntimeStateStoreTests {
         let original = EnforcementRuntimeState(dayToken: "2026-5-28", extensionUses: 2)
         let store = EnforcementRuntimeStateStore(recordURL: url)
         try store.save(original)
-        let blockedStore = EnforcementRuntimeStateStore(recordURL: url
-            .appendingPathComponent("invalid"))
+        let blockedStore = EnforcementRuntimeStateStore(
+            recordURL: url
+                .appendingPathComponent("invalid")
+        )
         #expect(throws: (any Error).self) { try blockedStore.load() }
         #expect(throws: (any Error).self) { try blockedStore.save(original) }
         #expect(try store.load() == original)

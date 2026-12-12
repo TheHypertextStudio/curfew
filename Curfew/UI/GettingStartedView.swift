@@ -68,11 +68,13 @@ struct GettingStartedView: View {
         _notificationStatus = State(initialValue: notificationStatus)
         // A live setup opens on the welcome's title card, before dawn, so the
         // first frame is already the start of its day.
-        _story = State(initialValue: flow == nil
-            ? SetupSkyStory(at: SetupSky.Intro.minute(at: 0))
-            : SetupSkyStory(
-                restingOn: Self.scene(for: start.currentStep, editingMorning: editingMorning)
-            ))
+        _story = State(
+            initialValue: flow == nil
+                ? SetupSkyStory(at: SetupSky.Intro.minute(at: 0))
+                : SetupSkyStory(
+                    restingOn: Self.scene(for: start.currentStep, editingMorning: editingMorning)
+                )
+        )
         _introPhase = State(initialValue: flow == nil ? .title : .rest)
         self.notifications = notifications
         self.now = now

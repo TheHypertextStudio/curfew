@@ -127,8 +127,10 @@ struct SunriseSettingsView: View {
         return Section {
             Toggle(isOn: wakeBinding) {
                 Text("Wake this Mac for Sunrise")
-                Text(wake ? "\(hardware.wakeRequirement) \(status.sentence)" : hardware
-                    .wakeRequirement)
+                Text(
+                    wake ? "\(hardware.wakeRequirement) \(status.sentence)" : hardware
+                        .wakeRequirement
+                )
                 if let shutdown {
                     Text(shutdown).foregroundStyle(CurfewTheme.warning)
                 }

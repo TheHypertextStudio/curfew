@@ -159,8 +159,10 @@ struct MCPGrantRecoveryTests {
     @Test("Legacy migration tracks exact pending IDs without rejecting new same-second requests")
     func legacyMigration() throws {
         try withFixture { fixture in
-            var legacy = EnforcementRuntimeState(dayToken: CurfewAppModel
-                .dayToken(for: fixture.now))
+            var legacy = EnforcementRuntimeState(
+                dayToken: CurfewAppModel
+                    .dayToken(for: fixture.now)
+            )
             legacy.version = 1
             try EnforcementRuntimeStateStore(recordURL: fixture.runtimeURL).save(legacy)
             let queue = MCPRequestQueueStore(recordURL: fixture.queueURL)

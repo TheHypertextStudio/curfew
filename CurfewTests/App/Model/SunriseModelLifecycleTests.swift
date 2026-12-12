@@ -42,8 +42,10 @@ struct SunriseModelLifecycleTests {
             activityRecorder: NullActivityRecording(),
             licenseGate: LicenseGate(defaults: defaults),
             lockoutDeadlineStore: .ephemeralForTesting(),
-            accountWakeLedgerStore: AccountWakeLedgerStore(recordURL: FileManager.default
-                .temporaryDirectory.appendingPathComponent("sunrise-ledger-\(UUID()).json"))
+            accountWakeLedgerStore: AccountWakeLedgerStore(
+                recordURL: FileManager.default
+                    .temporaryDirectory.appendingPathComponent("sunrise-ledger-\(UUID()).json")
+            )
         )
         // Curfew is on: Sunrise plans a wake only while Curfew is on.
         model.automaticScheduleEnabled = true

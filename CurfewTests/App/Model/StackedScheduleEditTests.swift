@@ -58,8 +58,10 @@ struct StackedScheduleEditTests {
         }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let recordURL = directory.appendingPathComponent("schedule.json")
-        let queueStore = MCPRequestQueueStore(recordURL: directory
-            .appendingPathComponent("queue.json"))
+        let queueStore = MCPRequestQueueStore(
+            recordURL: directory
+                .appendingPathComponent("queue.json")
+        )
         let seed = CurfewSettingsStore(defaults: defaults, scheduleRecordURL: recordURL)
         var value = CurfewSettings.default
         value.hasCompletedInitialSetup = true
@@ -69,11 +71,13 @@ struct StackedScheduleEditTests {
         seed.saveAutomaticScheduleConsent(true)
         try seed.prepareScheduleRecovery(queue: queueStore)
         let now = Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970))
-        try EnforcementRuntimeStateStore(recordURL: directory
-            .appendingPathComponent("runtime.json"))
-            .save(EnforcementRuntimeState(
-                dayToken: CurfewAppModel.dayToken(for: now), mcpReceiptTrackingStartedAt: now
-            ))
+        try EnforcementRuntimeStateStore(
+            recordURL: directory
+                .appendingPathComponent("runtime.json")
+        )
+        .save(EnforcementRuntimeState(
+            dayToken: CurfewAppModel.dayToken(for: now), mcpReceiptTrackingStartedAt: now
+        ))
         let model = CurfewAppModel(
             settingsStore: CurfewSettingsStore(defaults: defaults, scheduleRecordURL: recordURL),
             appRouter: AppRouterSpy(),

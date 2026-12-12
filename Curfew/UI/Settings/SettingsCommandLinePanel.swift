@@ -30,8 +30,10 @@ struct SettingsCommandLinePanel: View {
     }
 
     private var cliInstaller: CLIInstallation {
-        CLIInstallation(sourceURL: Bundle.main.bundleURL
-            .appendingPathComponent("Contents/Resources/curfew-ctl"))
+        CLIInstallation(
+            sourceURL: Bundle.main.bundleURL
+                .appendingPathComponent("Contents/Resources/curfew-ctl")
+        )
     }
 
     private func prepareCLIInstallation() {

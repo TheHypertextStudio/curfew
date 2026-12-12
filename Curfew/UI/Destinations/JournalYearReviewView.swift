@@ -269,8 +269,10 @@ struct JournalTimeCardActionStyle: PrimitiveButtonStyle {
                             : AnyShapeStyle(Color.primary.opacity(0.1)),
                         in: Capsule()
                     )
-                    .foregroundStyle(prominent ? AnyShapeStyle(CurfewTheme.onAccent)
-                        : AnyShapeStyle(.primary))
+                    .foregroundStyle(
+                        prominent ? AnyShapeStyle(CurfewTheme.onAccent)
+                            : AnyShapeStyle(.primary)
+                    )
             }
         }
         .buttonBorderShape(.capsule)

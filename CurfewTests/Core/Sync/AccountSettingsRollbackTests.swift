@@ -56,8 +56,10 @@ extension NativeAccountSyncTransportTests {
 
     func testRelaunchedTransportStillRejectsAnOlderSignedRecord() async throws {
         let fixture = try makeFixture(accessToken: "resource-bound-access-token")
-        let keys = try XCTUnwrap(AccountDeviceKeyStore(secretStore: fixture.secrets)
-            .load(deviceID: fixture.deviceID))
+        let keys = try XCTUnwrap(
+            AccountDeviceKeyStore(secretStore: fixture.secrets)
+                .load(deviceID: fixture.deviceID)
+        )
         let recordID = try XCTUnwrap(UUID(uuidString: "018f4f45-cafe-7f00-9a82-e47805fb4d36"))
         let records = try [2, 1].map { version in
             try JSONEncoder().encode([AccountRecordCrypto().seal(

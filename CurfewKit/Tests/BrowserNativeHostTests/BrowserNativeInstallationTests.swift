@@ -33,11 +33,13 @@ struct BrowserNativeInstallationTests {
         )
         #expect(!FileManager.default.fileExists(atPath: developmentManifest.path))
         #expect(try Data(contentsOf: productionManifest) == productionData)
-        let productionStore = BrowserNativeStore(directory: BrowserNativeInstallation
-            .browserDirectory(
-                home: home,
-                flavor: .production
-            ))
+        let productionStore = BrowserNativeStore(
+            directory: BrowserNativeInstallation
+                .browserDirectory(
+                    home: home,
+                    flavor: .production
+                )
+        )
         #expect(try productionStore.isActive())
     }
 

@@ -19,10 +19,12 @@ final class CurfewUpdater {
             updaterDelegate: nil,
             userDriverDelegate: nil
         )
-        self.init(availability: controller.updater.publisher(for: \.canCheckForUpdates)
-            .eraseToAnyPublisher()) {
-                controller.checkForUpdates(nil)
-            }
+        self.init(
+            availability: controller.updater.publisher(for: \.canCheckForUpdates)
+                .eraseToAnyPublisher()
+        ) {
+            controller.checkForUpdates(nil)
+        }
     }
 
     /// Sparkle publishes availability on the main thread, including after an

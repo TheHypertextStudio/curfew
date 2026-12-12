@@ -157,8 +157,10 @@ struct LicenseView: View {
                         .disableAutocorrection(true)
                     Button("Activate") { activation.activateManually(keyDraft) }
                         .buttonStyle(CurfewPrimaryButtonStyle())
-                        .disabled(activation.isBusy || keyDraft
-                            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(
+                            activation.isBusy || keyDraft
+                                .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        )
                 }
             }
         }

@@ -76,8 +76,10 @@ public struct RestAmbientScene<Sky: View>: View {
                         if showsMessage, !appearance.message.isEmpty {
                             Text(appearance.message)
                                 .font(.system(size: max(16, clockSize * 0.19)))
-                                .multilineTextAlignment(appearance
-                                    .clockPosition == .lowerLeft ? .leading : .center)
+                                .multilineTextAlignment(
+                                    appearance
+                                        .clockPosition == .lowerLeft ? .leading : .center
+                                )
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }

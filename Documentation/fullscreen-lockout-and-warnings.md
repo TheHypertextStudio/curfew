@@ -26,12 +26,12 @@ That first-visit gap is why the lock does not rely on per-Space windows alone. W
 
 System notifications stay light and gentle early while visual and audio cues escalate for users in full-screen apps or Focus modes:
 
-| Stage | System notification | On-screen cue | Audio |
-| --- | --- | --- | --- |
-| `T-30`, `T-15` | `.active` banner (with `willPresent` enabled) | Dismissible corner notice with "15 more minutes" and "Call it a day", leaving after 20 s unless the pointer or keyboard is in it, plus a 2 s neutral top-edge shimmer on stage entry (none under Reduce Motion) | None |
-| `T-5`, `T-2` | `.timeSensitive` banner | Notice that stays until the lock, plus the continuous dusk dim: an elliptical neutral black vignette, darker at the edges, that deepens every second (a flat dim with a warm-white outline under Reduce Transparency) | Subtle dusk chime if notifications are suppressed and enabled in Settings |
-| `T-1` | `.timeSensitive` banner | Notice with no actions and a seconds countdown, the deepest dusk, and the final-minute perimeter border (high-contrast under Reduce Transparency) | Subtle dusk chime if notifications are suppressed and enabled in Settings |
-| Final 10 s | None | Border opacity breath (static under Reduce Motion); the notice fades out as the countdown reaches zero | Subtle chime at `T-10s` if suppressed and enabled in Settings |
+| Stage          | System notification                           | On-screen cue                                                                                                                                                                                                         | Audio                                                                     |
+| -------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `T-30`, `T-15` | `.active` banner (with `willPresent` enabled) | Dismissible corner notice with "15 more minutes" and "Call it a day", leaving after 20 s unless the pointer or keyboard is in it, plus a 2 s neutral top-edge shimmer on stage entry (none under Reduce Motion)       | None                                                                      |
+| `T-5`, `T-2`   | `.timeSensitive` banner                       | Notice that stays until the lock, plus the continuous dusk dim: an elliptical neutral black vignette, darker at the edges, that deepens every second (a flat dim with a warm-white outline under Reduce Transparency) | Subtle dusk chime if notifications are suppressed and enabled in Settings |
+| `T-1`          | `.timeSensitive` banner                       | Notice with no actions and a seconds countdown, the deepest dusk, and the final-minute perimeter border (high-contrast under Reduce Transparency)                                                                     | Subtle dusk chime if notifications are suppressed and enabled in Settings |
+| Final 10 s     | None                                          | Border opacity breath (static under Reduce Motion); the notice fades out as the countdown reaches zero                                                                                                                | Subtle chime at `T-10s` if suppressed and enabled in Settings             |
 
 The notice counts whole minutes ("30 min left") and shows seconds only in the final minute. Its panel deepens from the palette's dusk to the lock's night as the dim deepens. Clicking it opens Curfew. It sits a fixed distance below the menu bar or notch measured from the whole screen (`WarningNoticeCoordinator.noticeFrame`), so it does not move when the person enters a full-screen Space that has no menu bar. One view, `ImmersiveWarningOverlayView`, draws the dusk dim, the shimmer and the border. The dim reads `WarningDusk.progress` once a second, so nothing steps at a warning stage. A window made later for a newly visited Space joins without replaying the shimmer.
 
@@ -51,11 +51,11 @@ A display is uncovered when its panel is on another Space, or when another app's
 
 Recovery rechecks every 0.5 seconds until the display is covered, and it adds steps as time passes:
 
-| Uncovered for | Step |
-| --- | --- |
-| 0.4 s | Order the panel out and in again so that macOS attaches it to the active Space. |
-| 1.5 s | Ask the app in the way to leave full screen through Accessibility, or hide it. Curfew repeats this for one app at most every 10 seconds. |
-| 5 s | Put the displays to sleep, at most every 15 seconds. This step needs a panel that is on another Space or fully hidden. A screen-dimming tool that leaves the lock partly visible never triggers it. |
+| Uncovered for | Step                                                                                                                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.4 s         | Order the panel out and in again so that macOS attaches it to the active Space.                                                                                                                     |
+| 1.5 s         | Ask the app in the way to leave full screen through Accessibility, or hide it. Curfew repeats this for one app at most every 10 seconds.                                                            |
+| 5 s           | Put the displays to sleep, at most every 15 seconds. This step needs a panel that is on another Space or fully hidden. A screen-dimming tool that leaves the lock partly visible never triggers it. |
 
 `FullScreenLockoutMode` changes the steps. `coverOnly` stops after the first one, and `exitFullScreen` runs the second one immediately. Curfew never quits the other app, so unsaved work stays open.
 

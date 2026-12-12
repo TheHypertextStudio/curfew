@@ -8,8 +8,10 @@ import XCTest
 extension NativeAccountSyncTransportTests {
     func testFirstAccountPullQueuesRemoteScheduleWithoutReplacingDeviceIdentity() async throws {
         let fixture = try makeFixture(accessToken: "resource-bound-access-token")
-        let keys = try XCTUnwrap(AccountDeviceKeyStore(secretStore: fixture.secrets)
-            .load(deviceID: fixture.deviceID))
+        let keys = try XCTUnwrap(
+            AccountDeviceKeyStore(secretStore: fixture.secrets)
+                .load(deviceID: fixture.deviceID)
+        )
         let enrollment = CurfewKit.AccountDeviceEnrollment(
             deviceID: fixture.deviceID, keyEpoch: 1,
             enrolledAt: Date(timeIntervalSince1970: 1_800_000_000)

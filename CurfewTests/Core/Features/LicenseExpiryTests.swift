@@ -139,8 +139,10 @@ struct LicenseExpiryTests {
         let fixture = try LicenseExpiryFixture()
         let flow = LicenseActivationController(gate: fixture.gate)
         try flow
-            .activateManually(fixture
-                .signedKey(expiresAt: fixture.clock.date.addingTimeInterval(60)))
+            .activateManually(
+                fixture
+                    .signedKey(expiresAt: fixture.clock.date.addingTimeInterval(60))
+            )
         #expect(flow.message == "Curfew Plus is active.")
         fixture.clock.date += 60
         fixture.gate.reevaluateEligibility()
@@ -154,8 +156,10 @@ struct LicenseExpiryTests {
         let service = ExpiryRestoreService()
         let flow = LicenseActivationController(gate: fixture.gate, service: service)
         try flow
-            .activateManually(fixture
-                .signedKey(expiresAt: fixture.clock.date.addingTimeInterval(60)))
+            .activateManually(
+                fixture
+                    .signedKey(expiresAt: fixture.clock.date.addingTimeInterval(60))
+            )
         let request = Task { await flow.restore(email: "buyer@example.com") }
         await service.waitUntilRequested()
         fixture.clock.date += 60
@@ -175,13 +179,17 @@ struct LicenseExpiryTests {
         let fixture = try LicenseExpiryFixture()
         let flow = LicenseActivationController(gate: fixture.gate)
         try flow
-            .activateManually(fixture
-                .signedKey(expiresAt: fixture.clock.date.addingTimeInterval(60)))
+            .activateManually(
+                fixture
+                    .signedKey(expiresAt: fixture.clock.date.addingTimeInterval(60))
+            )
         try fixture.gate.activate(fixture.signedKey(expiresAt: nil))
         #expect(flow.message == nil)
         try flow
-            .activateManually(fixture
-                .signedKey(expiresAt: fixture.clock.date.addingTimeInterval(60)))
+            .activateManually(
+                fixture
+                    .signedKey(expiresAt: fixture.clock.date.addingTimeInterval(60))
+            )
         flow.activateManually("invalid-key")
         let error = flow.error
         #expect(error != nil)

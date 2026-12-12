@@ -59,9 +59,11 @@ import CurfewKit
                     daemonService: DemoAppService(), loginItemService: DemoAppService(),
                     daemonRPC: DemoDaemonRPC()
                 ),
-                lockoutDeadlineStore: LockoutDeadlineStore(recordURL: FileManager.default
-                    .temporaryDirectory
-                    .appendingPathComponent("CurfewDemo-\(UUID().uuidString).json")),
+                lockoutDeadlineStore: LockoutDeadlineStore(
+                    recordURL: FileManager.default
+                        .temporaryDirectory
+                        .appendingPathComponent("CurfewDemo-\(UUID().uuidString).json")
+                ),
                 accessibilityAuthorization: demoAccessibility(backgroundEnforcement, review),
                 browserNativeRuntime: makeDemoBrowserRuntime(
                     defaults: settingsStore.storageDefaults,

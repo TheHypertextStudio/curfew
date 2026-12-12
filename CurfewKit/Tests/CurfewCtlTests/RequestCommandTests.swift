@@ -122,7 +122,7 @@ struct RequestCommandTests {
     }
 
     @Test("Disabled integrations reject requests before signing or queue mutation")
-    func disabledIntegrations() throws {
+    func disabledIntegrations() {
         var settings = CurfewSettings.default
         settings.hasCompletedInitialSetup = true
         settings.mcpEnabled = false

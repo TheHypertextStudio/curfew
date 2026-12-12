@@ -29,44 +29,23 @@
     "groups": [
       {
         "group": "Get started",
-        "pages": [
-          "index",
-          "install"
-        ]
+        "pages": ["index", "install"]
       },
       {
         "group": "Using Curfew",
-        "pages": [
-          "schedules",
-          "lockout",
-          "exceptions",
-          "reflections"
-        ]
+        "pages": ["schedules", "lockout", "exceptions", "reflections"]
       },
       {
         "group": "Curfew Plus",
-        "pages": [
-          "licensing",
-          "sync",
-          "widgets",
-          "calendar"
-        ]
+        "pages": ["licensing", "sync", "widgets", "calendar"]
       },
       {
         "group": "Connections",
-        "pages": [
-          "accounts",
-          "mcp-guide",
-          "cli"
-        ]
+        "pages": ["accounts", "mcp-guide", "cli"]
       },
       {
         "group": "Help",
-        "pages": [
-          "troubleshooting",
-          "privacy",
-          "uninstall"
-        ]
+        "pages": ["troubleshooting", "privacy", "uninstall"]
       }
     ]
   },

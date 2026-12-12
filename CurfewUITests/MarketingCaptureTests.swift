@@ -23,8 +23,10 @@ final class MarketingCaptureTests: XCTestCase {
                     assertSettingsState(state, in: app)
                     if state == "assistant-on" {
                         app.buttons["manual-assistant-setup"].click()
-                        XCTAssertTrue(app.buttons["copy-assistant-config"]
-                            .waitForExistence(timeout: 3))
+                        XCTAssertTrue(
+                            app.buttons["copy-assistant-config"]
+                                .waitForExistence(timeout: 3)
+                        )
                     }
                     attach(window, name: "critical-\(state)-\(appearance)-\(size)")
                     app.terminate()
@@ -76,8 +78,10 @@ final class MarketingCaptureTests: XCTestCase {
                     }
                     if scenario == "this-week" {
                         app.buttons["journal-edit-prompts"].firstMatch.click()
-                        XCTAssertTrue(app.descendants(matching: .any)["Ask at Sunrise"].firstMatch
-                            .waitForExistence(timeout: 3))
+                        XCTAssertTrue(
+                            app.descendants(matching: .any)["Ask at Sunrise"].firstMatch
+                                .waitForExistence(timeout: 3)
+                        )
                         attach(window, name: "prompts-\(appearance)-\(size)")
                         scrollToBottom(window)
                         attach(window, name: "prompts-bottom-\(appearance)-\(size)")
@@ -348,8 +352,10 @@ extension MarketingCaptureTests {
                     "about"
                 ] {
                     app.descendants(matching: .any)["settings-category-\(section)"].click()
-                    XCTAssertTrue(app.scrollViews["settings-page-\(section)"]
-                        .waitForExistence(timeout: 3))
+                    XCTAssertTrue(
+                        app.scrollViews["settings-page-\(section)"]
+                            .waitForExistence(timeout: 3)
+                    )
                     let titles = [
                         "general": "Shortcut blocking",
                         "enforcement": "More time and overrides",

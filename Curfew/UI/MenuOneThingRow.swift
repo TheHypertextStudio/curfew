@@ -26,13 +26,15 @@ struct MenuOneThingRow: View {
         if let oneThing {
             Button { onDone(!oneThing.isDone) } label: {
                 HStack(alignment: .firstTextBaseline, spacing: CurfewSpacing.small) {
-                    Image(systemName: oneThing.isDone
-                        ? HorizonSymbol.oneThingDone.systemName
-                        : HorizonSymbol.oneThing.systemName)
-                        // The circle is the control; it brightens under the
-                        // pointer the way a checkbox does.
-                        .opacity(isHovering || oneThing.isDone ? 1 : 0.75)
-                        .contentTransition(.symbolEffect(.replace))
+                    Image(
+                        systemName: oneThing.isDone
+                            ? HorizonSymbol.oneThingDone.systemName
+                            : HorizonSymbol.oneThing.systemName
+                    )
+                    // The circle is the control; it brightens under the
+                    // pointer the way a checkbox does.
+                    .opacity(isHovering || oneThing.isDone ? 1 : 0.75)
+                    .contentTransition(.symbolEffect(.replace))
                     Text(oneThing.text)
                         .strikethrough(oneThing.isDone)
                         .opacity(oneThing.isDone ? 0.6 : 1)

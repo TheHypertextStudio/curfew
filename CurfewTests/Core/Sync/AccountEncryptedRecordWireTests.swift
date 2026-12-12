@@ -14,8 +14,8 @@ final class AccountEncryptedRecordWireTests: XCTestCase {
         let store = AccountDeviceKeyStore(secretStore: NativeTransportMemorySecretStore())
         _ = try store.createEnrollment(deviceID: deviceID, keyEpoch: 1, createdAt: createdAt)
         let keys = try XCTUnwrap(store.load(deviceID: deviceID))
-        let halfOrder = try XCTUnwrap(Data(base64Encoded:
-            "f////4AAAAB//////////95zfVbTi89CedzlYX4xkqg="
+        let halfOrder = try XCTUnwrap(Data(
+            base64Encoded: "f////4AAAAB//////////95zfVbTi89CedzlYX4xkqg="
         ))
         var noncanonical = 0
         for counter in 1 ... 64 {

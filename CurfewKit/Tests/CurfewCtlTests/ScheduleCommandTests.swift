@@ -51,7 +51,7 @@ struct ScheduleCommandTests {
     }
 
     @Test("Schedule editing rejects unsupported input and protects hours rules")
-    func scheduleInput() throws {
+    func scheduleInput() {
         for arguments in [
             ["mon", "--lock", "22:00"],
             ["monday", "--lock", "24:00"],

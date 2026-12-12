@@ -62,8 +62,10 @@ public final nonisolated class KeychainAccountSecretStore: AccountSecretStoring 
     /// Removes every account-scoped Curfew credential for one app flavor.
     /// The service is flavor-specific, so uninstalling a development build
     /// cannot erase a production installation's enrollment.
-    public static func deleteAll(service: String = CurfewServiceEndpoints.current
-        .keychainService) throws {
+    public static func deleteAll(
+        service: String = CurfewServiceEndpoints.current
+            .keychainService
+    ) throws {
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,

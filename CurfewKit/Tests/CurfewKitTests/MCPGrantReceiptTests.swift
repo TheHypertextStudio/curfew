@@ -33,7 +33,7 @@ struct MCPGrantReceiptTests {
     }
 
     @Test("Legacy and invalid grants never enter the acknowledgement journal")
-    func unsafePreparation() throws {
+    func unsafePreparation() {
         let now = Date()
         let request = MCPPendingRequest(tool: .requestExtension, argumentsJSON: "{}")
         let legacy = EnforcementRuntimeState(

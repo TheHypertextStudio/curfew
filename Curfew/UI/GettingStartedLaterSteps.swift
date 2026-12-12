@@ -54,10 +54,12 @@ struct GettingStartedOptionalContent: View {
         VStack(spacing: GettingStartedLayout.spacing12) {
             ForEach(asks, id: \.self) { ask in
                 HStack(spacing: GettingStartedLayout.spacing16) {
-                    Text(ask == .notifications
-                        ? GettingStartedCopy.notificationsAsk
-                        : GettingStartedCopy.helperAsk)
-                        .sundownFont(.body, size: metrics.body)
+                    Text(
+                        ask == .notifications
+                            ? GettingStartedCopy.notificationsAsk
+                            : GettingStartedCopy.helperAsk
+                    )
+                    .sundownFont(.body, size: metrics.body)
                     Spacer(minLength: GettingStartedLayout.spacing12)
                     Group {
                         if ask == .notifications {
