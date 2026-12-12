@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs production",
+    "build": "node scripts/build.mjs draft",
     "build:development": "node scripts/build.mjs development",
+    "build:production": "node scripts/build.mjs production",
     "icons:generate": "swift ../../scripts/generate-extension-icons.swift",
     "package:draft": "node scripts/package.mjs --draft",
     "package:production": "node scripts/package.mjs",

@@ -41,7 +41,7 @@ from the loaded development bundle. That explicit fixture shows the LVBT task,
 storing the answer field. Production builds remove the fixture data and ignore
 that query. Do not use the screenshot fixture as enforcement acceptance.
 
-The production artifact is `web/extension/dist/production`. It calls only
+`pnpm run build`, which CI runs on every change, builds the `draft` flavor: the production code with no Web Store key, so it needs no release identity. `pnpm run build:production` builds the keyed production flavor. The production artifact is `web/extension/dist/production`. It calls only
 `studio.hypertext.curfew.browser`. The production build requires the separate
 Web Store public key and the matching 32-character extension ID:
 
