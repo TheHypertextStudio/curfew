@@ -1,9 +1,9 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-const command = new URL('./license-sql-format.mjs', import.meta.url).pathname;
+const command = new URL('../../../scripts/license-sql-format.mjs', import.meta.url).pathname;
 test('SQLite migration formatting is stable and preserves executable constraints', () => {
   const first = spawnSync(process.execPath, [command], {
     encoding: 'utf8',
@@ -19,7 +19,7 @@ test('SQLite migration formatting is stable and preserves executable constraints
   db.exec('INSERT INTO t VALUES(1)');
   assert.throws(() => db.exec('INSERT INTO t VALUES(-1)'));
   const migration = readFileSync(
-    new URL('../web/worker/migrations/0001_license_store.sql', import.meta.url),
+    new URL('../migrations/0001_license_store.sql', import.meta.url),
     'utf8',
   );
   const formatted = spawnSync(process.execPath, [command], { encoding: 'utf8', input: migration });

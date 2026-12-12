@@ -68,5 +68,7 @@ describe('extension icons', () => {
       const normalizedRMS = Math.sqrt(squaredDifference / image.data.length) / 255;
       expect(normalizedRMS).toBeLessThan(0.01);
     }
-  }, 30_000);
+    // The first swift run on a fresh hosted Mac compiles the script and its
+    // frameworks from scratch, which alone can take over a minute.
+  }, 180_000);
 });
