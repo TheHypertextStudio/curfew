@@ -191,9 +191,9 @@ extension CurfewUITests {
         let hold = app.buttons["override-hold-confirm"]
         XCTAssertTrue(hold.waitForExistence(timeout: 5))
         XCTAssertTrue(hold.isEnabled)
-        hold.press(forDuration: 1)
+        hold.click(forDuration: 1, thenDragTo: hold)
         XCTAssertTrue(hold.exists, "A short hold must not authorize release.")
-        hold.press(forDuration: 3.3)
+        hold.click(forDuration: 3.3, thenDragTo: hold)
         XCTAssertTrue(
             hold.waitForNonExistence(timeout: 20),
             "A complete hold must survive clock updates."

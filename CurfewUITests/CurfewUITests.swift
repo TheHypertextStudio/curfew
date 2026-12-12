@@ -43,8 +43,9 @@ final class CurfewUITests: XCTestCase {
         let app = launchFixture("lockout")
         let entry = app.buttons["override-entry"]
         XCTAssertTrue(entry.waitForExistence(timeout: 8))
-        entry.tap()
-        // A hosted Mac takes seconds to deliver the click and draw the animated lock scene.
+        // The macOS click is what the other lockout tests use; the iOS-style tap
+        // reached the glass button on a hosted Mac only after seconds, without opening it.
+        entry.click()
         XCTAssertTrue(app.textViews["override-reason"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["override-cooldown"].exists)
         let progress = app.staticTexts["override-progress"]
