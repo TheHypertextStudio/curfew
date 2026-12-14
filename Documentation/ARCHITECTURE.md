@@ -102,9 +102,9 @@ CurfewKit/                local Swift package (in its own subfolder, not the rep
     │                     `import CurfewKit` (one compiled copy, no dual-compilation).
     ├── curfew-supervisor/ Background recovery agent; never evaluates schedules.
     ├── curfew-ctl/       ArgumentParser CLI — status, schedule, budget, activity, override.
-    │                     Read operations inspect shared storage directly; `override`
-    │                     enqueues onto the MCP request queue so the running app
-    │                     raises a consent sheet.
+    │                     Reads and edits shared storage directly (`loadChecked()` and
+    │                     `ScheduleEdit`); `override` fails with lockout-screen guidance.
+    │                     See `Documentation/cli.md`.
     ├── curfew-mcp/       MCP server — stdio transport, JSON-RPC 2.0.
     └── curfew-daemon/    Root-enforced shutdown when the app dies mid-lockout.
 
