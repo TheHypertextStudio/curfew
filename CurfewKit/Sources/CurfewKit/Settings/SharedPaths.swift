@@ -45,6 +45,10 @@ public nonisolated enum SharedPaths {
         applicationSupport.appendingPathComponent("local-schedule.json")
     }
 
+    public static var externalPreferencesStamp: URL {
+        applicationSupport.appendingPathComponent("external-preferences.stamp")
+    }
+
     // MARK: - Home resolution for privileged processes
 
     /// Home directory of the human whose Curfew state these paths describe.

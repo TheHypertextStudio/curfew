@@ -15,7 +15,7 @@ struct BudgetCommand: ParsableCommand {
     }
 
     func run() throws {
-        let settings = loadSettings()
+        let settings = try loadSettings()
         let trackers = try Self.trackers(
             settings: settings,
             store: .production(),

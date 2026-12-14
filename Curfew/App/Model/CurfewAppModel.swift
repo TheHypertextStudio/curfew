@@ -252,6 +252,9 @@ final class CurfewAppModel: NSObject {
     let isBackgroundAcceptanceSession: Bool
     @ObservationIgnored var timer: Timer?
     @ObservationIgnored var lastScheduleRecordStamp: Date?
+    @ObservationIgnored let flavor: CurfewFlavor
+    @ObservationIgnored let externalPreferencesCoordinator: ExternalPreferencesCoordinator
+    @ObservationIgnored var lastExternalPreferencesToken: String?
 
     /// `NSWorkspace` wake-observer tokens; registered in `+Reassertion`, removed in `deinit`.
     @ObservationIgnored var reassertionObservers: [NSObjectProtocol] = []
@@ -388,11 +391,15 @@ final class CurfewAppModel: NSObject {
         wallClockSource: WallClockSource? = nil,
         backgroundAcceptance: Bool = false,
         shutdownController: (any ShutdownControlling)? = nil,
-        widgetMirrorSink: (any WidgetMirrorSink)? = nil
+        widgetMirrorSink: (any WidgetMirrorSink)? = nil,
+        externalPreferencesCoordinator: ExternalPreferencesCoordinator =
+            ExternalPreferencesCoordinator()
     ) {
         let isolatedDemo = Self.permitsDemoIsolation(isDemoSession)
         self.isDemoSession = isolatedDemo
         self.isBackgroundAcceptanceSession = self.isDemoSession && backgroundAcceptance
+        self.flavor = flavor
+        self.externalPreferencesCoordinator = externalPreferencesCoordinator
         self.settingsStore = settingsStore
         let restAppearanceStore = RestAppearancePreferencesStore(
             defaults: settingsStore

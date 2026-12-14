@@ -1,10 +1,11 @@
 import ArgumentParser
+import CurfewKit
 
 /// Retains the legacy invocation so callers receive the required recovery path.
 struct OverrideCommand: ParsableCommand {
     static let message = """
-    Overrides require confirmation in Curfew. Use ‘Need to get back in?’ on the lockout screen. \
-    For emergency shutdown recovery, see curfew-ctl break-glass --help.
+    Overrides require confirmation in Curfew. Use ‘\(CopyDeck.overrideEntryPrompt)’ \
+    on the lockout screen. For emergency shutdown recovery, see curfew-ctl break-glass --help.
     """
 
     static var configuration = CommandConfiguration(
