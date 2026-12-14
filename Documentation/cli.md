@@ -57,7 +57,7 @@ Splitting persistent storage from the live `Curfew.app` loop divides what CLI re
 
 Saved schedules, weekly allowances, activity events, reflections, protected-work claims, and audit logs live on disk and remain accurate whether `Curfew.app` is running or not. Readers inspect those stores directly and fail on unreadable files rather than synthesizing empty output.
 
-Live enforcement state—such as whether displays are dimmed in a warning stage or locked down—comes from `CurfewAppModel`. When the app is closed or its observation file is stale, `curfew-ctl status` reports that live enforcement state is unknown rather than recomputing an approximate phase from the clock.
+Live enforcement state—such as whether displays are dimmed in a warning stage, actively locked, or running with degraded protection—comes from `CurfewAppModel`. When the app is closed or its observation file is stale, `curfew-ctl status` reports that live enforcement state is unknown rather than recomputing an approximate phase from the clock, and `curfew-ctl doctor` runs read-only checks across settings, consent, app health, helper status, emergency releases, and SQLite stores.
 
 ## Enforcement and safety boundaries
 

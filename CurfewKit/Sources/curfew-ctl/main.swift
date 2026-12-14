@@ -23,6 +23,7 @@ struct CurfewCLI: ParsableCommand {
         version: "curfew-ctl \(CLIVersion.current)",
         subcommands: [
             StatusCommand.self,
+            DoctorCommand.self,
             SetupCommand.self,
             CompletionCommand.self,
             ExplainCommand.self,

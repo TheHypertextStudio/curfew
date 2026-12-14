@@ -4,17 +4,41 @@ import Foundation
 /// Last enforcement state settled by the running app, not a schedule forecast.
 /// Local readers must reject stale snapshots instead of claiming a live phase.
 public struct CurfewObservedStatus: Codable, Equatable, Sendable {
-    public let phase: String
-    public let warningStage: String
-    public let minutesRemaining: Int?
-    public let canRequestExtension: Bool
-    public let lockDate: Date?
-    public let unlockDate: Date?
-    public let trigger: String?
-    public let mode: String?
+    public struct Enforcement: Codable, Equatable, Sendable {
+        public let phase: String
+        public let warningStage: String
+        public let remainingSeconds: Int?
+        public let canRequestExtension: Bool
+        public let lockDate: Date?
+        public let unlockDate: Date?
+        public let overrideEndsAt: Date?
+        public let trigger: String?
+        public let mode: String?
+        public let unavailableReason: String?
+    }
+
+    public struct Health: Codable, Equatable, Sendable {
+        public let status: String
+        public let code: String?
+    }
+
     public let observedAt: Date
-    public let unavailableReason: String?
     public let writerPID: Int32
+    public let enforcement: Enforcement
+    public let health: Health
+    public let activeGate: String?
+
+    public var phase: String { enforcement.phase }
+    public var warningStage: String { enforcement.warningStage }
+    public var remainingSeconds: Int? { enforcement.remainingSeconds }
+    public var minutesRemaining: Int? { enforcement.remainingSeconds.map { $0 / 60 } }
+    public var canRequestExtension: Bool { enforcement.canRequestExtension }
+    public var lockDate: Date? { enforcement.lockDate }
+    public var unlockDate: Date? { enforcement.unlockDate }
+    public var overrideEndsAt: Date? { enforcement.overrideEndsAt }
+    public var trigger: String? { enforcement.trigger }
+    public var mode: String? { enforcement.mode }
+    public var unavailableReason: String? { enforcement.unavailableReason }
 
     public var availabilityDescription: String {
         switch unavailableReason {
@@ -33,44 +57,95 @@ public struct CurfewObservedStatus: Codable, Equatable, Sendable {
         enforcementRunning: Bool,
         ownsLockout: Bool,
         protectionHealthy: Bool = true,
+        healthCode: String? = nil,
+        maintenancePaused: Bool = false,
+        overrideEndsAt: Date? = nil,
+        activeGate: String? = nil,
         mode: CurfewMode = .time,
         writerPID: Int32 = ProcessInfo.processInfo.processIdentifier
     ) {
         self.observedAt = observedAt
         self.writerPID = writerPID
-        guard enforcementRunning,
-              evaluation.phase != .locked || ownsLockout,
-              protectionHealthy
-        else {
-            self.phase = "unknown"
-            self.warningStage = "none"
-            self.minutesRemaining = nil
-            self.canRequestExtension = false
-            self.lockDate = nil
-            self.unlockDate = nil
-            self.trigger = nil
-            self.mode = nil
-            if !enforcementRunning {
-                self.unavailableReason = "curfew_off"
-            } else if !protectionHealthy {
-                self.unavailableReason = "enforcement_degraded"
-            } else if evaluation.phase == .locked, !ownsLockout {
-                self.unavailableReason = "another_curfew_enforces"
-            } else {
-                self.unavailableReason = "enforcement_unavailable"
-            }
-            return
-        }
+        self.health = Self.resolveHealth(
+            protectionHealthy: protectionHealthy,
+            healthCode: healthCode,
+            maintenancePaused: maintenancePaused
+        )
+        self.activeGate = activeGate
+        let unavailableReason = Self.resolveUnavailableReason(
+            evaluation: evaluation,
+            enforcementRunning: enforcementRunning,
+            ownsLockout: ownsLockout,
+            protectionHealthy: protectionHealthy
+        )
+        self.enforcement = Self.resolveEnforcement(
+            evaluation: evaluation,
+            unavailableReason: unavailableReason,
+            overrideEndsAt: overrideEndsAt,
+            mode: mode
+        )
+    }
 
-        self.phase = phaseName(evaluation.phase)
-        self.warningStage = Self.warningStageName(evaluation.warningStage)
-        self.minutesRemaining = evaluation.phase == .dayOff ? nil : evaluation.minutesRemaining
-        self.canRequestExtension = evaluation.canRequestExtension
-        self.lockDate = evaluation.lockDate
-        self.unlockDate = evaluation.unlockDate
-        self.trigger = evaluation.trigger.rawValue
-        self.mode = mode.rawValue
-        self.unavailableReason = nil
+    private static func resolveHealth(
+        protectionHealthy: Bool,
+        healthCode: String?,
+        maintenancePaused: Bool
+    ) -> Health {
+        if maintenancePaused {
+            return Health(status: "paused", code: "maintenance_paused")
+        }
+        if !protectionHealthy {
+            return Health(status: "degraded", code: healthCode ?? "enforcement_degraded")
+        }
+        return Health(status: "healthy", code: nil)
+    }
+
+    private static func resolveUnavailableReason(
+        evaluation: CurfewEvaluation,
+        enforcementRunning: Bool,
+        ownsLockout: Bool,
+        protectionHealthy: Bool
+    ) -> String? {
+        guard !enforcementRunning || (evaluation.phase == .locked && !ownsLockout) ||
+            !protectionHealthy
+        else { return nil }
+        if !enforcementRunning { return "curfew_off" }
+        if !protectionHealthy { return "enforcement_degraded" }
+        return "another_curfew_enforces"
+    }
+
+    private static func resolveEnforcement(
+        evaluation: CurfewEvaluation,
+        unavailableReason: String?,
+        overrideEndsAt: Date?,
+        mode: CurfewMode
+    ) -> Enforcement {
+        if let unavailableReason {
+            return Enforcement(
+                phase: "unknown", warningStage: "none", remainingSeconds: nil,
+                canRequestExtension: false, lockDate: nil, unlockDate: nil,
+                overrideEndsAt: nil, trigger: nil, mode: nil, unavailableReason: unavailableReason
+            )
+        }
+        let remainingSeconds: Int? = if evaluation.phase == .dayOff {
+            nil
+        } else {
+            evaluation.minutesRemaining.multipliedReportingOverflow(by: 60).overflow
+                ? nil
+                : evaluation.minutesRemaining * 60
+        }
+        return Enforcement(
+            phase: phaseName(evaluation.phase),
+            warningStage: warningStageName(evaluation.warningStage),
+            remainingSeconds: remainingSeconds,
+            canRequestExtension: evaluation.canRequestExtension,
+            lockDate: evaluation.lockDate,
+            unlockDate: evaluation.unlockDate,
+            overrideEndsAt: overrideEndsAt,
+            trigger: evaluation.trigger.rawValue,
+            mode: mode.rawValue,
+            unavailableReason: nil
+        )
     }
 
     private static func warningStageName(_ stage: WarningStage) -> String {
@@ -86,15 +161,9 @@ public struct CurfewObservedStatus: Codable, Equatable, Sendable {
     }
 
     fileprivate func hasSameState(as other: Self) -> Bool {
-        phase == other.phase &&
-            warningStage == other.warningStage &&
-            minutesRemaining == other.minutesRemaining &&
-            canRequestExtension == other.canRequestExtension &&
-            lockDate == other.lockDate &&
-            unlockDate == other.unlockDate &&
-            trigger == other.trigger &&
-            mode == other.mode &&
-            unavailableReason == other.unavailableReason
+        enforcement == other.enforcement &&
+            health == other.health &&
+            activeGate == other.activeGate
     }
 }
 
@@ -196,6 +265,10 @@ public final class CurfewObservedStatusPublisher {
         enforcementRunning: Bool,
         ownsLockout: Bool,
         protectionHealthy: Bool = true,
+        healthCode: String? = nil,
+        maintenancePaused: Bool = false,
+        overrideEndsAt: Date? = nil,
+        activeGate: String? = nil,
         mode: CurfewMode = .time
     ) throws {
         let status = CurfewObservedStatus(
@@ -204,6 +277,10 @@ public final class CurfewObservedStatusPublisher {
             enforcementRunning: enforcementRunning,
             ownsLockout: ownsLockout,
             protectionHealthy: protectionHealthy,
+            healthCode: healthCode,
+            maintenancePaused: maintenancePaused,
+            overrideEndsAt: overrideEndsAt,
+            activeGate: activeGate,
             mode: mode,
             writerPID: writerPID
         )

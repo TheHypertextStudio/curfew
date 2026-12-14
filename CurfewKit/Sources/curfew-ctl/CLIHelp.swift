@@ -23,6 +23,13 @@ enum CLIHelp {
                 description: "Read the state in a script."
             )
         ],
+        "doctor": [
+            Example(command: "curfew-ctl doctor", description: "Diagnose local Curfew state."),
+            Example(
+                command: "curfew-ctl doctor --json",
+                description: "Run machine-readable health checks."
+            )
+        ],
         "setup": [
             Example(command: "curfew-ctl setup", description: "Preview installation."),
             Example(

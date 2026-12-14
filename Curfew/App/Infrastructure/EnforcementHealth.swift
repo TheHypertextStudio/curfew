@@ -44,6 +44,20 @@ enum EnforcementHealth: Equatable {
         self == .active
     }
 
+    /// Stable machine-readable diagnostic identifier surfaced to local CLI/status readers.
+    var diagnosticCode: String? {
+        switch self {
+        case .active: nil
+        case .degradedNoAccessibility: "no_accessibility"
+        case .degradedTapDown: "tap_down"
+        case .degradedSecureInput: "secure_input"
+        case .degradedHelperUnavailable: "helper_unavailable"
+        case .degradedHelperUnauthorized: "helper_unauthorized"
+        case .degradedHelperStale: "helper_stale"
+        case .degradedHelperRegistration: "helper_registration"
+        }
+    }
+
     /// Resolves the enforcement health from the facts that gate the keyboard
     /// shield.
     ///
