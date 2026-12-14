@@ -4,7 +4,7 @@ Curfew CLI maintainers must preserve the behavior below when changing claims or 
 
 ## Protected work
 
-The commands use the common [CLI output contract](cli-standards.md). `curfew-ctl work claim --label "build release" --json` includes the stored claim's `id`, `label`, `source`, `started_at`, `expires_at`, and `maximum_deferral_seconds`. Dates use ISO 8601. A 60-minute request receives the policy's 30-minute lease ceiling. Protection still ends at the maximum deferral limit and never unlocks the display.
+The commands follow the [Studio CLI standard](https://github.com/TheHypertextStudio/product-standards/blob/main/docs/cli.md) and fit into the shared-state model explained in [the CLI concept guide](cli.md). `curfew-ctl work claim --label "build release" --json` includes the stored claim's `id`, `label`, `source`, `started_at`, `expires_at`, and `maximum_deferral_seconds`. Dates use ISO 8601. A 60-minute request receives the policy's 30-minute lease ceiling. Protection still ends at the maximum deferral limit and never unlocks the display.
 
 A wrapper renews with `--id` and keeps that UUID for every retry. Renewal preserves the first start time. `work list --json` includes the data object `{"claims": [...]}` and includes only unexpired claims. `work release UUID --json` includes the data object `{"id": "UUID", "released": true}` after removing the claim. Releasing an absent UUID succeeds again.
 
