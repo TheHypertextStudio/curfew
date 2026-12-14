@@ -75,16 +75,16 @@ struct MoreTimeButton: View {
 
     var body: some View {
         switch moreTime {
-        case .available(let left):
+        case .available(let left, let minutes):
             HoldToConfirmButton(
-                justAdded ? voice.added : voice.moreTime(minutes: 15),
+                justAdded ? voice.added : voice.moreTime(minutes: minutes),
                 holdingLabel: voice.holdingWithRemaining(left),
                 symbol: .moreTime, duration: holdDuration, size: size
             ) {
                 action()
                 justAdded = true
             }
-            .accessibilityHint("Moves curfew 15 minutes later. \(left) left this week.")
+            .accessibilityHint("Moves curfew \(minutes) minutes later. \(left) left this week.")
             .task(id: justAdded) {
                 guard justAdded else { return }
                 try? await Task.sleep(for: .seconds(1.6))

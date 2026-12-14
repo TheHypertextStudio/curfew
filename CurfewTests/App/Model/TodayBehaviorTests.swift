@@ -71,7 +71,13 @@ struct TodayBehaviorTests {
         let offered = TodayPresentation.resolve(situation(
             phase: .warning, stage: .fifteenMinutes, minutes: 15, canExtend: true
         ))
-        #expect(offered.moreTime == .available(extensionsLeft: 2))
+        #expect(offered.moreTime == .available(extensionsLeft: 2, minutes: 15))
+        var customSituation = situation(
+            phase: .warning, stage: .fifteenMinutes, minutes: 15, canExtend: true
+        )
+        customSituation.extensionDurationMinutes = 20
+        let customOffered = TodayPresentation.resolve(customSituation)
+        #expect(customOffered.moreTime == .available(extensionsLeft: 2, minutes: 20))
         let exhausted = TodayPresentation.resolve(situation(
             phase: .warning, stage: .fifteenMinutes, minutes: 15, canExtend: true,
             extensionsLeft: 0
@@ -80,6 +86,13 @@ struct TodayBehaviorTests {
         #expect(VoicePack.standard.holdingWithRemaining(2) == "Keep holding. 2 left this week")
         #expect(VoicePack.standard.added == "Added")
         #expect(VoicePack.standard.noExtensionsLeft == "No extensions left")
+    }
+
+    @Test("More time button title uses the configured extension duration")
+    func customExtensionDurationTitle() {
+        let model = armedModel(clock: { at(17, 50) }, recorder: NullActivityRecording())
+        model.settings.extensionDurationMinutes = 25
+        #expect(model.extensionRequestTitle == "25 more minutes")
     }
 
     @Test("Locked, off and day off never show a countdown or the actions")

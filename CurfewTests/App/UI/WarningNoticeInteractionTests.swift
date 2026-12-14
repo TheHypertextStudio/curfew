@@ -61,7 +61,7 @@ struct WarningNoticeInteractionTests {
             for: .fifteenMinutes,
             presentation: presentation(stage: .fifteenMinutes, extension: true)
         ))
-        #expect(actions.moreTime == .available(extensionsLeft: 2))
+        #expect(actions.moreTime == .available(extensionsLeft: 2, minutes: 15))
         #expect(actions.callsItADay)
         #expect(!actions.offersTurnOn)
     }
