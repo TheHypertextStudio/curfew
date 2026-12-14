@@ -19,6 +19,7 @@ struct StageEnvironment {
     /// The window has the keyboard: it is key and Curfew is active.
     var isKey: (NSWindow) -> Bool
     var isDisplayAwake: (CGDirectDisplayID) -> Bool
+    var isSessionOwnedBySystem: () -> Bool = { false }
     var fade: RestWindowStore.Fade
     var focus: LockoutFocusController.System
     var focusCenter: NotificationCenter
@@ -36,6 +37,7 @@ struct StageEnvironment {
             makeKey: { $0.makeKeyAndOrderFront(nil) },
             isKey: { $0.isKeyWindow && NSApp.isActive },
             isDisplayAwake: { CGDisplayIsAsleep($0) == 0 },
+            isSessionOwnedBySystem: { LockoutConsoleSession.isOwnedBySystem },
             fade: RestWindowStore.animateAlpha,
             focus: .live,
             focusCenter: .default,
@@ -64,9 +66,11 @@ struct StageReport: Equatable {
     var hasKeyCoveringWindow: Bool
 
     /// What `beat` requires on `displays`. `holdsFocus` is false for a
-    /// covering beat that must not take the keyboard (a demo capture, or the
-    /// screen saver handoff). A display the person cannot see (asleep, or
-    /// another session owns the console) need not be revealed.
+    /// covering beat that must not take the keyboard (a demo capture, the
+    /// screen saver handoff, while the macOS lock screen or another session
+    /// owns the console, or while all displays are asleep). A display the
+    /// person cannot see (asleep, or another session owns the console) need
+    /// not be revealed.
     static func expected(
         for beat: CurfewBeat, displays: [CGDirectDisplayID], holdsFocus: Bool,
         canReveal: (CGDirectDisplayID) -> Bool

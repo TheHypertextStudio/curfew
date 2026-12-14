@@ -191,12 +191,16 @@ final class CurfewStage {
 
     /// What the rendered beat requires.
     var expectedReport: StageReport {
-        let holdsFocus = !renderedBeat.isAmbient && CoveringLayer.focusHold(
+        let displays = environment.displays().map(\.id)
+        let canTakeKeyboard = !renderedBeat.isAmbient
+            && !environment.isSessionOwnedBySystem()
+            && displays.contains(where: environment.isDisplayAwake)
+        let holdsFocus = canTakeKeyboard && CoveringLayer.focusHold(
             for: renderedBeat, isDemo: model?.isDemoSession ?? false,
             isAcceptance: model?.isBackgroundAcceptanceSession ?? false
         ) != nil
         return StageReport.expected(
-            for: renderedBeat, displays: environment.displays().map(\.id),
+            for: renderedBeat, displays: displays,
             holdsFocus: holdsFocus,
             canReveal: { [environment] in environment.isDisplayAwake($0) }
         )
@@ -273,6 +277,9 @@ extension CurfewStage {
 
     func restSessionActivated() {
         covering.sessionActivated()
+        if renderedBeat != .offstage {
+            refresh()
+        }
     }
 
     func restDisplaysHidden() {
@@ -281,6 +288,9 @@ extension CurfewStage {
 
     func restDisplaysWoke() {
         covering.displaysWoke()
+        if renderedBeat != .offstage {
+            refresh()
+        }
     }
 
     func reconcileRestVisibility() {
