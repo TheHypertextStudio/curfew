@@ -2,6 +2,12 @@ import ArgumentParser
 import Darwin
 import Foundation
 
+/// Exits with a custom status code without printing another error payload when the
+/// command already emitted its own structured result (for example, `doctor`).
+struct CLISilentExit: Error {
+    let exitStatus: Int32
+}
+
 enum CLIRuntime {
     static func run(
         arguments: [String],
@@ -29,6 +35,8 @@ enum CLIRuntime {
             }
             try command.run()
             return finish(0, interrupts: interrupts, diagnostic: diagnostic)
+        } catch let silent as CLISilentExit {
+            return finish(silent.exitStatus, interrupts: interrupts, diagnostic: diagnostic)
         } catch {
             let status = CurfewCLI.exitCode(for: error).isSuccess
                 ? context.cleanExit(error) : context.failure(error, parsing: parsing)

@@ -210,3 +210,86 @@ struct CurfewObservedStatusTests {
         #expect(!FileManager.default.fileExists(atPath: lockURL.path))
     }
 }
+
+struct CurfewObservedStatusStructuredTests {
+    @Test("Structured status preserves health, override end, and active gate in compact JSON")
+    func structuredPayloadRoundTripsHealthOverrideAndGate() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("curfew-status-structured-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("status.json")
+        let store = CurfewObservedStatusStore(fileURL: fileURL)
+        let now = Date(timeIntervalSince1970: 1_780_000_000)
+        let overrideEnd = now.addingTimeInterval(900)
+        let status = CurfewObservedStatus(
+            evaluation: CurfewEvaluation(
+                phase: .working,
+                warningStage: .none,
+                minutesRemaining: 15,
+                canRequestExtension: false,
+                lockDate: overrideEnd,
+                unlockDate: now.addingTimeInterval(3600)
+            ),
+            observedAt: now,
+            enforcementRunning: true,
+            ownsLockout: true,
+            protectionHealthy: true,
+            overrideEndsAt: overrideEnd,
+            activeGate: "sunrise"
+        )
+
+        try store.save(status)
+        let data = try Data(contentsOf: fileURL)
+        #expect(data.count < 600)
+
+        let loaded = try #require(store.loadFresh(at: now))
+        #expect(loaded.health == CurfewObservedStatus.Health(status: "healthy", code: nil))
+        #expect(loaded.overrideEndsAt == overrideEnd)
+        #expect(loaded.activeGate == "sunrise")
+        #expect(loaded.remainingSeconds == 900)
+    }
+
+    @Test("Publisher emits immediately on health code, paused state, or active gate transitions")
+    func degradedAndPausedHealthPublishImmediately() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("curfew-status-health-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = CurfewObservedStatusStore(
+            fileURL: directory.appendingPathComponent("status.json")
+        )
+        let publisher = CurfewObservedStatusPublisher(store: store, refreshInterval: 15)
+        let now = Date(timeIntervalSince1970: 1_780_000_000)
+        let working = CurfewEvaluation(
+            phase: .working, warningStage: .none, minutesRemaining: 30,
+            canRequestExtension: false, lockDate: nil, unlockDate: nil
+        )
+
+        try publisher.publish(
+            evaluation: working,
+            observedAt: now,
+            enforcementRunning: true,
+            ownsLockout: true,
+            protectionHealthy: false,
+            healthCode: "no_accessibility"
+        )
+        let degraded = try #require(store.loadFresh(at: now.addingTimeInterval(1)))
+        #expect(degraded.health == CurfewObservedStatus.Health(
+            status: "degraded", code: "no_accessibility"
+        ))
+
+        try publisher.publish(
+            evaluation: working,
+            observedAt: now.addingTimeInterval(2),
+            enforcementRunning: true,
+            ownsLockout: true,
+            protectionHealthy: false,
+            maintenancePaused: true,
+            activeGate: "evening"
+        )
+        let paused = try #require(store.loadFresh(at: now.addingTimeInterval(2)))
+        #expect(paused.health == CurfewObservedStatus.Health(
+            status: "paused", code: "maintenance_paused"
+        ))
+        #expect(paused.activeGate == "evening")
+    }
+}

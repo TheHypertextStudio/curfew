@@ -89,6 +89,11 @@ extension CurfewAppModel {
               !RuntimeEnvironment.isUnitTestHost || observedStatusPublisherWasInjected
         else { return }
         do {
+            let activeGate: String? = switch beat.scene {
+            case .sunrise: "sunrise"
+            case .evening: "evening"
+            default: nil
+            }
             try observedStatusPublisher.publish(
                 evaluation: state,
                 observedAt: currentTime,
@@ -96,6 +101,10 @@ extension CurfewAppModel {
                 ownsLockout: isEnforcingLockout,
                 protectionHealthy: enforcementHealth.isFullyActive &&
                     !privilegedHelperManager.maintenancePaused,
+                healthCode: enforcementHealth.diagnosticCode,
+                maintenancePaused: privilegedHelperManager.maintenancePaused,
+                overrideEndsAt: overrideReleaseEnd,
+                activeGate: activeGate,
                 mode: effectiveSchedule.rule(for: state.lockDate ?? currentTime).mode
             )
         } catch {

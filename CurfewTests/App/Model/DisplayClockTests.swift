@@ -80,6 +80,36 @@ struct DisplayClockTests {
         #expect(statusStore.loadFresh(at: Date())?.unavailableReason == "enforcement_degraded")
     }
 
+    @Test("Observed status carries health code, maintenance pause, and override end time")
+    func tickPublishesHealthCodeAndOverrideEndsAt() {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("curfew-health-status-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let statusStore = CurfewObservedStatusStore(
+            fileURL: directory.appendingPathComponent("status.json")
+        )
+        let model = makeModel(
+            accessibilityAuthorization: FakeAccessibilityAuthorization(trusted: false),
+            setupComplete: true,
+            observedStatusPublisher: CurfewObservedStatusPublisher(store: statusStore)
+        )
+        let now = Date()
+        model.start()
+        model.tick()
+
+        let degraded = statusStore.loadFresh(at: now.addingTimeInterval(5))
+        #expect(degraded?.health == CurfewObservedStatus.Health(
+            status: "degraded", code: "no_accessibility"
+        ))
+
+        model.privilegedHelperManager.maintenancePaused = true
+        model.tick()
+        let paused = statusStore.loadFresh(at: now.addingTimeInterval(5))
+        #expect(paused?.health == CurfewObservedStatus.Health(
+            status: "paused", code: "maintenance_paused"
+        ))
+    }
+
     @Test("start() arms enforcement; the display clock alone does not")
     func startArmsButDisplayClockDoesNot() {
         let model = makeModel(setupComplete: true)
