@@ -49,11 +49,9 @@ exit(CLIRuntime.run(arguments: Array(CommandLine.arguments.dropFirst()), handlin
 
 // MARK: - Shared helpers
 
-/// Opens the shared settings defaults using the Curfew app's suite name.
-/// Returns `.default` settings when the app has never been launched.
-func loadSettings() -> CurfewSettings {
-    let defaults = UserDefaults(suiteName: SharedPaths.defaultsSuiteName) ?? .standard
-    return CurfewSettingsStore(defaults: defaults).load()
+/// Opens the shared settings store and returns the checked settings.
+func loadSettings(store: CurfewSettingsStore = .production()) throws -> CurfewSettings {
+    try store.loadChecked()
 }
 
 /// Opens the shared activity SQLite database for inspection.

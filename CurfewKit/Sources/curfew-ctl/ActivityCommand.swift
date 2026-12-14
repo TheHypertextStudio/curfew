@@ -78,20 +78,71 @@ struct ActivityCommand: ParsableCommand {
     // MARK: - Output formatters
 
     private func printPlain(events: [ActivityEvent]) throws {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .none
-        formatter.timeStyle = .short
-        let lines = events.reversed().map { event in
-            let time = formatter.string(from: event.timestamp)
-            let label = eventLabel(event)
-            return "\(time)  \(label)"
-        }
         try CLIText.print(
-            lines.joined(separator: "\n"),
+            Self.formatPlain(events: events, includeDates: !today),
             title: "Activity",
             options: options,
             page: true
         )
+    }
+
+    static func formatPlain(
+        events: [ActivityEvent],
+        includeDates: Bool,
+        calendar: Calendar = .current
+    ) -> String {
+        let timeFormatter = DateFormatter()
+        timeFormatter.calendar = calendar
+        timeFormatter.timeZone = calendar.timeZone
+        timeFormatter.dateStyle = .none
+        timeFormatter.timeStyle = .short
+
+        let ordered = Array(events.reversed())
+        guard includeDates else {
+            return ordered.map { event in
+                let time = timeFormatter.string(from: event.timestamp)
+                let label = eventLabel(event)
+                return "\(time)  \(label)"
+            }.joined(separator: "\n")
+        }
+
+        let currentYear = calendar.component(.year, from: Date())
+        let sameYearFormatter = DateFormatter()
+        sameYearFormatter.calendar = calendar
+        sameYearFormatter.timeZone = calendar.timeZone
+        sameYearFormatter.dateFormat = "MMM d"
+
+        let fullYearFormatter = DateFormatter()
+        fullYearFormatter.calendar = calendar
+        fullYearFormatter.timeZone = calendar.timeZone
+        fullYearFormatter.dateFormat = "MMM d, yyyy"
+
+        var sections: [String] = []
+        var activeDay: Date?
+        var activeLines: [String] = []
+
+        func flushSection() {
+            guard let activeDay, !activeLines.isEmpty else { return }
+            let formatter = calendar.component(.year, from: activeDay) == currentYear
+                ? sameYearFormatter
+                : fullYearFormatter
+            let header = formatter.string(from: activeDay)
+            sections.append(([header] + activeLines).joined(separator: "\n"))
+        }
+
+        for event in ordered {
+            let day = calendar.startOfDay(for: event.timestamp)
+            if day != activeDay {
+                flushSection()
+                activeDay = day
+                activeLines = []
+            }
+            let time = timeFormatter.string(from: event.timestamp)
+            let label = eventLabel(event)
+            activeLines.append("  \(time)  \(label)")
+        }
+        flushSection()
+        return sections.joined(separator: "\n\n")
     }
 
     static func jsonData(events: [ActivityEvent]) throws -> Data {
@@ -115,7 +166,7 @@ struct ActivityCommand: ParsableCommand {
 
     // MARK: - Helpers
 
-    private func eventLabel(_ event: ActivityEvent) -> String {
+    private static func eventLabel(_ event: ActivityEvent) -> String {
         switch event.kind {
         case .sessionStarted:
             return "Session started"
@@ -145,7 +196,7 @@ struct ActivityCommand: ParsableCommand {
         }
     }
 
-    private func grantLabel(_ event: ActivityEvent) -> String {
+    private static func grantLabel(_ event: ActivityEvent) -> String {
         let mins = event.minutesValue.map { "+\($0) min" } ?? ""
         guard event.kind == .overrideGranted else {
             return "Extension granted \(mins)"

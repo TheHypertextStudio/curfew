@@ -1,54 +1,56 @@
-# CLI behavior and installation contract
+# curfew-ctl CLI behavior
 
-Curfew maintainers must use this contract when changing `curfew-ctl`. The Studio [CLI standard](https://github.com/TheHypertextStudio/product-standards/blob/main/docs/cli.md) is the owning standard. Keep the beta label until the remaining acceptance below is complete.
+Curfew maintainers and script authors use this reference when working with `curfew-ctl`, Curfew's beta command-line tool for reading status and logs, editing schedules, queuing approval requests, managing work claims, and issuing emergency recovery releases. Cross-product conventions such as global flags, terminal wrapping, color, paging, and signal handling live in the [Studio CLI standard](https://github.com/TheHypertextStudio/product-standards/blob/main/docs/cli.md).
 
-## Results and failures
+## Core rules
 
-Every command accepts `--json`. Successful output is one object with `schema_version: 1` and `status: "ok"` before the command's fields. Collections have names, including `events`, `reflections`, and `claims`. Approval outcomes use `request_status` so `pending` cannot be mistaken for the transport result. JSON errors contain the same code and message printed on stderr and keep a nonzero process exit status. Redirecting stderr never removes the machine result.
+`curfew-ctl` shares one source of truth with the Mac app. It reads and writes Curfew's canonical macOS locations (`~/Library/Application Support/Curfew/` and the `studio.hypertext.curfew` preferences suite, or Studio Dev equivalents when `CURFEW_FLAVOR` selects dev) instead of keeping CLI-only state. When durable schedule data is corrupt or unreadable, `CurfewSettingsStore.production().loadChecked()` fails with exit `65` rather than falling back to defaults. Original files stay untouched.
 
-`--verbose` adds operation detail on stderr. `--debug` adds diagnostics and implies verbosity. `--quiet` conflicts with both. `--no-color`, `--no-input`, and `--no-pager` apply on every command. `request prune --apply` and `schedule set` ask for confirmation only on an interactive terminal. Both require `--yes` when input is unavailable. Terminal headings use color only when permitted by `NO_COLOR`, `FORCE_COLOR`, and `TERM`. `CURFEW_NO_INPUT=1` also disables interactive paging. Parser mistakes return 64. Invalid saved data returns 65. Missing setup or disabled local requests returns 69. Permission failures return 77. Unexpected failures return 70 and save a private support file. `curfew-ctl explain CODE` describes each registered code.
+Anti-bypass rules hold from the terminal. `override` always fails with exit `64` and directs callers to the Mac app because overrides require the app's lockout confirmation flow. Looser schedules and raised weekly limits wait out their cooldown, turning off enforcement or raising limits during a lockout waits until unlock, and `break-glass` stays a separate emergency shutdown release rather than an unlock.
 
-Scalar options cannot be repeated. For example, `activity --days 1 --days 2` fails before a store is opened. `--` still ends option processing. `--name=value` and `--name value` use ArgumentParser's same definition.
+Write commands keep safe defaults. `setup` and `request prune` preview by default and write only with `--apply`. `schedule set` and `request prune --apply` ask for `[y/N]` confirmation on an interactive terminal and require `--yes` in scripts. Every mutating command supports `--dry-run` (`-n`) and `--json`.
 
-## Help, versions, and completion
+## How CLI edits reach the running app
 
-The executable's help starts with examples and identifies the beta. `help schedule` and `schedule --help` print the same help. The root defaults to `status`. The `work` and `schedule` commands default to `list` and `show`. Schedule editing is available as beta. The `completion` command generates bash, zsh, and fish scripts from the parser. It does not edit shell configuration.
+Schedule edits via `schedule set` update rules through `ScheduleEdit` and write `local-schedule.json` with conflict detection. If another writer saves a schedule change first, the commit fails with exit `75` (`state.changed`). On its next 1 Hz tick, `CurfewAppModel` detects the updated schedule stamp, reloads the schedule and pending change, and records any new pending change in the audit log under the `.cli` actor.
 
-`--version` and `-V` print `curfew-ctl VERSION`. Bundled installations resolve the actual executable through symlinks and read the containing app's `CFBundleShortVersionString`. Source development builds report `0.0.17-beta.1`. A copied development binary is not a released installation. The signed app remains the release-version authority, which prevents the tool and app from claiming different releases after an upgrade.
+Non-schedule preferences share `UserDefaults` and coordinate through `ExternalPreferencesCoordinator` (`external-preferences.stamp`). `curfew-ctl` does not write those preferences directly today, yet `CurfewAppModel` watches the stamp on every tick so external preference writers take effect without an app restart. When the stamp token changes, `CurfewAppModel` reloads reflection, Sunrise, appearance, consent, and weekly-limit settings. During lockout, stricter weekly limits apply right away while disabling automatic schedule consent, raised limits, and pending limit raises wait until unlock.
 
-## Changes and previews
-
-Setup previews by default and writes only with `--apply`. Existing work claims retain their direct command convention; claim and release expose `--dry-run` without creating the claims file or its sidecar lock. Extension requests expose `--dry-run` without signing or queue writes. Emergency recovery retains its own read-only dry run and its tested privilege sequence. Schedule edits write the shared schedule record directly and leave timing to the shared cooldown policy. Existing approval and shutdown policy remain unchanged.
-
-The JSON envelope replaces the earlier unversioned beta output. Scripts must use named fields and check `schema_version`. Duration fields now use numeric seconds. The conversion retains the app observation's minute granularity and rejects overflowing saved values instead of crashing.
-
-| Earlier beta field         | Schema 1 field             |
-| -------------------------- | -------------------------- |
-| `minutes_remaining`        | `remaining_seconds`        |
-| Activity `minutes`         | Activity `seconds`         |
-| Budget `duration_minutes`  | Budget `duration_seconds`  |
-| `maximum_deferral_minutes` | `maximum_deferral_seconds` |
-| `hours_limit_minutes`      | `hours_limit_seconds`      |
-
-This change adds no cross-device wire shapes and changes no persisted settings or activity formats. Audit records retain their original event payloads.
-
-## Shared command boundary
-
-This component diagram covers the CLI executable. Command handlers retain domain behavior while one runtime applies parser errors and interruption policy. Renderers format completed results without changing settings or enforcement.
+This sequence diagram shows how external writes reach the running app:
 
 ```mermaid
-flowchart LR
-    Runtime[CLI runtime] --> Parser[Argument parser]
-    Runtime --> Commands[Command handlers]
-    Runtime --> Interrupts[Interruption controller]
-    Commands --> JSON[JSON renderer]
-    Commands --> Text[Terminal renderer]
+sequenceDiagram
+    participant Writer as External writer (curfew-ctl)
+    participant Store as Shared disk & UserDefaults
+    participant App as CurfewAppModel (1 Hz tick)
+
+    Writer->>Store: Commit local-schedule.json (fails 75 on conflict)
+    App->>Store: Poll schedule stamp and reload on change
+
+    Writer->>Store: Write UserDefaults and stamp external-preferences.stamp
+    App->>Store: Poll stamp token and reload non-schedule settings
 ```
 
-## Acceptance
+## Curfew-specific contract
 
-`CLIStandardsTests` covers the versioned envelopes, approval-state separation, JSON failures, repeat-option rejection, spelling suggestions, help parity, app version lookup, completion generation, and read-only work previews. `CLIDurationTests` covers seconds conversion and overflow rejection. `AuditCommandTests` classifies malformed JSON and non-UTF8 retained files as data errors without changing their bytes. `CLIInstallationCommandTests` requires setup to remain discoverable. Request, schedule, work, budget, and recovery suites cover their domain rules with temporary stores and fake shutdown cancellation.
+### Output and durations
 
-`CLIProcessTests` runs the actual executable through pipes and private pseudo-terminals. The acceptance script checks help and versions, global JSON propagation, matching error codes, native completion syntax and loading, width at 40 columns, `NO_COLOR`, pager selection and bypass, deferred first interruption, immediate second interruption, SIGTERM 143, and quiet SIGPIPE 141. The native run reports which installed shells it checked. Local bash and zsh checks do not establish fish acceptance; CI installs fish and runs the same package test. These tests never open a visible terminal or launch Curfew.
+With `--json`, `curfew-ctl` prints a single-line object on stdout starting with `"schema_version":1` and `"status":"ok"` (or `"blocked"` for exits `69` and `77` and `"error"` for other failures). Commands whose own payload carries a `status` key—such as `request status` reporting `pending`, `approved`, `denied`, or `not_found`—move that domain value to `request_status`.
 
-Long activity, reflection, audit, work-list, and help output pages only on an interactive terminal. Pipes, CI, an empty `PAGER`, `--no-pager`, and `--no-input` print directly. The first interruption finishes the current atomic command and returns 130 or 143. A second interruption stops immediately. Completed changes remain in place. Existing app-shared state paths retain the app's canonical macOS locations; implementing independent CLI-only XDG overrides would split the CLI from the app's authority and is rejected. Any coordinated path migration must update every consumer together. Source tests do not establish acceptance of the signed installed release.
+JSON durations use integer seconds (`remaining_seconds`, `seconds`, `duration_seconds`, `maximum_deferral_seconds`, `hours_limit_seconds`, `lease_seconds`) and fail with exit `65` if saved minute values overflow. Run `curfew-ctl --help`, `curfew-ctl <command> --help`, or `curfew-ctl explain <code>` for the live flag and error-code reference.
+
+### Exit codes scripts branch on
+
+| Exit | Code(s)                                                                    | Meaning                                                                                  |
+| ---- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `0`  | —                                                                          | Command succeeded (including `--help` and `--version`).                                  |
+| `64` | `usage.invalid_arguments`, `request.identity_conflict`                     | Invalid command, flag, or value, or reused request ID for a different action.            |
+| `65` | `data.invalid_state`                                                       | Corrupt settings, malformed audit log, unsafe store file, or duration overflow.          |
+| `69` | `state.unavailable`, `approval.integration_disabled`, `request.queue_full` | Setup incomplete, hours-limit weekday edit attempted, local requests off, or queue full. |
+| `75` | `state.changed`                                                            | Another process modified `local-schedule.json` before `schedule set` committed.          |
+| `77` | `permission.denied`                                                        | Operating system denied file read or write permission.                                   |
+| `70` | `internal.unexpected`                                                      | Unexpected failure. `curfew-ctl` writes a private support log and prints its path.       |
+
+### Verification gaps
+
+In-process unit suites verify command parsing, JSON envelopes, duration conversion, error classification, terminal wrapping, paging, interruption state, and live app adoption against temporary stores. No subprocess or pseudo-terminal test suite exists for `curfew-ctl` today. Loading generated shell completions in live `bash`, `zsh`, and `fish` shells, real TTY signal delivery, and reading the version from a signed `.app` bundle require separate verification against the built binary.

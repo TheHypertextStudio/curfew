@@ -130,6 +130,7 @@ extension CurfewAppModel {
         }
 
         adoptExternalScheduleIfNeeded()
+        adoptExternalPreferencesIfNeeded()
         compensateForMovedWallClock()
         applyPendingScheduleIfNeeded(now: currentTime)
 

@@ -107,7 +107,7 @@ func submitCLIRequest(
     let emit = suppliedEmit ?? { result, json in
         try printCLIRequestResult(result, json: json, options: options)
     }
-    let settings = suppliedSettings ?? loadSettings()
+    let settings = try suppliedSettings ?? loadSettings()
     guard settings.hasCompletedInitialSetup else {
         throw CLIError(
             "state.unavailable",

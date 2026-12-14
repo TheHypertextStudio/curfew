@@ -100,4 +100,59 @@ struct CLIReadTests {
         #expect(try activity.events(in: .distantPast ... .distantFuture).isEmpty)
         #expect(try reflections.reflections(in: .distantPast ... .distantFuture).isEmpty)
     }
+
+    @Test("Multi-day activity plain output groups events under date headers")
+    func multiDayActivityIncludesDateHeaders() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let day1 = try #require(calendar.date(from: DateComponents(
+            year: 2026, month: 12, day: 12, hour: 21, minute: 30
+        )))
+        let day2 = try #require(calendar.date(from: DateComponents(
+            year: 2026, month: 12, day: 13, hour: 8, minute: 15
+        )))
+        let events = [
+            ActivityEvent(
+                timestamp: day1, gateKind: GateKind.curfew, kind: .sessionStarted,
+                minutesValue: nil, note: nil
+            ),
+            ActivityEvent(
+                timestamp: day2, gateKind: GateKind.curfew, kind: .lockoutEnded,
+                minutesValue: nil, note: nil
+            )
+        ]
+
+        let multiDay = ActivityCommand.formatPlain(
+            events: events, includeDates: true, calendar: calendar
+        )
+        #expect(multiDay.contains("Dec 12"))
+        #expect(multiDay.contains("Dec 13"))
+
+        let singleDay = ActivityCommand.formatPlain(
+            events: [events[1]], includeDates: false, calendar: calendar
+        )
+        #expect(!singleDay.contains("Dec 13"))
+    }
+
+    @Test("Override prompt message stays aligned with CopyDeck")
+    func overrideCopyMatchesCopyDeck() {
+        #expect(OverrideCommand.message.contains(CopyDeck.overrideEntryPrompt))
+    }
+
+    @Test("loadSettings surfaces corrupt durable schedule data instead of falling back")
+    func corruptScheduleFailsLoadSettings() throws {
+        let suite = "studio.hypertext.curfew.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cli-corrupt-schedule-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let recordURL = directory.appendingPathComponent("local-schedule.json")
+        try Data("{not valid json".utf8).write(to: recordURL)
+        let store = CurfewSettingsStore(defaults: defaults, scheduleRecordURL: recordURL)
+
+        #expect(throws: (any Error).self) {
+            _ = try loadSettings(store: store)
+        }
+    }
 }
