@@ -173,4 +173,32 @@ struct LockoutFocusControllerTests {
         #expect(spy.optionWrites == [LockoutFocusController.kioskOptions])
         #expect(spy.hiddenOrdinaryCount == 1)
     }
+
+    @Test("Lock still hides ordinary windows and sets kiosk when focus is yielded")
+    func engageLockYieldsWhenFocusIsNotHeld() {
+        let spy = SystemSpy()
+        let controller = makeController(
+            spy: spy,
+            center: NotificationCenter(),
+            holdsFocus: { false }
+        )
+        controller.engage(.lock)
+        #expect(controller.hold == .lock)
+        #expect(spy.activations == 0)
+        #expect(spy.hiddenOrdinaryCount == 1)
+        #expect(spy.options == LockoutFocusController.kioskOptions)
+    }
+
+    @Test("Gate does not activate when focus is yielded")
+    func engageGateYieldsWhenFocusIsNotHeld() {
+        let spy = SystemSpy()
+        let controller = makeController(
+            spy: spy,
+            center: NotificationCenter(),
+            holdsFocus: { false }
+        )
+        controller.engage(.gate)
+        #expect(controller.hold == .gate)
+        #expect(spy.activations == 0)
+    }
 }

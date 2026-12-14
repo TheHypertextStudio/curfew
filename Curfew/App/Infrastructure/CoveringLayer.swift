@@ -34,7 +34,7 @@ final class CoveringLayer {
     private lazy var focus = LockoutFocusController(
         center: environment.focusCenter,
         system: environment.focus,
-        holdsFocus: { [weak self] in self?.beat.isAmbient == false },
+        holdsFocus: { [weak self] in self?.canHoldKeyboard == true },
         onScreensChanged: { [weak self] in self?.onScreensChanged() }
     )
     private lazy var coverage = LockoutCoverageMonitor(
@@ -65,6 +65,12 @@ final class CoveringLayer {
 
     func isRevealed(_ id: CGDirectDisplayID) -> Bool {
         displayStates[id]?.isVisible ?? false
+    }
+
+    private var canHoldKeyboard: Bool {
+        !beat.isAmbient
+            && !environment.isSessionOwnedBySystem()
+            && environment.displays().contains { environment.isDisplayAwake($0.id) }
     }
 
     var hasKeyWindow: Bool {
@@ -149,7 +155,7 @@ final class CoveringLayer {
         )
         if let hold {
             focus.engage(hold)
-            if !beat.isAmbient, !hasKeyWindow {
+            if canHoldKeyboard, !hasKeyWindow {
                 takeKeyboard()
             }
         } else {
@@ -175,7 +181,7 @@ final class CoveringLayer {
             mode: model.settings.fullScreenLockoutMode,
             isDisplayOwnedBySystem: beat.isAmbient
                 || !windows.windows.keys.contains(where: environment.isDisplayAwake)
-                || LockoutConsoleSession.isOwnedBySystem,
+                || environment.isSessionOwnedBySystem(),
             panels: windows.windows
         )
     }

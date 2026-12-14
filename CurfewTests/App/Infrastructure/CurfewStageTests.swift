@@ -19,6 +19,7 @@ final class StageRig {
     var keyWindow: ObjectIdentifier?
     var isActive = false
     var awake: Set<CGDirectDisplayID> = [1, 2]
+    var sessionOwnedBySystem = false
     /// How many more times making a window key or activating fails.
     var failedKeyAttempts = 0
     var activations = 0
@@ -43,6 +44,7 @@ final class StageRig {
             },
             isKey: { [unowned self] in isActive && keyWindow == ObjectIdentifier($0) },
             isDisplayAwake: { [unowned self] in awake.contains($0) },
+            isSessionOwnedBySystem: { [unowned self] in sessionOwnedBySystem },
             fade: { window, _, done in
                 window.orderOut(nil)
                 done()
@@ -322,5 +324,60 @@ struct CurfewStageTests {
         #expect(stage.report.displays == [1: expected, 2: expected])
         #expect(stage.report == stage.expectedReport)
         #expect(rig.activations == 0)
+    }
+
+    @Test(
+        "A screen-locked session yields focus without logging repairs, then reclaims it on unlock"
+    )
+    func systemOwnedSessionYieldsFocusWithoutRepair() throws {
+        let rig = StageRig()
+        rig.sessionOwnedBySystem = true
+        let model = try sunrise.makeModel()
+        let stage = CurfewStage(environment: rig.environment)
+        stage.follow(model)
+
+        #expect(rig.activations == 0)
+        #expect(!stage.expectedReport.hasKeyCoveringWindow)
+        #expect(stage.report == stage.expectedReport)
+        stage.check()
+        stage.check()
+        #expect(stage.repairAttempts == 0)
+
+        locked(model)
+        stage.follow(model)
+        #expect(rig.activations == 0)
+        #expect(!stage.expectedReport.hasKeyCoveringWindow)
+        #expect(stage.report == stage.expectedReport)
+        stage.check()
+        #expect(stage.repairAttempts == 0)
+
+        rig.sessionOwnedBySystem = false
+        stage.restSessionActivated()
+        #expect(stage.report.hasKeyCoveringWindow)
+        #expect(stage.report == stage.expectedReport)
+        #expect(stage.repairAttempts == 0)
+        #expect(rig.isActive)
+    }
+
+    @Test("Asleep displays yield focus without logging repairs until one wakes")
+    func asleepDisplaysYieldFocusUntilWake() throws {
+        let rig = StageRig()
+        rig.awake = []
+        let model = try sunrise.makeModel()
+        let stage = CurfewStage(environment: rig.environment)
+        stage.follow(model)
+
+        #expect(rig.activations == 0)
+        #expect(!stage.expectedReport.hasKeyCoveringWindow)
+        #expect(stage.report == stage.expectedReport)
+        stage.check()
+        #expect(stage.repairAttempts == 0)
+
+        rig.awake = [1]
+        stage.restDisplaysWoke()
+        #expect(stage.report.displays[1]?.revealed == true)
+        #expect(stage.report.hasKeyCoveringWindow)
+        #expect(stage.report == stage.expectedReport)
+        #expect(stage.repairAttempts == 0)
     }
 }

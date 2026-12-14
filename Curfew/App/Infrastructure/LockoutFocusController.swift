@@ -116,7 +116,7 @@ final class LockoutFocusController {
             restoredOptions = system.presentationOptions()
             system.hideOrdinaryWindows()
         }
-        system.activate()
+        takeFocus()
         if hold == .lock {
             system.setPresentationOptions(Self.kioskOptions)
         }
