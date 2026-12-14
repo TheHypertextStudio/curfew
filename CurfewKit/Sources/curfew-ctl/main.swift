@@ -24,6 +24,7 @@ struct CurfewCLI: ParsableCommand {
         subcommands: [
             StatusCommand.self,
             DoctorCommand.self,
+            SunriseCommand.self,
             SetupCommand.self,
             CompletionCommand.self,
             ExplainCommand.self,

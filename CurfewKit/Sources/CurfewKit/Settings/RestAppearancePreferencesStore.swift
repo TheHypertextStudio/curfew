@@ -1,8 +1,7 @@
 import Foundation
 
 /// Persists local rest preferences separately from account-synchronized settings.
-@MainActor
-public final class RestAppearancePreferencesStore {
+public final nonisolated class RestAppearancePreferencesStore {
     private static let key = "curfew.restAppearancePreferences.v1"
     private let defaults: UserDefaults
 

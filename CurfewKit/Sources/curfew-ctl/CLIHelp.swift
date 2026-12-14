@@ -30,6 +30,17 @@ enum CLIHelp {
                 description: "Run machine-readable health checks."
             )
         ],
+        "sunrise": [
+            Example(command: "curfew-ctl sunrise", description: "Show Sunrise and wake settings."),
+            Example(
+                command: "curfew-ctl sunrise set --wake on --lead-minutes 15",
+                description: "Enable display wake with a 15-minute lead."
+            ),
+            Example(
+                command: "curfew-ctl sunrise steps list",
+                description: "List morning Sunrise steps."
+            )
+        ],
         "setup": [
             Example(command: "curfew-ctl setup", description: "Preview installation."),
             Example(

@@ -125,6 +125,33 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         VoicePack(voice).applying(customLines)
     }
 
+    /// Returns a copy with only the Sunrise wake fields changed, preserving every theme choice.
+    public func withSunriseWake(
+        enabled: Bool? = nil,
+        leadMinutes: Int? = nil,
+        onBattery: Bool? = nil
+    ) -> Self {
+        Self(
+            background: background,
+            palette: palette,
+            solidRed: solidRed,
+            solidGreen: solidGreen,
+            solidBlue: solidBlue,
+            clockStyle: clockStyle,
+            clockPosition: clockPosition,
+            staticBackground: staticBackground,
+            voice: voice,
+            customLines: customLines,
+            ownedImageFilename: ownedImageFilename,
+            focalX: focalX,
+            focalY: focalY,
+            saverMessageEnabled: saverMessageEnabled,
+            sunriseWakeEnabled: enabled ?? sunriseWakeEnabled,
+            sunriseLeadMinutes: leadMinutes ?? sunriseLeadMinutes,
+            sunriseOnBatteryEnabled: onBattery ?? sunriseOnBatteryEnabled
+        )
+    }
+
     private enum CodingKeys: String, CodingKey {
         case background, palette, solidRed, solidGreen, solidBlue
         case clockStyle, clockPosition, staticBackground, voice, customLines, ownedImageFilename
