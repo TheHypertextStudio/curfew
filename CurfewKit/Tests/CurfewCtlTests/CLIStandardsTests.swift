@@ -118,8 +118,9 @@ struct CLIStandardsTests {
     }
 
     @Test("Every public command path remains available and identifies the beta", arguments: [
-        "", "status", "doctor", "setup", "completion", "explain", "schedule", "schedule show",
-        "schedule set",
+        "", "status", "doctor", "sunrise", "sunrise show", "sunrise set", "sunrise steps",
+        "sunrise steps list", "sunrise steps set", "setup", "completion", "explain", "schedule",
+        "schedule show", "schedule set",
         "budget", "activity", "audit", "reflections", "override", "extension",
         "request", "request status", "request prune", "work", "work claim", "work list",
         "work release", "break-glass"

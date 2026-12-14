@@ -175,7 +175,15 @@ enum CLIArguments {
             "--day-off",
             "--label",
             "--minutes",
-            "--shell"
+            "--shell",
+            "--enabled",
+            "--wake",
+            "--lead-minutes",
+            "--on-battery",
+            "--shortcut-id",
+            "--shortcut-name",
+            "--required",
+            "--position"
         ]
         let aliases = ["-r": "--reason", "-l": "--label", "-m": "--minutes"]
         var seen: Set<String> = []

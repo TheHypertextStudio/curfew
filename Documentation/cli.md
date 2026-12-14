@@ -49,7 +49,7 @@ sequenceDiagram
 
 Schedule edits from `curfew-ctl schedule set` apply `ScheduleEdit` rules and write `local-schedule.json` with optimistic concurrency checks. If `Curfew.app` modifies the schedule first, the CLI fails with exit `75` (`state.changed`) instead of overwriting the concurrent edit. On its next 1 Hz tick, `CurfewAppModel` detects the updated file timestamp, reloads the schedule, and appends any new pending change to the audit log under the `.cli` actor.
 
-Non-schedule preferences—such as Sunrise, rest appearance, automatic schedule consent, and weekly allowances—live in shared `UserDefaults` and checked settings files. External tools touch `external-preferences.stamp` through `ExternalPreferencesCoordinator` after saving, and `CurfewAppModel` reloads those values live on the next tick when the stamp token changes.
+Non-schedule preferences—such as Sunrise, wake timing, steps, rest appearance, automatic schedule consent, and weekly allowances—live in shared `UserDefaults` and checked settings files. `curfew-ctl sunrise` and other external preference writers touch `external-preferences.stamp` through `ExternalPreferencesCoordinator` after saving, and `CurfewAppModel` reloads those values live on the next tick when the stamp token changes.
 
 ### Live status and saved history
 
