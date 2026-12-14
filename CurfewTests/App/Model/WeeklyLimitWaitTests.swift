@@ -129,7 +129,7 @@ struct WeeklyLimitWaitTests {
         try #require(model.state.canRequestExtension)
 
         // Today's more time button and its count.
-        #expect(model.todayPresentation.moreTime == .available(extensionsLeft: 3))
+        #expect(model.todayPresentation.moreTime == .available(extensionsLeft: 3, minutes: 15))
         model.confirmExtensionRequest()
         #expect(model.extensionMinutesGrantedToday == 15)
         #expect(model.extensionsRemaining == 2)

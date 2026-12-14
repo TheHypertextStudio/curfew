@@ -106,7 +106,7 @@ extension CurfewAppModel {
 
     /// The label of the control that asks for more time.
     var extensionRequestTitle: String {
-        voice.moreTime(minutes: 15)
+        voice.moreTime(minutes: settings.extensionDurationMinutes)
     }
 
     /// Everything Today and the menu bar popover show, resolved from the
@@ -128,6 +128,7 @@ extension CurfewAppModel {
             overrideEnds: overrideReleaseEnd,
             canRequestExtension: state.canRequestExtension,
             extensionsRemaining: extensionsRemaining,
+            extensionDurationMinutes: settings.extensionDurationMinutes,
             canCallItADay: canCallItADay
         )
     }

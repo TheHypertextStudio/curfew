@@ -357,7 +357,7 @@ struct EnforcementSnapshotTests {
         #expect(snapshot.timeRemainingText == "0:15")
         #expect(snapshot.canRequestExtension)
         #expect(snapshot.extensionsRemaining == 2)
-        #expect(snapshot.extensionRequestTitle == "15 more minutes")
+        #expect(snapshot.extensionRequestTitle == "20 more minutes")
         #expect(snapshot.scheduleWindowText.contains("->"))
     }
 

@@ -16,6 +16,7 @@ struct TodaySituation: Equatable {
     var overrideEnds: Date?
     var canRequestExtension: Bool
     var extensionsRemaining: Int
+    var extensionDurationMinutes: Int = 15
     var canCallItADay: Bool
 }
 
@@ -30,7 +31,7 @@ struct TodayPresentation: Equatable {
     }
 
     enum MoreTime: Equatable {
-        case available(extensionsLeft: Int)
+        case available(extensionsLeft: Int, minutes: Int)
         case exhausted
     }
 
@@ -83,7 +84,11 @@ struct TodayPresentation: Equatable {
         let spokenLeft = VoicePack.spokenDuration(TimeInterval(minutes * 60))
         let moreTime: MoreTime? = if situation.canRequestExtension {
             situation.extensionsRemaining > 0
-                ? .available(extensionsLeft: situation.extensionsRemaining) : .exhausted
+                ? .available(
+                    extensionsLeft: situation.extensionsRemaining,
+                    minutes: situation.extensionDurationMinutes
+                )
+                : .exhausted
         } else {
             nil
         }
