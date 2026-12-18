@@ -44,6 +44,30 @@ struct TaskBrowserEnforcementViewModelTests {
         #expect(!viewModel.statusSummary.isEmpty)
     }
 
+    @Test("Website limits cannot be turned off while a work block runs")
+    func aRunningBlockLocksWebsiteLimitsOn() {
+        func viewModel(enabled: Bool, blockRunning: Bool) -> TaskBrowserEnforcementViewModel {
+            TaskBrowserEnforcementViewModel(
+                settings: .init(docketConnectedOnce: true, chromeConnectedOnce: true, enforcementEnabled: enabled),
+                isAuthorized: true,
+                lastSuccessfulPoll: now,
+                docketIsHealthy: true,
+                nativeHealth: nil,
+                hostIsInstalled: true,
+                installationError: nil,
+                policy: nil,
+                canBeginBreak: false,
+                workBlockRunning: blockRunning,
+                now: now
+            )
+        }
+        #expect(!viewModel(enabled: true, blockRunning: true).canToggleEnforcement)
+        #expect(viewModel(enabled: true, blockRunning: true).isLockedByWorkBlock)
+        // Turning limits on mid-block only adds friction, so it stays allowed.
+        #expect(viewModel(enabled: false, blockRunning: true).canToggleEnforcement)
+        #expect(viewModel(enabled: true, blockRunning: false).canToggleEnforcement)
+    }
+
     @Test("A stale extension heartbeat is unhealthy without revoking setup")
     func staleHeartbeatIsUnhealthy() {
         let viewModel = TaskBrowserEnforcementViewModel(

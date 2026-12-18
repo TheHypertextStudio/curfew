@@ -24,3 +24,26 @@ extension CurfewUITests {
         XCTAssertTrue(app.buttons["Add profile"].exists)
     }
 }
+
+@MainActor
+extension CurfewUITests {
+    /// The settings fixture runs a Docket block, so the website-limits switch
+    /// must stay on and refuse a click until the block ends.
+    func testWebsiteLimitsSwitchIsLockedDuringAWorkBlock() {
+        let app = launchFixture("settings")
+        defer { app.terminate() }
+
+        let category = app.descendants(matching: .any)["settings-category-integrations"]
+        XCTAssertTrue(category.waitForExistence(timeout: 5))
+        category.click()
+        let toggle = app.descendants(matching: .any)["task-browser-enforcement-toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        let capture = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        capture.name = "website-limits-locked-during-block"
+        capture.lifetime = .keepAlways
+        add(capture)
+
+        XCTAssertFalse(toggle.isEnabled)
+        XCTAssertTrue(app.staticTexts["Stays on until the work block ends."].exists)
+    }
+}

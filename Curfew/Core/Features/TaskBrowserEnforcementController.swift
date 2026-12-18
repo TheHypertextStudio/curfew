@@ -76,7 +76,8 @@ final class TaskBrowserEnforcementController {
     func setEnforcementEnabled(_ enabled: Bool, at date: Date? = nil) -> Bool {
         let date = date ?? now()
         var updatedSettings = settings
-        guard updatedSettings.setEnforcementEnabled(enabled) else {
+        guard enabled || !viewModel.isLockedByWorkBlock,
+              updatedSettings.setEnforcementEnabled(enabled) else {
             refresh(at: date)
             return false
         }
@@ -187,6 +188,7 @@ final class TaskBrowserEnforcementController {
             installationError: runtime.installationError,
             policy: runtime.coordinator.policy(at: date),
             canBeginBreak: runtime.coordinator.canBeginBreak,
+            workBlockRunning: runtime.workBlocks.currentPolicy(at: date) != nil,
             now: date
         )
     }
