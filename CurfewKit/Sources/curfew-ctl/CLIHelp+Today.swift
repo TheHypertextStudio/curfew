@@ -1,6 +1,31 @@
 extension CLIHelp {
     /// Examples for Today, the Journal, the browser work policy, and the account.
     static let dayExamples: [String: [Example]] = [
+        "today": [
+            Example(
+                command: "curfew-ctl today one-thing 'Ship the billing migration'",
+                description: "Name what today is for."
+            ),
+            Example(command: "curfew-ctl today more-time", description: "Take one extension."),
+            Example(command: "curfew-ctl today lock", description: "Call it a day and lock now.")
+        ],
+        "today one-thing": [
+            Example(command: "curfew-ctl today one-thing", description: "Show today's one thing."),
+            Example(
+                command: "curfew-ctl today one-thing --done",
+                description: "Mark today's one thing done."
+            )
+        ],
+        "today lock": [
+            Example(
+                command: "curfew-ctl today lock --dry-run",
+                description: "Preview calling it a day."
+            ),
+            Example(
+                command: "curfew-ctl today lock --yes",
+                description: "Lock now without a prompt."
+            )
+        ],
         "journal": [
             Example(command: "curfew-ctl journal", description: "Show the last seven days."),
             Example(

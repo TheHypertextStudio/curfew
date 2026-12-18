@@ -182,17 +182,19 @@ extension CurfewAppModel {
     }
 
     /// Consumes one extension slot, adds the configured duration to today's
-    /// grant total, records the activity event, and re-ticks. No-ops when
-    /// `canRequestExtension` is false or the budget is exhausted.
-    func confirmExtensionRequest() {
+    /// grant total, records the activity event, and re-ticks. Returns `false`,
+    /// changing nothing, when `canRequestExtension` is false or the budget is
+    /// exhausted. `actor` is who asked, for the audit log.
+    @discardableResult
+    func confirmExtensionRequest(actor: AuditActor = .user) -> Bool {
         guard state.canRequestExtension else {
-            recordAuditExtensionDenied(reason: "not_offered", actor: .user)
-            return
+            recordAuditExtensionDenied(reason: "not_offered", actor: actor)
+            return false
         }
         guard grantPersistentExtension() else {
             extensionsRemaining = extensionTracker.remaining
-            recordAuditExtensionDenied(reason: "budget_exhausted", actor: .user)
-            return
+            recordAuditExtensionDenied(reason: "budget_exhausted", actor: actor)
+            return false
         }
 
         activityRecorder.recordExtensionGranted(
@@ -201,9 +203,10 @@ extension CurfewAppModel {
         )
         recordAuditExtensionGranted(
             minutes: settings.extensionDurationMinutes,
-            actor: .user
+            actor: actor
         )
         refreshAfterUserAction()
+        return true
     }
 
     /// Whether Call it a day can begin the lock now: Curfew is on, the working
