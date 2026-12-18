@@ -190,7 +190,8 @@ enum CLIArguments {
             "--extensions",
             "--extension-minutes",
             "--overrides",
-            "--override-minutes"
+            "--override-minutes",
+            "--status"
         ]
         let aliases = ["-r": "--reason", "-l": "--label", "-m": "--minutes"]
         var seen: Set<String> = []

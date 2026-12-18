@@ -48,11 +48,75 @@ struct ExtensionCommand: ParsableCommand {
 struct RequestCommand: ParsableCommand {
     static var configuration = CommandConfiguration(
         commandName: "request",
-        abstract: "Inspect approval decisions or clean up resolved records.",
-        subcommands: [RequestStatusCommand.self, RequestPruneCommand.self]
+        abstract: "List or inspect approval decisions, or clean up resolved records.",
+        subcommands: [
+            RequestListCommand.self,
+            RequestStatusCommand.self,
+            RequestPruneCommand.self
+        ]
     )
 
     @OptionGroup var options: CLIOptions
+}
+
+struct RequestListCommand: ParsableCommand {
+    static var configuration = CommandConfiguration(
+        commandName: "list",
+        abstract: "List approval requests and their decisions, newest first."
+    )
+    @Option(help: "Show only pending, approved, or denied requests.")
+    var status: String?
+    @OptionGroup var options: CLIOptions
+
+    mutating func validate() throws {
+        if let status, MCPRequestStatus(rawValue: status) == nil {
+            throw ValidationError("--status must be pending, approved, or denied.")
+        }
+    }
+
+    func run() throws {
+        let requests = try MCPRequestQueue.loadChecked()
+        if options.json {
+            try CLIOutput.printJSON(object(requests: requests))
+        } else {
+            try CLIText.print(
+                formatPlain(requests: requests),
+                title: "Approval requests",
+                options: options,
+                page: true
+            )
+        }
+    }
+
+    func selected(_ requests: [MCPPendingRequest]) -> [MCPPendingRequest] {
+        let wanted = status.flatMap(MCPRequestStatus.init(rawValue:))
+        return requests
+            .filter { wanted == nil || $0.status == wanted }
+            .sorted { $0.requestedAt > $1.requestedAt }
+    }
+
+    func object(requests: [MCPPendingRequest]) -> [String: Any] {
+        let iso = ISO8601DateFormatter()
+        return ["requests": selected(requests).map { request in
+            var object = RequestStatusCommand.result(id: request.id, requests: [request])
+            object["requested_at"] = iso.string(from: request.requestedAt)
+            return object
+        }]
+    }
+
+    func formatPlain(requests: [MCPPendingRequest]) -> String {
+        let rows = selected(requests)
+        guard !rows.isEmpty else { return "No approval requests." }
+        let iso = ISO8601DateFormatter()
+        return rows.map { request in
+            var line = "\(request.id.uuidString)  \(request.status.rawValue)  " +
+                "\(request.tool.rawValue)  \(iso.string(from: request.requestedAt))"
+            if let reason = request.denialReason {
+                line += "\n    \(reason)"
+            }
+            return line
+        }.joined(separator: "\n")
+    }
 }
 
 struct RequestStatusCommand: ParsableCommand {
