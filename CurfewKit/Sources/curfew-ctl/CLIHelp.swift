@@ -1,3 +1,4 @@
+import ArgumentParser
 import CurfewKit
 import Foundation
 
@@ -13,10 +14,14 @@ enum CLIHelp {
         "": [
             Example(command: "curfew-ctl status", description: "Show the current state."),
             Example(
+                command: "curfew-ctl today one-thing 'Ship the billing migration'",
+                description: "Name what today is for."
+            ),
+            Example(command: "curfew-ctl journal", description: "Show the last seven days."),
+            Example(
                 command: "curfew-ctl schedule show --json",
                 description: "Read saved rules as JSON."
-            ),
-            Example(command: "curfew-ctl setup", description: "Preview command installation.")
+            )
         ],
         "status": [
             Example(command: "curfew-ctl status", description: "Show the current state."),
@@ -208,25 +213,48 @@ enum CLIHelp {
         let usage = String(generated[usageRange.lowerBound...])
         let firstLine = usage.components(separatedBy: .newlines).first ?? ""
         let words = firstLine.split(separator: " ").dropFirst(2)
-        let path = words.prefix { !$0.hasPrefix("[") && !$0.hasPrefix("<") && !$0.hasPrefix("-") }
-            .joined(separator: " ")
-        let key = examples[path] != nil ? path : path.split(separator: " ").first
-            .map(String.init) ?? ""
-        let rows = (examples[key] ?? examples[""] ?? []).map {
-            "  \($0.description)\n  \($0.command)"
-        }
-        let defaults = [
-            "": "Run without a command to show current status.\n\n",
-            "work": "Run work without a subcommand to list active claims.\n\n",
-            "schedule": "Run schedule without a subcommand to show saved rules.\n\n",
-            "limits": "Run limits without a subcommand to show weekly limits.\n\n",
-            "journal": "Run journal without a subcommand to show the last seven days.\n\n",
-            "account": "Run account without a subcommand to show the connection.\n\n"
-        ]
+            .prefix { !$0.hasPrefix("[") && !$0.hasPrefix("<") && !$0.hasPrefix("-") }
+            .map(String.init)
+        let path = words.joined(separator: " ")
+        let rows = examples(for: words).map { "  \($0.description)\n  \($0.command)" }
+        let overview = generated[..<usageRange.lowerBound]
+            .replacingOccurrences(of: "OVERVIEW: ", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         let guide = CurfewServiceEndpoints.production.siteOrigin.appending(path: "docs/cli")
         return "EXAMPLES\n" + rows.joined(separator: "\n\n") +
-            "\n\nCurfew command line (beta).\n\n" + (defaults[path] ?? "") +
+            "\n\nCurfew command line.\n\n" + (overview.isEmpty ? "" : overview + "\n\n") +
+            defaultSentence(for: path) +
             usage.replacingOccurrences(of: "SUBCOMMANDS:", with: "COMMANDS:") +
             "\nLEARN MORE\n  \(guide.absoluteString)\n"
+    }
+
+    /// Uses the examples of the closest documented command, so `sunrise steps set`
+    /// shows step examples rather than the general Sunrise ones.
+    private static func examples(for words: [String]) -> [Example] {
+        for count in stride(from: words.count, through: 0, by: -1) {
+            if let rows = examples[words.prefix(count).joined(separator: " ")] {
+                return rows
+            }
+        }
+        return []
+    }
+
+    /// Describes what a command group does when run alone, taken from the abstract of
+    /// its default subcommand so the sentence cannot drift from the command itself.
+    private static func defaultSentence(for path: String) -> String {
+        var command: any ParsableCommand.Type = CurfewCLI.self
+        for word in path.split(separator: " ") {
+            guard let next = command.configuration.subcommands
+                .first(where: { $0.configuration.commandName == String(word) }) else { return "" }
+            command = next
+        }
+        guard let fallback = command.configuration.defaultSubcommand,
+              let sentence = fallback.configuration.abstract
+                  .components(separatedBy: ". ").first?
+                  .trimmingCharacters(in: CharacterSet(charactersIn: ".")),
+              let first = sentence.first else { return "" }
+        let action = first.lowercased() + sentence.dropFirst()
+        let subject = path.isEmpty ? "without a command" : "\(path) without a subcommand"
+        return "Run \(subject) to \(action).\n\n"
     }
 }

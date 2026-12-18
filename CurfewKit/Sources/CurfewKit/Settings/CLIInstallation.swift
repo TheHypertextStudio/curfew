@@ -3,6 +3,10 @@ import Foundation
 
 /// Installs the bundled command without requiring a source checkout or administrator access.
 public struct CLIInstallation {
+    /// Describes the command line in Settings and in `curfew-ctl --help` alike.
+    public static let summary = "Check status, act on Today, read the Journal, " +
+        "and change your schedule and limits from Terminal."
+
     public struct Plan {
         public let commandURL: URL
         public let profileURL: URL?

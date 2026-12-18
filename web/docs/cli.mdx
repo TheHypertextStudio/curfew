@@ -1,12 +1,11 @@
 ---
-title: Use the command line (beta)
+title: Use the command line
 description: Read your schedule and Journal, act on today, or change your limits from Terminal with Curfew's bundled tool.
 ---
 
 <Note>
-  The `curfew-ctl` CLI is in beta. Commands and output may change. The updated CLI beta ships with
-  the next Curfew release. Run `curfew-ctl --help` to check the commands supported by your installed
-  build.
+  The commands on this page ship with the next Curfew release. Run `curfew-ctl --help` to see the
+  commands your installed version supports.
 </Note>
 
 ## Install the command
@@ -28,7 +27,7 @@ Run this command to upgrade a Homebrew installation.
 brew upgrade --cask thehypertextstudio/tap/curfew
 ```
 
-[See the release notes](https://thecurfew.app/download#release-notes) for changes to the beta.
+[See the release notes](https://thecurfew.app/download#release-notes) for changes to the command line.
 
 ## Read information
 
@@ -201,6 +200,22 @@ Lowering a limit takes effect right away. Raising one waits 24 hours, as it does
 Curfew Settings. `limits cancel` keeps the current value and drops a waiting raise.
 While your Mac is locked, you can lower a limit but not raise one.
 
+## Change Sunrise
+
+```bash
+curfew-ctl sunrise
+curfew-ctl sunrise set --wake on --lead-minutes 15 --dry-run
+curfew-ctl sunrise steps list
+curfew-ctl sunrise steps set readiness --required on --position 1
+```
+
+`sunrise` shows your morning Sunrise and wake settings. `sunrise set` turns
+Sunrise or display wake on or off, sets how many minutes the screen brightens
+before unlock (0 to 60), and picks the Shortcut that runs afterward.
+`sunrise steps` lists the morning steps in order, and `sunrise steps set` turns
+a step on or off, makes it required, or moves it. Add `--dry-run` to see the
+change before saving it.
+
 ## Protect background work
 
 ```bash
@@ -276,15 +291,43 @@ add `--dry-run` to preview removal.
 If Terminal reports “no such file,” check the installation path. If reflections
 or activity are empty, check the app under the same macOS user account.
 
+## Get help and check your setup
+
+```bash
+curfew-ctl schedule set --help
+curfew-ctl doctor
+curfew-ctl explain state.unavailable
+curfew-ctl completion zsh > ~/.zfunc/_curfew-ctl
+```
+
+Every command's help starts with examples of that command, then lists its
+flags. `doctor` checks your settings, the app, the helper, and saved history
+without changing anything. `completion` prints tab completion for zsh, bash, or
+fish. `--version` prints the version of the installed command.
+
+Each error prints a code such as `state.unavailable`. `explain` describes the
+code, and `explain --help` lists every code. Scripts can rely on the exit status:
+
+| Exit status | Meaning                                                                              |
+| ----------- | ------------------------------------------------------------------------------------ |
+| 0           | The command finished.                                                                |
+| 1           | Curfew refused or could not finish the action, such as when no extensions are left.  |
+| 64          | A command, flag, value, or request ID is wrong.                                      |
+| 65          | Saved Curfew data could not be read. The files are left untouched.                   |
+| 69          | Curfew cannot act now. It may be closed, not set up, locked, or not taking requests. |
+| 70          | Something unexpected went wrong.                                                     |
+| 75          | Curfew changed the schedule at the same time. Run the command again.                 |
+| 77          | Your account cannot open Curfew's files.                                             |
+
 ## Update scripts for schema 1
 
-The next CLI beta returns a JSON object with `schema_version: 1` and `status` on
+The command line returns a JSON object with `schema_version: 1` and `status` on
 both success and failure. Collections remain under names such as `events`,
 `reflections`, and `claims`. Request decisions use `request_status`; the outer
 `status: "ok"` means the command completed, even when a request is still pending.
 Failures also return a nonzero exit code and print their error code to stderr.
 
-Duration values now use seconds. Update scripts that read these earlier beta
+Duration values now use seconds. Update scripts that read these earlier
 fields:
 
 | Earlier field              | Schema 1 field             |

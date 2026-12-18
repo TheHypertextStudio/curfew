@@ -291,12 +291,18 @@ test('release help uses public download and restore entry points without private
   }
 });
 
-test('CLI beta status is explicit in public and internal guidance', async () => {
-  for (const path of ['README.md', 'web/docs/cli.mdx', 'landing/src/pages/docs.astro']) {
-    assert.match(
+test('CLI guidance no longer labels the released command line beta', async () => {
+  for (const path of [
+    'README.md',
+    'web/docs/cli.mdx',
+    'landing/src/pages/docs.astro',
+    'Documentation/cli.md',
+    'Documentation/cli-installation.md',
+  ]) {
+    assert.doesNotMatch(
       await read(path),
-      /CLI[^\n]*[Bb]eta|[Bb]eta[^\n]*CLI|curfew-ctl[^\n]*[Bb]eta/,
-      `${path} must label the CLI beta`,
+      /CLI[^\n]*\b[Bb]eta\b|\b[Bb]eta\b[^\n]*CLI|curfew-ctl[^\n]*\b[Bb]eta\b|command line \(beta\)/,
+      `${path} must not label the CLI beta`,
     );
   }
 });

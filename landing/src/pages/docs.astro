@@ -171,9 +171,10 @@ import Page from '../layouts/Page.astro';
         <div class="docs-content docs-split">
           <div class="section-heading">
             <p class="eyebrow">Optional</p>
-            <h2>Use Curfew from the command line (beta)</h2>
+            <h2>Use Curfew from the command line</h2>
             <p>
-              The <code>curfew-ctl</code> CLI is in beta. Commands and output may change.
+              <code>curfew-ctl</code> checks status, acts on Today, reads the Journal, and changes
+              your schedule and limits from Terminal.
             </p>
             <p>
               Homebrew installs Curfew and adds <code>curfew-ctl</code> to your PATH.
@@ -188,13 +189,14 @@ curfew-ctl --help</code></pre>
               <summary>More commands</summary>
               <div class="code-block">
                 <pre><code>curfew-ctl status
+curfew-ctl today one-thing "Ship the billing migration"
+curfew-ctl journal
 curfew-ctl schedule show
-curfew-ctl budget
-curfew-ctl reflections --days 7</code></pre>
+curfew-ctl limits</code></pre>
               </div>
             </details>
             <p class="command-guide">
-              <a href={new URL('/docs/cli', Astro.site).href}>Read the beta command guide</a> for
+              <a href={new URL('/docs/cli', Astro.site).href}>Read the command guide</a> for
               upgrades and direct-download setup.
             </p>
           </div>

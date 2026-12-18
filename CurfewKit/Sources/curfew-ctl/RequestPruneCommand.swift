@@ -6,7 +6,7 @@ import Foundation
 struct RequestPruneCommand: ParsableCommand {
     static var configuration = CommandConfiguration(
         commandName: "prune",
-        abstract: "Preview or remove old resolved approval records (beta).",
+        abstract: "Preview or remove old resolved approval records.",
         discussion: "Pending requests and records needed for recovery stay in the queue."
     )
 

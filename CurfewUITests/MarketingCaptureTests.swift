@@ -370,7 +370,7 @@ extension MarketingCaptureTests {
                     assertText(titles[section] ?? section, in: app)
                     if section == "integrations" {
                         XCTAssertTrue(app.buttons["install-command-line-tool"].exists)
-                        assertText("Command line (beta)", in: app)
+                        assertText("Command line", in: app)
                     }
                     if section == "account" {
                         assertText("Curfew Account", in: app)

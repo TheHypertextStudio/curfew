@@ -1,6 +1,6 @@
 # Installing the Curfew command
 
-Curfew maintainers must keep installation independent of a source checkout. Users install the released app through Homebrew or use Settings → Integrations → Install command line tool after downloading the app. The CLI remains beta.
+Curfew maintainers must keep installation independent of a source checkout. Users install the released app through Homebrew or use Settings → Integrations → Install command line tool after downloading the app.
 
 ## Installation behavior
 

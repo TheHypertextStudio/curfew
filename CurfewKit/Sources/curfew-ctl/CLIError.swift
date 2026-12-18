@@ -126,7 +126,9 @@ struct CLIError: Error {
             1
         ),
         "state.unavailable": (
-            "Curfew has no saved authority for this operation. Open Curfew and complete setup.",
+            "Curfew cannot act on this now: it is not running, setup is incomplete, " +
+                "the Mac is locked, or this copy of curfew-ctl is outside Curfew.app. " +
+                "Read the error for the required action.",
             69
         ),
         "state.changed": (
@@ -147,7 +149,11 @@ struct CLIError: Error {
 
 struct ExplainCommand: ParsableCommand {
     static var configuration = CommandConfiguration(
-        commandName: "explain", abstract: "Explain a CLI error code and its exit status."
+        commandName: "explain",
+        abstract: "Explain a CLI error code and its exit status.",
+        discussion: "Error codes:\n" + CLIError.explanations.sorted { $0.key < $1.key }
+            .map { "  \($0.key) (exit \($0.value.1))" }
+            .joined(separator: "\n")
     )
     @Argument(help: "Error code, such as data.invalid_state.") var code: String
     @OptionGroup var options: CLIOptions

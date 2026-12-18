@@ -19,7 +19,7 @@ struct CurfewCLI: ParsableCommand {
     /// no arguments so `curfew-ctl` alone prints current state.
     static var configuration = CommandConfiguration(
         commandName: "curfew-ctl",
-        abstract: "Inspect or request changes to the current Curfew state (beta).",
+        abstract: CLIInstallation.summary,
         version: "curfew-ctl \(CLIVersion.current)",
         subcommands: [
             StatusCommand.self,
