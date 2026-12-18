@@ -132,7 +132,16 @@ public nonisolated struct WorkBlock: Codable, Equatable, Identifiable, Sendable 
     public let start: Date
     public var plannedEnd: Date?
     public var allowList: WorkBlockAllowList
+    /// Apps the owner added with a typed reason during this block. A source's
+    /// next report never removes them, and they leave with the block.
+    public var addedApplicationBundleIDs: Set<String> = []
     public var hasEnded: Bool
+
+    var effectiveAllowList: WorkBlockAllowList {
+        var list = allowList
+        list.applicationBundleIDs.formUnion(addedApplicationBundleIDs)
+        return list
+    }
 
     func isRunning(at date: Date) -> Bool {
         guard !hasEnded, start <= date else { return false }
@@ -210,6 +219,14 @@ public nonisolated struct WorkBlockEngine: Codable, Equatable, Sendable {
         }
     }
 
+    /// "Add to this block": the app stays allowed for the rest of every block
+    /// running now, and for no block after them.
+    public mutating func allowApplicationForRunningBlocks(_ bundleID: String, at date: Date) {
+        for index in blocks.indices where blocks[index].isRunning(at: date) {
+            blocks[index].addedApplicationBundleIDs.insert(bundleID)
+        }
+    }
+
     public mutating func markUnhealthy(_ source: WorkBlockSource) {
         unhealthySources.insert(source)
     }
@@ -225,8 +242,8 @@ public nonisolated struct WorkBlockEngine: Codable, Equatable, Sendable {
     public func policy(at date: Date) -> WorkBlockPolicy? {
         let running = blocks.filter { $0.isRunning(at: date) }
         guard !running.isEmpty else { return nil }
-        let allowList = running.dropFirst().reduce(running[0].allowList) {
-            $0.merged(with: $1.allowList)
+        let allowList = running.dropFirst().reduce(running[0].effectiveAllowList) {
+            $0.merged(with: $1.effectiveAllowList)
         }
         let plannedEnd: Date? = running.contains { $0.plannedEnd == nil }
             ? nil
