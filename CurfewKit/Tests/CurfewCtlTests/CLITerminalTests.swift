@@ -40,7 +40,10 @@ struct CLITerminalTests {
             + "Code: block.end_refused"
         let result = CLIText.render(text, title: "Curfew", terminal: true, width: 40, color: false)
         #expect(result.contains("`sudo curfew-ctl break-glass`"))
-        #expect(result.contains("      sudo curfew-ctl break-glass --reason \"the client call moved and I need Slack\""))
+        #expect(result
+            .contains(
+                "      sudo curfew-ctl break-glass --reason \"the client call moved and I need Slack\""
+            ))
         #expect(result.split(separator: "\n").contains("  Code: block.end_refused"))
     }
 
