@@ -34,6 +34,7 @@ struct CurfewCLI: ParsableCommand {
             ActivityCommand.self,
             AuditCommand.self,
             ReflectionCommand.self,
+            JournalCommand.self,
             OverrideCommand.self,
             ExtensionCommand.self,
             RequestCommand.self,

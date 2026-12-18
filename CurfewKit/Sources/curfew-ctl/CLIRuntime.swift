@@ -160,39 +160,43 @@ enum CLIRuntime {
 }
 
 enum CLIArguments {
+    /// Options that take one value and may appear only once.
+    private static let scalar: Set = [
+        "--days",
+        "--gate",
+        "--stream",
+        "--since",
+        "--before",
+        "--limit",
+        "--reason",
+        "--id",
+        "--lock",
+        "--unlock",
+        "--day-off",
+        "--label",
+        "--minutes",
+        "--shell",
+        "--enabled",
+        "--wake",
+        "--lead-minutes",
+        "--on-battery",
+        "--shortcut-id",
+        "--shortcut-name",
+        "--required",
+        "--position",
+        "--mode",
+        "--hours",
+        "--preset",
+        "--extensions",
+        "--extension-minutes",
+        "--overrides",
+        "--override-minutes",
+        "--status",
+        "--format",
+        "--output"
+    ]
+
     static func validate(_ arguments: [String]) throws {
-        let scalar: Set = [
-            "--days",
-            "--gate",
-            "--stream",
-            "--since",
-            "--before",
-            "--limit",
-            "--reason",
-            "--id",
-            "--lock",
-            "--unlock",
-            "--day-off",
-            "--label",
-            "--minutes",
-            "--shell",
-            "--enabled",
-            "--wake",
-            "--lead-minutes",
-            "--on-battery",
-            "--shortcut-id",
-            "--shortcut-name",
-            "--required",
-            "--position",
-            "--mode",
-            "--hours",
-            "--preset",
-            "--extensions",
-            "--extension-minutes",
-            "--overrides",
-            "--override-minutes",
-            "--status"
-        ]
         let aliases = ["-r": "--reason", "-l": "--label", "-m": "--minutes"]
         var seen: Set<String> = []
         var skipValue = false

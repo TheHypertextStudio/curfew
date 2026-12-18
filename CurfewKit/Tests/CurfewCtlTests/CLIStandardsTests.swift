@@ -127,7 +127,8 @@ struct CLIStandardsTests {
         "limits show", "limits set", "limits cancel", "budget", "activity", "audit", "reflections",
         "override", "extension",
         "request", "request list", "request status", "request prune", "work", "work claim",
-        "work list", "work release", "work policy", "break-glass"
+        "work list", "work release", "work policy", "break-glass", "journal", "journal show",
+        "journal export"
     ])
     func betaHelp(path: String) {
         let arguments = path.split(separator: " ").map(String.init)
