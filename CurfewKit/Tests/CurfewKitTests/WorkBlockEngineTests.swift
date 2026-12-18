@@ -70,7 +70,12 @@ struct WorkBlockEngineTests {
     @Test("Overlapping blocks merge their allow lists and run until the later end")
     func overlapMerge() throws {
         var engine = WorkBlockEngine()
-        engine.submit(observation(.calendar, key: "a", end: 60, apps: allowList("com.figma.Desktop")))
+        engine.submit(observation(
+            .calendar,
+            key: "a",
+            end: 60,
+            apps: allowList("com.figma.Desktop")
+        ))
         engine.submit(observation(.docket, key: "s", end: nil, apps: allowList("com.linear")))
         let policy = try #require(engine.policy(at: at(30)))
         #expect(Set(policy.blocks.map(\.source)) == [.calendar, .docket])
@@ -134,7 +139,11 @@ struct WorkBlockEngineTests {
     @Test("A title picks the matching profile, else the default profile")
     func profileMatching() {
         let snorkel = WorkBlockProfile(name: "Snorkel", allowList: allowList("a"))
-        let fallback = WorkBlockProfile(name: "Deep work", allowList: allowList("b"), isDefault: true)
+        let fallback = WorkBlockProfile(
+            name: "Deep work",
+            allowList: allowList("b"),
+            isDefault: true
+        )
         let profiles = [fallback, snorkel]
         #expect(WorkBlockProfile.matching(title: "snorkel", in: profiles) == snorkel)
         #expect(WorkBlockProfile.matching(title: "Label 40 Snorkel tasks", in: profiles) == snorkel)

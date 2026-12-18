@@ -168,6 +168,16 @@ struct DemoFixtureTests {
         #expect(work.task?.title == "Complete LVBT social strategy")
     }
 
+    @Test("The demo Docket task shows as a running work block")
+    func demoDocketTaskIsAWorkBlock() throws {
+        let model = CurfewAppModel.demoModel()
+        let block = try #require(
+            model.browserNativeRuntime.workBlocks.currentPolicy(at: Date())?.blocks.first
+        )
+        #expect(block.source == .docket)
+        #expect(block.title == "Complete LVBT social strategy")
+    }
+
     @Test("Demo model cannot arm enforcement even through a visible start action")
     func demoModelCannotArmEnforcement() {
         let model = CurfewAppModel.demoModel()

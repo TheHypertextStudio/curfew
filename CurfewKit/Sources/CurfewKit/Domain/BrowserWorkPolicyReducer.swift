@@ -91,6 +91,22 @@ public nonisolated struct BrowserPolicySnapshot: Codable, Equatable, Sendable {
         try container.encode(generatedAt, forKey: .generatedAt)
     }
 
+    /// The same snapshot with a work block's saved sites added to its scopes.
+    public func addingScopes(_ extra: Set<BrowserDestinationScope>) -> Self {
+        guard !extra.isSubset(of: scopes) else { return self }
+        return Self(
+            schemaVersion: schemaVersion,
+            sessionID: sessionID,
+            task: task,
+            tracking: tracking,
+            scopes: scopes.union(extra),
+            grants: grants,
+            breakEndsAt: breakEndsAt,
+            connectionIsHealthy: connectionIsHealthy,
+            generatedAt: generatedAt
+        )
+    }
+
     public func allows(_ destination: NormalizedHTTPDestination, at date: Date) -> Bool {
         if let breakEndsAt, breakEndsAt > date {
             return true

@@ -7,6 +7,7 @@ private let browserLogger = Logger(subsystem: "studio.hypertext.curfew", categor
 @MainActor
 final class BrowserNativeRuntime {
     let coordinator: DocketBrowserPolicyCoordinator
+    let workBlocks: WorkBlockCoordinator
     private let store: BrowserNativeStore
     private var source: DispatchSourceFileSystemObject?
     private var maintenance: Task<Void, Never>?
@@ -22,6 +23,7 @@ final class BrowserNativeRuntime {
     init(
         store: BrowserNativeStore = BrowserNativeStore(),
         coordinator: DocketBrowserPolicyCoordinator? = nil,
+        workBlocks: WorkBlockCoordinator? = nil,
         flavor: CurfewFlavor = .current,
         startupIsAllowed: (() -> Bool)? = nil,
         installForStartup: (() throws -> Void)? = nil
@@ -29,6 +31,7 @@ final class BrowserNativeRuntime {
         self.store = store
         self.flavor = flavor
         self.coordinator = coordinator ?? DocketBrowserPolicyCoordinator()
+        self.workBlocks = workBlocks ?? WorkBlockCoordinator(store: Self.defaultWorkBlockStore())
         self.startupIsAllowed = startupIsAllowed ?? {
             Self.allowsStartup(
                 isUnitTestHost: RuntimeEnvironment.isUnitTestHost,
@@ -43,7 +46,11 @@ final class BrowserNativeRuntime {
             self.coordinator.restoreRetainedSessionIdentity(identity)
         }
         self.coordinator.onPolicyChanged = { [weak self] policy in
-            guard let self, !stopped, acceptsPolicyCallbacks else { return }
+            guard let self else { return }
+            // Work blocks follow Docket even while Chrome enforcement is off,
+            // because app blocking does not depend on the browser.
+            self.workBlocks.observeDocket(policy, at: Date())
+            guard !stopped, acceptsPolicyCallbacks else { return }
             do {
                 try publishPolicy(
                     enforcementEnabled ? policy : nil,
@@ -58,6 +65,20 @@ final class BrowserNativeRuntime {
     deinit {
         source?.cancel()
         maintenance?.cancel()
+    }
+
+    /// Unit tests must never write work blocks into the owner's Application Support.
+    private static func defaultWorkBlockStore() -> WorkBlockStore {
+        guard RuntimeEnvironment.isUnitTestHost || RuntimeEnvironment.isDemoFixture else {
+            return WorkBlockStore()
+        }
+        return WorkBlockStore(
+            directory: FileManager.default.temporaryDirectory
+                .appendingPathComponent(
+                    "curfew-work-blocks-\(UUID().uuidString)",
+                    isDirectory: true
+                )
+        )
     }
 
     static func allowsStartup(isUnitTestHost: Bool, isDemoFixture: Bool) -> Bool {
@@ -192,7 +213,7 @@ final class BrowserNativeRuntime {
             return
         }
         try store.writePolicy(
-            policy,
+            workBlocks.browserPolicy(from: policy, at: date),
             retainedSessionIdentity: coordinator.retainedSessionIdentity,
             at: date
         )

@@ -11,6 +11,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case presence
     case shutdown
     case protectedWork
+    case workBlocks
     case account
     case integrations
     case advanced
@@ -25,7 +26,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     static let sidebarGroups: [[Self]] = [
         [
             .general, .enforcement, .restScreen, .sunrise, .commitments, .presence, .shutdown,
-            .protectedWork
+            .protectedWork, .workBlocks
         ],
         [.account, .integrations],
         [.advanced, .about]
@@ -53,6 +54,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .presence: "Presence"
         case .shutdown: "Shutdown"
         case .protectedWork: "Protected work"
+        case .workBlocks: "Work blocks"
         case .account: "Account"
         case .integrations: "Integrations"
         case .advanced: "Advanced"
@@ -70,6 +72,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .presence: "person.crop.rectangle"
         case .shutdown: "power"
         case .protectedWork: "terminal"
+        case .workBlocks: "square.stack.3d.up.badge.automatic"
         case .account: "person.crop.circle"
         case .integrations: "puzzlepiece.extension"
         case .advanced: "slider.horizontal.3"

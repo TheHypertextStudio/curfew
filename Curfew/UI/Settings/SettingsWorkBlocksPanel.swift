@@ -1,0 +1,232 @@
+import AppKit
+import CurfewKit
+import SwiftUI
+
+/// The running work block, what started it, and the saved allow-list profiles
+/// a block uses.
+struct SettingsWorkBlocksPanel: View {
+    @Environment(CurfewAppModel.self) private var model
+    @State private var editing: WorkBlockProfile?
+
+    private var workBlocks: WorkBlockCoordinator {
+        model.browserNativeRuntime.workBlocks
+    }
+
+    var body: some View {
+        Group {
+            SettingsGroup(
+                "Now",
+                footer: "Starting a task in Docket starts a work block. Only the block's apps "
+                    + "and sites stay open until the task is done."
+            ) {
+                TimelineView(.periodic(from: .now, by: 15)) { context in
+                    currentBlock(at: context.date)
+                }
+            }
+            SettingsGroup(
+                "Profiles",
+                footer: "A block uses the profile whose name appears in the task or event "
+                    + "title, such as \u{201C}Snorkel\u{201D}. Otherwise it uses the default profile."
+            ) {
+                ForEach(workBlocks.profiles) { profile in
+                    profileRow(profile)
+                }
+                SettingsActionRow(
+                    title: workBlocks.profiles.isEmpty ? "No profiles yet" : "New profile",
+                    detail: workBlocks.profiles.isEmpty
+                        ? "Without a profile, a block allows only Curfew and the apps macOS needs."
+                        : nil,
+                    actionTitle: "Add profile"
+                ) {
+                    editing = WorkBlockProfile(name: "", isDefault: workBlocks.profiles.isEmpty)
+                }
+            }
+        }
+        .sheet(item: $editing) { profile in
+            WorkBlockProfileEditor(profile: profile) { saved in
+                workBlocks.saveProfile(saved)
+                editing = nil
+            } cancel: {
+                editing = nil
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func currentBlock(at date: Date) -> some View {
+        if let policy = workBlocks.currentPolicy(at: date), let block = policy.blocks.first {
+            SettingsRow(
+                title: block.title,
+                detail: Self.detail(for: block, policy: policy),
+                tone: policy.state == .unhealthy ? .warning : .secondary
+            ) {
+                Text(Self.allowanceSummary(policy.allowList))
+                    .font(CurfewTypography.body(12))
+                    .foregroundStyle(CurfewTheme.mutedInk)
+            }
+            .accessibilityIdentifier("work-block-current")
+        } else {
+            SettingsRow(
+                title: "No work block is running",
+                detail: "Every app and site is open."
+            ) { EmptyView() }
+        }
+    }
+
+    private func profileRow(_ profile: WorkBlockProfile) -> some View {
+        SettingsRow(
+            title: profile.name,
+            detail: Self.allowanceSummary(profile.allowList)
+                + (profile.isDefault ? " · Default" : "")
+        ) {
+            HStack(spacing: 8) {
+                Button("Edit") { editing = profile }
+                    .buttonStyle(CurfewSecondaryButtonStyle(size: SettingsActionRow.buttonSize))
+                    .accessibilityLabel("Edit \(profile.name)")
+                Button("Delete", role: .destructive) { workBlocks.deleteProfile(id: profile.id) }
+                    .buttonStyle(CurfewSecondaryButtonStyle(size: SettingsActionRow.buttonSize))
+                    .accessibilityLabel("Delete \(profile.name)")
+            }
+        }
+    }
+
+    static func detail(for block: WorkBlock, policy: WorkBlockPolicy) -> String {
+        let until = policy.plannedEnd.map {
+            "until \($0.formatted(date: .omitted, time: .shortened))"
+        } ?? "until you finish the task"
+        let base = "\(block.source.displayName) · \(until)"
+        switch policy.state {
+        case .unhealthy: return base + ". Docket isn't answering, so the block stays on."
+        case .onBreak: return base + ". On a break."
+        case .active, .ended: return base
+        }
+    }
+
+    static func allowanceSummary(_ allowList: WorkBlockAllowList) -> String {
+        let apps = allowList.applicationBundleIDs.count
+        let sites = allowList.webScopes.count
+        return "\(apps) \(apps == 1 ? "app" : "apps") · \(sites) \(sites == 1 ? "site" : "sites")"
+    }
+}
+
+/// Create or change one profile: its name, whether it is the fallback, its apps and its sites.
+struct WorkBlockProfileEditor: View {
+    @State private var profile: WorkBlockProfile
+    @State private var sitesText: String
+    @State private var siteError: String?
+    let save: (WorkBlockProfile) -> Void
+    let cancel: () -> Void
+
+    init(
+        profile: WorkBlockProfile,
+        save: @escaping (WorkBlockProfile) -> Void,
+        cancel: @escaping () -> Void
+    ) {
+        _profile = State(initialValue: profile)
+        _sitesText = State(
+            initialValue: profile.allowList.webScopes
+                .map { $0.origin + ($0.path ?? "") }
+                .sorted()
+                .joined(separator: "\n")
+        )
+        self.save = save
+        self.cancel = cancel
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(profile.name.isEmpty ? "New profile" : profile.name)
+                .font(CurfewTypography.title(18))
+            TextField("Name, such as Snorkel", text: $profile.name)
+                .textFieldStyle(.roundedBorder)
+                .accessibilityLabel("Profile name")
+            Toggle("Use when no other profile matches", isOn: $profile.isDefault)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Apps").font(CurfewTypography.bodyEmphasis(12))
+                    Spacer()
+                    Button("Add apps…", action: addApps)
+                }
+                ForEach(profile.allowList.applicationBundleIDs.sorted(), id: \.self) { id in
+                    HStack {
+                        Text(Self.displayName(for: id))
+                        Spacer()
+                        Button {
+                            profile.allowList.applicationBundleIDs.remove(id)
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Remove \(Self.displayName(for: id))")
+                    }
+                    .font(CurfewTypography.body(13))
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Sites, one per line").font(CurfewTypography.bodyEmphasis(12))
+                TextEditor(text: $sitesText)
+                    .font(.system(.body, design: .monospaced))
+                    .frame(height: 90)
+                    .scrollContentBackground(.hidden)
+                    .padding(8)
+                    .background(CurfewTheme.surfaceMuted, in: RoundedRectangle(cornerRadius: 10))
+                    .accessibilityLabel("Sites, one per line")
+                if let siteError {
+                    Text(siteError)
+                        .font(CurfewTypography.body(12))
+                        .foregroundStyle(CurfewTheme.warning)
+                }
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", action: cancel).keyboardShortcut(.cancelAction)
+                Button("Save", action: commit)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(profile.name.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .padding(24)
+        .frame(width: 440)
+    }
+
+    private func addApps() {
+        let current = profile.allowList.applicationBundleIDs.compactMap {
+            try? CommitmentTimeGoal.Application(
+                bundleIdentifier: $0,
+                name: Self.displayName(for: $0)
+            )
+        }
+        guard let choice = CommitmentApplicationPicker.choose(adding: current) else { return }
+        profile.allowList.applicationBundleIDs = Set(choice.applications.map(\.id))
+    }
+
+    private func commit() {
+        var scopes: Set<BrowserDestinationScope> = []
+        for line in sitesText.split(whereSeparator: \.isNewline) {
+            let raw = line.trimmingCharacters(in: .whitespaces)
+            guard !raw.isEmpty else { continue }
+            let value = raw.contains("://") ? raw : "https://" + raw
+            guard let destination = try? NormalizedHTTPDestination(value),
+                  let scope = destination.path == "/"
+                  ? try? BrowserDestinationScope.validatedOrigin(destination.origin)
+                  : try? BrowserDestinationScope.validatedPathPrefix(
+                      origin: destination.origin, path: destination.path
+                  )
+            else {
+                siteError = "\u{201C}\(raw)\u{201D} isn't a web address Curfew can allow."
+                return
+            }
+            scopes.insert(scope)
+        }
+        profile.name = profile.name.trimmingCharacters(in: .whitespaces)
+        profile.allowList.webScopes = scopes
+        save(profile)
+    }
+
+    static func displayName(for bundleID: String) -> String {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
+        else { return bundleID }
+        return FileManager.default.displayName(atPath: url.path)
+            .replacingOccurrences(of: ".app", with: "")
+    }
+}
