@@ -151,7 +151,7 @@ struct WorkBlockEngineTests {
         #expect(WorkBlockProfile.matching(title: "Lunch", in: [snorkel]) == nil)
     }
 
-    @Test("An app added to this block stays allowed until the block ends and not after")
+    @Test("An app allowed until the block ends stays allowed until the block ends and not after")
     func addedAppLastsForTheBlockOnly() throws {
         var engine = WorkBlockEngine()
         engine.submit(observation(key: "a", end: 60))

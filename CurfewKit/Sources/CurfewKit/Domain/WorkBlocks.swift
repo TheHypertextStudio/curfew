@@ -221,7 +221,7 @@ public nonisolated struct WorkBlockEngine: Codable, Equatable, Sendable {
         }
     }
 
-    /// "Add to this block": the app stays allowed for the rest of every block
+    /// "Allow until block ends": the app stays allowed for the rest of every block
     /// running now, and for no block after them.
     public mutating func allowApplicationForRunningBlocks(_ bundleID: String, at date: Date) {
         for index in blocks.indices where blocks[index].isRunning(at: date) {
