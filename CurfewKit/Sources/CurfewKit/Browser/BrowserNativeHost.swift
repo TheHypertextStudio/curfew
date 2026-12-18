@@ -40,8 +40,8 @@ public nonisolated struct BrowserNativeHost: Sendable {
                 response.policy = record.policy
                 response.policyRevision = record.revision
                 response.generatedAt = record.generatedAt
-            case .heartbeat:
-                try store.recordHeartbeat(origin: callerOrigin, at: Date())
+            case .heartbeat, .focus:
+                try recordPresence(request)
             case .reviewDestination:
                 let id = try store.enqueue(request, at: Date())
                 let deadline = ContinuousClock.now.advanced(by: .seconds(reviewTimeout))
@@ -68,5 +68,20 @@ public nonisolated struct BrowserNativeHost: Sendable {
             response.error = "host_unavailable"
         }
         return response
+    }
+
+    /// A heartbeat says the extension is alive; a focus report also says
+    /// whether one of its profile's windows is in front.
+    private func recordPresence(_ request: BrowserNativeRequest) throws {
+        if request.type == .heartbeat {
+            try store.recordHeartbeat(origin: callerOrigin, at: Date())
+            if let profileKey = request.profileKey {
+                try store.recordProfileSeen(profileKey: profileKey, at: Date())
+            }
+            return
+        }
+        guard let profileKey = request.profileKey, let focused = request.focused
+        else { throw BrowserNativeError.invalidRequest }
+        try store.recordFocus(profileKey: profileKey, focused: focused, at: Date())
     }
 }

@@ -69,6 +69,10 @@ public nonisolated struct BrowserNativeStore: Sendable {
         directory.appendingPathComponent("heartbeat.json")
     }
 
+    public var profileFocusURL: URL {
+        directory.appendingPathComponent("profile-focus.json")
+    }
+
     public var activeURL: URL {
         directory.appendingPathComponent("active.json")
     }
@@ -209,6 +213,37 @@ public nonisolated struct BrowserNativeStore: Sendable {
                 to: heartbeatURL
             )
         }
+    }
+
+    /// Keeps the latest focus report for each Chrome profile running the extension.
+    public func recordFocus(profileKey: String, focused: Bool, at date: Date) throws {
+        try whileActive {
+            var reports = try load([BrowserProfileFocus].self, from: profileFocusURL) ?? []
+            reports.removeAll { $0.profileKey == profileKey }
+            reports.append(BrowserProfileFocus(
+                profileKey: profileKey, focused: focused, reportedAt: date, seenAt: date
+            ))
+            try save(reports, to: profileFocusURL)
+        }
+    }
+
+    /// Refreshes when a profile was last seen without changing its focus claim.
+    public func recordProfileSeen(profileKey: String, at date: Date) throws {
+        try whileActive {
+            var reports = try load([BrowserProfileFocus].self, from: profileFocusURL) ?? []
+            guard let index = reports.firstIndex(where: { $0.profileKey == profileKey })
+            else { return }
+            let current = reports[index]
+            reports[index] = BrowserProfileFocus(
+                profileKey: profileKey, focused: current.focused,
+                reportedAt: current.reportedAt, seenAt: date
+            )
+            try save(reports, to: profileFocusURL)
+        }
+    }
+
+    public func profileFocus() throws -> [BrowserProfileFocus] {
+        try load([BrowserProfileFocus].self, from: profileFocusURL) ?? []
     }
 
     public func health(at date: Date) throws -> BrowserNativeHealth {
