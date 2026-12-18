@@ -32,11 +32,44 @@ final class WorkBlockCoordinator {
 
     func setPasswordManager(_ bundleID: String?) {
         settings.passwordManagerBundleID = bundleID
+        saveSettings()
+    }
+
+    private func saveSettings() {
         do {
             try store.saveSettings(settings)
         } catch {
             workBlockLogger.error("The work block settings could not be saved.")
         }
+    }
+
+    /// The one calendar whose timed events start work blocks, if chosen.
+    var calendarID: String? {
+        settings.calendarID
+    }
+
+    func setCalendar(_ calendarID: String?) {
+        settings.calendarID = calendarID
+        saveSettings()
+    }
+
+    /// Each running event starts or extends its block. An event that moved
+    /// earlier or vanished sends nothing, so its block keeps the promised end.
+    func observeCalendar(_ events: [WorkBlockCalendarEvent], at date: Date) {
+        for event in events {
+            let profile = WorkBlockProfile.matching(title: event.title, in: profiles)
+            engine.submit(WorkBlockObservation(
+                source: .calendar,
+                key: event.id,
+                title: event.title,
+                start: event.start,
+                plannedEnd: event.end,
+                allowList: profile?.allowList ?? .init(),
+                observedAt: date
+            ))
+        }
+        engine.markHealthy(.calendar)
+        persist()
     }
 
     /// Starts a block by hand that ends after `minutes` and cannot be ended sooner.

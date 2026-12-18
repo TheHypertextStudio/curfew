@@ -68,8 +68,11 @@ public nonisolated struct WorkBlockStore: Sendable {
 public nonisolated struct WorkBlockSettings: Codable, Equatable, Sendable {
     /// The one password manager every block lets through.
     public var passwordManagerBundleID: String?
+    /// The calendar whose timed events start work blocks.
+    public var calendarID: String?
 
-    public init(passwordManagerBundleID: String? = nil) {
+    public init(passwordManagerBundleID: String? = nil, calendarID: String? = nil) {
         self.passwordManagerBundleID = passwordManagerBundleID
+        self.calendarID = calendarID
     }
 }

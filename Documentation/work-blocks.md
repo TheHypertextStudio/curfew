@@ -104,3 +104,19 @@ extension reports focus changes with a random profile key, and
 
 A profile key never names the profile. A blur from one profile never revokes
 another profile's claim, because each extension only sees its own windows.
+
+## Calendar
+
+The owner picks one calendar under Settings → Work blocks → Calendar. Every
+timed event on it is a work block from its start to its end, and all-day
+events are ignored. The block uses the profile whose name matches the event
+title, or the default profile. `WorkBlockCalendarTrigger` reads the calendar
+when it changes (`EKEventStoreChanged`) and every 60 seconds.
+
+Curfew asks for calendar access only when the owner picks a calendar, and the
+trigger does not require Plus. If access is denied, Settings shows a row that
+opens the Calendars privacy pane instead of failing.
+
+An event that grows extends its block. An event that is shortened, moved or
+deleted mid-block sends nothing new, so the engine keeps the block's original
+end.

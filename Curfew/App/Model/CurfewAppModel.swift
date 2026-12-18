@@ -185,6 +185,7 @@ final class CurfewAppModel: NSObject {
     /// and never created in a demo or the unit-test host.
     @ObservationIgnored var workBlockAppEnforcer: WorkBlockAppEnforcer?
     @ObservationIgnored var workBlockBlockedPanel: WorkBlockBlockedPanel?
+    @ObservationIgnored var workBlockCalendarTrigger: WorkBlockCalendarTrigger?
     let taskBrowserEnforcement: TaskBrowserEnforcementController
     /// Unix-socket fast path for in-app MCP writes.
     let mcpSocketServer: MCPSocketServer
