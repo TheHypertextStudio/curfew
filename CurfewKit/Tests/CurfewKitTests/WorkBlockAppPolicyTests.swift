@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Work block app policy")
 struct WorkBlockAppPolicyTests {
-    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    private let origin = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func policy(
         apps: Set<String> = ["com.apple.dt.Xcode"],
@@ -12,14 +12,14 @@ struct WorkBlockAppPolicyTests {
     ) -> WorkBlockAppPolicy {
         var engine = WorkBlockEngine()
         engine.submit(WorkBlockObservation(
-            source: .calendar, key: "e", title: "Snorkel", start: t0,
-            plannedEnd: t0.addingTimeInterval(3600),
-            allowList: .init(applicationBundleIDs: apps), observedAt: t0
+            source: .calendar, key: "e", title: "Snorkel", start: origin,
+            plannedEnd: origin.addingTimeInterval(3600),
+            allowList: .init(applicationBundleIDs: apps), observedAt: origin
         ))
         if state == .unhealthy { engine.markUnhealthy(.calendar) }
-        if state == .onBreak { engine.beginBreak(until: t0.addingTimeInterval(600)) }
+        if state == .onBreak { engine.beginBreak(until: origin.addingTimeInterval(600)) }
         return WorkBlockAppPolicy(
-            block: engine.policy(at: t0.addingTimeInterval(1)),
+            block: engine.policy(at: origin.addingTimeInterval(1)),
             safety: WorkBlockSafetySet(
                 ownBundleID: "studio.hypertext.apps.curfew",
                 terminalBundleIDs: ["com.mitchellh.ghostty"],
@@ -72,13 +72,19 @@ struct WorkBlockAppPolicyTests {
     @Test("Two failed hides within ten seconds lead to termination")
     func terminateAfterTwoFailures() {
         var tracker = WorkBlockHideTracker()
-        let terminate1 = tracker.recordFailedHide("com.spotify.client", at: t0)
+        let terminate1 = tracker.recordFailedHide("com.spotify.client", at: origin)
         #expect(!terminate1)
-        let terminate2 = tracker.recordFailedHide("com.spotify.client", at: t0.addingTimeInterval(4))
+        let terminate2 = tracker.recordFailedHide(
+            "com.spotify.client",
+            at: origin.addingTimeInterval(4)
+        )
         #expect(terminate2)
         var spaced = WorkBlockHideTracker()
-        _ = spaced.recordFailedHide("com.spotify.client", at: t0)
-        let terminate3 = spaced.recordFailedHide("com.spotify.client", at: t0.addingTimeInterval(11))
+        _ = spaced.recordFailedHide("com.spotify.client", at: origin)
+        let terminate3 = spaced.recordFailedHide(
+            "com.spotify.client",
+            at: origin.addingTimeInterval(11)
+        )
         #expect(!terminate3)
     }
 

@@ -110,7 +110,7 @@ struct WorkBlockCoordinatorTests {
         #expect(policy.allowList.applicationBundleIDs == ["com.apple.TextEdit"])
     }
 
-    @Test func addToThisBlockNeedsAReasonAndLastsForTheBlock() throws {
+    @Test func allowingUntilTheBlockEndsNeedsAReason() throws {
         let coordinator = WorkBlockCoordinator(store: makeStore())
         coordinator.startManualBlock(
             profile: WorkBlockProfile(name: "Writing"),

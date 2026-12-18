@@ -16,8 +16,9 @@ struct SettingsWorkBlocksPanel: View {
         Group {
             SettingsGroup(
                 "Now",
-                footer: "Starting a task in Docket starts a work block. Only the block's apps "
-                    + "and sites stay open until the task is done."
+                footer: "Starting a task in Docket, or choosing Start on a profile, starts a work "
+                    + "block. Only the block's apps and sites stay open until it ends. A block "
+                    + "started here runs its full length."
             ) {
                 TimelineView(.periodic(from: .now, by: 15)) { context in
                     currentBlock(at: context.date)
@@ -40,6 +41,24 @@ struct SettingsWorkBlocksPanel: View {
                 ) {
                     editing = WorkBlockProfile(name: "", isDefault: workBlocks.profiles.isEmpty)
                 }
+            }
+            SettingsGroup(
+                "Always open",
+                footer: "Curfew, Finder, System Settings and your protected terminals stay open "
+                    + "in every block. Add the password manager you use so it does too."
+            ) {
+                SettingsActionRow(
+                    title: "Password manager",
+                    detail: workBlocks.passwordManagerBundleID
+                        .map(WorkBlockProfileEditor.displayName(for:)) ?? "None chosen",
+                    actionTitle: "Choose\u{2026}"
+                ) {
+                    if let app = CommitmentApplicationPicker.choose(adding: [])?.applications
+                        .first {
+                        workBlocks.setPasswordManager(app.id)
+                    }
+                }
+                .accessibilityIdentifier("work-block-password-manager")
             }
         }
         .sheet(item: $editing) { profile in
@@ -80,6 +99,22 @@ struct SettingsWorkBlocksPanel: View {
                 + (profile.isDefault ? " · Default" : "")
         ) {
             HStack(spacing: 8) {
+                Menu("Start\u{2026}") {
+                    ForEach(Self.manualLengths, id: \.self) { minutes in
+                        Button("\(minutes) minutes") {
+                            workBlocks.startManualBlock(
+                                profile: profile,
+                                minutes: minutes,
+                                at: Date()
+                            )
+                        }
+                    }
+                }
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+                .buttonStyle(CurfewSecondaryButtonStyle(size: SettingsActionRow.buttonSize))
+                .fixedSize()
+                .accessibilityLabel("Start a block with \(profile.name)")
                 Button("Edit") { editing = profile }
                     .buttonStyle(CurfewSecondaryButtonStyle(size: SettingsActionRow.buttonSize))
                     .accessibilityLabel("Edit \(profile.name)")
@@ -89,6 +124,9 @@ struct SettingsWorkBlocksPanel: View {
             }
         }
     }
+
+    /// A block started by hand runs its full length; nothing ends it early.
+    static let manualLengths = [25, 50, 90]
 
     static func detail(for block: WorkBlock, policy: WorkBlockPolicy) -> String {
         let until = policy.plannedEnd.map {
