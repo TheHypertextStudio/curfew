@@ -142,6 +142,27 @@ struct WorkBlockCoordinatorTests {
             .source == .hook)
     }
 
+    @Test func breakGlassEndsTheRunningBlockOnce() throws {
+        let coordinator = WorkBlockCoordinator(store: makeStore())
+        coordinator.startManualBlock(profile: WorkBlockProfile(name: "Writing"), minutes: 50, at: now)
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("break-glass-\(UUID().uuidString)", isDirectory: true)
+        let store = BreakGlassStore(
+            recordURL: directory.appendingPathComponent("break-glass.json"),
+            secretURL: directory.appendingPathComponent(".secret")
+        )
+        let release = try store.issue(
+            reason: "The client call moved and I need Slack now",
+            issuedBy: "me@mac",
+            now: now.addingTimeInterval(60)
+        )
+        coordinator.honorBreakGlass(release)
+        #expect(coordinator.currentPolicy(at: now.addingTimeInterval(61)) == nil)
+        coordinator.startManualBlock(profile: WorkBlockProfile(name: "Writing"), minutes: 25, at: now.addingTimeInterval(120))
+        coordinator.honorBreakGlass(release)
+        #expect(coordinator.currentPolicy(at: now.addingTimeInterval(121)) != nil)
+    }
+
     @Test func allowingUntilTheBlockEndsNeedsAReason() throws {
         let coordinator = WorkBlockCoordinator(store: makeStore())
         coordinator.startManualBlock(
