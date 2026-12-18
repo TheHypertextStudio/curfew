@@ -1,6 +1,5 @@
 import ArgumentParser
 import CurfewKit
-import Darwin
 import Foundation
 
 /// Edits the saved schedule directly. The running app adopts the write on its
@@ -9,19 +8,25 @@ import Foundation
 struct ScheduleSetCommand: ParsableCommand {
     static var configuration = CommandConfiguration(
         commandName: "set",
-        abstract: "Change lock, unlock, or day-off rules for one or more weekdays.",
+        abstract: "Change weekday rules, or apply a preset to the whole week.",
         discussion: """
         Edits build on any pending change. Tightening takes effect at the next midnight. \
         Loosening any day waits 24 hours, as it does in Curfew Settings.
         """
     )
 
-    @Argument(help: "Weekdays such as monday tuesday, or all.") var weekdays: [String]
+    @Argument(help: "Weekdays such as monday tuesday, or all.") var weekdays: [String] = []
     @Option(name: .customLong("lock"), help: "Lock time in 24-hour HH:MM.") var lockTime: String?
     @Option(name: .customLong("unlock"), help: "Unlock time in 24-hour HH:MM.")
     var unlockTime: String?
     @Option(name: .customLong("day-off"), help: "Set the day off to true or false.")
     var dayOff: Bool?
+    @Option(
+        help: "Lock at curfew (time), after hours worked (hours), or at whichever comes first (combined)."
+    )
+    var mode: String?
+    @Option(help: "Work-hour limit from 1 to 16, such as 8 or 7.5.") var hours: String?
+    @Option(help: "Replace the week with \(SchedulePreset.commandNames).") var preset: String?
     @Flag(name: [.long, .customShort("n")], help: "Show the change without saving it.")
     var dryRun = false
     @Flag(name: [.long, .customShort("y")], help: "Save without asking for confirmation.")
@@ -29,49 +34,73 @@ struct ScheduleSetCommand: ParsableCommand {
     @OptionGroup var options: CLIOptions
 
     mutating func validate() throws {
+        if preset != nil {
+            guard weekdays.isEmpty, lockTime == nil, unlockTime == nil, dayOff == nil,
+                  mode == nil, hours == nil else {
+                throw ValidationError(
+                    "--preset replaces the whole week. Pass it without weekdays or day options."
+                )
+            }
+            _ = try selectedPreset()
+            return
+        }
         _ = try selectedWeekdays()
-        guard lockTime != nil || unlockTime != nil || dayOff != nil else {
-            throw ValidationError("Pass --lock, --unlock, or --day-off.")
+        guard lockTime != nil || unlockTime != nil || dayOff != nil || mode != nil || hours != nil
+        else {
+            throw ValidationError("Pass --lock, --unlock, --day-off, --mode, --hours, or --preset.")
         }
         for time in [lockTime, unlockTime].compactMap(\.self) where Self.minutes(time) == nil {
             throw ValidationError("Enter a 24-hour time in HH:MM, such as 22:00.")
         }
+        _ = try selectedMode()
+        _ = try hoursLimitMinutes()
     }
 
     func run() throws {
         let store = CurfewSettingsStore.production()
-        let settings = try store.loadChecked()
-        guard settings.hasCompletedInitialSetup else {
-            throw CLIError(
-                "state.unavailable", "Open Curfew and complete setup before editing the schedule.",
-                exitStatus: 69
+        let state = try ScheduleWrite.load(from: store)
+        let now = Date()
+        let next = try plan(
+            settings: state.settings, automaticScheduleEnabled: state.automaticScheduleEnabled,
+            now: now
+        )
+        let outcome = try ScheduleWrite.save(
+            ScheduleWrite.Outcome(before: state.settings, after: next, dryRun: dryRun),
+            store: store, coordinator: ExternalPreferencesCoordinator(), now: now
+        ) { summary in
+            try CLIConfirmation.ask(
+                summary,
+                question: "Save this change?",
+                yes: yes,
+                options: options
             )
         }
-        let enabled = AutomaticScheduleConsentPolicy.isEnabled(
-            savedConsent: store.loadAutomaticScheduleConsent(),
-            hasCompletedInitialSetup: settings.hasCompletedInitialSetup, flavor: .current
+        try ScheduleWrite.report(
+            outcome, unchanged: "The schedule already has these rules.", options: options
         )
-        let now = Date()
-        let next = try plan(settings: settings, automaticScheduleEnabled: enabled, now: now)
-        let changed = next != settings
-        let saved = try changed && !dryRun && confirm(settings: settings, next: next)
-        if saved {
-            try commit(next, replacing: settings, store: store, now: now)
-        }
-        try report(settings: settings, next: next, changed: changed, saved: saved)
     }
 
     func plan(
         settings: CurfewSettings, automaticScheduleEnabled: Bool, now: Date,
         policy: SchedulePolicyEngine = SchedulePolicyEngine()
     ) throws -> CurfewSettings {
+        if let preset = try selectedPreset() {
+            return ScheduleEdit.replacing(
+                settings, with: preset.schedule,
+                automaticScheduleEnabled: automaticScheduleEnabled, policy: policy, now: now
+            )
+        }
         let days = try selectedWeekdays()
+        let mode = try selectedMode()
+        let hoursLimit = try hoursLimitMinutes()
         let base = ScheduleEdit.base(of: settings)
-        if let day = days.first(where: { base.rule(for: $0).mode != .time }) {
+        if hoursLimit != nil,
+           let day = days.first(where: { (mode ?? base.rule(for: $0).mode) == .time }) {
             throw CLIError(
-                "state.unavailable",
-                "\(day.shortName) uses an hours limit. Use Curfew Settings to edit that day.",
-                exitStatus: 69
+                "usage.invalid_arguments",
+                "\(day.shortName) locks at curfew, so it has no work-hour limit.",
+                action: "Add --mode hours or --mode combined to lock after hours worked.",
+                exitStatus: 64
             )
         }
         return ScheduleEdit.propose(
@@ -79,105 +108,34 @@ struct ScheduleSetCommand: ParsableCommand {
             policy: policy, now: now
         ) { schedule in
             for day in days {
-                var rule = schedule.rule(for: day)
-                if let lock = lockTime.flatMap(Self.minutes) {
-                    rule.lockMinutes = lock
-                }
-                if let unlock = unlockTime.flatMap(Self.minutes) {
-                    rule.unlockMinutes = unlock
-                }
-                if let dayOff {
-                    rule.isDayOff = dayOff
-                }
-                schedule.rules[day] = rule
+                schedule.rules[day] = edited(
+                    schedule.rule(for: day), mode: mode, hoursLimit: hoursLimit
+                )
             }
         }
     }
 
-    private func confirm(settings: CurfewSettings, next: CurfewSettings) throws -> Bool {
-        if yes {
-            return true
+    private func edited(_ rule: DayRule, mode: CurfewMode?, hoursLimit: Int?) -> DayRule {
+        var rule = rule
+        if let lock = lockTime.flatMap(Self.minutes) {
+            rule.lockMinutes = lock
         }
-        guard !options.json, !options.noInput,
-              isatty(STDIN_FILENO) == 1, isatty(STDERR_FILENO) == 1 else {
-            throw ValidationError("Pass --yes to save without a terminal prompt.")
+        if let unlock = unlockTime.flatMap(Self.minutes) {
+            rule.unlockMinutes = unlock
         }
-        CLIText.diagnostic(Self.summary(from: settings, to: next) + "\nSave this change? [y/N]")
-        return ["y", "yes"].contains(readLine()?.lowercased() ?? "")
-    }
-
-    private func commit(
-        _ next: CurfewSettings, replacing settings: CurfewSettings,
-        store: CurfewSettingsStore, now: Date
-    ) throws {
-        do {
-            try store.commitSchedule(next, replacing: settings, request: nil, at: now)
-        } catch let error as CocoaError where error.code == .fileNoSuchFile {
-            throw CLIError(
-                "state.unavailable", "Open Curfew once before editing the schedule.",
-                exitStatus: 69
-            )
-        } catch let error as CocoaError where error.code == .fileWriteUnknown {
-            throw CLIError(
-                "state.changed", "The schedule changed while this command ran.",
-                action: "Run the command again to edit the latest schedule.", exitStatus: 75
-            )
+        if let dayOff {
+            rule.isDayOff = dayOff
         }
-    }
-
-    private func report(
-        settings: CurfewSettings, next: CurfewSettings, changed: Bool, saved: Bool
-    ) throws {
-        if options.json {
-            try CLIOutput.printJSON(Self.jsonObject(
-                result: saved || dryRun ? next : settings,
-                changed: changed, saved: saved, dryRun: dryRun
-            ))
-            return
+        if let mode {
+            rule.mode = mode
+            if mode != .time, rule.hoursLimitMinutes == nil {
+                rule.hoursLimitMinutes = DayRule.defaultHoursLimitMinutes
+            }
         }
-        let message = if !changed {
-            "The schedule already has these rules."
-        } else if saved {
-            "Saved.\n" + Self.summary(from: settings, to: next)
-        } else if dryRun {
-            "Dry run. Nothing was saved.\n" + Self.summary(from: settings, to: next)
-        } else {
-            "Nothing was saved."
+        if let hoursLimit {
+            rule.hoursLimitMinutes = hoursLimit
         }
-        try CLIText.print(message, title: "Schedule", options: options)
-    }
-
-    /// The schedule a `--json` caller would see from `schedule show` after
-    /// this command, plus whether anything changed and was saved.
-    static func jsonObject(
-        result: CurfewSettings, changed: Bool, saved: Bool, dryRun: Bool
-    ) throws -> [String: Any] {
-        var object = try JSONSerialization.jsonObject(with: ScheduleCommand.jsonData(
-            settings: result, automaticScheduleEnabled: true
-        )) as? [String: Any] ?? [:]
-        for key in ["schema_version", "status", "automatic_schedule_enabled"] {
-            object.removeValue(forKey: key)
-        }
-        object["changed"] = changed
-        object["saved"] = saved
-        object["dry_run"] = dryRun
-        return object
-    }
-
-    static func summary(from settings: CurfewSettings, to next: CurfewSettings) -> String {
-        let before = ScheduleEdit.base(of: settings)
-        let after = ScheduleEdit.base(of: next)
-        let lines = zip(Weekday.allCases, after.reviewLines).filter { day, _ in
-            before.rule(for: day) != after.rule(for: day)
-        }.map { "  \($0.1)" }
-        let when = if let pending = next.pendingScheduleChange {
-            "Takes effect \(pending.effectiveAt.formatted(date: .abbreviated, time: .shortened))" +
-                (pending.classification == .weaker ? " after the 24-hour wait." : ".")
-        } else {
-            "Takes effect now."
-        }
-        return (lines.isEmpty ? ["  The pending change is cancelled."] : lines)
-            .joined(separator: "\n") + "\n" + when
+        return rule
     }
 
     func selectedWeekdays() throws -> [Weekday] {
@@ -195,6 +153,42 @@ struct ScheduleSetCommand: ParsableCommand {
         return Weekday.allCases.filter(days.contains)
     }
 
+    func selectedMode() throws -> CurfewMode? {
+        switch mode?.lowercased() {
+        case nil: return nil
+        case "time": return .time
+        case "hours": return .hours
+        case "combined", "both": return .combined
+        default: throw ValidationError("Enter --mode time, hours, or combined.")
+        }
+    }
+
+    /// Settings steps work hours by the half hour; the terminal accepts any
+    /// whole number of minutes inside the same range.
+    func hoursLimitMinutes() throws -> Int? {
+        guard let hours else { return nil }
+        let bounds = Double(DayRule.hoursLimitRange.lowerBound) ...
+            Double(DayRule.hoursLimitRange.upperBound)
+        guard let value = Double(hours), value.isFinite,
+              bounds.contains(value * 60), (value * 60 - (value * 60).rounded()).magnitude < 0.0001
+        else {
+            throw ValidationError(
+                "Enter work hours from 1 to 16 in whole minutes, such as 8 or 7.5."
+            )
+        }
+        return Int((value * 60).rounded())
+    }
+
+    func selectedPreset() throws -> SchedulePreset? {
+        guard let preset else { return nil }
+        guard let match = SchedulePreset.allCases.first(where: {
+            $0.commandName == preset.lowercased()
+        }) else {
+            throw ValidationError("Enter --preset \(SchedulePreset.commandNames).")
+        }
+        return match
+    }
+
     static func minutes(_ value: String) -> Int? {
         let parts = value.split(separator: ":", omittingEmptySubsequences: false)
         guard parts.count == 2,
@@ -204,5 +198,21 @@ struct ScheduleSetCommand: ParsableCommand {
               let hour = Int(parts[0]), let minute = Int(parts[1]),
               hour < 24, minute < 60 else { return nil }
         return hour * 60 + minute
+    }
+}
+
+extension SchedulePreset {
+    /// The name `schedule set --preset` accepts.
+    var commandName: String {
+        switch self {
+        case .nineToFive: "nine-to-five"
+        case .startupHours: "startup-hours"
+        case .halfDay: "half-day"
+        }
+    }
+
+    static var commandNames: String {
+        let names = allCases.map(\.commandName)
+        return names.dropLast().joined(separator: ", ") + ", or " + (names.last ?? "")
     }
 }

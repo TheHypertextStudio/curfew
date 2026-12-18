@@ -35,7 +35,7 @@ brew upgrade --cask thehypertextstudio/tap/curfew
 ```bash
 curfew-ctl status
 curfew-ctl schedule
-curfew-ctl budget
+curfew-ctl limits
 curfew-ctl activity --days 7
 curfew-ctl reflections --days 7
 ```
@@ -59,8 +59,9 @@ sending it to another program.
 
 <Note>
   `status` reports the app's most recent enforcement observation. It reports unknown when that
-  observation is missing or stale. Budgets use Curfew's persisted grant counters and reset rules.
-  Missing or unreadable runtime state produces an error instead of a remaining budget.
+  observation is missing or stale. Limits use Curfew's persisted grant counters and reset rules.
+  Missing or unreadable runtime state produces an error instead of a remaining count. The older
+  `curfew-ctl budget` command still works and shows the same information.
 </Note>
 
 Read commands can work while the app is closed, but Curfew must have been
@@ -116,8 +117,49 @@ Drop `--dry-run` to save the change. In a terminal, Curfew shows what changes an
 asks before saving. Scripts pass `--yes`. The command saves the schedule itself,
 so Curfew's window does not need to be open. Edits build on any pending change.
 Tightening takes effect at the next midnight. Loosening any day waits 24 hours,
-just as it does in Curfew Settings. Use Curfew Settings to edit days with hours
-limits.
+just as it does in Curfew Settings.
+
+To lock after hours worked instead of at a set time, pass `--mode hours`. Pass
+`--mode combined` to lock at whichever comes first. `--hours` sets the work limit,
+from 1 to 16 hours.
+
+```bash
+curfew-ctl schedule set monday tuesday wednesday thursday friday --mode hours --hours 7.5
+```
+
+To start from one of the Settings presets, pass `--preset` with `nine-to-five`,
+`startup-hours`, or `half-day`. A preset replaces the whole week.
+
+```bash
+curfew-ctl schedule set --preset nine-to-five --dry-run
+```
+
+`curfew-ctl schedule cancel` withdraws a waiting change and keeps the rules you
+have now.
+
+## Turn on the weekly schedule
+
+If you chose **No schedule yet** during setup, this command starts locking your
+Mac on its saved schedule, the same as **Turn on weekly schedule** in Curfew.
+
+```bash
+curfew-ctl schedule auto
+```
+
+If the schedule says your Mac should be locked now, Curfew asks before turning it
+on. Scripts pass `--yes`. Once the schedule is on, it stays on. Neither Curfew
+nor the command line can turn it off, so adjust the schedule instead.
+
+## Change weekly limits
+
+```bash
+curfew-ctl limits set --extensions 2 --override-minutes 15
+curfew-ctl limits cancel extensions
+```
+
+Lowering a limit takes effect right away. Raising one waits 24 hours, as it does in
+Curfew Settings. `limits cancel` keeps the current value and drops a waiting raise.
+While your Mac is locked, you can lower a limit but not raise one.
 
 ## Protect background work
 

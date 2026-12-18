@@ -50,7 +50,7 @@ struct ScheduleCommandTests {
         #expect(!proposed.rule(for: .sunday).isDayOff)
     }
 
-    @Test("Schedule editing rejects unsupported input and protects hours rules")
+    @Test("Schedule editing rejects unsupported input")
     func scheduleInput() {
         for arguments in [
             ["mon", "--lock", "22:00"],
@@ -64,24 +64,15 @@ struct ScheduleCommandTests {
                 _ = try CurfewCLI.parseAsRoot(["schedule", "set"] + arguments)
             }
         }
-        var settings = Self.configured
-        settings.schedule = WeeklySchedule(rules: [.monday: DayRule(
-            isDayOff: false, lockMinutes: 1080, unlockMinutes: 480, mode: .hours,
-            hoursLimitMinutes: 240
-        )])
-        #expect(throws: CLIError.self) {
-            _ = try Self.command(["monday", "--lock", "22:00"])
-                .plan(settings: settings, automaticScheduleEnabled: true, now: Self.now)
-        }
     }
 
     @Test("JSON reports the resulting schedule and whether it was saved")
     func editJSON() throws {
         let next = try Self.command(["saturday", "--day-off", "false", "--dry-run"])
             .plan(settings: Self.configured, automaticScheduleEnabled: true, now: Self.now)
-        let object = try ScheduleSetCommand.jsonObject(
-            result: next, changed: true, saved: false, dryRun: true
-        )
+        let object = try ScheduleWrite.jsonObject(ScheduleWrite.Outcome(
+            before: Self.configured, after: next, dryRun: true
+        ))
         #expect(object["saved"] as? Bool == false)
         #expect(object["dry_run"] as? Bool == true)
         #expect(object["pending_change"] != nil)

@@ -29,6 +29,7 @@ struct CurfewCLI: ParsableCommand {
             CompletionCommand.self,
             ExplainCommand.self,
             ScheduleCommand.self,
+            LimitsCommand.self,
             BudgetCommand.self,
             ActivityCommand.self,
             AuditCommand.self,

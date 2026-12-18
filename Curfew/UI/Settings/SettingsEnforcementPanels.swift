@@ -63,9 +63,9 @@ struct SettingsEnforcementHealthPanel: View {
     }
 }
 
-/// Weekly counts and lengths of more time and overrides. The ranges bound
-/// each stepper to values that don't break downstream invariants (overrides
-/// have a 15-minute floor). Each row shows the value in force; a raise
+/// Weekly counts and lengths of more time and overrides. Each stepper keeps
+/// to ``WeeklyLimit/allowedRange``, which `curfew-ctl limits` shares. Each row shows the value in
+/// force; a raise
 /// waits like a looser schedule and is described under the row's label,
 /// with a button beside the stepper to keep the current value.
 struct SettingsExtensionsPanel: View {
@@ -74,10 +74,10 @@ struct SettingsExtensionsPanel: View {
     var body: some View {
         @Bindable var model = model
         return SettingsGroup("More time and overrides", footer: LimitSurfaceCopy.groupFooter) {
-            limitRow(.extensionCount, title: "More time per week", range: 0 ... 10)
-            limitRow(.extensionMinutes, title: "Length of more time", range: 5 ... 60, step: 5)
-            limitRow(.overrideCount, title: "Overrides per week", range: 0 ... 10)
-            limitRow(.overrideMinutes, title: "Length of an override", range: 15 ... 60, step: 5)
+            limitRow(.extensionCount, title: "More time per week")
+            limitRow(.extensionMinutes, title: "Length of more time")
+            limitRow(.overrideCount, title: "Overrides per week")
+            limitRow(.overrideMinutes, title: "Length of an override")
             SettingsPickerRow(
                 title: "Week starts on",
                 selection: $model.settings.resetWeekday,
@@ -91,8 +91,7 @@ struct SettingsExtensionsPanel: View {
     }
 
     private func limitRow(
-        _ limit: WeeklyLimit, title: String, detail: String? = nil,
-        range: ClosedRange<Int>, step: Int = 1
+        _ limit: WeeklyLimit, title: String, detail: String? = nil
     ) -> some View {
         let waiting = model.pendingLimitDescription(for: limit)
         let usesMinutes = limit == .extensionMinutes || limit == .overrideMinutes
@@ -105,7 +104,7 @@ struct SettingsExtensionsPanel: View {
                 get: { model.requestedLimit(limit) },
                 set: { model.requestLimit(limit, value: $0) }
             ),
-            range: range, step: step, usesMinutes: usesMinutes,
+            range: limit.allowedRange, step: limit.step, usesMinutes: usesMinutes,
             shownValue: model.settings[limit],
             action: waiting == nil ? nil : SettingsRowAction(
                 title: LimitSurfaceCopy.keep(standing),

@@ -181,7 +181,7 @@ enum ScheduleLockRule {
         let working = Weekday.allCases.map { schedule.rule(for: $0) }.filter { !$0.isDayOff }
         guard let first = working.first
         else { return Current(mode: .time, hours: 8, isMixed: false) }
-        let hours = Double(first.hoursLimitMinutes ?? 8 * 60) / 60
+        let hours = Double(first.hoursLimitMinutes ?? DayRule.defaultHoursLimitMinutes) / 60
         let isMixed = working.contains {
             $0.mode != first.mode ||
                 ($0.mode != .time && $0.hoursLimitMinutes != first.hoursLimitMinutes)
@@ -207,6 +207,9 @@ enum ScheduleLockRule {
 
 /// One advanced control for how every working day locks.
 struct ScheduleLockRuleControl: View {
+    private static let hours = Double(DayRule.hoursLimitRange.lowerBound) / 60 ...
+        Double(DayRule.hoursLimitRange.upperBound) / 60
+
     @Environment(CurfewAppModel.self) private var model
     @State private var isExpanded = false
 
@@ -233,9 +236,12 @@ struct ScheduleLockRuleControl: View {
                     Stepper(
                         value: Binding(
                             get: { current.hours },
-                            set: { apply(mode: current.mode, hours: max(1, min(16, $0))) }
+                            set: { apply(
+                                mode: current.mode,
+                                hours: max(Self.hours.lowerBound, min(Self.hours.upperBound, $0))
+                            ) }
                         ),
-                        in: 1 ... 16,
+                        in: Self.hours,
                         step: 0.5
                     ) {
                         Text("Work limit: \(ScheduleLockRule.hoursText(current.hours))")
