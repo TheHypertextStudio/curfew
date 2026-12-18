@@ -17,6 +17,13 @@ extension CLIHelp {
                 command: "curfew-ctl work policy --json",
                 description: "Read the browser work policy in a script."
             )
+        ],
+        "account": [
+            Example(command: "curfew-ctl account", description: "Show the account connection."),
+            Example(
+                command: "ssh -t studio.local curfew-ctl account enroll",
+                description: "Connect another Mac over SSH."
+            )
         ]
     ]
 }

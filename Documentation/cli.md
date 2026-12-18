@@ -101,6 +101,10 @@ When enforcement stalls or a pending system shutdown fails to cancel during a lo
 
 Commands that install system state or remove records default to safe previews. `curfew-ctl setup` and `curfew-ctl request prune` report planned changes without touching disk unless `--apply` is passed. `curfew-ctl schedule set`, `schedule cancel`, `limits set`, `limits cancel`, and applied pruning ask for `[y/N]` confirmation on an interactive terminal and require `--yes` in unattended scripts. `schedule auto` asks only when it would lock the Mac right away, as the Mac app does. Mutating commands accept `--dry-run` (`-n`).
 
+### Account enrollment
+
+Connecting a Mac to a Curfew account creates device keys in the Keychain, runs an OAuth approval, and sometimes asks for a Recovery Key. `curfew-ctl account enroll` reimplements none of that. It hands the terminal to the app bundled with it, `Curfew.app/Contents/MacOS/Curfew --ssh-enroll`, which prints a link to approve on another Mac, reads secrets from the terminal rather than from arguments, and signals a running app to adopt the connection. The command therefore needs an interactive terminal, such as `ssh -t`, and the copy of `curfew-ctl` installed inside `Curfew.app`. `curfew-ctl account status` reads the saved connection without touching the Keychain.
+
 ## Related documents
 
 - Cross-product CLI flags, JSON format, color, paging, and exit codes: [Studio CLI standard](https://github.com/TheHypertextStudio/product-standards/blob/main/docs/cli.md)
