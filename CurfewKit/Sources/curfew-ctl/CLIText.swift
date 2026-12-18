@@ -15,7 +15,7 @@ enum CLIText {
         let terminal = isatty(STDOUT_FILENO) == 1
         var size = winsize()
         _ = ioctl(STDOUT_FILENO, TIOCGWINSZ, &size)
-        let width = Int(environment["COLUMNS"] ?? "") ?? (size.ws_col > 0 ? Int(size.ws_col) : 80)
+        let width = proseWidth(columns: environment["COLUMNS"], terminalColumns: Int(size.ws_col))
         let rows = Int(environment["LINES"] ?? "") ?? (size.ws_row > 0 ? Int(size.ws_row) : 24)
         let result = preformatted ? text : render(
             text, title: title, terminal: terminal, width: width,
@@ -40,10 +40,25 @@ enum CLIText {
 
     static func diagnostic(_ text: String) {
         let environment = ProcessInfo.processInfo.environment
-        let width = Int(environment["COLUMNS"] ?? "") ?? 80
+        var size = winsize()
+        _ = ioctl(STDERR_FILENO, TIOCGWINSZ, &size)
+        let width = proseWidth(columns: environment["COLUMNS"], terminalColumns: Int(size.ws_col))
         let terminal = isatty(STDERR_FILENO) == 1
         let result = render(text, title: "Curfew", terminal: terminal, width: width, color: false)
         FileHandle.standardError.write(Data((result + "\n").utf8))
+    }
+
+    /// Lines longer than this are hard to read on a wide terminal, so prose
+    /// stops here even when the window is wider.
+    static let maximumProseWidth = 80
+
+    /// The Studio CLI standard's width (`COLUMNS`, then the terminal, then 80),
+    /// never wider than ``maximumProseWidth``.
+    static func proseWidth(columns: String?, terminalColumns: Int?) -> Int {
+        let detected = columns.flatMap(Int.init).flatMap { $0 > 0 ? $0 : nil }
+            ?? terminalColumns.flatMap { $0 > 0 ? $0 : nil }
+            ?? maximumProseWidth
+        return min(detected, maximumProseWidth)
     }
 
     static func render(
@@ -59,6 +74,8 @@ enum CLIText {
             guard !line.isEmpty else { return "" }
             let existing = String(line.prefix(while: { $0 == " " }))
             let margin = "  " + existing
+            // An indented line is a command or example to copy, so it stays whole.
+            if existing.count >= 4 { return margin + line.dropFirst(existing.count) }
             return wrap(String(line.dropFirst(existing.count)), width: max(1, width - margin.count))
                 .map { margin + $0 }.joined(separator: "\n")
         }
@@ -96,7 +113,7 @@ enum CLIText {
     static func wrap(_ text: String, width: Int) -> [String] {
         var result: [String] = []
         var line = ""
-        for word in text.split(whereSeparator: \.isWhitespace) {
+        for word in joiningCommands(tokens(text)) {
             if !line.isEmpty, line.count + 1 + word.count > width {
                 result.append(line)
                 line = ""
@@ -105,6 +122,62 @@ enum CLIText {
         }
         if !line.isEmpty {
             result.append(line)
+        }
+        return result
+    }
+
+    /// Words, except that a `backticked` command is one token, so a wrap never
+    /// splits a command someone will copy.
+    private static func tokens(_ text: String) -> [String] {
+        var result: [String] = []
+        var current = ""
+        var inCode = false
+        for character in text {
+            if character == "`" { inCode.toggle() }
+            if character.isWhitespace, !inCode {
+                if !current.isEmpty { result.append(current) }
+                current = ""
+            } else {
+                current.append(character)
+            }
+        }
+        if !current.isEmpty { result.append(current) }
+        return result
+    }
+
+    /// Joins a `curfew-ctl` command named in prose, such as "run curfew-ctl
+    /// break-glass --help.", into one token: the program, its real subcommand
+    /// names and any flags, up to the punctuation that ends the phrase.
+    static func joiningCommands(_ words: [String]) -> [String] {
+        var result: [String] = []
+        var index = 0
+        while index < words.count {
+            var end = index
+            if words[index] == "sudo", index + 1 < words.count, words[index + 1] == "curfew-ctl" {
+                end += 1
+            }
+            guard words[end] == "curfew-ctl", !words[end].hasSuffix(".") else {
+                result.append(words[index])
+                index += 1
+                continue
+            }
+            var command: any ParsableCommand.Type = CurfewCLI.self
+            while end + 1 < words.count {
+                let next = words[end + 1]
+                let bare = next.trimmingCharacters(in: CharacterSet(charactersIn: ".,;:)"))
+                if bare.hasPrefix("-") {
+                    end += 1
+                } else if let sub = command.configuration.subcommands
+                    .first(where: { $0._commandName == bare }) {
+                    command = sub
+                    end += 1
+                } else {
+                    break
+                }
+                if bare != next { break }
+            }
+            result.append(words[index ... end].joined(separator: " "))
+            index = end + 1
         }
         return result
     }
