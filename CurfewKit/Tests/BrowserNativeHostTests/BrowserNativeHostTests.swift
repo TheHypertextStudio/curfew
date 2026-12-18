@@ -135,6 +135,40 @@ struct BrowserNativeHostTests {
         #expect(response.policyRevision == finalRevision)
     }
 
+    @Test func focusReportsAreKeptPerProfileAndBadKeysAreRefused() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BrowserNativeStore(directory: directory)
+        try store.activate()
+        let host = BrowserNativeHost(store: store, callerOrigin: "test")
+        let focus = try focusRequest(profileKey: "0123456789abcdef0123456789abcdef", focused: true)
+        #expect(await host.handle(focus).error == nil)
+        #expect(try store.profileFocus().map(\.focused) == [true])
+        let heartbeat = try BrowserNativeRequest.decode(JSONSerialization.data(withJSONObject: [
+            "schemaVersion": "browser-host/1", "requestId": "beat", "type": "heartbeat",
+            "profileKey": "0123456789abcdef0123456789abcdef"
+        ]))
+        #expect(await host.handle(heartbeat).error == nil)
+        #expect(throws: BrowserNativeError.self) { try focusRequest(
+            profileKey: "short",
+            focused: true
+        ) }
+        #expect(throws: BrowserNativeError.self) {
+            try BrowserNativeRequest.decode(JSONSerialization.data(withJSONObject: [
+                "schemaVersion": "browser-host/1", "requestId": "f", "type": "focus",
+                "profileKey": "0123456789abcdef0123456789abcdef"
+            ]))
+        }
+    }
+
+    private func focusRequest(profileKey: String, focused: Bool) throws -> BrowserNativeRequest {
+        try BrowserNativeRequest.decode(JSONSerialization.data(withJSONObject: [
+            "schemaVersion": "browser-host/1", "requestId": "focus", "type": "focus",
+            "profileKey": profileKey, "focused": focused
+        ]))
+    }
+
     private func request(type: String) throws -> BrowserNativeRequest {
         var object: [String: Any] = [
             "schemaVersion": "browser-host/1",

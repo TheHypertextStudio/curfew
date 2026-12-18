@@ -56,6 +56,8 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
         case getPolicy = "get_policy"
         case reviewDestination = "review_destination"
         case heartbeat
+        /// A window in the extension's own Chrome profile gained or lost focus.
+        case focus
     }
 
     public let schemaVersion: String
@@ -66,6 +68,9 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
     public let destination: NormalizedHTTPDestination?
     public var justification: String?
     public var challengeAnswer: String?
+    /// The extension's random per-profile key: 32 lowercase hex characters.
+    public var profileKey: String?
+    public var focused: Bool?
 
     public static func decode(_ data: Data) throws -> Self {
         guard data.count <= maximumEncodedBytes,
@@ -73,20 +78,7 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
               let typeValue = object["type"] as? String,
               let type = MessageType(rawValue: typeValue)
         else { throw BrowserNativeError.invalidRequest }
-        var keys: Set = ["schemaVersion", "requestId", "type"]
-        if type == .getPolicy {
-            keys.insert("knownPolicyRevision")
-        }
-        if type == .reviewDestination {
-            keys.formUnion(["sessionId", "destination", "justification", "challengeAnswer"])
-            guard let destination = object["destination"] as? [String: Any],
-                  Set(destination.keys) == ["origin", "path"],
-                  let origin = destination["origin"] as? String,
-                  let path = destination["path"] as? String
-            else { throw BrowserNativeError.invalidRequest }
-            _ = try BrowserDestinationScope.validatedOrigin(origin)
-            _ = try BrowserDestinationScope.validatedPathPrefix(origin: origin, path: path)
-        }
+        let keys = try allowedKeys(for: type, in: object)
         guard Set(object.keys).isSubset(of: keys) else { throw BrowserNativeError.invalidRequest }
         let result = try BrowserNativeJSON.decode(Self.self, from: data)
         guard try BrowserNativeJSON.encode(result).count <= maximumEncodedBytes else {
@@ -106,6 +98,9 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
                   (result.challengeAnswer?.utf8.count ?? 0) <= 8192
             else { throw BrowserNativeError.invalidRequest }
         }
+        if let key = result.profileKey, !Self.isProfileKey(key) {
+            throw BrowserNativeError.invalidRequest
+        }
         if let revision = result.knownPolicyRevision,
            revision.isEmpty || revision.utf8.count > 128 {
             throw BrowserNativeError.invalidRequest
@@ -113,8 +108,45 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
         return result
     }
 
+    /// The keys each message type may carry, after checking the fields that
+    /// type requires.
+    private static func allowedKeys(
+        for type: MessageType,
+        in object: [String: Any]
+    ) throws -> Set<String> {
+        var keys: Set = ["schemaVersion", "requestId", "type"]
+        if type == .getPolicy {
+            keys.insert("knownPolicyRevision")
+        }
+        if type == .heartbeat {
+            keys.insert("profileKey")
+        }
+        if type == .focus {
+            keys.formUnion(["profileKey", "focused"])
+            guard object["focused"] is Bool, object["profileKey"] != nil
+            else { throw BrowserNativeError.invalidRequest }
+        }
+        if type == .reviewDestination {
+            keys.formUnion(["sessionId", "destination", "justification", "challengeAnswer"])
+            guard let destination = object["destination"] as? [String: Any],
+                  Set(destination.keys) == ["origin", "path"],
+                  let origin = destination["origin"] as? String,
+                  let path = destination["path"] as? String
+            else { throw BrowserNativeError.invalidRequest }
+            _ = try BrowserDestinationScope.validatedOrigin(origin)
+            _ = try BrowserDestinationScope.validatedPathPrefix(origin: origin, path: path)
+        }
+        return keys
+    }
+
+    static func isProfileKey(_ key: String) -> Bool {
+        key.utf8.count == 32 && key.utf8
+            .allSatisfy { (48 ... 57).contains($0) || (97 ... 102).contains($0) }
+    }
+
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, type, knownPolicyRevision, destination, justification, challengeAnswer
+        case profileKey, focused
         case requestID = "requestId"
         case sessionID = "sessionId"
     }

@@ -48,4 +48,36 @@ struct WorkBlockBlockedViewTests {
         )
         try await Task.sleep(for: .seconds(8))
     }
+
+    @Test(arguments: [
+        ("com.apple.Safari", WorkBlockBlockedKind.otherBrowser, "safari"),
+        ("com.google.Chrome", WorkBlockBlockedKind.chromeProfile, "chrome-profile")
+    ])
+    func browserNoticesOfferNoReason(
+        bundleID: String,
+        kind: WorkBlockBlockedKind,
+        name: String
+    ) async throws {
+        let store = WorkBlockStore(
+            directory: FileManager.default.temporaryDirectory
+                .appendingPathComponent("blocked-\(UUID().uuidString)", isDirectory: true)
+        )
+        let coordinator = WorkBlockCoordinator(store: store)
+        coordinator.startManualBlock(
+            profile: WorkBlockProfile(name: "Complete LVBT social strategy"), minutes: 50,
+            at: Date()
+        )
+        let panel = WorkBlockBlockedPanel(coordinator: coordinator)
+        panel.show(bundleID: bundleID, kind: kind)
+        defer { panel.close() }
+        #expect(panel.state.reasonPrompt == nil)
+        #expect(panel.state.explanation != nil)
+        let window = try #require(panel.window)
+        guard let directory = ProcessInfo.processInfo.environment["CURFEW_CAPTURE_DIR"]
+        else { return }
+        try String(window.windowNumber).write(
+            toFile: directory + "/window-id-" + name, atomically: true, encoding: .utf8
+        )
+        try await Task.sleep(for: .seconds(6))
+    }
 }

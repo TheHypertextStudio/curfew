@@ -51,7 +51,12 @@ response echoes it. Requests reject unknown fields. For example:
 { "schemaVersion": "browser-host/1", "requestId": "policy-1", "type": "get_policy" }
 ```
 
-`heartbeat` accepts only those three fields. `get_policy` also accepts an
+`heartbeat` accepts those three fields and an optional `profileKey`. `focus`
+requires `profileKey` and a boolean `focused`. A profile key is 32 lowercase
+hex characters that the extension generates once per Chrome profile, so the
+host can tell profiles apart without learning their names. The host keeps the
+latest focus report per profile in `profile-focus.json`, and a heartbeat with a
+key refreshes when that profile was last seen. `get_policy` also accepts an
 optional `knownPolicyRevision`. When that value matches the current signed
 record, the host waits up to 25 seconds for Curfew to publish another revision.
 The host checks the signed record every 100 milliseconds during that bounded

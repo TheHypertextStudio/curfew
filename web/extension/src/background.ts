@@ -1,6 +1,7 @@
 import { BrowserPolicyController, type NavigationError } from './controller';
 import { nativeHostName } from './config';
 import { PolicyChangeWatcher } from './policy-watch';
+import { ProfileFocusReporter } from './profile-focus';
 import type { DynamicRule } from './rules';
 
 const expiryAlarmName = 'curfew-policy-expiry';
@@ -44,6 +45,12 @@ interface ChromeAPI {
       ): void;
     };
   };
+  windows: {
+    WINDOW_ID_NONE: number;
+    onFocusChanged: {
+      addListener(listener: (windowId: number) => void): void;
+    };
+  };
   webNavigation: {
     onErrorOccurred: {
       addListener(listener: (details: NavigationError) => void): void;
@@ -66,6 +73,12 @@ interface ChromeAPI {
 }
 
 const chromeAPI = chrome as ChromeAPI;
+const profileFocus = new ProfileFocusReporter({
+  storage: chromeAPI.storage.local,
+  send: (request) => chromeAPI.runtime.sendNativeMessage(nativeHostName, request),
+  randomBytes: () => crypto.getRandomValues(new Uint8Array(16)),
+  randomID: () => crypto.randomUUID(),
+});
 const controller = new BrowserPolicyController({
   storage: chromeAPI.storage.local,
   dynamicRules: {
@@ -100,9 +113,14 @@ const controller = new BrowserPolicyController({
   extensionURL: (path) => chromeAPI.runtime.getURL(path),
   now: () => new Date(),
   randomID: () => crypto.randomUUID(),
+  profileKey: () => profileFocus.profileKey(),
   nativeHostName,
 });
 const policyWatcher = new PolicyChangeWatcher(() => controller.waitForPolicyChange());
+
+chromeAPI.windows.onFocusChanged.addListener((windowId) => {
+  void profileFocus.report(windowId !== chromeAPI.windows.WINDOW_ID_NONE);
+});
 
 chromeAPI.webNavigation.onErrorOccurred.addListener((details) => {
   void controller.handleNavigationError(details);

@@ -13,10 +13,31 @@ final class WorkBlockBlockedState {
     var bundleID = ""
     var blockTitle = ""
     var canRequestBreak = true
+    var kind: WorkBlockBlockedKind = .app
     var reason = ""
     var onAdd: (String) -> Void = { _ in }
     var onBreak: () -> Void = {}
     var onDismiss: () -> Void = {}
+
+    var title: String {
+        switch kind {
+        case .app, .otherBrowser: "\(appName) is blocked during this work block"
+        case .chromeProfile: "This Chrome profile is blocked during this work block"
+        }
+    }
+
+    /// Nil when a reason cannot let this app through.
+    var reasonPrompt: String? {
+        kind == .app ? "To allow it until the block ends, give a reason." : nil
+    }
+
+    var explanation: String? {
+        switch kind {
+        case .app: nil
+        case .otherBrowser: "Use Chrome for websites during a work block."
+        case .chromeProfile: "Install the Curfew extension in this profile, or use a profile that has it."
+        }
+    }
 
     var reasonIsLongEnough: Bool {
         reason.trimmingCharacters(in: .whitespacesAndNewlines).count
@@ -37,7 +58,13 @@ struct WorkBlockBlockedView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CurfewSpacing.large) {
             header
-            reasonField
+            if state.reasonPrompt != nil {
+                reasonField
+            } else if let explanation = state.explanation {
+                Text(explanation)
+                    .font(.system(size: 13, weight: .medium))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             actions
         }
         .foregroundStyle(Self.text)
@@ -72,7 +99,7 @@ struct WorkBlockBlockedView: View {
             .frame(width: 44, height: 44)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: CurfewSpacing.xSmall) {
-                Text("\(state.appName) is blocked during this work block")
+                Text(state.title)
                     .font(.system(size: 19, weight: .semibold, design: .rounded))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(state.blockTitle)
@@ -85,7 +112,7 @@ struct WorkBlockBlockedView: View {
 
     private var reasonField: some View {
         VStack(alignment: .leading, spacing: CurfewSpacing.small) {
-            Text("To allow it until the block ends, give a reason.")
+            Text(state.reasonPrompt ?? "")
                 .font(.system(size: 13, weight: .medium))
                 .fixedSize(horizontal: false, vertical: true)
             TextField(
@@ -111,10 +138,12 @@ struct WorkBlockBlockedView: View {
 
     private var actions: some View {
         HStack(spacing: CurfewSpacing.large) {
-            Button("Allow until block ends", action: add)
-                .buttonStyle(.horizonGlassProminent)
-                .disabled(!state.reasonIsLongEnough)
-                .accessibilityIdentifier("work-block-add")
+            if state.reasonPrompt != nil {
+                Button("Allow until block ends", action: add)
+                    .buttonStyle(.horizonGlassProminent)
+                    .disabled(!state.reasonIsLongEnough)
+                    .accessibilityIdentifier("work-block-add")
+            }
             Button(
                 state.canRequestBreak ? "Take a 15-minute break" : "Break already used",
                 action: state.onBreak
