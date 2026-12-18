@@ -109,6 +109,27 @@ Builds, deployments, and test runs can claim a temporary lease through `curfew-c
 
 Task-based browser enforcement is related but separate. `curfew-ctl work policy` shows the saved destination mappings and the live policy the app last gave the Chrome extension: the current Docket task, the sites it allows, any temporary grants, and an active break. It reads the policy the app settled on rather than recomputing it, so the terminal and the browser cannot disagree.
 
+### Starting work blocks from scripts
+
+A script, an assistant or a webhook relay can start a work block, or extend one, in three ways. All three take the same request, `WorkBlockStartRequest` in curfew-protocols' `work-block.json`. That request is a saved profile name and an end time. None of the three can end or shorten a block. Only the owner can end one early, with `sudo curfew-ctl break-glass`. Otherwise a block runs to its planned end.
+
+1. `curfew-ctl block start --profile Snorkel --until 17:30` takes an ISO 8601 time, a time of day (the next one to come) or a length such as `+90m`. `curfew-ctl block end` exits with status 69 and points at break-glass.
+2. The local MCP server offers `curfew_start_work_block` with `profile` and `until` (a UTC instant). The server offers no tool that ends or stops a block.
+3. The app listens on `127.0.0.1` at a random port while it runs. It writes the address to `WorkBlocks/endpoint.json` in Curfew's Application Support folder. It accepts `POST /v1/work-blocks` with the request as JSON and `Authorization: Bearer <token>`. The token is 64 hex characters in the login keychain under the service `studio.hypertext.curfew.work-block-endpoint` (`studio.hypertext.curfew.studio.dev.work-block-endpoint` for Curfew Dev). The endpoint refuses a caller that is not on this Mac with 403, a missing or wrong token with 401, any other path with 404, and any method but POST with 405.
+
+The CLI and the MCP server queue the request in `WorkBlocks/Inbox` and wait up to five seconds for the app's answer. If the app is not running, the request stays queued, and the app applies it at launch. Every route checks the same things. The profile must exist, the end must be in the future, and a block started this way may run at most 12 hours. A repeat request for the same profile extends that block when its end is later and changes nothing when it is earlier. Each route answers `started`, `extended` or `unchanged`, along with the block's end.
+
+A Docket webhook can use the endpoint through a small local relay when Docket can call one. This example starts a block for the task's profile until the task's due time:
+
+```sh
+endpoint=$(jq -r .url "$HOME/Library/Application Support/Curfew/WorkBlocks/endpoint.json")
+token=$(security find-generic-password -s studio.hypertext.curfew.work-block-endpoint -a bearer-token -w)
+curl -sS "$endpoint" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+  -d '{"schemaVersion":"work-block-start/1","profile":"Snorkel","until":"2027-01-15T22:00:00Z"}'
+```
+
+The first time `security` reads the token, macOS asks you to allow it.
+
 ### Break-glass recovery
 
 When enforcement stalls or a pending system shutdown fails to cancel during a lockout, `sudo curfew-ctl break-glass` recovers the session locally or over SSH. It targets the signed-in console user rather than shell `HOME`, writes a private recovery record, suspends destructive background shutdown enforcement, and attempts to cancel any scheduled power-off. The display stays locked so break-glass stops unwanted shutdowns without becoming an unlock shortcut.

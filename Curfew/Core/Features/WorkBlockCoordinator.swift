@@ -86,6 +86,27 @@ final class WorkBlockCoordinator {
         persist()
     }
 
+    /// Starts or extends a block for a script, an assistant or the loopback
+    /// endpoint. None of them can end or shorten one.
+    func start(_ request: WorkBlockStartRequest, at date: Date) -> WorkBlockInbox.Outcome {
+        do {
+            let result = try engine.start(request, profiles: profiles, at: date)
+            persist()
+            return .success(result)
+        } catch let error as WorkBlockStartError {
+            return .failure(error)
+        } catch {
+            return .failure(.malformedRequest)
+        }
+    }
+
+    /// Answers every request `curfew-ctl` and `curfew-mcp` have queued.
+    func drain(_ inbox: WorkBlockInbox, at date: Date) {
+        for request in inbox.pending() {
+            inbox.complete(request.id, with: start(request, at: date))
+        }
+    }
+
     /// Lets one more app through for the rest of the running blocks. The
     /// typed reason gates the action but is never stored.
     @discardableResult
