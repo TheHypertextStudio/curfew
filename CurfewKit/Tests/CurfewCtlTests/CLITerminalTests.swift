@@ -49,8 +49,10 @@ struct CLITerminalTests {
 
     @Test("A curfew-ctl command named in prose wraps as one piece")
     func namedCommandsStayWhole() {
-        let words = "For emergency shutdown recovery, see curfew-ctl break-glass --help. Then run sudo curfew-ctl status to check."
-            .split(separator: " ").map(String.init)
+        let words = (
+            "For emergency shutdown recovery, see curfew-ctl break-glass --help. "
+                + "Then run sudo curfew-ctl status to check."
+        ).split(separator: " ").map(String.init)
         let joined = CLIText.joiningCommands(words)
         #expect(joined.contains("curfew-ctl break-glass --help."))
         #expect(joined.contains("sudo curfew-ctl status"))
