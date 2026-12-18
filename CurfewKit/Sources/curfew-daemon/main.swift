@@ -200,11 +200,40 @@ private func logEnforcementEvent(
     }
 }
 
+private var workBlockGuard = WorkBlockGuard()
+
+/// Brings Curfew back when it stops heartbeating mid-block. The daemon is root
+/// and Curfew is a GUI app, so it launches it in the console user's session.
+private func guardWorkBlock(now: Date) {
+    let store = WorkBlockStore()
+    let decision = workBlockGuard.decide(
+        blockRunning: store.hasRunningBlock(at: now),
+        heartbeatAge: WorkBlockHeartbeat(directory: store.directory).age(at: now),
+        at: now
+    )
+    guard decision == .relaunchApp else { return }
+    var console = stat()
+    guard stat("/dev/console", &console) == 0, console.st_uid != 0 else { return }
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+    process.arguments = [
+        "asuser", "\(console.st_uid)", "/usr/bin/open", "-g",
+        "-b", CurfewFlavor.current.bundleIdentifier, "--args", "--background"
+    ]
+    do {
+        try process.run()
+        daemonLogger.notice("Curfew stopped during a work block; relaunching it")
+    } catch {
+        daemonLogger.error("work block relaunch failed: \(error.localizedDescription, privacy: .public)")
+    }
+}
+
 private func evaluatePolicy(
     status: PrivilegedDaemonStatus, now: Date, requiresAuthenticatedHeartbeat: Bool,
     authenticatedHeartbeatAge: TimeInterval
 ) -> Bool {
     touchDaemonHeartbeat(now: now)
+    guardWorkBlock(now: now)
     let record = status.activeRecord
     let heartbeatAge = requiresAuthenticatedHeartbeat
         ? authenticatedHeartbeatAge
