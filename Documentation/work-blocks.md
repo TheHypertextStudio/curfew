@@ -81,3 +81,26 @@ and one for every block.
 
 Each profile in Settings has a Start button for 25, 50 or 90 minutes. A block
 started there has a planned end, so nothing in the app ends it early.
+
+## Browsers during a block
+
+Sites during a block go through Chrome, where the Curfew extension enforces
+the block's sites. Every other browser Curfew recognizes is blocked as an app,
+even if a profile lists it, and its notice offers no reason field. The list is
+`WorkBlockBrowsers.otherBrowserBundleIDs`.
+
+Chrome stays usable only in a profile that runs the extension. Each profile's
+extension reports focus changes with a random profile key, and
+`ChromeProfileCheck` decides what is in front:
+
+1. If a profile seen in the last 90 seconds claims focus, the window belongs
+   to a profile with the extension, and Chrome stays.
+2. If Chrome has been in front for 1.5 seconds since the last report and no
+   profile claims focus, the window belongs to a profile without the
+   extension. Curfew minimizes that window through Accessibility, or hides
+   Chrome if it cannot, and shows a notice asking for the extension in that
+   profile.
+3. Before those 1.5 seconds pass, Curfew waits and checks again.
+
+A profile key never names the profile. A blur from one profile never revokes
+another profile's claim, because each extension only sees its own windows.

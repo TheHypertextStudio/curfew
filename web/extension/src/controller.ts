@@ -68,6 +68,8 @@ export interface BrowserControllerDependencies {
   extensionURL(path: string): string;
   now(): Date;
   randomID(): string;
+  /** The profile's random key, sent with each heartbeat when present. */
+  profileKey?(): Promise<string>;
   nativeHostName: string;
 }
 
@@ -238,7 +240,7 @@ function nextExpiry(policy: BrowserPolicySnapshot | null, now: Date): Date | nul
   return candidates.length === 0 ? null : new Date(Math.min(...candidates));
 }
 
-function readNativeResponse(
+export function readNativeResponse(
   value: unknown,
   requestID: string,
   type: NativeResponse['type'],
@@ -884,6 +886,9 @@ export class BrowserPolicyController {
       schemaVersion: 'browser-host/1',
       requestId: requestID,
       type: 'heartbeat',
+      ...(this.dependencies.profileKey === undefined
+        ? {}
+        : { profileKey: await this.dependencies.profileKey() }),
     });
     readNativeResponse(response, requestID, 'heartbeat');
   }

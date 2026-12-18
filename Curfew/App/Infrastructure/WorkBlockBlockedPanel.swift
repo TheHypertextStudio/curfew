@@ -24,12 +24,13 @@ final class WorkBlockBlockedPanel {
         state.onDismiss = { [weak self] in self?.close() }
     }
 
-    func show(bundleID: String) {
+    func show(bundleID: String, kind: WorkBlockBlockedKind = .app) {
         guard let policy = coordinator.currentPolicy(at: now()) else { return }
         if state.bundleID != bundleID || panel == nil {
             state.reason = ""
         }
         state.bundleID = bundleID
+        state.kind = kind
         state.blockTitle = policy.blocks.first?.title ?? "your work block"
         state.canRequestBreak = coordinator.canRequestBreak(at: now())
         let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)

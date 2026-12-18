@@ -22,7 +22,10 @@ extension CurfewAppModel {
               !RuntimeEnvironment.isUnitTestHost, !RuntimeEnvironment.isDemoFixture else { return }
         let panel = WorkBlockBlockedPanel(coordinator: workBlocks)
         let enforcer = WorkBlockAppEnforcer(
-            system: .live(showBlocked: { panel.show(bundleID: $0) }),
+            system: .live(
+                showBlocked: { panel.show(bundleID: $0, kind: $1) },
+                profileFocus: { (try? BrowserNativeStore().profileFocus()) ?? [] }
+            ),
             policy: { [weak self] in
                 guard let self else { return WorkBlockAppPolicy(
                     block: nil,

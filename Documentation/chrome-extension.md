@@ -87,6 +87,11 @@ revision as active. A host failure stops the wait without changing cached rules.
 The next alarm refresh starts one new wait after the host recovers. Repeated
 alarm events cannot create duplicate waits.
 
+The worker also sends `focus` when a window in its own profile gains or loses
+focus, through `chrome.windows.onFocusChanged`. During a work block Curfew
+treats a Chrome window that no profile claims as a profile without the
+extension and minimizes it. A failed report changes nothing in the browser.
+
 An active policy installs one priority-1 block rule for HTTP and HTTPS
 `main_frame` requests. Exact-origin and segment-bounded path-prefix rules use
 priority 100. Path matching is case-sensitive, while URL parsing still

@@ -98,4 +98,22 @@ struct WorkBlockAppPolicyTests {
         #expect(detail["bundleID"] == .string("com.spotify.client"))
         #expect(detail["decision"] == .string("blocked"))
     }
+
+    @Test(
+        "Other browsers are blocked even when a profile lists them, and cannot be allowed by reason"
+    )
+    func otherBrowsersBlocked() {
+        let listed = policy(apps: ["com.apple.Safari", "org.mozilla.firefox"])
+        #expect(listed.decision(for: "com.apple.Safari") == .block)
+        #expect(listed.decision(for: "org.mozilla.firefox") == .block)
+        #expect(!listed.allowsReasonedAccess(for: "com.apple.Safari"))
+        #expect(listed.allowsReasonedAccess(for: "com.spotify.client"))
+    }
+
+    @Test("Chrome is the work browser and stays allowed")
+    func chromeAllowed() {
+        #expect(policy().decision(for: "com.google.Chrome") == .allow)
+        #expect(WorkBlockBrowsers.isWorkBrowser("com.google.Chrome"))
+        #expect(!WorkBlockBrowsers.isWorkBrowser("com.google.Chrome.canary"))
+    }
 }
