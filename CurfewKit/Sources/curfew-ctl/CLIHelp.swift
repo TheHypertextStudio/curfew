@@ -64,6 +64,33 @@ enum CLIHelp {
             Example(
                 command: "curfew-ctl schedule set all --lock 22:00 --unlock 05:00 --dry-run",
                 description: "Preview a change to every weekday."
+            ),
+            Example(
+                command: "curfew-ctl schedule set monday tuesday --mode hours --hours 7.5",
+                description: "Lock after hours worked on two days."
+            ),
+            Example(
+                command: "curfew-ctl schedule set --preset nine-to-five --dry-run",
+                description: "Preview a preset for the whole week."
+            ),
+            Example(
+                command: "curfew-ctl schedule cancel",
+                description: "Withdraw a waiting change."
+            ),
+            Example(
+                command: "curfew-ctl schedule auto",
+                description: "Start locking on the saved schedule."
+            )
+        ],
+        "limits": [
+            Example(command: "curfew-ctl limits", description: "Read limits and what remains."),
+            Example(
+                command: "curfew-ctl limits set --extensions 2 --override-minutes 15",
+                description: "Change weekly limits."
+            ),
+            Example(
+                command: "curfew-ctl limits cancel extensions",
+                description: "Withdraw a waiting raise."
             )
         ],
         "activity": [
@@ -87,10 +114,10 @@ enum CLIHelp {
             )
         ],
         "budget": [
-            Example(command: "curfew-ctl budget", description: "Read remaining grants."),
+            Example(command: "curfew-ctl limits", description: "Read limits and what remains."),
             Example(
                 command: "curfew-ctl budget --json",
-                description: "Read grant counts in a script."
+                description: "Read the same fields in an older script."
             )
         ],
         "audit": [
@@ -188,7 +215,8 @@ enum CLIHelp {
         let defaults = [
             "": "Run without a command to show current status.\n\n",
             "work": "Run work without a subcommand to list active claims.\n\n",
-            "schedule": "Run schedule without a subcommand to show saved rules.\n\n"
+            "schedule": "Run schedule without a subcommand to show saved rules.\n\n",
+            "limits": "Run limits without a subcommand to show weekly limits.\n\n"
         ]
         let guide = CurfewServiceEndpoints.production.siteOrigin.appending(path: "docs/cli")
         return "EXAMPLES\n" + rows.joined(separator: "\n\n") +

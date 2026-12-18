@@ -105,7 +105,10 @@ struct CLIStandardsTests {
     func repeatedOptions() {
         for arguments in [
             ["activity", "--days", "1", "--days=2"],
-            ["work", "claim", "-m", "1", "--minutes", "2"]
+            ["work", "claim", "-m", "1", "--minutes", "2"],
+            ["schedule", "set", "monday", "--hours", "8", "--hours=9"],
+            ["schedule", "set", "--preset", "half-day", "--preset", "startup-hours"],
+            ["limits", "set", "--overrides", "1", "--overrides", "2"]
         ] {
             #expect(throws: (any Error).self) { try CLIArguments.validate(arguments) }
         }
@@ -120,8 +123,9 @@ struct CLIStandardsTests {
     @Test("Every public command path remains available and identifies the beta", arguments: [
         "", "status", "doctor", "sunrise", "sunrise show", "sunrise set", "sunrise steps",
         "sunrise steps list", "sunrise steps set", "setup", "completion", "explain", "schedule",
-        "schedule show", "schedule set",
-        "budget", "activity", "audit", "reflections", "override", "extension",
+        "schedule show", "schedule set", "schedule cancel", "schedule auto", "limits",
+        "limits show", "limits set", "limits cancel", "budget", "activity", "audit", "reflections",
+        "override", "extension",
         "request", "request status", "request prune", "work", "work claim", "work list",
         "work release", "break-glass"
     ])

@@ -8,6 +8,29 @@ public enum WeeklyLimit: String, Codable, CaseIterable, Sendable {
     case extensionMinutes = "extension_minutes"
     case overrideCount = "override_count"
     case overrideMinutes = "override_minutes"
+
+    /// The values Settings and `curfew-ctl` accept. The bounds keep
+    /// downstream invariants intact, such as the 15-minute floor on overrides.
+    public var allowedRange: ClosedRange<Int> {
+        switch self {
+        case .extensionCount, .overrideCount: 0 ... 10
+        case .extensionMinutes: 5 ... 60
+        case .overrideMinutes: 15 ... 60
+        }
+    }
+
+    /// The increment between accepted values.
+    public var step: Int {
+        switch self {
+        case .extensionCount, .overrideCount: 1
+        case .extensionMinutes, .overrideMinutes: 5
+        }
+    }
+
+    /// Whether `value` is one Settings could show.
+    public func accepts(_ value: Int) -> Bool {
+        allowedRange.contains(value) && (value - allowedRange.lowerBound) % step == 0
+    }
 }
 
 /// A raised weekly limit that has been requested but is not yet in force.

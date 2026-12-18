@@ -155,14 +155,7 @@ extension CurfewAppModel {
     /// Queues a schedule change to the built-in `preset`. Subject to the same
     /// anti-bypass cooldown as any other schedule change.
     func applyPreset(_ preset: SchedulePreset) {
-        switch preset {
-        case .nineToFive:
-            queueScheduleUpdate(.standardNineToFive)
-        case .startupHours:
-            queueScheduleUpdate(.startupHours)
-        case .halfDay:
-            queueScheduleUpdate(.halfDay)
-        }
+        queueScheduleUpdate(preset.schedule)
     }
 
     /// Applies `update` to the rule for `day` and queues the resulting

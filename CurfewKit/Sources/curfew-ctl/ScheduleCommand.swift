@@ -6,7 +6,12 @@ struct ScheduleCommand: ParsableCommand {
     static var configuration = CommandConfiguration(
         commandName: "schedule",
         abstract: "Inspect or change saved weekly rules.",
-        subcommands: [ScheduleShowCommand.self, ScheduleSetCommand.self],
+        subcommands: [
+            ScheduleShowCommand.self,
+            ScheduleSetCommand.self,
+            ScheduleCancelCommand.self,
+            ScheduleAutoCommand.self
+        ],
         defaultSubcommand: ScheduleShowCommand.self
     )
 

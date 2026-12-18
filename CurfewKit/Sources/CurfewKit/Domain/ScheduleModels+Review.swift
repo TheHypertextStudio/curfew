@@ -11,7 +11,7 @@ public extension WeeklySchedule {
             guard !rule.isDayOff else { return "\(weekday.shortName), day off" }
             let lock = Self.clockText(minutes: rule.lockMinutes, locale: locale)
             let unlock = Self.clockText(minutes: rule.unlockMinutes, locale: locale)
-            let limit = rule.hoursLimitMinutes ?? 8 * 60
+            let limit = rule.hoursLimitMinutes ?? DayRule.defaultHoursLimitMinutes
             let hours = Self.durationText(minutes: limit, locale: locale)
             return switch rule.mode {
             case .time: "\(weekday.shortName), \(lock) to \(unlock)"

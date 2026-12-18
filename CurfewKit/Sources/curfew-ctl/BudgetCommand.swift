@@ -2,51 +2,18 @@ import ArgumentParser
 import CurfewKit
 import Foundation
 
-/// Reads the persisted budget authority used to grant extensions and overrides.
+/// The older name for `limits show`, kept so existing scripts still work.
+/// It also owns the persisted usage counters both commands report.
 struct BudgetCommand: ParsableCommand {
     static var configuration = CommandConfiguration(
         commandName: "budget",
-        abstract: "Show extension and override budget remaining this week."
+        abstract: "Show weekly limits and what remains (same as limits show)."
     )
 
     @OptionGroup var options: CLIOptions
-    var json: Bool {
-        options.json
-    }
 
     func run() throws {
-        let settings = try loadSettings()
-        let trackers = try Self.trackers(
-            settings: settings,
-            store: .production(),
-            now: Date(),
-            calendar: .current
-        )
-        if json {
-            let object = try Self.jsonObject(
-                settings: settings,
-                extensions: trackers.extensions,
-                overrides: trackers.overrides
-            )
-            let data = try CLIOutput.data(object)
-            guard let output = String(bytes: data, encoding: .utf8) else {
-                throw CocoaError(.fileReadInapplicableStringEncoding)
-            }
-            print(output)
-        } else {
-            let lines = [
-                "Extensions: \(trackers.extensions.remaining)/\(settings.extensionWeeklyLimit) remaining "
-                    + "(\(settings.extensionDurationMinutes) min each)",
-                "Overrides: \(trackers.overrides.remaining)/\(settings.overrideWeeklyLimit) remaining "
-                    + "(\(settings.overrideDurationMinutes) min each)",
-                "Resets: \(settings.resetWeekday.shortName)"
-            ]
-            try CLIText.print(
-                lines.joined(separator: "\n"),
-                title: "Weekly budgets",
-                options: options
-            )
-        }
+        try LimitsShowCommand.show(options: options)
     }
 
     static func snapshot(
@@ -63,7 +30,7 @@ struct BudgetCommand: ParsableCommand {
         )
     }
 
-    private static func trackers(
+    static func trackers(
         settings: CurfewSettings,
         store: EnforcementRuntimeStateStore,
         now: Date,

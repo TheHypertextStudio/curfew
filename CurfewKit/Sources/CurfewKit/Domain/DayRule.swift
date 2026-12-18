@@ -43,6 +43,13 @@ public struct DayRule: Equatable, Codable {
     /// breaking change to any call site already branching on it.
     public var exception: DayRuleException?
 
+    /// The work-hour limits Settings and `curfew-ctl` accept, in minutes.
+    public static let hoursLimitRange = 60 ... 960
+
+    /// The work-hour limit a day gets when it first switches to an hours
+    /// trigger without one.
+    public static let defaultHoursLimitMinutes = 8 * 60
+
     /// Standard workday defaults: Mon–Fri 18:00 lock / 08:00 unlock.
     public static let weekdayDefault = DayRule(
         isDayOff: false,
