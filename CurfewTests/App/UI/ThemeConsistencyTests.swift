@@ -269,20 +269,22 @@ struct ThemeConsistencyTests {
 }
 
 extension ThemeConsistencyTests {
-    @Test("Browser destination disclosure exposes a unique target and expansion state")
-    func browserDisclosureAccessibility() throws {
+    @Test("Settings panes open more settings in a detail sheet, never inline")
+    func settingsPanesUseDetailRows() throws {
         let root = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
             .deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-        let source = try String(contentsOf: root.appendingPathComponent(
-            "Curfew/UI/Settings/SettingsTaskBrowserEnforcementPanel.swift"
-        ), encoding: .utf8)
-        #expect(source.contains("mappingsExpanded.toggle()"))
-        #expect(source
-            .contains(".accessibilityValue(mappingsExpanded ? \"Expanded\" : \"Collapsed\")"))
-        #expect(source.contains("task-browser-destinations-disclosure"))
-        #expect(source.contains("Text(TaskBrowserPanelCopy.title)"))
-        #expect(!source.contains("Section(TaskBrowserPanelCopy.title)"))
+        let settings = root.appendingPathComponent("Curfew/UI/Settings")
+        let files = try FileManager.default.contentsOfDirectory(atPath: settings.path)
+            .filter { $0.hasSuffix(".swift") }
+        #expect(!files.isEmpty)
+        for file in files {
+            let source = try String(
+                contentsOf: settings.appendingPathComponent(file), encoding: .utf8
+            )
+            #expect(!source.contains("DisclosureGroup"), "\(file) expands rows inline")
+            #expect(!source.contains("\"chevron.down\""), "\(file) draws its own disclosure")
+        }
     }
 
     @Test("Lockout protects small status and recovery text with shared atmospheric roles")

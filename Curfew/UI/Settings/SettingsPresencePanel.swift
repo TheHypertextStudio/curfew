@@ -7,12 +7,6 @@ import SwiftUI
 /// nudge controls, and the plain-language data statement.
 struct SettingsPresencePanel: View {
     @Environment(CurfewAppModel.self) private var model
-    @State private var showsPresencePrivacy: Bool
-
-    init(expandedDetails: Bool = false) {
-        _showsPresencePrivacy = State(initialValue: expandedDetails)
-    }
-
     var body: some View {
         SettingsGroup("Camera", footer: Self.presencePrivacySummary) {
             if model.isPresenceCameraLive {
@@ -26,9 +20,18 @@ struct SettingsPresencePanel: View {
                 }
             }
             presenceConsentControl
-            DisclosureGroup("Camera data and privacy", isExpanded: $showsPresencePrivacy) {
-                presenceDataStatement
-                    .padding(.top, 8)
+            SettingsDetailRow(
+                title: "Camera data and privacy",
+                identifier: "presence-privacy"
+            ) {
+                SettingsGroup("What the camera does and doesn't do") {
+                    ForEach(Self.presenceDataFacts, id: \.self) { fact in
+                        Text(fact)
+                            .font(CurfewTypography.body(13))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             }
         }
         if model.settings.presence.cameraEnabled {
@@ -116,20 +119,6 @@ struct SettingsPresencePanel: View {
             step: 5, usesMinutes: true
         )
         .disabled(!model.settings.presence.warnsWhenDistracted)
-    }
-
-    /// Detailed consent facts accompany the always-visible frame-use summary.
-    private var presenceDataStatement: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("What the camera does and doesn't do")
-                .font(CurfewTypography.bodyEmphasis(12))
-            ForEach(Self.presenceDataFacts, id: \.self) { fact in
-                Text("• \(fact)")
-                    .font(CurfewTypography.body(13))
-                    .foregroundStyle(CurfewTheme.mutedInk)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
     }
 
     /// Bridges a seconds-valued setting to a minutes-valued stepper.

@@ -5,13 +5,12 @@ import Testing
 struct TaskBrowserEnforcementPanelTests {
     @Test func studioDevelopmentExplainsChromeIsUnavailableOnlyHere() {
         #expect(TaskBrowserPanelCopy.availabilityMessage(for: .development)
-            == "Websites during work isn't available in this build.")
+            == "Docket isn't available in this build.")
         #expect(TaskBrowserPanelCopy.availabilityMessage(for: .production) == nil)
     }
 
     @Test("The browser panel names the one supported setup and mapping workflow")
     func panelCopyStaysTaskScoped() {
-        #expect(TaskBrowserPanelCopy.title == "Websites during work")
         #expect(TaskBrowserPanelCopy.connectAction == "Connect Docket")
         #expect(TaskBrowserPanelCopy.breakAction == "Take 15-minute break")
         #expect(TaskBrowserPanelCopy.mappingAction == "Add destination")

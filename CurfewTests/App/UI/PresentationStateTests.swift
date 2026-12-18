@@ -113,9 +113,8 @@ struct PresentationStateTests {
     @Test("Browser settings explain readiness without exposing diagnostic rows by default")
     func browserCopy() throws {
         let panel = try source("Curfew/UI/Settings/SettingsTaskBrowserEnforcementPanel.swift")
-        #expect(panel.contains("static let title = \"Websites during work\""))
-        #expect(panel.contains("DisclosureGroup(\"Connection details\")"))
-        #expect(panel.contains("controller.viewModel.statusSummary"))
+        #expect(panel.contains("private struct DocketDetail"))
+        #expect(panel.contains("controller.viewModel.connectionSummary"))
         #expect(!panel.contains("retained active work session"))
     }
 

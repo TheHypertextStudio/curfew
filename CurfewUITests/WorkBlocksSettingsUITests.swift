@@ -33,7 +33,7 @@ extension CurfewUITests {
         let app = launchFixture("settings")
         defer { app.terminate() }
 
-        let category = app.descendants(matching: .any)["settings-category-integrations"]
+        let category = app.descendants(matching: .any)["settings-category-workBlocks"]
         XCTAssertTrue(category.waitForExistence(timeout: 5))
         category.click()
         let toggle = app.descendants(matching: .any)["task-browser-enforcement-toggle"]
@@ -44,6 +44,7 @@ extension CurfewUITests {
         add(capture)
 
         XCTAssertFalse(toggle.isEnabled)
-        XCTAssertTrue(app.staticTexts["Stays on until the work block ends."].exists)
+        // The fixture's Docket block lasts until its task is done.
+        XCTAssertTrue(app.staticTexts["Locked until the task is done"].exists)
     }
 }

@@ -16,15 +16,23 @@ struct SettingsWorkBlocksPanel: View {
         Group {
             SettingsGroup(
                 "Now",
-                footer: "A Docket task, an event on your work calendar, a script or Start on a "
-                    + "profile starts a work block. Only the block's apps and sites stay open "
-                    + "until it ends, and nothing ends a block early except break-glass."
+                footer: "Only the profile's apps and websites stay open until the block ends. "
+                    + "Nothing ends a block early except break-glass."
             ) {
                 // The timeline's date is when the last tick was scheduled, which can be
                 // before a block that just started, so ask about the present instead.
                 TimelineView(.periodic(from: .now, by: 15)) { context in
                     currentBlock(at: max(context.date, Date()))
                 }
+            }
+            SettingsGroup(
+                "Starts from",
+                footer: "Each of these starts a block or makes the running one longer. "
+                    + "None of them can end one early."
+            ) {
+                DocketSourceRow(controller: model.taskBrowserEnforcement)
+                calendarRow
+                scriptsRow
             }
             SettingsGroup(
                 "Profiles",
@@ -44,25 +52,7 @@ struct SettingsWorkBlocksPanel: View {
                     editing = WorkBlockProfile(name: "", isDefault: workBlocks.profiles.isEmpty)
                 }
             }
-            calendarGroup
-            SettingsGroup(
-                "Always open",
-                footer: "Curfew, Finder, System Settings and your protected terminals stay open "
-                    + "in every block. Add the password manager you use so it does too."
-            ) {
-                SettingsActionRow(
-                    title: "Password manager",
-                    detail: workBlocks.passwordManagerBundleID
-                        .map(WorkBlockProfileEditor.displayName(for:)) ?? "None chosen",
-                    actionTitle: "Choose\u{2026}"
-                ) {
-                    if let app = CommitmentApplicationPicker.choose(adding: [])?.applications
-                        .first {
-                        workBlocks.setPasswordManager(app.id)
-                    }
-                }
-                .accessibilityIdentifier("work-block-password-manager")
-            }
+            whileABlockRuns
         }
         .sheet(item: $editing) { profile in
             WorkBlockProfileEditor(profile: profile) { saved in
@@ -72,6 +62,89 @@ struct SettingsWorkBlocksPanel: View {
                 editing = nil
             }
         }
+    }
+
+    private var whileABlockRuns: some View {
+        SettingsGroup(
+            "While a block runs",
+            footer: "Curfew, Finder, System Settings and your protected terminals stay open "
+                + "in every block."
+        ) {
+            SettingsRow(
+                title: "Apps",
+                detail: "Other apps close and wait until the block ends."
+            ) { statusValue("Always limited") }
+            if CurfewFlavor.current != .development || model.isDemoSession {
+                TimelineView(.periodic(from: .now, by: 15)) { context in
+                    ChromeWebsitesRow(
+                        controller: model.taskBrowserEnforcement,
+                        lockedUntil: workBlocks.currentPolicy(at: max(context.date, Date()))?
+                            .plannedEnd
+                    )
+                }
+            }
+            SettingsRow(
+                title: "Other browsers",
+                detail: "Safari, Firefox and other browsers stay closed."
+            ) { statusValue("Always closed") }
+            SettingsActionRow(
+                title: "Password manager",
+                detail: workBlocks.passwordManagerBundleID
+                    .map(WorkBlockProfileEditor.displayName(for:)) ?? "None chosen",
+                actionTitle: "Choose\u{2026}"
+            ) {
+                if let app = CommitmentApplicationPicker.choose(adding: [])?.applications.first {
+                    workBlocks.setPasswordManager(app.id)
+                }
+            }
+            .accessibilityIdentifier("work-block-password-manager")
+        }
+    }
+
+    private func statusValue(_ text: String) -> some View {
+        Text(text)
+            .font(CurfewTypography.body(13))
+            .foregroundStyle(CurfewTheme.mutedInk)
+    }
+
+    private var scriptsRow: some View {
+        SettingsDetailRow(
+            title: "Scripts and assistants",
+            detail: "curfew-ctl, assistants you allow, and a local web address",
+            identifier: "work-block-source-scripts"
+        ) {
+            SettingsGroup(
+                "Command line",
+                footer: "Use a time of day, an ISO 8601 time or a length such as +90m."
+            ) {
+                commandRow("curfew-ctl block start --profile Snorkel --until 17:30")
+            }
+            SettingsGroup(
+                "Assistants",
+                footer: "Assistants can start a block with curfew_start_work_block when "
+                    + "Allow assistants on this Mac is on in Integrations."
+            ) {
+                SettingsRow(title: "Allow assistants on this Mac") {
+                    statusValue(model.settings.mcpEnabled ? "On" : "Off")
+                }
+            }
+            SettingsGroup(
+                "Local web address",
+                footer: "While Curfew runs it listens on 127.0.0.1 and writes the address to "
+                    + "WorkBlocks/endpoint.json. Requests need the token Curfew keeps in your "
+                    + "login keychain."
+            ) {
+                commandRow("POST /v1/work-blocks")
+            }
+        }
+    }
+
+    private func commandRow(_ command: String) -> some View {
+        Text(command)
+            .font(.system(size: 12, design: .monospaced))
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 2)
     }
 
     @ViewBuilder
@@ -87,6 +160,19 @@ struct SettingsWorkBlocksPanel: View {
                     .foregroundStyle(CurfewTheme.mutedInk)
             }
             .accessibilityIdentifier("work-block-current")
+            SettingsActionRow(
+                title: "Break",
+                detail: policy.state == .onBreak
+                    ? "On a break. Everything is open for now."
+                    : workBlocks.canRequestBreak(at: date)
+                    ? "Everything opens for 15 minutes. Each block has one break."
+                    : "This block's break is used.",
+                actionTitle: "Take a 15-minute break",
+                identifier: "work-block-break"
+            ) {
+                workBlocks.requestBreak(at: Date())
+            }
+            .disabled(!workBlocks.canRequestBreak(at: date))
         } else {
             SettingsRow(
                 title: "No work block is running",
@@ -128,10 +214,25 @@ struct SettingsWorkBlocksPanel: View {
         }
     }
 
-    private var calendarGroup: some View {
+    private var calendarRow: some View {
         let trigger = model.workBlockCalendar
-        return SettingsGroup(
-            "Calendar",
+        let chosen = trigger.calendars.first { $0.id == workBlocks.calendarID }?.title
+        return SettingsDetailRow(
+            title: "Calendar",
+            detail: trigger.needsAccessRepair
+                ? "Curfew can't read your calendar, so events don't start blocks." : nil,
+            tone: trigger.needsAccessRepair ? .warning : .secondary,
+            value: trigger.needsAccessRepair ? nil : (chosen ?? "None"),
+            identifier: "work-block-source-calendar"
+        ) {
+            calendarDetail
+        }
+    }
+
+    @ViewBuilder
+    private var calendarDetail: some View {
+        let trigger = model.workBlockCalendar
+        SettingsGroup(
             footer: "Every timed event on this calendar is a work block from its start to its end. "
                 + "Moving or deleting an event never ends its block early."
         ) {

@@ -53,15 +53,6 @@ extension MarketingCaptureTests {
     }
 
     func assertSettingsState(_ state: String, in app: XCUIApplication) {
-        if ["helper-approval", "helper-unauthorized", "helper-stale", "helper-registration"]
-            .contains(state), app.disclosureTriangles["Details"].exists {
-            let details = app.disclosureTriangles["Details"]
-            details.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-                .withOffset(CGVector(dx: 26, dy: 0)).click()
-            XCTAssertTrue(["1", "on", "true"].contains(
-                String(describing: details.value ?? "").lowercased()
-            ), "Technical details must be expanded before capture: \(details.debugDescription)")
-        }
         let text = [
             "ready": "Curfew can block shortcuts during lockout.",
             "accessibility-denied": "Curfew needs Accessibility access",

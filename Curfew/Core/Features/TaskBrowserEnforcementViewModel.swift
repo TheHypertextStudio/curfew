@@ -81,6 +81,18 @@ nonisolated struct TaskBrowserEnforcementViewModel: Equatable, Sendable {
         self.breakEndsAt = policy?.breakEndsAt.flatMap { $0 > now ? $0 : nil }
     }
 
+    /// The Docket row's one status line: connected or not, then whether Docket
+    /// answers and which task it reports.
+    var connectionSummary: String {
+        guard docketAuthorization.isHealthy else { return "Not connected" }
+        guard docketPoll.isHealthy else { return "Connected · Docket isn't responding" }
+        return "Connected · " + (activeTaskTitle ?? "No active task")
+    }
+
+    var connectionIsHealthy: Bool {
+        !docketAuthorization.isHealthy || docketPoll.isHealthy
+    }
+
     /// Preference, connection health, and active work are separate facts. Never
     /// describe a checked preference as proof that Chrome is currently limited.
     var statusSummary: String {

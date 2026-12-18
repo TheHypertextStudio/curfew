@@ -126,7 +126,11 @@ end.
 A block is a commitment, so the ways to get out of one early are closed while it runs.
 
 - Quitting or killing Curfew does not end the block. The block is saved on disk and survives a restart. While a block runs, Curfew touches `WorkBlocks/app-heartbeat` every second. The privileged helper checks that file every 15 seconds. When it is more than 30 seconds old, the helper launches Curfew again in the signed-in user's session. The supervisor login item relaunches Curfew without its usual back-off delay, as it does during a lockout. Outside a block, the helper leaves a quit Curfew alone.
-- "Limit Chrome during work" in Integrations stays on until the block ends. Turning it on during a block is still allowed.
+- "Chrome websites" in Settings → Work blocks stays on until the block ends and shows a lock with the time it unlocks. Turning it on during a block is still allowed.
 - Moving or deleting the calendar event, finishing the Docket task early, or a script's request cannot end the block. A source can end only a block that never promised an end.
 
 `sudo curfew-ctl break-glass` is the one way to end a block early. It ends every block that started before the release, whatever started it. The Docket task or calendar event that started a block cannot start it again. A task or event that starts after the release starts a new block as usual.
+
+## Settings
+
+Settings → Work blocks holds everything about blocks, in four groups. "Now" shows the running block, when it ends and its one 15-minute break. "Starts from" has one row each for Docket, Calendar, and scripts and assistants. Each row opens a page with its connection, its choice of calendar or its commands. "Profiles" lists the saved profiles, each with its apps and websites. "While a block runs" says what a block limits: apps, Chrome websites, other browsers, and the password manager that stays open. The Chrome websites switch is locked during a block. Integrations keeps only the command-line tool and AI assistants.
