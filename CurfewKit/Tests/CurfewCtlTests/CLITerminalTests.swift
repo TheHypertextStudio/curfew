@@ -23,6 +23,41 @@ struct CLITerminalTests {
             .render(text, title: "Activity", terminal: false, width: 40, color: false) == text)
     }
 
+    @Test("Prose never runs wider than 80 columns, even on a wide terminal")
+    func proseWidthIsCapped() {
+        #expect(CLIText.proseWidth(columns: nil, terminalColumns: 200) == 80)
+        #expect(CLIText.proseWidth(columns: "160", terminalColumns: 200) == 80)
+        #expect(CLIText.proseWidth(columns: "50", terminalColumns: 200) == 50)
+        #expect(CLIText.proseWidth(columns: nil, terminalColumns: 60) == 60)
+        #expect(CLIText.proseWidth(columns: "junk", terminalColumns: nil) == 80)
+        #expect(CLIText.proseWidth(columns: "0", terminalColumns: 0) == 80)
+    }
+
+    @Test("Commands in backticks and indented command lines are never broken")
+    func commandsStayWhole() {
+        let text = "To end it early yourself, run `sudo curfew-ctl break-glass` from any terminal.\n"
+            + "    sudo curfew-ctl break-glass --reason \"the client call moved and I need Slack\"\n"
+            + "Code: block.end_refused"
+        let result = CLIText.render(text, title: "Curfew", terminal: true, width: 40, color: false)
+        #expect(result.contains("`sudo curfew-ctl break-glass`"))
+        #expect(result.contains("      sudo curfew-ctl break-glass --reason \"the client call moved and I need Slack\""))
+        #expect(result.split(separator: "\n").contains("  Code: block.end_refused"))
+    }
+
+    @Test("A curfew-ctl command named in prose wraps as one piece")
+    func namedCommandsStayWhole() {
+        let words = "For emergency shutdown recovery, see curfew-ctl break-glass --help. Then run sudo curfew-ctl status to check."
+            .split(separator: " ").map(String.init)
+        let joined = CLIText.joiningCommands(words)
+        #expect(joined.contains("curfew-ctl break-glass --help."))
+        #expect(joined.contains("sudo curfew-ctl status"))
+        #expect(joined.contains("to"))
+        for width in [20, 40, 60] {
+            let lines = CLIText.wrap(words.joined(separator: " "), width: width)
+            #expect(lines.contains { $0.contains("curfew-ctl break-glass --help.") })
+        }
+    }
+
     @Test("Pagers run only for long interactive output")
     func pagerGating() {
         let text = Array(repeating: "A recorded event.", count: 20).joined(separator: "\n")
