@@ -27,6 +27,7 @@ extension CurfewAppModel {
             )
         }
         beginDisplayClock()
+        startWorkBlockAppEnforcement()
     }
 
     func stopEnforcementForUninstall() {
@@ -59,6 +60,8 @@ extension CurfewAppModel {
         curfewStage.follow(self)
         shutDownPresence()
         browserNativeRuntime.stop()
+        workBlockAppEnforcer?.stop()
+        workBlockAppEnforcer = nil
         mcpRequestMonitor.stop()
         mcpSocketServer.stop()
         cloudKitSyncEngine.stop()

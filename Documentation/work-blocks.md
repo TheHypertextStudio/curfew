@@ -49,3 +49,35 @@ Docket reports one session at a time. A snapshot starts or continues that
 session's block with no planned end, and a nil snapshot ends it. The Chrome
 native host publishes Docket's own scopes plus the sites in the running
 block's profile, so a profile widens the browser policy and never narrows it.
+
+## Apps during a block
+
+`WorkBlockAppEnforcer` keeps every app outside the running block in the
+background. It reacts when an app activates or launches, and it checks the
+front app every two seconds for apps that come forward without either
+notification. It starts with enforcement in `CurfewAppModel.start()` and never
+runs in a demo or the unit-test host.
+
+When the front app is not allowed, the enforcer hides it, brings back the last
+allowed app and shows the blocked-app panel. An app that fails to hide twice
+within ten seconds is quit, unless it is one Curfew never quits. The panel
+names the app and the block and offers two ways through:
+
+- "Allow until block ends" needs a typed reason of at least ten characters.
+  The app then stays allowed in every running block until that block ends. A
+  later report from the block's source never removes it. The reason gates the
+  action and is not stored.
+- "Take a 15-minute break" pauses app blocking. Each block allows one break.
+
+Some apps are never hidden: Curfew, Finder, System Settings, the protected-work
+terminals, the apps macOS needs to stay usable, and the password manager chosen
+under Settings → Work blocks → Always open.
+
+The audit log records `work_block.app_decided` with only the bundle ID and the
+decision. It writes one event each time the front app changes during a block,
+and one for every block.
+
+## Starting a block by hand
+
+Each profile in Settings has a Start button for 25, 50 or 90 minutes. A block
+started there has a planned end, so nothing in the app ends it early.
