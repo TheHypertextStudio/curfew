@@ -1,6 +1,6 @@
 ---
 title: Use the command line (beta)
-description: Read your schedule, inspect recorded activity, or export reflections from Terminal with Curfew's bundled tool.
+description: Read your schedule and Journal, act on today, or change your limits from Terminal with Curfew's bundled tool.
 ---
 
 <Note>
@@ -36,6 +36,7 @@ brew upgrade --cask thehypertextstudio/tap/curfew
 curfew-ctl status
 curfew-ctl schedule
 curfew-ctl limits
+curfew-ctl journal
 curfew-ctl activity --days 7
 curfew-ctl reflections --days 7
 ```
@@ -67,6 +68,21 @@ sending it to another program.
 Read commands can work while the app is closed, but Curfew must have been
 launched and set up for them to find your saved information.
 
+## Read and export the Journal
+
+`curfew-ctl journal` shows the last seven days as the Journal does: when you
+stopped, your one thing, any extra time, and your ratings. Pass `--days` or
+`--since 2026-11-01` to pick the range.
+
+```bash
+curfew-ctl journal --days 14
+curfew-ctl journal export --since 2026-01-01 --output "$HOME/Desktop/curfew-journal.csv"
+```
+
+`journal export` writes CSV, or JSON with `--format json`, and covers 30 days
+unless you choose a range. Without `--output` it prints to the terminal. It never
+replaces an existing file, so pick a new filename each time.
+
 ## Export older reflections
 
 The Journal interface exports only the current calendar week. The CLI can
@@ -94,6 +110,9 @@ curfew-ctl extension --reason "Finish saving my work" --id "$request_id" --json
 curfew-ctl request status "$request_id" --json
 ```
 
+Run `curfew-ctl request list` to see every request with its decision, newest
+first. Add `--status pending`, `approved`, or `denied` to narrow the list.
+
 Reuse the same `--id` when retrying the same request. Curfew keeps one request
 for that ID and rejects a retry with different content. Result lookup reports
 `pending`, `approved`, `denied`, or `not_found`. Add `--dry-run` to preview an
@@ -104,6 +123,27 @@ of outcomes older than 30 days. Use `--all-resolved` to consider newer outcomes
 too. Add `--apply` and confirm to remove the selected records. For scripts,
 use `--apply --yes`. Pending requests and records Curfew needs for recovery
 stay in the queue. Save any outcomes you need before removing them.
+
+## Act on today
+
+These commands do what the buttons on Today do, while Curfew is running.
+
+```bash
+curfew-ctl today one-thing "Ship the billing migration"
+curfew-ctl today one-thing --done
+curfew-ctl today more-time
+curfew-ctl today lock
+```
+
+`today one-thing` names what today is for. Run it alone to see the current one,
+or pass `--done` or `--not-done` to tick it. `today more-time` takes one of this
+week's extensions. `today lock` calls it a day and locks your Mac until the
+schedule unlocks it. Curfew asks before locking. Scripts pass `--yes`, and
+`--dry-run` shows what would happen.
+
+These commands work whether or not **Allow assistants on this Mac** is on. If
+Curfew does not answer within a few seconds, nothing changes. Ending a lock early
+still takes an override on the lock screen.
 
 ## Change the schedule
 
@@ -174,6 +214,27 @@ Keep the claim ID and renew its lease while the job runs. Release it when the
 job ends. A claim postpones destructive enforcement within the configured
 maximum deferral. It does not unlock the display or move the curfew.
 Claim and release commands also support `--dry-run`.
+
+## See which sites your task allows
+
+```bash
+curfew-ctl work policy
+```
+
+When browser enforcement is on, this shows your saved site mappings, the Docket
+task you are working on, the sites it allows, and any temporary access or break.
+
+## Connect this Mac to your account
+
+```bash
+curfew-ctl account
+ssh -t studio.local curfew-ctl account enroll
+```
+
+`curfew-ctl account` shows whether this Mac is connected to your Curfew account.
+`account enroll` connects it over SSH. It prints a link to approve on another
+device and asks for your Recovery Key if needed. Use `ssh -t` so the command has a
+terminal to ask in, and use the copy of `curfew-ctl` that came with Curfew.
 
 ## Read the audit log
 
