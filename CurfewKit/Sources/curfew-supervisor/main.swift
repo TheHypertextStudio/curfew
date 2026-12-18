@@ -47,8 +47,12 @@ private final class Supervisor {
         reconcile()
     }
 
+    /// A running work block counts like a lockout: killing Curfew mid-block
+    /// must not buy minutes of back-off before it returns.
     private var lockoutActive: Bool {
-        LockoutDeadlineStore().load().map { Date() < $0.scheduledUnlockAt } ?? false
+        let now = Date()
+        return LockoutDeadlineStore().load().map { now < $0.scheduledUnlockAt } ?? false
+            || WorkBlockStore().hasRunningBlock(at: now)
     }
 
     /// Called from the timer only: a termination notice arriving between two
