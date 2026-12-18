@@ -14,6 +14,9 @@ nonisolated struct TaskBrowserEnforcementViewModel: Equatable, Sendable {
     let enforcementReadiness: TaskBrowserIntegrationStatus
     let activeTaskTitle: String?
     let canToggleEnforcement: Bool
+    /// Website limits stay on until a running work block ends, so turning
+    /// them off cannot be a way out of the block.
+    let isLockedByWorkBlock: Bool
     let enforcementEnabled: Bool
     let canBeginBreak: Bool
     let breakEndsAt: Date?
@@ -28,6 +31,7 @@ nonisolated struct TaskBrowserEnforcementViewModel: Equatable, Sendable {
         installationError: String?,
         policy: BrowserPolicySnapshot?,
         canBeginBreak: Bool,
+        workBlockRunning: Bool = false,
         now: Date
     ) {
         let pollIsFresh = docketIsHealthy && Self.isFresh(lastSuccessfulPoll, at: now)
@@ -70,7 +74,8 @@ nonisolated struct TaskBrowserEnforcementViewModel: Equatable, Sendable {
             isHealthy: isReady
         )
         self.activeTaskTitle = policy?.task.title
-        self.canToggleEnforcement = settings.setupIsComplete
+        self.isLockedByWorkBlock = workBlockRunning && settings.enforcementEnabled
+        self.canToggleEnforcement = settings.setupIsComplete && !isLockedByWorkBlock
         self.enforcementEnabled = settings.enforcementEnabled
         self.canBeginBreak = canBeginBreak
         self.breakEndsAt = policy?.breakEndsAt.flatMap { $0 > now ? $0 : nil }

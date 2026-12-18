@@ -132,6 +132,9 @@ struct TaskBrowserEnforcementPanel: View {
 
     /// The active Docket task, or that there is none, under the switch.
     private var activeWorkDetail: String {
+        if controller.viewModel.isLockedByWorkBlock {
+            return "Stays on until the work block ends."
+        }
         if let title = controller.viewModel.activeTaskTitle {
             return "Active task: \(title)"
         }

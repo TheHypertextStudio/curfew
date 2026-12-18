@@ -100,6 +100,15 @@ final class WorkBlockCoordinator {
         }
     }
 
+    /// Ends every block that started before a break-glass release. The engine
+    /// remembers the release, so honoring the same one again changes nothing.
+    func honorBreakGlass(_ release: BreakGlassRelease?) {
+        guard let release, currentPolicy(at: release.issuedAt) != nil else { return }
+        engine.honorBreakGlass(issuedAt: release.issuedAt)
+        persist()
+        workBlockLogger.notice("break-glass ended the running work blocks")
+    }
+
     /// Answers every request `curfew-ctl` and `curfew-mcp` have queued.
     func drain(_ inbox: WorkBlockInbox, at date: Date) {
         for request in inbox.pending() {
