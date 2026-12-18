@@ -224,7 +224,8 @@ private func guardWorkBlock(now: Date) {
         try process.run()
         daemonLogger.notice("Curfew stopped during a work block; relaunching it")
     } catch {
-        daemonLogger.error("work block relaunch failed: \(error.localizedDescription, privacy: .public)")
+        daemonLogger
+            .error("work block relaunch failed: \(error.localizedDescription, privacy: .public)")
     }
 }
 

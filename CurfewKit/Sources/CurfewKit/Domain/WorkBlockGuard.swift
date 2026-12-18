@@ -22,7 +22,11 @@ public nonisolated struct WorkBlockGuard: Sendable {
 
     public init() {}
 
-    public mutating func decide(blockRunning: Bool, heartbeatAge: TimeInterval, at now: Date) -> Decision {
+    public mutating func decide(
+        blockRunning: Bool,
+        heartbeatAge: TimeInterval,
+        at now: Date
+    ) -> Decision {
         guard blockRunning, heartbeatAge > Self.heartbeatTimeout else { return .none }
         if let lastRelaunchAt, now >= lastRelaunchAt,
            now.timeIntervalSince(lastRelaunchAt) < Self.relaunchSpacing {
@@ -39,7 +43,7 @@ public nonisolated struct WorkBlockHeartbeat: Sendable {
     public let url: URL
 
     public init(directory: URL = WorkBlockStore().directory) {
-        url = directory.appendingPathComponent("app-heartbeat")
+        self.url = directory.appendingPathComponent("app-heartbeat")
     }
 
     public func touch(at date: Date) {
@@ -64,10 +68,10 @@ public nonisolated struct WorkBlockHeartbeat: Sendable {
     }
 }
 
-extension WorkBlockStore {
+public extension WorkBlockStore {
     /// Whether any block runs now, read from disk so the daemon and the
     /// supervisor see the same state the app saved.
-    public func hasRunningBlock(at date: Date) -> Bool {
+    func hasRunningBlock(at date: Date) -> Bool {
         loadEngine().policy(at: date) != nil
     }
 }
