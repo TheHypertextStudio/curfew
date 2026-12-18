@@ -132,6 +132,8 @@ struct SettingsView: View {
         registrationStatus = ClaudeDesktopRegistration.currentStatus()
     }
 
+    static let sidebarWidth: CGFloat = 232
+
     private var sidebar: some View {
         List(selection: Binding<SettingsSection?>(
             get: { selection },
@@ -152,7 +154,11 @@ struct SettingsView: View {
         // The same opaque sidebar the main window uses off Today; a style
         // background already runs under the toolbar.
         .background(CurfewTheme.canvasStrong)
-        .navigationSplitViewColumnWidth(min: 200, ideal: 216, max: 260)
+        // System Settings keeps its sidebar near 230 pt. The Settings scene
+        // ignores an ideal width it is free to shrink, so the width is fixed:
+        // every title fits, and none is ever truncated.
+        .navigationSplitViewColumnWidth(Self.sidebarWidth)
+        .frame(minWidth: Self.sidebarWidth)
         // Settings has too few pages to be worth hiding the list; the toggle
         // only works when applied to the sidebar column itself.
         .toolbar(removing: .sidebarToggle)
@@ -162,9 +168,10 @@ struct SettingsView: View {
         ForEach(sections) { section in
             Label {
                 Text(section.title)
-                    .font(CurfewTypography.body(13))
+                    .font(.system(size: 13))
+                    .lineLimit(1)
             } icon: {
-                SettingsTile(systemImage: section.icon, tint: section.tileTint)
+                SettingsTile(systemImage: section.icon, tint: section.tileTint, size: 20)
             }
             .tag(section)
             .accessibilityIdentifier("settings-category-\(section.id)")

@@ -65,18 +65,18 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .general: "shield.lefthalf.filled"
-        case .enforcement: "bell"
-        case .restScreen: "moon.stars"
-        case .sunrise: "sunrise"
-        case .commitments: "checkmark.circle"
-        case .presence: "person.crop.rectangle"
+        case .enforcement: "bell.fill"
+        case .restScreen: "moon.stars.fill"
+        case .sunrise: "sunrise.fill"
+        case .commitments: "checkmark.circle.fill"
+        case .presence: "person.crop.rectangle.fill"
         case .shutdown: "power"
-        case .protectedWork: "terminal"
-        case .workBlocks: "square.stack.3d.up.badge.automatic"
-        case .account: "person.crop.circle"
-        case .integrations: "puzzlepiece.extension"
+        case .protectedWork: "terminal.fill"
+        case .workBlocks: "square.stack.3d.up.fill"
+        case .account: "person.crop.circle.fill"
+        case .integrations: "puzzlepiece.extension.fill"
         case .advanced: "slider.horizontal.3"
-        case .about: "info.circle"
+        case .about: "info.circle.fill"
         }
     }
 }
