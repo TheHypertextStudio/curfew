@@ -1,8 +1,8 @@
-# CLI beta and launch contract
+# CLI launch contract
 
-This document is for the Curfew maintainer preparing the CLI for general availability. Use it to implement and verify the command contract before removing the beta label.
+This document is for the Curfew maintainer who keeps the CLI's command contract. The contract below was the bar for removing the beta label, and every change to the CLI must keep meeting it.
 
-The CLI remains beta as of November 3, 2026. The website and user guide must retain that status throughout the launch fixes.
+The CLI is no longer labeled beta. The command help, the user guide, the website, the README, and Settings dropped the label together once every command had help, examples, and error codes that match its behavior.
 
 ## Required behavior
 
@@ -30,7 +30,7 @@ The app's existing approval boundary is retained because granting overrides thro
 
 ## Open evidence
 
-The beta-disclosure regression failed before the labels were added and then passed with the full 22-test user-documentation suite. Native behavior fixes and installed-artifact acceptance remain incomplete. Source changes do not establish website publication or release readiness.
+The user-documentation suite now fails if the README, the user guide, the website, or the CLI documents label the command line beta, and the CLI package tests fail if any command's help does. Installed signed-artifact acceptance still runs per release, and source changes do not establish website publication or release readiness.
 
 ## Approval sequence
 

@@ -9,11 +9,11 @@ struct SettingsCommandLinePanel: View {
     @State private var cliInstallationMessage = ""
 
     var body: some View {
-        SettingsGroup("Command line (beta)") {
+        SettingsGroup("Command line") {
             SettingsActionRow(
                 title: "curfew-ctl",
                 detail: cliInstallationMessage.isEmpty
-                    ? "Read your schedule, export activity and ask for changes from Terminal."
+                    ? CLIInstallation.summary
                     : cliInstallationMessage,
                 actionTitle: "Install command line tool…",
                 identifier: "install-command-line-tool"

@@ -1,7 +1,8 @@
 import Foundation
 
 enum CLIVersion {
-    static let development = "0.0.17-beta.1"
+    /// Reported by a build outside Curfew.app, which has no release version to read.
+    static let development = "0.0.0-dev"
 
     static var current: String {
         guard let executable = try? CLIExecutable.location() else { return development }

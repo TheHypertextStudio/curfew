@@ -19,7 +19,7 @@ Curfew is the first product from [Hypertext Studio](https://hypertext.studio), a
 - **"Convince me" overrides** — 2 × 30 min per week, 5-min cooldown, 50-char minimum justification, persistent log.
 - **Optional auto-shutdown** after lockout with retry-once semantics.
 - **This Week retrospective** — lockouts held, extensions/overrides used, current streak.
-- **`curfew-ctl` CLI (beta)** — inspect local status, schedules, budgets, and recorded activity. See [`curfew-ctl` usage](#curfew-ctl) below.
+- **`curfew-ctl` CLI** — check status, act on Today, read and export the Journal, and change schedules and weekly limits from Terminal. See [`curfew-ctl` usage](#curfew-ctl) below.
 - **`curfew-mcp` MCP server** — AI assistants can negotiate with your focus rules from within a coding session. See [MCP setup](#mcp-setup) below.
 - **User-confirmed reflections** — optional morning intentions and evening retrospectives use user-editable prompts, stay on the Mac, and are available to AI only through read-only MCP/CLI access.
 - **WidgetKit widgets** — small, medium, and large schedule/status views backed by the App Group.
@@ -89,7 +89,7 @@ Restart Claude Desktop. Run `curfew_status` to verify.
 
 ## `curfew-ctl`
 
-The `curfew-ctl` CLI is in beta. Commands and output may change while we fix launch blockers. Check the app for authoritative enforcement and budget information.
+`curfew-ctl` reads and changes the same local state as the app, and the app stays the authority on live enforcement. Run `curfew-ctl <command> --help` for every flag, and `curfew-ctl explain <code>` for an error code and its exit status.
 
 Install the released app and its bundled commands with Homebrew.
 
@@ -117,8 +117,17 @@ curfew-ctl status --json
 # This week's schedule
 curfew-ctl schedule show
 
-# Extension and override budgets
-curfew-ctl budget
+# Name what today is for, take more time, or call it a day
+curfew-ctl today one-thing "Ship the billing migration"
+curfew-ctl today more-time
+curfew-ctl today lock --dry-run
+
+# The Journal, and a CSV export of it
+curfew-ctl journal
+curfew-ctl journal export --since 2026-01-01 --output journal.csv
+
+# Weekly extension and override limits, and what remains
+curfew-ctl limits
 
 # Recent activity log
 curfew-ctl activity
@@ -134,6 +143,10 @@ curfew-ctl request status "$request_id" --json
 
 # Preview a change to every weekday
 curfew-ctl schedule set all --lock 22:00 --unlock 05:00 --dry-run
+
+# Lock after hours worked, or apply a Settings preset
+curfew-ctl schedule set monday tuesday --mode hours --hours 7.5 --dry-run
+curfew-ctl schedule set --preset nine-to-five --dry-run
 
 # Read recent audit events
 curfew-ctl audit --days 7 --json

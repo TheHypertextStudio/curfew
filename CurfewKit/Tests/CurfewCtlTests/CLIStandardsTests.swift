@@ -120,7 +120,7 @@ struct CLIStandardsTests {
         ]) }
     }
 
-    @Test("Every public command path remains available and identifies the beta", arguments: [
+    static let commandPaths = [
         "", "status", "doctor", "sunrise", "sunrise show", "sunrise set", "sunrise steps",
         "sunrise steps list", "sunrise steps set", "setup", "completion", "explain", "schedule",
         "schedule show", "schedule set", "schedule cancel", "schedule auto", "limits",
@@ -130,15 +130,80 @@ struct CLIStandardsTests {
         "work list", "work release", "work policy", "break-glass", "today", "today one-thing",
         "today more-time", "today lock", "journal", "journal show", "journal export", "account",
         "account status", "account enroll"
-    ])
-    func betaHelp(path: String) {
-        let arguments = path.split(separator: " ").map(String.init)
+    ]
+
+    static func help(_ path: String) -> String {
         var output = ""
         #expect(CLIRuntime.run(
-            arguments: arguments + ["--help"],
+            arguments: path.split(separator: " ").map(String.init) + ["--help"],
             output: { output = $0 }, diagnostic: { _ in }
         ) == 0)
-        #expect(output.contains("Curfew command line (beta)."))
+        return output
+    }
+
+    @Test(
+        "Every public command path remains available without a beta label",
+        arguments: commandPaths
+    )
+    func releasedHelp(path: String) {
+        let output = Self.help(path)
+        #expect(output.contains("Curfew command line.\n"))
+        #expect(!output.localizedCaseInsensitiveContains("beta"))
+    }
+
+    @Test("Every command's help leads with an example of that command", arguments: commandPaths)
+    func ownExamples(path: String) throws {
+        let output = Self.help(path)
+        let examples = try #require(output.components(separatedBy: "\n\nCurfew command line").first)
+        #expect(examples.contains("curfew-ctl \(path)".trimmingCharacters(in: .whitespaces)))
+    }
+
+    @Test("Every command group says what it does when run alone", arguments: [
+        ("", "Run without a command to show current enforcement phase and time remaining."),
+        ("sunrise", "Run sunrise without a subcommand to show current Sunrise and wake settings."),
+        (
+            "sunrise steps",
+            "Run sunrise steps without a subcommand to list resolved Sunrise steps in order."
+        ),
+        ("schedule", "Run schedule without a subcommand to show saved weekly rules"),
+        ("limits", "Run limits without a subcommand to show weekly limits, what remains"),
+        ("journal", "Run journal without a subcommand to show recent Journal days."),
+        ("work", "Run work without a subcommand to show live protected-work claims."),
+        ("account", "Run account without a subcommand to show whether this Mac is connected")
+    ])
+    func defaultCommands(path: String, sentence: String) {
+        #expect(Self.help(path).contains(sentence))
+    }
+
+    @Test("Explain lists every error code with its exit status")
+    func explainCatalog() {
+        let output = Self.help("explain")
+        for (code, entry) in CLIError.explanations {
+            #expect(output.contains("\(code) (exit \(entry.1))"))
+        }
+    }
+
+    @Test("Unavailable state explains each reason a command cannot act now")
+    func unavailableExplanation() throws {
+        let description = try #require(CLIError.explanations["state.unavailable"]).0
+        for reason in ["not running", "setup", "locked"] {
+            #expect(description.contains(reason))
+        }
+    }
+
+    @Test("The version names a release, not a beta")
+    func releasedVersion() {
+        var output = ""
+        #expect(CLIRuntime.run(
+            arguments: ["--version"], output: { output = $0 }, diagnostic: { _ in }
+        ) == 0)
+        #expect(output.hasPrefix("curfew-ctl "))
+        #expect(!output.contains("beta"))
+    }
+
+    @Test("Settings and the command describe the command line in the same words")
+    func sharedSummary() {
+        #expect(CurfewCLI.configuration.abstract == CLIInstallation.summary)
     }
 
     @Test("Help leads with examples and help aliases agree")

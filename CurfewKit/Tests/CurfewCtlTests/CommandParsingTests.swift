@@ -33,8 +33,8 @@ struct CommandParsingTests {
         }
     }
 
-    @Test("CLI help identifies beta status")
-    func betaHelp() {
-        #expect(CurfewCLI.configuration.abstract.contains("beta"))
+    @Test("CLI help no longer labels the command line beta")
+    func releasedHelp() {
+        #expect(!CurfewCLI.configuration.abstract.localizedCaseInsensitiveContains("beta"))
     }
 }

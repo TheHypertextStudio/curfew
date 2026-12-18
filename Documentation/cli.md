@@ -2,7 +2,7 @@
 
 Curfew is a macOS application that enforces daily work-hour boundaries. It dims displays with escalating warnings before cutoff, locks the Mac into a full-screen rest screen at curfew, optionally runs a morning Sunrise routine at unlock, and keeps the machine locked or powers it off overnight through a background daemon.
 
-`curfew-ctl` is Curfew's beta command-line interface for checking status, acting on Today, reading and exporting the Journal, editing schedules and weekly limits, wrapping long builds in temporary protection leases, connecting a Mac to a Curfew account over SSH, and running emergency shutdown recovery. It follows the [Studio CLI standard](https://github.com/TheHypertextStudio/product-standards/blob/main/docs/cli.md) and provides live syntax and error lookups through `curfew-ctl --help` and `curfew-ctl explain <code>`.
+`curfew-ctl` is Curfew's command-line interface for checking status, acting on Today, reading and exporting the Journal, editing schedules, weekly limits, and Sunrise, wrapping long builds in temporary protection leases, connecting a Mac to a Curfew account over SSH, and running emergency shutdown recovery. It follows the [Studio CLI standard](https://github.com/TheHypertextStudio/product-standards/blob/main/docs/cli.md) and provides live syntax and error lookups through `curfew-ctl --help` and `curfew-ctl explain <code>`.
 
 ## The Curfew system
 
@@ -122,6 +122,29 @@ Commands that install system state or remove records default to safe previews. `
 ### Account enrollment
 
 Connecting a Mac to a Curfew account creates device keys in the Keychain, runs an OAuth approval, and sometimes asks for a Recovery Key. `curfew-ctl account enroll` reimplements none of that. It hands the terminal to the app bundled with it, `Curfew.app/Contents/MacOS/Curfew --ssh-enroll`, which prints a link to approve on another Mac, reads secrets from the terminal rather than from arguments, and signals a running app to adopt the connection. The command therefore needs an interactive terminal, such as `ssh -t`, and the copy of `curfew-ctl` installed inside `Curfew.app`. `curfew-ctl account status` reads the saved connection without touching the Keychain.
+
+## Help, errors, and exit statuses
+
+The command tree in `curfew-ctl` is the only source of its help. Every `--help` page opens with examples of the command being read rather than of its parent, so `sunrise steps set --help` shows a step being moved instead of the general Sunrise examples. The page then repeats the command's own description. A group that runs a default subcommand says so in a sentence built from that subcommand's description, so `curfew-ctl limits --help` states that running `limits` alone shows weekly limits and cannot drift from what `limits show` does. Settings shows the same one-line summary of the command line that `curfew-ctl --help` shows, because both read it from `CLIInstallation`.
+
+Every failure carries a stable code and an exit status from the [Studio CLI standard](https://github.com/TheHypertextStudio/product-standards/blob/main/docs/cli.md). `curfew-ctl explain <code>` describes one code, and `curfew-ctl explain --help` lists every code with its status, so a script author never has to read the source to learn what an exit status means.
+
+| Code                            | Exit | Cause                                                                                                                              |
+| ------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `state.operation_failed`        | 1    | Curfew refused the action or could not finish it, such as a Today request after the weekly limit is used up.                       |
+| `usage.invalid_arguments`       | 64   | A command, flag, or value is invalid.                                                                                              |
+| `request.identity_conflict`     | 64   | A request ID was reused for a different action.                                                                                    |
+| `data.invalid_state`            | 65   | Saved state is unreadable or unsafe to read, and the original files are left intact.                                               |
+| `state.unavailable`             | 69   | Curfew cannot act now because the app is closed, setup is incomplete, the Mac is locked, or the command runs outside `Curfew.app`. |
+| `approval.integration_disabled` | 69   | `curfew-ctl extension` needs **Allow assistants on this Mac**.                                                                     |
+| `request.queue_full`            | 69   | The approval queue reached its size limit.                                                                                         |
+| `internal.unexpected`           | 70   | The command failed unexpectedly.                                                                                                   |
+| `state.changed`                 | 75   | `Curfew.app` saved the schedule while the command was editing it.                                                                  |
+| `permission.denied`             | 77   | The account cannot read or write a required file.                                                                                  |
+
+`curfew-ctl --version` reports the `CFBundleShortVersionString` of the `Curfew.app` that contains it, so the command and the app always report the same release. A build outside an app bundle, such as `swift run curfew-ctl`, reports `0.0.0-dev`.
+
+The command line left beta once every command in this document had help, examples, and error codes that match its behavior, and the help, user guide, and Settings copy dropped the beta label together.
 
 ## Related documents
 
