@@ -61,11 +61,20 @@ extension CurfewAppModel {
     /// second, and opens the loopback endpoint for other scripts.
     private func startWorkBlockTriggers() {
         let inbox = WorkBlockInbox()
-        workBlocks.drain(inbox, at: Date())
-        workBlockInboxTimer = Timer
-            .scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.workBlocks.drain(inbox, at: Date()) }
-            }
+        let heartbeat = WorkBlockHeartbeat()
+        let breakGlass = BreakGlassStore()
+        let tick = { [weak self] in
+            guard let self else { return }
+            let now = Date()
+            workBlocks.drain(inbox, at: now)
+            workBlocks.honorBreakGlass(breakGlass.activeRelease(now: now))
+            // The helper relaunches Curfew when this goes stale during a block.
+            if workBlocks.currentPolicy(at: now) != nil { heartbeat.touch(at: now) }
+        }
+        tick()
+        workBlockInboxTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+            MainActor.assumeIsolated { tick() }
+        }
         let endpoint = WorkBlockEndpointServer(coordinator: workBlocks)
         endpoint.start()
         workBlockEndpoint = endpoint
