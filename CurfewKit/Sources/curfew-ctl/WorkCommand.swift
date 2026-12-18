@@ -12,11 +12,12 @@ import Foundation
 struct WorkCommand: ParsableCommand {
     static var configuration = CommandConfiguration(
         commandName: "work",
-        abstract: "Declare, renew, list, or release protected background work.",
+        abstract: "Declare, renew, list, or release protected work, or show the browser work policy.",
         subcommands: [
             WorkClaimCommand.self,
             WorkListCommand.self,
-            WorkReleaseCommand.self
+            WorkReleaseCommand.self,
+            WorkPolicyCommand.self
         ],
         defaultSubcommand: WorkListCommand.self
     )

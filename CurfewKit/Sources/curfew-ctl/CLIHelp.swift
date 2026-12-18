@@ -2,12 +2,14 @@ import CurfewKit
 import Foundation
 
 enum CLIHelp {
-    private struct Example {
+    struct Example {
         let command: String
         let description: String
     }
 
-    private static let examples: [String: [Example]] = [
+    private static let examples = coreExamples.merging(dayExamples) { core, _ in core }
+
+    private static let coreExamples: [String: [Example]] = [
         "": [
             Example(command: "curfew-ctl status", description: "Show the current state."),
             Example(
@@ -138,6 +140,7 @@ enum CLIHelp {
             )
         ],
         "request": [
+            Example(command: "curfew-ctl request list", description: "List approval decisions."),
             Example(
                 command: "curfew-ctl request status <request-id>",
                 description: "Read a request's decision."

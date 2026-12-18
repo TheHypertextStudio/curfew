@@ -68,8 +68,8 @@ public nonisolated struct BrowserIntegrationSettings: Codable, Equatable, Sendab
     }
 }
 
-@MainActor
-public final class BrowserIntegrationSettingsStore {
+/// Shared by the app and `curfew-ctl`, so it carries no actor isolation.
+public final nonisolated class BrowserIntegrationSettingsStore {
     private static let key = "curfew.browserIntegrationSettings.v1"
     private let defaults: UserDefaults
     private let encoder = JSONEncoder()

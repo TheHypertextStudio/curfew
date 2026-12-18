@@ -89,6 +89,8 @@ Ending a lockout early requires a cooling-off wait, a written reason, and holdin
 
 Builds, deployments, and test runs can claim a temporary lease through `curfew-ctl work claim` to postpone an approaching lockout. Leases expire automatically at a bounded ceiling unless renewed under the same claim ID, cumulative deferral hits a hard limit, and protected work never unlocks a Mac that is already in a lockout.
 
+Task-based browser enforcement is related but separate. `curfew-ctl work policy` shows the saved destination mappings and the live policy the app last gave the Chrome extension: the current Docket task, the sites it allows, any temporary grants, and an active break. It reads the policy the app settled on rather than recomputing it, so the terminal and the browser cannot disagree.
+
 ### Break-glass recovery
 
 When enforcement stalls or a pending system shutdown fails to cancel during a lockout, `sudo curfew-ctl break-glass` recovers the session locally or over SSH. It targets the signed-in console user rather than shell `HOME`, writes a private recovery record, suspends destructive background shutdown enforcement, and attempts to cancel any scheduled power-off. The display stays locked so break-glass stops unwanted shutdowns without becoming an unlock shortcut.
