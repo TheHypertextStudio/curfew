@@ -90,7 +90,7 @@ import CurfewKit
             model.settings.presence.warnsWhenDistracted = true
             for section in [SettingsSection.enforcement, .protectedWork, .presence] {
                 try renderHosted(
-                    SettingsView(initialSection: section, expandedDetails: true)
+                    SettingsView(initialSection: section)
                         .environment(model),
                     named: "settings-\(section.id)-expanded", width: 900, height: 680, to: directory
                 )

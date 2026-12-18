@@ -395,24 +395,36 @@ struct SettingsSectionTests {
     @Test("Settings uses task-based navigation while retaining stored identifiers")
     func sectionSet() {
         #expect(SettingsSection.allCases.map(\.title) == [
-            "Protection", "Warnings and limits", "Rest screen", "Sunrise", "Commitments",
-            "Presence", "Shutdown", "Protected work", "Work blocks",
+            "Protection", "Warnings and limits", "Rest screen", "Shutdown", "Sunrise",
+            "Work blocks", "Commitments", "Protected work", "Presence",
             "Account", "Integrations", "Advanced", "About"
         ])
         #expect(SettingsSection.enforcement.rawValue == "enforcement")
         #expect(SettingsSection.integrations.rawValue == "integrations")
         // Every page must be reachable from the sidebar, exactly once and in order.
-        #expect(SettingsSection.sidebarGroups.flatMap(\.self) == SettingsSection.allCases)
+        #expect(SettingsSection.sidebarGroups.flatMap(\.sections) == SettingsSection.allCases)
+    }
+
+    @Test("The sidebar groups pages by when they apply: tonight, mornings, then work")
+    func sidebarGroupsAreTitled() {
+        #expect(SettingsSection.sidebarGroups.map(\.title) == [
+            "Tonight", "Mornings", "Work", nil, nil
+        ])
+        #expect(SettingsSection.sidebarGroups[0].sections
+            == [.general, .enforcement, .restScreen, .shutdown])
+        #expect(SettingsSection.sidebarGroups[2].sections
+            == [.workBlocks, .commitments, .protectedWork, .presence])
     }
 
     @Test("Commitments appear in the sidebar only when the build enables them")
     func commitmentsFollowTheFlag() {
         var flags = FeatureFlags.default
-        #expect(!SettingsSection.sidebarGroups(for: flags).joined().contains(.commitments))
-        #expect(SettingsSection.sidebarGroups(for: flags).flatMap(\.self) ==
+        #expect(!SettingsSection.sidebarGroups(for: flags).flatMap(\.sections)
+            .contains(.commitments))
+        #expect(SettingsSection.sidebarGroups(for: flags).flatMap(\.sections) ==
             SettingsSection.allCases.filter { $0 != .commitments })
         flags.commitmentsEnabled = true
-        #expect(SettingsSection.sidebarGroups(for: flags).flatMap(\.self) ==
+        #expect(SettingsSection.sidebarGroups(for: flags).flatMap(\.sections) ==
             SettingsSection.allCases)
     }
 }

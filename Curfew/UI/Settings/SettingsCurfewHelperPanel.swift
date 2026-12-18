@@ -166,7 +166,6 @@ struct SettingsCurfewHelperPanel: View {
     let model: CurfewAppModel
     let restart: BackgroundServiceManager
     let runtimePersistenceError: String?
-    @State private var showsDetails = false
 
     private var helper: PrivilegedHelperManager {
         model.privilegedHelperManager
@@ -206,7 +205,7 @@ struct SettingsCurfewHelperPanel: View {
                 .accessibilityIdentifier("runtime-persistence-error")
             }
             if model.featureFlags.privilegedHelperEnabled, helper.daemonStatus == .enabled {
-                DisclosureGroup(isExpanded: $showsDetails) {
+                SettingsDetailRow(title: "Details", identifier: "curfew-helper-details") {
                     SettingsActionRow(
                         title: "Remove the Curfew helper",
                         detail: isLocked
@@ -218,8 +217,6 @@ struct SettingsCurfewHelperPanel: View {
                         Task { await helper.uninstallDaemon() }
                     }
                     .disabled(isLocked)
-                } label: {
-                    SettingsRowLabel(title: "Details")
                 }
             }
         }

@@ -15,6 +15,8 @@ import SwiftUI
 enum SettingsDetailTone {
     case secondary
     case warning
+    /// The control is held in place until something ends, such as a work block.
+    case locked
 }
 
 /// A titled box of rows with an optional explanatory footer under it.
@@ -71,6 +73,10 @@ struct SettingsRowLabel: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 10, weight: .semibold))
                             .accessibilityLabel(Text("Warning"))
+                    } else if tone == .locked {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                            .accessibilityLabel(Text("Locked"))
                     }
                     Text(detail)
                         .font(CurfewTypography.body(12))

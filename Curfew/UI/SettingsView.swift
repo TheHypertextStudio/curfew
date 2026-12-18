@@ -8,8 +8,6 @@ struct SettingsView: View {
     @State private var registrationStatus = ClaudeDesktopRegistration.currentStatus()
     @State private var shutdownPermission: ShutdownAutomationPermission.Result?
     private let initialSection: SettingsSection?
-    private let expandedDetails: Bool
-    private let initialShowsBrowserIntegration: Bool
 
     /// Retain navigation while the Settings window remains open.
     @State private var selection: SettingsSection = .enforcement
@@ -20,11 +18,9 @@ struct SettingsView: View {
     @MainActor
     init(
         initialSection: SettingsSection? = nil,
-        expandedDetails: Bool = false,
         accountEnrollment: AccountEnrollmentController? = nil
     ) {
         self.initialSection = initialSection
-        self.expandedDetails = expandedDetails
         self.accountEnrollment = accountEnrollment
             ?? AccountEnrollmentController.settingsController()
         #if DEBUG
@@ -34,12 +30,10 @@ struct SettingsView: View {
             _selection =
                 State(
                     initialValue: initialSection ??
-                        (showsBrowserFixture ? .integrations : .enforcement)
+                        (showsBrowserFixture ? .workBlocks : .enforcement)
                 )
-            self.initialShowsBrowserIntegration = showsBrowserFixture
         #else
             _selection = State(initialValue: initialSection ?? .enforcement)
-            self.initialShowsBrowserIntegration = false
         #endif
     }
 
@@ -144,8 +138,10 @@ struct SettingsView: View {
             }
         )) {
             ForEach(SettingsSection.sidebarGroups(for: model.featureFlags), id: \.self) { group in
-                Section {
-                    navigationGroup(group)
+                if let title = group.title {
+                    Section(title) { navigationGroup(group.sections) }
+                } else {
+                    Section { navigationGroup(group.sections) }
                 }
             }
         }
@@ -220,7 +216,7 @@ struct SettingsView: View {
             protectionPage
         case .enforcement:
             SettingsExtensionsPanel()
-            SettingsWarningPanel(expandedDetails: expandedDetails)
+            SettingsWarningPanel()
             SettingsFullScreenLockoutPanel()
         case .restScreen:
             RestScreenSettingsView()
@@ -228,11 +224,11 @@ struct SettingsView: View {
         case .commitments:
             CommitmentSettingsPanel()
         case .presence:
-            SettingsPresencePanel(expandedDetails: expandedDetails)
+            SettingsPresencePanel()
         case .shutdown:
             SettingsShutdownPanel(shutdownPermission: $shutdownPermission)
         case .protectedWork:
-            SettingsProtectedWorkPanel(expandedDetails: expandedDetails)
+            SettingsProtectedWorkPanel()
         case .workBlocks:
             SettingsWorkBlocksPanel()
         case .account:
@@ -245,11 +241,7 @@ struct SettingsView: View {
                 SettingsCloudSyncDevicesPanel()
             }
         case .integrations:
-            SettingsIntegrationsPanel(
-                registrationStatus: $registrationStatus,
-                expandedDetails: expandedDetails,
-                showsBrowserIntegration: initialShowsBrowserIntegration
-            )
+            SettingsIntegrationsPanel(registrationStatus: $registrationStatus)
         case .advanced:
             SettingsAdvancedPanel()
             SettingsUninstallPanel()

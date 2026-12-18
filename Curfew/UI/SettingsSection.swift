@@ -6,12 +6,12 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case general
     case enforcement
     case restScreen
-    case sunrise
-    case commitments
-    case presence
     case shutdown
-    case protectedWork
+    case sunrise
     case workBlocks
+    case commitments
+    case protectedWork
+    case presence
     case account
     case integrations
     case advanced
@@ -23,20 +23,24 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 
     /// Sidebar groups, in display order. Every section must appear exactly once so no
     /// settings page is reachable only through an in-app handoff.
-    static let sidebarGroups: [[Self]] = [
-        [
-            .general, .enforcement, .restScreen, .sunrise, .commitments, .presence, .shutdown,
-            .protectedWork, .workBlocks
-        ],
-        [.account, .integrations],
-        [.advanced, .about]
+    /// Presence sits under Work because its reminders run during the working
+    /// day and never during a lockout.
+    static let sidebarGroups: [SettingsSidebarGroup] = [
+        .init(title: "Tonight", sections: [.general, .enforcement, .restScreen, .shutdown]),
+        .init(title: "Mornings", sections: [.sunrise]),
+        .init(title: "Work", sections: [.workBlocks, .commitments, .protectedWork, .presence]),
+        .init(title: nil, sections: [.account, .integrations]),
+        .init(title: nil, sections: [.advanced, .about])
     ]
 
     /// The sidebar the running build shows. Commitments stay out of it until
     /// ``FeatureFlags/commitmentsEnabled`` turns them on.
-    static func sidebarGroups(for flags: FeatureFlags) -> [[Self]] {
+    static func sidebarGroups(for flags: FeatureFlags) -> [SettingsSidebarGroup] {
         sidebarGroups.map { group in
-            group.filter { $0 != .commitments || flags.commitmentsEnabled }
+            .init(
+                title: group.title,
+                sections: group.sections.filter { $0 != .commitments || flags.commitmentsEnabled }
+            )
         }
     }
 
@@ -79,4 +83,10 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .about: "info.circle.fill"
         }
     }
+}
+
+/// One titled run of pages in the Settings sidebar.
+struct SettingsSidebarGroup: Hashable {
+    let title: String?
+    let sections: [SettingsSection]
 }

@@ -18,13 +18,11 @@ struct SettingsSyncPanel: View {
                 accountRecoveryKey: $accountRecoveryKey,
                 recoveryKeyExportMessage: $recoveryKeyExportMessage
             )
-            DisclosureGroup {
-                Text(Self.accountSecurityNote)
-                    .font(CurfewTypography.body(12))
-                    .foregroundStyle(CurfewTheme.mutedInk)
-                    .fixedSize(horizontal: false, vertical: true)
-            } label: {
-                SettingsRowLabel(title: "Encryption and account recovery")
+            SettingsDetailRow(
+                title: "Encryption and account recovery",
+                identifier: "account-encryption"
+            ) {
+                SettingsGroup(footer: Self.accountSecurityNote) {}
             }
         }
     }
