@@ -35,7 +35,7 @@ struct BrowserNativeLifecycleTests {
         """.utf8))
         let host = BrowserNativeHost(store: store, callerOrigin: "test", reviewTimeout: 55)
         let waiting = Task.detached { await host.handle(request) }
-        try await waitForPendingRequest(store)
+        try waitForPendingRequest(store)
         let outcome = UninstallCoordinator.performUninstall(
             home: home,
             defaultsSuiteName: "studio.hypertext.curfew.tests.\(UUID().uuidString)",
@@ -54,13 +54,16 @@ struct BrowserNativeLifecycleTests {
         #expect(try otherStore.isActive())
     }
 
-    private func waitForPendingRequest(_ store: BrowserNativeStore) async throws {
-        // Returns as soon as the request is waiting. The deadline only stops a
-        // hang; it is long because a loaded Mac can hold this test for minutes.
+    private func waitForPendingRequest(_ store: BrowserNativeStore) throws {
+        // Blocks the main actor on purpose. The host drops the request after
+        // 55 seconds, and an awaited poll on a loaded runner lost that whole
+        // window to other main-actor tests. Blocking keeps this check and the
+        // uninstall after it in one main-actor turn, while the host runs off
+        // the main actor. The deadline only stops a hang.
         let deadline = ContinuousClock.now.advanced(by: .seconds(300))
         var waiting = try store.pending(at: Date()).count
         while waiting == 0, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(5))
+            Thread.sleep(forTimeInterval: 0.005)
             waiting = try store.pending(at: Date()).count
         }
         try #require(waiting == 1)
