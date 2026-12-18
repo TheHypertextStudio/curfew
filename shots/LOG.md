@@ -13,3 +13,4 @@ android-007-schedule-window-saved.png — On the Pixel, a saved weekday 9:00 AM 
 android-008-allow-list-picker.png — On the Pixel, the allow-list picker lists launchable apps found through queries, without QUERY_ALL_PACKAGES.
 006-pixel-sleep-as-android-dumpsys.png — On the Pixel, Sleep as Android's accessibility service is installed but not enabled or bound; it blocks with an overlay window and full-screen intents instead.
 007-pixel-sleep-as-android-manifest.png — Sleep as Android's accessibility service declares isAccessibilityTool=false, so Advanced Protection blocks it too.
+android-009-advanced-protection-notice.png — On the Pixel with Advanced Protection on, Curfew now says it cannot block apps and offers a button to open Advanced Protection.
