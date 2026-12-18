@@ -218,12 +218,15 @@ struct SettingsActionRow: View {
     let actionTitle: String?
     var identifier: String?
     var prominent = false
+    /// Set for an action with no other visible result, such as copying: the
+    /// button then confirms with this past-tense label for three seconds.
+    var doneTitle: String?
     let action: () -> Void
 
     init(
         title: String, detail: String? = nil, tone: SettingsDetailTone = .secondary,
         actionTitle: String?, identifier: String? = nil, prominent: Bool = false,
-        action: @escaping () -> Void = {}
+        doneTitle: String? = nil, action: @escaping () -> Void = {}
     ) {
         self.title = title
         self.detail = detail
@@ -231,6 +234,7 @@ struct SettingsActionRow: View {
         self.actionTitle = actionTitle
         self.identifier = identifier
         self.prominent = prominent
+        self.doneTitle = doneTitle
         self.action = action
     }
 
@@ -238,7 +242,13 @@ struct SettingsActionRow: View {
         SettingsRow(title: title, detail: detail, tone: tone) {
             if let actionTitle {
                 Group {
-                    if prominent {
+                    if let doneTitle {
+                        ActionFeedbackButton(
+                            actionTitle, doneTitle: doneTitle,
+                            style: CurfewSecondaryButtonStyle(size: Self.buttonSize),
+                            action: action
+                        )
+                    } else if prominent {
                         Button(actionTitle, action: action)
                             .buttonStyle(CurfewPrimaryButtonStyle(size: Self.buttonSize))
                     } else {

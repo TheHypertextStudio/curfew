@@ -7,7 +7,6 @@ struct SettingsIntegrationsPanel: View {
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
     @Binding var registrationStatus: ClaudeDesktopRegistration.Status
-    @State private var didCopyConfig = false
     @State private var manualSetupExpanded = false
     @State private var showsBrowserIntegration: Bool
     @State private var showsAIPermissions: Bool
@@ -130,11 +129,11 @@ struct SettingsIntegrationsPanel: View {
             SettingsActionRow(
                 title: "Assistant configuration",
                 detail: "Add the bundled curfew-mcp server to your assistant's MCP configuration.",
-                actionTitle: didCopyConfig ? "Copied" : "Copy configuration",
-                identifier: "copy-assistant-config"
+                actionTitle: "Copy configuration",
+                identifier: "copy-assistant-config",
+                doneTitle: "Copied"
             ) {
                 copyClaudeDesktopConfig()
-                didCopyConfig = true
             }
         }
     }

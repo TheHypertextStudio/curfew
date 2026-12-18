@@ -148,6 +148,11 @@ final class CurfewUITests: XCTestCase {
         XCTAssertTrue(copy.waitForExistence(timeout: 3))
         copy.click()
         XCTAssertEqual(copy.label, "Copied")
+        let reset = expectation(
+            for: NSPredicate(format: "label == %@", "Copy configuration"),
+            evaluatedWith: copy
+        )
+        wait(for: [reset], timeout: 5)
     }
 
     @MainActor

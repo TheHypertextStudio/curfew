@@ -279,7 +279,8 @@ struct AccountSignInProgressView: View {
                 detail: "Copy this temporary, private sign-in link and paste it into the "
                     + "profile that stores your passkey.",
                 actionTitle: "Copy sign-in link",
-                identifier: "settings-copy-account-sign-in-link"
+                identifier: "settings-copy-account-sign-in-link",
+                doneTitle: "Copied"
             ) {
                 accountEnrollment.copyBrowserSignInLink()
             }

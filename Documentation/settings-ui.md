@@ -50,6 +50,21 @@ Camera controls and reminder controls occupy separate panels. The camera introdu
 
 These changes retain native controls instead of introducing custom switch behavior. They preserve all setting bindings, numeric bounds, consent actions, and stored values. Numeric values use locale formatting, and accessible stepper labels distinguish extension and override counts and durations. Existing catalog records remain intact.
 
+## Action feedback
+
+A button whose action leaves no other mark on screen, such as Copy, confirms
+that it ran. `ActionFeedbackButton` shows a check and a past-tense label, such
+as "Copied", for three seconds, then returns to its label. If the action
+throws, it shows "Try again" for the same three seconds. VoiceOver announces
+the result. The button lays out every label at once, so it keeps the width of
+its longest label and the row does not shift. A second press during the done
+state restarts the three seconds.
+
+Use it through `SettingsActionRow(doneTitle:)` in Settings, or directly
+elsewhere. Do not use it when the action already changes the screen, such as
+closing a panel or opening a page, because the change is the confirmation.
+This matches the action feedback rule in the Docket design system.
+
 ## Invariants and validation
 
 The layout retains permission actions, feature and license gates, enrollment state, warning normalization, uninstall confirmation, and upstream account recovery. It changes no stored settings, enforcement decisions, or protocol fields. Protection contains helper setup. Enrolled accounts do not see the stopped legacy iCloud service. Review fixtures retain their intended destination.
