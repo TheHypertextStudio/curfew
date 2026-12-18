@@ -17,6 +17,11 @@ each accepted Athena decision. Signed-app and Web Store verification remain
 deferred. The sequence diagram in
 `Documentation/browser-policy-sequence.mmd` shows the implemented review boundary.
 
+A Docket session is also a work block. `WorkBlockCoordinator` receives every
+Docket snapshot before the native host publishes it, and the published policy
+adds the sites saved in the running block's profile. See
+`Documentation/work-blocks.md` for the engine's rules.
+
 ## Session rules
 
 Docket's `active-work/1` observation starts or continues a session when it
