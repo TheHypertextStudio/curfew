@@ -14,3 +14,4 @@ android-008-allow-list-picker.png — On the Pixel, the allow-list picker lists 
 006-pixel-sleep-as-android-dumpsys.png — On the Pixel, Sleep as Android's accessibility service is installed but not enabled or bound; it blocks with an overlay window and full-screen intents instead.
 007-pixel-sleep-as-android-manifest.png — Sleep as Android's accessibility service declares isAccessibilityTool=false, so Advanced Protection blocks it too.
 android-009-advanced-protection-notice.png — On the Pixel with Advanced Protection on, Curfew now says it cannot block apps and offers a button to open Advanced Protection.
+008-m2-app-policy-tests.png — The macOS app allow-list policy passes its tests (safety set, breaks, failing closed, termination after two failed hides, privacy-minimal audit). The 'Add to this block' test fails first.
