@@ -62,6 +62,7 @@ extension CurfewAppModel {
         browserNativeRuntime.stop()
         workBlockAppEnforcer?.stop()
         workBlockAppEnforcer = nil
+        workBlockCalendarTrigger?.stop()
         mcpRequestMonitor.stop()
         mcpSocketServer.stop()
         cloudKitSyncEngine.stop()

@@ -17,6 +17,18 @@ extension CurfewAppModel {
         )
     }
 
+    /// Created on first use so Settings can offer the calendar before
+    /// enforcement starts; it never asks for access until a calendar is picked.
+    var workBlockCalendar: WorkBlockCalendarTrigger {
+        if let workBlockCalendarTrigger { return workBlockCalendarTrigger }
+        let trigger = WorkBlockCalendarTrigger(
+            coordinator: workBlocks,
+            source: SystemWorkBlockCalendarSource()
+        )
+        workBlockCalendarTrigger = trigger
+        return trigger
+    }
+
     func startWorkBlockAppEnforcement() {
         guard workBlockAppEnforcer == nil, !isDemoSession,
               !RuntimeEnvironment.isUnitTestHost, !RuntimeEnvironment.isDemoFixture else { return }
@@ -39,6 +51,7 @@ extension CurfewAppModel {
             auditLog: auditLog
         )
         enforcer.start()
+        workBlockCalendar.start()
         workBlockAppEnforcer = enforcer
         workBlockBlockedPanel = panel
     }

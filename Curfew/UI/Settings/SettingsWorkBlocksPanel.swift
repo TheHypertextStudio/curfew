@@ -16,9 +16,9 @@ struct SettingsWorkBlocksPanel: View {
         Group {
             SettingsGroup(
                 "Now",
-                footer: "Starting a task in Docket, or choosing Start on a profile, starts a work "
-                    + "block. Only the block's apps and sites stay open until it ends. A block "
-                    + "started here runs its full length."
+                footer: "Starting a task in Docket, an event on your work calendar, or choosing "
+                    + "Start on a profile starts a work block. Only the block's apps and sites "
+                    + "stay open until it ends. A block started here runs its full length."
             ) {
                 TimelineView(.periodic(from: .now, by: 15)) { context in
                     currentBlock(at: context.date)
@@ -42,6 +42,7 @@ struct SettingsWorkBlocksPanel: View {
                     editing = WorkBlockProfile(name: "", isDefault: workBlocks.profiles.isEmpty)
                 }
             }
+            calendarGroup
             SettingsGroup(
                 "Always open",
                 footer: "Curfew, Finder, System Settings and your protected terminals stay open "
@@ -121,6 +122,55 @@ struct SettingsWorkBlocksPanel: View {
                 Button("Delete", role: .destructive) { workBlocks.deleteProfile(id: profile.id) }
                     .buttonStyle(CurfewSecondaryButtonStyle(size: SettingsActionRow.buttonSize))
                     .accessibilityLabel("Delete \(profile.name)")
+            }
+        }
+    }
+
+    private var calendarGroup: some View {
+        let trigger = model.workBlockCalendar
+        return SettingsGroup(
+            "Calendar",
+            footer: "Every timed event on this calendar is a work block from its start to its end. "
+                + "Moving or deleting an event never ends its block early."
+        ) {
+            if trigger.needsAccessRepair {
+                SettingsActionRow(
+                    title: "Calendar access is off",
+                    detail: "Curfew can't read your calendar, so events don't start work blocks.",
+                    tone: .warning,
+                    actionTitle: "Open Privacy Settings"
+                ) {
+                    if let url = URL(
+                        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"
+                    ) {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+            } else if trigger.calendars.isEmpty {
+                SettingsActionRow(
+                    title: "Calendar",
+                    detail: "None chosen",
+                    actionTitle: "Choose calendar\u{2026}"
+                ) {
+                    Task { await trigger.choose(calendarID: workBlocks.calendarID) }
+                }
+            } else {
+                SettingsRow(title: "Calendar") {
+                    Picker("Calendar", selection: Binding(
+                        get: { workBlocks.calendarID ?? "" },
+                        set: { id in
+                            Task { await trigger.choose(calendarID: id.isEmpty ? nil : id) }
+                        }
+                    )) {
+                        Text("None").tag("")
+                        ForEach(trigger.calendars) { calendar in
+                            Text(calendar.title).tag(calendar.id)
+                        }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                .accessibilityIdentifier("work-block-calendar")
             }
         }
     }
