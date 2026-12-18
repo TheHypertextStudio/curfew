@@ -64,9 +64,10 @@ extension CurfewUITests {
         app.buttons["journal-edit-prompts"].firstMatch.click()
         let manage = app.buttons["Manage AI access…"]
         XCTAssertTrue(manage.waitForExistence(timeout: 3))
-        app.scrollViews.allElementsBoundByIndex.max {
-            $0.frame.width < $1.frame.width
-        }?.scroll(byDeltaX: 0, deltaY: 10000)
+        // Scroll the prompt editor itself: the Journal behind the sheet is the
+        // wider scroll view, and scrolling it leaves the button out of reach.
+        app.scrollViews["reflection-prompts"].scroll(byDeltaX: 0, deltaY: 10000)
+        XCTAssertTrue(manage.isHittable)
         manage.click()
         XCTAssertTrue(app.scrollViews["settings-page-integrations"].waitForExistence(timeout: 3))
         app.descendants(matching: .any)["settings-category-general"].click()
