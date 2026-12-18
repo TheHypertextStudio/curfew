@@ -51,10 +51,13 @@ struct SettingsTile: View {
             .fill(fill)
             .frame(width: size, height: size)
             .overlay {
+                // A fixed glyph box keeps wide and tall symbols on one optical
+                // size and baseline, the way System Settings draws its rows.
                 Image(systemName: systemImage)
-                    .font(.system(size: size * 0.52, weight: .semibold))
+                    .font(.system(size: size * 0.55, weight: .medium))
                     .foregroundStyle(.white)
                     .symbolRenderingMode(.monochrome)
+                    .frame(width: size * 0.7, height: size * 0.7)
             }
             .accessibilityHidden(true)
     }
