@@ -17,7 +17,11 @@ final class WorkBlockAppEnforcer {
         var hide: @MainActor (pid_t) -> Bool
         var activate: @MainActor (String) -> Void
         var terminate: @MainActor (pid_t) -> Void
-        var showBlocked: @MainActor (String) -> Void
+        var showBlocked: @MainActor (String, WorkBlockBlockedKind) -> Void
+        /// The latest focus report from each Chrome profile running the extension.
+        var profileFocus: @MainActor () -> [BrowserProfileFocus]
+        /// Minimizes the app's focused window and answers whether it worked.
+        var minimizeFrontWindow: @MainActor (pid_t) -> Bool
     }
 
     private let system: System
@@ -26,6 +30,8 @@ final class WorkBlockAppEnforcer {
     private var tracker = WorkBlockHideTracker()
     private var lastAllowedBundleID: String?
     private var lastAuditedBundleID: String?
+    private var lastFrontBundleID: String?
+    private var frontSince = Date.distantPast
     private var observers: [NSObjectProtocol] = []
     private var timer: Timer?
 
@@ -63,10 +69,18 @@ final class WorkBlockAppEnforcer {
 
     func check(at date: Date) {
         guard let front = system.frontmost() else { return }
+        if front.bundleID != lastFrontBundleID {
+            lastFrontBundleID = front.bundleID
+            frontSince = date
+        }
         let policy = policy()
         let decision = policy.decision(for: front.bundleID)
         audit(front.bundleID, decision, at: date)
         guard decision == .block else {
+            if WorkBlockBrowsers.isWorkBrowser(front.bundleID), policy.isEnforcing {
+                checkChromeProfile(front, at: date)
+                return
+            }
             lastAllowedBundleID = front.bundleID
             tracker.reset(front.bundleID)
             return
@@ -81,7 +95,35 @@ final class WorkBlockAppEnforcer {
         if let lastAllowedBundleID {
             system.activate(lastAllowedBundleID)
         }
-        system.showBlocked(front.bundleID)
+        let kind: WorkBlockBlockedKind = WorkBlockBrowsers
+            .isOtherBrowser(front.bundleID) ? .otherBrowser : .app
+        system.showBlocked(front.bundleID, kind)
+    }
+
+    /// Chrome stays usable in a profile running the extension. A window from
+    /// any other profile is minimized, which leaves the work profile's windows
+    /// where they are; hiding all of Chrome is the fallback.
+    private func checkChromeProfile(_ front: (bundleID: String, pid: pid_t), at date: Date) {
+        switch ChromeProfileCheck.state(
+            reports: system.profileFocus(),
+            chromeFrontSince: frontSince,
+            now: date
+        ) {
+        case .extensionProfile:
+            lastAllowedBundleID = front.bundleID
+        case .pending:
+            DispatchQueue.main
+                .asyncAfter(deadline: .now() + ChromeProfileCheck.grace + 0.1) { [weak self] in
+                    MainActor.assumeIsolated { self?.check(at: Date()) }
+                }
+        case .profileWithoutExtension:
+            if !system.minimizeFrontWindow(front.pid) {
+                _ = system.hide(front.pid)
+            }
+            // The next Chrome window to come forward starts its own grace.
+            lastFrontBundleID = nil
+            system.showBlocked(front.bundleID, .chromeProfile)
+        }
     }
 
     /// One record per change of frontmost app, so the two-second backstop does
@@ -99,8 +141,21 @@ final class WorkBlockAppEnforcer {
     }
 }
 
+/// Why an app was turned away, which decides what the notice offers.
+enum WorkBlockBlockedKind: Equatable {
+    /// An ordinary app, which a reason can allow until the block ends.
+    case app
+    /// Another browser; sites during a block go through Chrome.
+    case otherBrowser
+    /// A Chrome profile without the Curfew extension.
+    case chromeProfile
+}
+
 extension WorkBlockAppEnforcer.System {
-    static func live(showBlocked: @escaping @MainActor (String) -> Void) -> Self {
+    static func live(
+        showBlocked: @escaping @MainActor (String, WorkBlockBlockedKind) -> Void,
+        profileFocus: @escaping @MainActor () -> [BrowserProfileFocus]
+    ) -> Self {
         Self(
             frontmost: {
                 guard let app = NSWorkspace.shared.frontmostApplication,
@@ -119,7 +174,28 @@ extension WorkBlockAppEnforcer.System {
             terminate: { pid in
                 NSRunningApplication(processIdentifier: pid)?.forceTerminate()
             },
-            showBlocked: showBlocked
+            showBlocked: showBlocked,
+            profileFocus: profileFocus,
+            minimizeFrontWindow: { pid in
+                // Needs Accessibility, which Curfew already holds for its lock
+                // screen; without it this fails and Chrome is hidden instead.
+                let app = AXUIElementCreateApplication(pid)
+                var window: CFTypeRef?
+                guard AXUIElementCopyAttributeValue(
+                    app,
+                    kAXFocusedWindowAttribute as CFString,
+                    &window
+                )
+                    == .success, let window else { return false }
+                // swiftlint:disable:next force_cast
+                let element = window as! AXUIElement
+                return AXUIElementSetAttributeValue(
+                    element,
+                    kAXMinimizedAttribute as CFString,
+                    kCFBooleanTrue
+                )
+                    == .success
+            }
         )
     }
 }

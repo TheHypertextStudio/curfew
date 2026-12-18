@@ -43,12 +43,26 @@ public nonisolated struct WorkBlockAppPolicy: Equatable, Sendable {
         self.safety = safety
     }
 
+    /// Whether a block is running and not on a break.
+    public var isEnforcing: Bool {
+        guard let block else { return false }
+        return block.state != .onBreak && block.state != .ended
+    }
+
     public func decision(for bundleID: String) -> Decision {
         guard let block, block.state != .onBreak, block.state != .ended else { return .allow }
         if safety.contains(bundleID) { return .allow }
+        if WorkBlockBrowsers.isWorkBrowser(bundleID) { return .allow }
+        if WorkBlockBrowsers.isOtherBrowser(bundleID) { return .block }
         let candidate = bundleID.lowercased()
         let allowed = block.allowList.applicationBundleIDs.contains { $0.lowercased() == candidate }
         return allowed ? .allow : .block
+    }
+
+    /// A typed reason can let an ordinary app through, but never another
+    /// browser, because sites must go through the extension.
+    public func allowsReasonedAccess(for bundleID: String) -> Bool {
+        !WorkBlockBrowsers.isOtherBrowser(bundleID)
     }
 
     /// Termination is the last resort for an app that keeps coming back, and
