@@ -30,6 +30,15 @@ public nonisolated struct WorkBlockStore: Sendable {
 
     /// An unreadable engine file yields an empty engine: a corrupt file must
     /// not crash the app, and the sources re-report any block on their next poll.
+    public func loadSettings() -> WorkBlockSettings {
+        read(WorkBlockSettings.self, from: directory.appendingPathComponent("settings.json"))
+            ?? WorkBlockSettings()
+    }
+
+    public func saveSettings(_ settings: WorkBlockSettings) throws {
+        try write(settings, to: directory.appendingPathComponent("settings.json"))
+    }
+
     public func loadEngine() -> WorkBlockEngine {
         read(WorkBlockEngine.self, from: engineURL) ?? WorkBlockEngine()
     }
@@ -52,5 +61,15 @@ public nonisolated struct WorkBlockStore: Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         try encoder.encode(value).write(to: url, options: [.atomic])
+    }
+}
+
+/// Owner choices that apply to every block.
+public nonisolated struct WorkBlockSettings: Codable, Equatable, Sendable {
+    /// The one password manager every block lets through.
+    public var passwordManagerBundleID: String?
+
+    public init(passwordManagerBundleID: String? = nil) {
+        self.passwordManagerBundleID = passwordManagerBundleID
     }
 }

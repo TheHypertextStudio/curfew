@@ -135,6 +135,8 @@ public nonisolated struct WorkBlock: Codable, Equatable, Identifiable, Sendable 
     /// Apps the owner added with a typed reason during this block. A source's
     /// next report never removes them, and they leave with the block.
     public var addedApplicationBundleIDs: Set<String> = []
+    /// Each block allows one break, so a break cannot be renewed into a way out.
+    public var hasTakenBreak = false
     public var hasEnded: Bool
 
     var effectiveAllowList: WorkBlockAllowList {
@@ -233,6 +235,28 @@ public nonisolated struct WorkBlockEngine: Codable, Equatable, Sendable {
 
     public mutating func markHealthy(_ source: WorkBlockSource) {
         unhealthySources.remove(source)
+    }
+
+    public func canTakeBreak(at date: Date) -> Bool {
+        let running = blocks.filter { $0.isRunning(at: date) }
+        guard !running.isEmpty, !isOnBreak(at: date) else { return false }
+        return running.allSatisfy { !$0.hasTakenBreak }
+    }
+
+    /// Starts the one break every running block allows. It returns `false`
+    /// when a running block has already had its break.
+    @discardableResult
+    public mutating func takeBreak(for duration: TimeInterval, at date: Date) -> Bool {
+        guard canTakeBreak(at: date) else { return false }
+        for index in blocks.indices where blocks[index].isRunning(at: date) {
+            blocks[index].hasTakenBreak = true
+        }
+        breakEndsAt = date.addingTimeInterval(duration)
+        return true
+    }
+
+    private func isOnBreak(at date: Date) -> Bool {
+        breakEndsAt.map { date < $0 } ?? false
     }
 
     public mutating func beginBreak(until date: Date) {
