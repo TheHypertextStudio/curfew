@@ -46,11 +46,12 @@ let package = Package(
             from: "1.3.0"
         ),
         // Versioned wire-format contract shared with curfew-sync (the
-        // Cloudflare coordinator). This is the Swift face of the exact 0.0.16
+        // Cloudflare coordinator). This is the Swift face of the exact 0.0.17
         // contract published as @thehypertextstudio/curfew-protocols through
-        // GitHub Packages. The coordinator still pins 0.0.13; 0.0.16 adds
+        // GitHub Packages. The coordinator still pins 0.0.13; 0.0.16 added
         // `AccountScheduleV1`, which travels only inside encrypted records the
-        // coordinator stores opaquely, so the app must not send any other
+        // coordinator stores opaquely, and 0.0.17 adds the local-only
+        // `WorkBlockStartRequest`, so the app must not send any other
         // shape newer than 0.0.13 until curfew-sync moves. The
         // bridge and curfew-mcp targets below consume its generated Codable
         // types; wire shapes are never duplicated locally.
