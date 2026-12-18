@@ -95,4 +95,54 @@ struct WorkBlockCoordinatorTests {
         second.deleteProfile(id: profile.id)
         #expect(WorkBlockCoordinator(store: store).profiles.isEmpty)
     }
+
+    @Test func aManualBlockRunsForItsChosenLengthWithItsProfile() throws {
+        let coordinator = WorkBlockCoordinator(store: makeStore())
+        let profile = WorkBlockProfile(
+            name: "Writing",
+            allowList: .init(applicationBundleIDs: ["com.apple.TextEdit"])
+        )
+        coordinator.saveProfile(profile)
+        coordinator.startManualBlock(profile: profile, minutes: 25, at: now)
+        let policy = try #require(coordinator.currentPolicy(at: now.addingTimeInterval(60)))
+        #expect(policy.blocks.first?.source == .manual)
+        #expect(policy.plannedEnd == now.addingTimeInterval(25 * 60))
+        #expect(policy.allowList.applicationBundleIDs == ["com.apple.TextEdit"])
+    }
+
+    @Test func addToThisBlockNeedsAReasonAndLastsForTheBlock() throws {
+        let coordinator = WorkBlockCoordinator(store: makeStore())
+        coordinator.startManualBlock(
+            profile: WorkBlockProfile(name: "Writing"),
+            minutes: 25,
+            at: now
+        )
+        #expect(!coordinator.allowApplication("com.figma.Desktop", reason: "need", at: now))
+        #expect(coordinator.allowApplication(
+            "com.figma.Desktop", reason: "Export the slides for the review", at: now
+        ))
+        #expect(try #require(coordinator.currentPolicy(at: now.addingTimeInterval(1)))
+            .allowList.applicationBundleIDs.contains("com.figma.Desktop"))
+    }
+
+    @Test func oneBreakPerBlock() {
+        let coordinator = WorkBlockCoordinator(store: makeStore())
+        coordinator.startManualBlock(
+            profile: WorkBlockProfile(name: "Writing"),
+            minutes: 60,
+            at: now
+        )
+        #expect(coordinator.canRequestBreak(at: now))
+        #expect(coordinator.requestBreak(at: now))
+        #expect(coordinator.currentPolicy(at: now.addingTimeInterval(60))?.state == .onBreak)
+        #expect(coordinator.currentPolicy(at: now.addingTimeInterval(16 * 60))?.state == .active)
+        #expect(!coordinator.canRequestBreak(at: now.addingTimeInterval(16 * 60)))
+    }
+
+    @Test func thePasswordManagerChoiceIsKept() {
+        let store = makeStore()
+        WorkBlockCoordinator(store: store).setPasswordManager("com.1password.1password")
+        #expect(WorkBlockCoordinator(store: store)
+            .passwordManagerBundleID == "com.1password.1password")
+    }
 }
