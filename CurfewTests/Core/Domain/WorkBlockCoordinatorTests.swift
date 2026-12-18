@@ -110,6 +110,38 @@ struct WorkBlockCoordinatorTests {
         #expect(policy.allowList.applicationBundleIDs == ["com.apple.TextEdit"])
     }
 
+    @Test func queuedScriptRequestsStartBlocksAndGetAnAnswer() throws {
+        let coordinator = WorkBlockCoordinator(store: makeStore())
+        coordinator.saveProfile(WorkBlockProfile(name: "Writing"))
+        let inbox = WorkBlockInbox(
+            directory: FileManager.default.temporaryDirectory
+                .appendingPathComponent("coordinator-inbox-\(UUID().uuidString)", isDirectory: true)
+        )
+        let good = WorkBlockStartRequest(
+            profile: "writing",
+            until: now.addingTimeInterval(1800),
+            source: .cli
+        )
+        let unknown = WorkBlockStartRequest(
+            profile: "Nope",
+            until: now.addingTimeInterval(1800),
+            source: .mcp
+        )
+        try inbox.submit(good)
+        try inbox.submit(unknown)
+        coordinator.drain(inbox, at: now)
+        #expect(inbox.pending().isEmpty)
+        #expect(inbox.outcome(for: good.id)
+            == .success(.init(
+                status: .started,
+                profile: "Writing",
+                until: now.addingTimeInterval(1800)
+            )))
+        #expect(inbox.outcome(for: unknown.id) == .failure(.unknownProfile("Nope")))
+        #expect(coordinator.currentPolicy(at: now.addingTimeInterval(60))?.blocks.first?
+            .source == .hook)
+    }
+
     @Test func allowingUntilTheBlockEndsNeedsAReason() throws {
         let coordinator = WorkBlockCoordinator(store: makeStore())
         coordinator.startManualBlock(
