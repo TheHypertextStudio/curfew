@@ -150,6 +150,11 @@ public enum AuditEventType: String, Codable, Equatable, CaseIterable, Sendable {
     /// to `hostname`, `decision`, and `scopeKind`.
     case browserDestinationReviewed = "browser.destination_reviewed"
 
+    /// Curfew let an app come forward or hid it during a work block. The
+    /// detail is deliberately limited to `bundleID` and `decision`: never a
+    /// window title or a URL.
+    case workBlockAppDecided = "work_block.app_decided"
+
     // MARK: Schedule
 
     /// A schedule change was submitted and classified by `SchedulePolicyEngine`.
