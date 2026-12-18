@@ -163,4 +163,21 @@ struct WorkBlockEngineTests {
         let next = try #require(engine.policy(at: at(80)))
         #expect(!next.allowList.applicationBundleIDs.contains("com.figma.Desktop"))
     }
+
+    @Test("A block allows one break and no second one")
+    func oneBreakPerBlock() {
+        var engine = WorkBlockEngine()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let started = engine.submit(WorkBlockObservation(
+            source: .manual, key: "m", title: "Writing", start: now,
+            plannedEnd: now.addingTimeInterval(3600), allowList: .init(), observedAt: now
+        ))
+        #expect(started)
+        let first = engine.takeBreak(for: 900, at: now)
+        #expect(first)
+        #expect(engine.policy(at: now.addingTimeInterval(60))?.state == .onBreak)
+        let second = engine.takeBreak(for: 900, at: now.addingTimeInterval(1000))
+        #expect(!second)
+        #expect(engine.policy(at: now.addingTimeInterval(1000))?.state == .active)
+    }
 }
