@@ -304,12 +304,13 @@ extension CurfewUITests {
         )
 
         XCTAssertTrue(app.staticTexts["Websites during work"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Active task: Complete LVBT social strategy"].exists)
+        XCTAssertTrue(app.staticTexts["Stays on until the work block ends."].exists)
         XCTAssertTrue(app.staticTexts["instagram.com"].exists)
 
-        // Settings switch rows read as checkboxes to XCUITest.
+        // Settings switch rows read as checkboxes to XCUITest. The fixture's
+        // Docket task runs a work block, which keeps website limits on.
         let enforcementToggle = app.checkBoxes["task-browser-enforcement-toggle"]
-        XCTAssertTrue(enforcementToggle.isEnabled)
+        XCTAssertFalse(enforcementToggle.isEnabled)
 
         let breakButton = app.buttons["task-browser-break-button"]
         XCTAssertTrue(breakButton.isEnabled)
