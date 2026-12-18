@@ -419,7 +419,8 @@ struct SettingsSectionTests {
     @Test("Commitments appear in the sidebar only when the build enables them")
     func commitmentsFollowTheFlag() {
         var flags = FeatureFlags.default
-        #expect(!SettingsSection.sidebarGroups(for: flags).flatMap(\.sections).contains(.commitments))
+        #expect(!SettingsSection.sidebarGroups(for: flags).flatMap(\.sections)
+            .contains(.commitments))
         #expect(SettingsSection.sidebarGroups(for: flags).flatMap(\.sections) ==
             SettingsSection.allCases.filter { $0 != .commitments })
         flags.commitmentsEnabled = true

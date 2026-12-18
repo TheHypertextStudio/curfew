@@ -2,7 +2,7 @@ import CurfewKit
 import SwiftUI
 
 nonisolated enum TaskBrowserPanelCopy {
-        static let connectAction = "Connect Docket"
+    static let connectAction = "Connect Docket"
     static let breakAction = "Take 15-minute break"
     static let mappingAction = "Add destination"
     static let selectorKinds = ["Task", "Project", "Label"]
@@ -106,9 +106,11 @@ private struct DocketDetail: View {
                     .font(CurfewTypography.body(13))
                     .foregroundStyle(status.isHealthy ? CurfewTheme.ink : CurfewTheme.mutedInk)
             } icon: {
-                Image(systemName: status.isHealthy
-                    ? "checkmark.circle.fill" : "exclamationmark.circle")
-                    .foregroundStyle(status.isHealthy ? CurfewTheme.accent : CurfewTheme.warning)
+                Image(
+                    systemName: status.isHealthy
+                        ? "checkmark.circle.fill" : "exclamationmark.circle"
+                )
+                .foregroundStyle(status.isHealthy ? CurfewTheme.accent : CurfewTheme.warning)
             }
         }
     }

@@ -33,10 +33,16 @@ struct WorkBlockTamperTests {
 
     @Test func relaunchRequestsAreSpacedOut() {
         var guardian = WorkBlockGuard()
-        #expect(guardian.decide(blockRunning: true, heartbeatAge: .infinity, at: now) == .relaunchApp)
-        #expect(guardian.decide(blockRunning: true, heartbeatAge: .infinity, at: now.addingTimeInterval(5)) == .none)
+        #expect(guardian
+            .decide(blockRunning: true, heartbeatAge: .infinity, at: now) == .relaunchApp)
+        #expect(guardian.decide(
+            blockRunning: true,
+            heartbeatAge: .infinity,
+            at: now.addingTimeInterval(5)
+        ) == .none)
         let later = now.addingTimeInterval(WorkBlockGuard.relaunchSpacing)
-        #expect(guardian.decide(blockRunning: true, heartbeatAge: .infinity, at: later) == .relaunchApp)
+        #expect(guardian
+            .decide(blockRunning: true, heartbeatAge: .infinity, at: later) == .relaunchApp)
     }
 
     @Test func aRunningBlockSurvivesARestart() throws {
@@ -70,7 +76,7 @@ struct WorkBlockTamperTests {
         #expect(engine.policy(at: now.addingTimeInterval(61))?.blocks.first?.key == "task-2")
     }
 
-    @Test func theAppHeartbeatAgesFromItsLastTouch() throws {
+    @Test func theAppHeartbeatAgesFromItsLastTouch() {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("heartbeat-\(UUID().uuidString)", isDirectory: true)
         let heartbeat = WorkBlockHeartbeat(directory: directory)

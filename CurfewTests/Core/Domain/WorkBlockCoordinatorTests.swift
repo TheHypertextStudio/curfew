@@ -144,7 +144,11 @@ struct WorkBlockCoordinatorTests {
 
     @Test func breakGlassEndsTheRunningBlockOnce() throws {
         let coordinator = WorkBlockCoordinator(store: makeStore())
-        coordinator.startManualBlock(profile: WorkBlockProfile(name: "Writing"), minutes: 50, at: now)
+        coordinator.startManualBlock(
+            profile: WorkBlockProfile(name: "Writing"),
+            minutes: 50,
+            at: now
+        )
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("break-glass-\(UUID().uuidString)", isDirectory: true)
         let store = BreakGlassStore(
@@ -158,7 +162,11 @@ struct WorkBlockCoordinatorTests {
         )
         coordinator.honorBreakGlass(release)
         #expect(coordinator.currentPolicy(at: now.addingTimeInterval(61)) == nil)
-        coordinator.startManualBlock(profile: WorkBlockProfile(name: "Writing"), minutes: 25, at: now.addingTimeInterval(120))
+        coordinator.startManualBlock(
+            profile: WorkBlockProfile(name: "Writing"),
+            minutes: 25,
+            at: now.addingTimeInterval(120)
+        )
         coordinator.honorBreakGlass(release)
         #expect(coordinator.currentPolicy(at: now.addingTimeInterval(121)) != nil)
     }

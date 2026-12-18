@@ -46,9 +46,17 @@ struct TaskBrowserEnforcementViewModelTests {
 
     @Test("The Docket row says in one line whether Docket is connected and answering")
     func connectionSummaryIsOneLine() {
-        func viewModel(authorized: Bool, healthy: Bool, task: Bool) -> TaskBrowserEnforcementViewModel {
+        func viewModel(
+            authorized: Bool,
+            healthy: Bool,
+            task: Bool
+        ) -> TaskBrowserEnforcementViewModel {
             TaskBrowserEnforcementViewModel(
-                settings: .init(docketConnectedOnce: true, chromeConnectedOnce: true, enforcementEnabled: true),
+                settings: .init(
+                    docketConnectedOnce: true,
+                    chromeConnectedOnce: true,
+                    enforcementEnabled: true
+                ),
                 isAuthorized: authorized,
                 lastSuccessfulPoll: now,
                 docketIsHealthy: healthy,
@@ -60,7 +68,8 @@ struct TaskBrowserEnforcementViewModelTests {
                 now: now
             )
         }
-        #expect(viewModel(authorized: false, healthy: true, task: false).connectionSummary == "Not connected")
+        #expect(viewModel(authorized: false, healthy: true, task: false)
+            .connectionSummary == "Not connected")
         #expect(viewModel(authorized: true, healthy: false, task: false).connectionSummary
             == "Connected · Docket isn't responding")
         #expect(!viewModel(authorized: true, healthy: false, task: false).connectionIsHealthy)
@@ -74,7 +83,11 @@ struct TaskBrowserEnforcementViewModelTests {
     func aRunningBlockLocksWebsiteLimitsOn() {
         func viewModel(enabled: Bool, blockRunning: Bool) -> TaskBrowserEnforcementViewModel {
             TaskBrowserEnforcementViewModel(
-                settings: .init(docketConnectedOnce: true, chromeConnectedOnce: true, enforcementEnabled: enabled),
+                settings: .init(
+                    docketConnectedOnce: true,
+                    chromeConnectedOnce: true,
+                    enforcementEnabled: enabled
+                ),
                 isAuthorized: true,
                 lastSuccessfulPoll: now,
                 docketIsHealthy: true,
