@@ -181,6 +181,10 @@ final class CurfewAppModel: NSObject {
     /// Watches the MCP request queue; paired with `mcpSocketServer` (Unix-socket fast path).
     let mcpRequestMonitor: MCPRequestMonitor
     let browserNativeRuntime: BrowserNativeRuntime
+    /// Hides apps a running work block does not allow. Nil until `start()`,
+    /// and never created in a demo or the unit-test host.
+    @ObservationIgnored var workBlockAppEnforcer: WorkBlockAppEnforcer?
+    @ObservationIgnored var workBlockBlockedPanel: WorkBlockBlockedPanel?
     let taskBrowserEnforcement: TaskBrowserEnforcementController
     /// Unix-socket fast path for in-app MCP writes.
     let mcpSocketServer: MCPSocketServer

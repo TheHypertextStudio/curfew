@@ -72,10 +72,10 @@ struct WorkBlockBlockedView: View {
             .frame(width: 44, height: 44)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: CurfewSpacing.xSmall) {
-                Text("\(state.appName) waits until you’re done")
+                Text("\(state.appName) is blocked during this work block")
                     .font(.system(size: 19, weight: .semibold, design: .rounded))
                     .fixedSize(horizontal: false, vertical: true)
-                Text("You’re in “\(state.blockTitle)”.")
+                Text(state.blockTitle)
                     .font(.system(size: 13))
                     .foregroundStyle(SundownPalette.supportingText)
             }
@@ -85,13 +85,13 @@ struct WorkBlockBlockedView: View {
 
     private var reasonField: some View {
         VStack(alignment: .leading, spacing: CurfewSpacing.small) {
-            Text("Need it for this work? Say why, and it stays open until the block ends.")
+            Text("To allow it until the block ends, give a reason.")
                 .font(.system(size: 13, weight: .medium))
                 .fixedSize(horizontal: false, vertical: true)
             TextField(
                 "",
                 text: $state.reason,
-                prompt: Text("Exporting the slides for review")
+                prompt: Text("Reason")
                     .foregroundStyle(Self.text.opacity(0.4))
             )
             .textFieldStyle(.plain)
@@ -104,14 +104,14 @@ struct WorkBlockBlockedView: View {
                     .fill(Self.text.opacity(0.08))
             )
             .onSubmit(add)
-            .accessibilityLabel("Why you need this app")
+            .accessibilityLabel("Reason")
             .accessibilityIdentifier("work-block-reason")
         }
     }
 
     private var actions: some View {
         HStack(spacing: CurfewSpacing.large) {
-            Button("Add to this block", action: add)
+            Button("Allow until block ends", action: add)
                 .buttonStyle(.horizonGlassProminent)
                 .disabled(!state.reasonIsLongEnough)
                 .accessibilityIdentifier("work-block-add")
