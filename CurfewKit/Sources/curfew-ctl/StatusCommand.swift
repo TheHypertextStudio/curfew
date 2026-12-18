@@ -169,7 +169,7 @@ struct StatusCommand: ParsableCommand {
         )
     }
 
-    private static func loadTodaysOneThing(
+    static func loadTodaysOneThing(
         now: Date,
         calendar: Calendar
     ) -> StatusOneThing? {

@@ -2,7 +2,7 @@
 
 Curfew is a macOS application that enforces daily work-hour boundaries. It dims displays with escalating warnings before cutoff, locks the Mac into a full-screen rest screen at curfew, optionally runs a morning Sunrise routine at unlock, and keeps the machine locked or powers it off overnight through a background daemon.
 
-`curfew-ctl` is Curfew's beta command-line interface for checking status, inspecting activity and reflections, requesting extensions, editing schedules and weekly limits, wrapping long builds in temporary protection leases, and running emergency shutdown recovery. It follows the [Studio CLI standard](https://github.com/TheHypertextStudio/product-standards/blob/main/docs/cli.md) and provides live syntax and error lookups through `curfew-ctl --help` and `curfew-ctl explain <code>`.
+`curfew-ctl` is Curfew's beta command-line interface for checking status, acting on Today, reading and exporting the Journal, editing schedules and weekly limits, wrapping long builds in temporary protection leases, connecting a Mac to a Curfew account over SSH, and running emergency shutdown recovery. It follows the [Studio CLI standard](https://github.com/TheHypertextStudio/product-standards/blob/main/docs/cli.md) and provides live syntax and error lookups through `curfew-ctl --help` and `curfew-ctl explain <code>`.
 
 ## The Curfew system
 
@@ -45,6 +45,10 @@ sequenceDiagram
     CLI->>Store: Write preferences and touch external-preferences.stamp
     App->>Store: Check stamp token each tick
     App->>Store: Reload non-schedule preferences live
+
+    CLI->>Store: File a Today action in today-actions.json and touch the stamp
+    App->>Store: Run the action through Today's own method and record the answer
+    CLI->>Store: Read the answer, or withdraw the request after 30 seconds
 ```
 
 Schedule edits from `curfew-ctl schedule set` and `curfew-ctl schedule cancel` apply `ScheduleEdit` rules and write `local-schedule.json` with optimistic concurrency checks. If `Curfew.app` modifies the schedule first, the CLI fails with exit `75` (`state.changed`) instead of overwriting the concurrent edit. On its next 1 Hz tick, `CurfewAppModel` detects the updated file timestamp, reloads the schedule, and appends any new pending change to the audit log under the `.cli` actor.
@@ -52,6 +56,12 @@ Schedule edits from `curfew-ctl schedule set` and `curfew-ctl schedule cancel` a
 Non-schedule preferences—such as Sunrise, wake timing, steps, rest appearance, automatic schedule consent, and weekly limits—live in shared `UserDefaults` and checked settings files. `curfew-ctl sunrise`, `curfew-ctl schedule auto`, `curfew-ctl limits`, and every other terminal write touch `external-preferences.stamp` through `ExternalPreferencesCoordinator` after saving, and `CurfewAppModel` reloads those values live on the next tick when the stamp token changes. Schedule writes touch the stamp as well, so every terminal write reaches the app the same way.
 
 Terminal writes to the schedule and weekly limits act for the person at the keyboard. They do not depend on **Allow assistants on this Mac** and never enter the assistant approval queue that `curfew-mcp` requests wait in.
+
+### Today actions
+
+Today's actions change state that only the running app holds: the evaluated phase, this week's remaining extensions, the durable lock record, and the morning's answers. `curfew-ctl today one-thing`, `today more-time`, and `today lock` therefore never write that state themselves. Each files a request in `today-actions.json` beside the preference stamp, touches the stamp, and waits for `Curfew.app` to answer. The app answers by calling the same method its Today buttons call, so the weekly extension limit, the Call it a day gate, the lock that holds until the scheduled unlock, and the Journal entries come out identical whichever surface the person used.
+
+A request lives for 30 seconds. The app claims a request before acting on it and skips anything older or already withdrawn. The command withdraws its own request when no answer arrives, so a lock can never fire long after the person stopped waiting for it. A request the app has already claimed stays in place, and the command waits for its answer rather than reporting that nothing changed. When the app is closed, the commands exit `69` (`state.unavailable`) without filing anything, because no process could carry the action out. A refusal from the app, such as a used-up weekly extension limit, exits `1` with the app's reason.
 
 ### Live status and saved history
 
@@ -83,6 +93,12 @@ A Mac follows its saved weekly schedule only after an explicit opt-in. The Mac a
 
 `schedule auto` refuses when setup is incomplete, when the weekly schedule is already on, and when a schedule change is waiting to take effect. When the saved schedule is inside a curfew window now or within the next minute, turning it on locks the Mac right away, so the command asks for confirmation or `--yes` first. The terminal judges that window by clock time alone because worked hours, extensions, and overrides live in the running app.
 
+### People and assistants
+
+Every human command acts for the person at the keyboard, not only the schedule and limit writes. `today`, `sunrise`, `journal`, and the rest work whether or not **Allow assistants on this Mac** is on, and they never pass through the assistant approval queue. That queue puts a person between an AI assistant and Curfew's state, and a person typing a command is already that person. Assistants use `curfew-mcp`, whose requests wait for approval in the app. `curfew-ctl extension` files the same kind of approval request and remains subject to the assistant setting, and `curfew-ctl request list` shows those requests and their decisions.
+
+The weekly limits, cooldowns, and lockout rules still apply to people. A terminal grant of more time counts against the same weekly extension limit as the Today button, and the app refuses it once no extensions are left.
+
 ### Overrides
 
 Ending a lockout early requires a cooling-off wait, a written reason, and holding the confirmation button on the lockout screen. `curfew-ctl override` never unlocks the Mac and never queues an override request, failing with instructions pointing to the Mac app so shell scripts and aliases cannot shortcut that friction.
@@ -99,7 +115,9 @@ When enforcement stalls or a pending system shutdown fails to cancel during a lo
 
 ### Write confirmation
 
-Commands that install system state or remove records default to safe previews. `curfew-ctl setup` and `curfew-ctl request prune` report planned changes without touching disk unless `--apply` is passed. `curfew-ctl schedule set`, `schedule cancel`, `limits set`, `limits cancel`, and applied pruning ask for `[y/N]` confirmation on an interactive terminal and require `--yes` in unattended scripts. `schedule auto` asks only when it would lock the Mac right away, as the Mac app does. Mutating commands accept `--dry-run` (`-n`).
+Commands that install system state or remove records default to safe previews. `curfew-ctl setup` and `curfew-ctl request prune` report planned changes without touching disk unless `--apply` is passed. `curfew-ctl schedule set`, `curfew-ctl today lock`, and applied pruning ask for `[y/N]` confirmation on an interactive terminal and require `--yes` in unattended scripts, and mutating commands accept `--dry-run` (`-n`).
+
+`today lock` carries the confirmation because it is the one Today action that cannot be taken back from a terminal. Ending a lock early takes an override on the lock screen, with its wait, written reason, and held button, so a mistyped command would otherwise cost an evening.
 
 ### Account enrollment
 

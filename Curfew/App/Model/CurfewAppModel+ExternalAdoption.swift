@@ -2,13 +2,14 @@ import CurfewKit
 import Foundation
 
 /// Adopts non-schedule preference edits written by external tools (`curfew-ctl`)
-/// without requiring an app restart.
+/// without requiring an app restart, and answers the Today actions they filed.
 @MainActor
 extension CurfewAppModel {
     func adoptExternalPreferencesIfNeeded() {
         let token = externalPreferencesCoordinator.currentToken()
         guard token != nil, token != lastExternalPreferencesToken else { return }
         lastExternalPreferencesToken = token
+        scheduleTodayActionRequests()
 
         reflectionState.configuration = settingsStore.loadReflectionConfiguration()
         loadSunrisePreferences()
