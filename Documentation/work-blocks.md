@@ -120,3 +120,13 @@ opens the Calendars privacy pane instead of failing.
 An event that grows extends its block. An event that is shortened, moved or
 deleted mid-block sends nothing new, so the engine keeps the block's original
 end.
+
+## Keeping a block running
+
+A block is a commitment, so the ways to get out of one early are closed while it runs.
+
+- Quitting or killing Curfew does not end the block. The block is saved on disk and survives a restart. While a block runs, Curfew touches `WorkBlocks/app-heartbeat` every second. The privileged helper checks that file every 15 seconds. When it is more than 30 seconds old, the helper launches Curfew again in the signed-in user's session. The supervisor login item relaunches Curfew without its usual back-off delay, as it does during a lockout. Outside a block, the helper leaves a quit Curfew alone.
+- "Limit Chrome during work" in Integrations stays on until the block ends. Turning it on during a block is still allowed.
+- Moving or deleting the calendar event, finishing the Docket task early, or a script's request cannot end the block. A source can end only a block that never promised an end.
+
+`sudo curfew-ctl break-glass` is the one way to end a block early. It ends every block that started before the release, whatever started it. The Docket task or calendar event that started a block cannot start it again. A task or event that starts after the release starts a new block as usual.
