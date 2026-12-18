@@ -41,7 +41,8 @@ struct MCPTool {
         setScheduleTool,
         requestStatusTool,
         declareWorkTool,
-        releaseWorkTool
+        releaseWorkTool,
+        startWorkBlockTool
     ]
 }
 
