@@ -16,6 +16,7 @@ extension SettingsSection {
         case .presence: Self.color(sky.lastHour[1])
         case .shutdown: Self.color(sky.dusk[2])
         case .protectedWork: Self.color(sky.day[1])
+        case .workBlocks: Self.color(sky.dusk[1])
         case .account: Self.color(sky.day[0])
         case .integrations: Self.color(sky.lastHour[2])
         case .advanced, .about: SundownPalette.Tile.neutral

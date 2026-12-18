@@ -195,8 +195,7 @@ public nonisolated struct WorkBlockEngine: Codable, Equatable, Sendable {
     /// runs until that end.
     @discardableResult
     public mutating func end(source: WorkBlockSource, key: String, observedAt: Date) -> Bool {
-        guard accept(source, at: observedAt) else { return false }
-        guard let index = blocks.firstIndex(where: {
+        guard accept(source, at: observedAt), let index = blocks.firstIndex(where: {
             $0.source == source && $0.key == key && !$0.hasEnded
         }), blocks[index].plannedEnd == nil else { return false }
         blocks[index].hasEnded = true

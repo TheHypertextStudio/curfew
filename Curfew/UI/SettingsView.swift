@@ -226,6 +226,8 @@ struct SettingsView: View {
             SettingsShutdownPanel(shutdownPermission: $shutdownPermission)
         case .protectedWork:
             SettingsProtectedWorkPanel(expandedDetails: expandedDetails)
+        case .workBlocks:
+            SettingsWorkBlocksPanel()
         case .account:
             SettingsSyncPanel(
                 accountEnrollment: accountEnrollment, selection: $selection,

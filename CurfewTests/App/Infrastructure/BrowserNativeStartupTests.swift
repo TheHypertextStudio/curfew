@@ -76,6 +76,17 @@ struct BrowserNativeStartupTests {
         #expect(fixture.settingsStore.load().enforcementEnabled)
     }
 
+    @Test func aDocketTaskStartsAWorkBlockEvenBeforeChromeEnforcementStarts() throws {
+        let fixture = try StartupFixture(enforcementEnabled: false)
+        defer { fixture.cleanUp() }
+
+        fixture.coordinator.onPolicyChanged?(browserPolicy(at: Date()))
+
+        let block = try #require(fixture.runtime.workBlocks.currentPolicy(at: Date())?.blocks.first)
+        #expect(block.source == .docket)
+        #expect(block.title == "Finish the task")
+    }
+
     private func makeCoordinator() -> DocketBrowserPolicyCoordinator {
         DocketBrowserPolicyCoordinator(
             credentials: DocketCredentialStore(secretStore: StartupBrowserCredentials())
