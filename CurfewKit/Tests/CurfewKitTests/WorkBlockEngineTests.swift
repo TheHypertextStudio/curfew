@@ -150,4 +150,17 @@ struct WorkBlockEngineTests {
         #expect(WorkBlockProfile.matching(title: "Lunch", in: profiles) == fallback)
         #expect(WorkBlockProfile.matching(title: "Lunch", in: [snorkel]) == nil)
     }
+
+    @Test("An app added to this block stays allowed until the block ends and not after")
+    func addedAppLastsForTheBlockOnly() throws {
+        var engine = WorkBlockEngine()
+        engine.submit(observation(key: "a", end: 60))
+        engine.allowApplicationForRunningBlocks("com.figma.Desktop", at: at(5))
+        engine.submit(observation(key: "a", end: 60, observedAt: 10))
+        let during = try #require(engine.policy(at: at(30)))
+        #expect(during.allowList.applicationBundleIDs.contains("com.figma.Desktop"))
+        engine.submit(observation(key: "b", start: 70, end: 120, observedAt: 65))
+        let next = try #require(engine.policy(at: at(80)))
+        #expect(!next.allowList.applicationBundleIDs.contains("com.figma.Desktop"))
+    }
 }
