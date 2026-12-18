@@ -171,12 +171,16 @@ public nonisolated struct WorkBlockEngine: Codable, Equatable, Sendable {
     private var lastObservation: [WorkBlockSource: Date] = [:]
     private var unhealthySources: Set<WorkBlockSource> = []
     private var breakEndsAt: Date?
+    /// When the owner last ran break-glass. A source's report about anything
+    /// that started before then cannot bring an ended block back.
+    private var breakGlassAt: Date?
 
     public init() {}
 
     @discardableResult
     public mutating func submit(_ observation: WorkBlockObservation) -> Bool {
         guard accept(observation.source, at: observation.observedAt) else { return false }
+        if let breakGlassAt, observation.start < breakGlassAt { return false }
         prune(at: observation.observedAt)
         if let index = blocks.firstIndex(where: {
             $0.source == observation.source && $0.key == observation.key && !$0.hasEnded
@@ -219,6 +223,18 @@ public nonisolated struct WorkBlockEngine: Codable, Equatable, Sendable {
         for block in blocks where block.source == source && !block.hasEnded {
             end(source: source, key: block.key, observedAt: observedAt)
         }
+    }
+
+    /// Break-glass is the one way to end a block early: it ends every block
+    /// that started before the release, whatever its source or planned end.
+    public mutating func honorBreakGlass(issuedAt date: Date) {
+        guard breakGlassAt.map({ date > $0 }) ?? true else { return }
+        breakGlassAt = date
+        for index in blocks.indices where blocks[index].start <= date {
+            blocks[index].hasEnded = true
+        }
+        breakEndsAt = nil
+        prune(at: date)
     }
 
     /// "Allow until block ends": the app stays allowed for the rest of every block
