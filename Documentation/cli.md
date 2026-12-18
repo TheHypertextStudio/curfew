@@ -57,7 +57,9 @@ Terminal writes to the schedule and weekly limits act for the person at the keyb
 
 Splitting persistent storage from the live `Curfew.app` loop divides what CLI read commands can report while the app is closed.
 
-Saved schedules, weekly limits, activity events, reflections, protected-work claims, and audit logs live on disk and remain accurate whether `Curfew.app` is running or not. Readers inspect those stores directly and fail on unreadable files rather than synthesizing empty output.
+Saved schedules, weekly limits, activity events, reflections, protected-work claims, approval requests, and audit logs live on disk and remain accurate whether `Curfew.app` is running or not. Readers inspect those stores directly and fail on unreadable files rather than synthesizing empty output.
+
+The Journal is one of those readers. `curfew-ctl journal show` and `journal export` fold the activity log, the reflection log, and the override log into one record per working day through `JournalDayBuilder`, the same builder behind the app's Journal and Today, so a day's stop time, one thing, extra time, and ratings agree everywhere. Exports go to standard output or to a new file, and an existing file is never replaced.
 
 Live enforcement state—such as whether displays are dimmed in a warning stage, actively locked, or running with degraded protection—comes from `CurfewAppModel`. When the app is closed or its observation file is stale, `curfew-ctl status` reports that live enforcement state is unknown rather than recomputing an approximate phase from the clock, and `curfew-ctl doctor` runs read-only checks across settings, consent, app health, helper status, emergency releases, and SQLite stores.
 

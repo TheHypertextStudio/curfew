@@ -219,7 +219,8 @@ enum CLIHelp {
             "": "Run without a command to show current status.\n\n",
             "work": "Run work without a subcommand to list active claims.\n\n",
             "schedule": "Run schedule without a subcommand to show saved rules.\n\n",
-            "limits": "Run limits without a subcommand to show weekly limits.\n\n"
+            "limits": "Run limits without a subcommand to show weekly limits.\n\n",
+            "journal": "Run journal without a subcommand to show the last seven days.\n\n"
         ]
         let guide = CurfewServiceEndpoints.production.siteOrigin.appending(path: "docs/cli")
         return "EXAMPLES\n" + rows.joined(separator: "\n\n") +
