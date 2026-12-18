@@ -59,6 +59,8 @@ components:
     kind: scripts
     path: scripts
     platform: macos
+    # The break-glass ownership test changes file owners, which needs root.
+    privileged: true
 release:
   # Curfew stays on 0.0.x until the owner approves a 0.1 release.
   next_version: 0.0.27
