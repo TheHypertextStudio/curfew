@@ -4,14 +4,6 @@ import SwiftUI
 /// Work that delays shutdown, and apps Curfew leaves open before it.
 struct SettingsProtectedWorkPanel: View {
     @Environment(CurfewAppModel.self) private var model
-    @State private var showsDeferringCommands: Bool
-    @State private var showsProtectedProcesses: Bool
-
-    init(expandedDetails: Bool = false) {
-        _showsDeferringCommands = State(initialValue: expandedDetails)
-        _showsProtectedProcesses = State(initialValue: expandedDetails)
-    }
-
     var body: some View {
         @Bindable var model = model
         return Group {
@@ -35,16 +27,19 @@ struct SettingsProtectedWorkPanel: View {
                     range: 1 ... ProtectedWorkPolicy.deferralCeilingMinutes,
                     step: 5, usesMinutes: true
                 )
-                DisclosureGroup(isExpanded: $showsDeferringCommands) {
-                    processEditor(
-                        "Command names, one per line", keyPath: \.deferringProcessNames
-                    )
-                } label: {
-                    SettingsRowLabel(
-                        title: "Commands that delay shutdown",
-                        detail: "List commands that exit when their task finishes. A terminal "
-                            + "or tmux server would delay every shutdown until the limit."
-                    )
+                SettingsDetailRow(
+                    title: "Commands that delay shutdown",
+                    detail: "List commands that exit when their task finishes. A terminal "
+                        + "or tmux server would delay every shutdown until the limit.",
+                    value: Self.count(model.settings.protectedWork.deferringProcessNames),
+                    identifier: "protected-work-commands"
+                ) {
+                    SettingsGroup {
+                        processEditor(
+                            "Command names, one per line", keyPath: \.deferringProcessNames
+                        )
+                    }
+                    .environment(model)
                 }
             }
             SettingsGroup(
@@ -52,16 +47,29 @@ struct SettingsProtectedWorkPanel: View {
                 footer: "Curfew doesn't quit these before shutdown. "
                     + "Shutdown itself still stops them."
             ) {
-                DisclosureGroup(isExpanded: $showsProtectedProcesses) {
-                    processEditor(
-                        "Application bundle identifiers", keyPath: \.protectedBundleIdentifiers
-                    )
-                    processEditor("Process names", keyPath: \.protectedProcessNames)
-                } label: {
-                    SettingsRowLabel(title: "Applications and processes")
+                SettingsDetailRow(
+                    title: "Applications and processes",
+                    value: Self.count(
+                        model.settings.protectedWork.protectedBundleIdentifiers
+                            + model.settings.protectedWork.protectedProcessNames
+                    ),
+                    identifier: "protected-work-apps"
+                ) {
+                    SettingsGroup {
+                        processEditor(
+                            "Application bundle identifiers",
+                            keyPath: \.protectedBundleIdentifiers
+                        )
+                        processEditor("Process names", keyPath: \.protectedProcessNames)
+                    }
+                    .environment(model)
                 }
             }
         }
+    }
+
+    private static func count(_ items: [String]) -> String {
+        items.isEmpty ? "None" : items.count.formatted()
     }
 
     private func processEditor(

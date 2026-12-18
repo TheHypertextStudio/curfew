@@ -44,6 +44,32 @@ struct TaskBrowserEnforcementViewModelTests {
         #expect(!viewModel.statusSummary.isEmpty)
     }
 
+    @Test("The Docket row says in one line whether Docket is connected and answering")
+    func connectionSummaryIsOneLine() {
+        func viewModel(authorized: Bool, healthy: Bool, task: Bool) -> TaskBrowserEnforcementViewModel {
+            TaskBrowserEnforcementViewModel(
+                settings: .init(docketConnectedOnce: true, chromeConnectedOnce: true, enforcementEnabled: true),
+                isAuthorized: authorized,
+                lastSuccessfulPoll: now,
+                docketIsHealthy: healthy,
+                nativeHealth: nil,
+                hostIsInstalled: true,
+                installationError: nil,
+                policy: task ? policy(tracking: .paused, breakEndsAt: nil) : nil,
+                canBeginBreak: false,
+                now: now
+            )
+        }
+        #expect(viewModel(authorized: false, healthy: true, task: false).connectionSummary == "Not connected")
+        #expect(viewModel(authorized: true, healthy: false, task: false).connectionSummary
+            == "Connected · Docket isn't responding")
+        #expect(!viewModel(authorized: true, healthy: false, task: false).connectionIsHealthy)
+        #expect(viewModel(authorized: true, healthy: true, task: false).connectionSummary
+            == "Connected · No active task")
+        #expect(viewModel(authorized: true, healthy: true, task: true).connectionSummary
+            == "Connected · Complete LVBT social strategy")
+    }
+
     @Test("Website limits cannot be turned off while a work block runs")
     func aRunningBlockLocksWebsiteLimitsOn() {
         func viewModel(enabled: Bool, blockRunning: Bool) -> TaskBrowserEnforcementViewModel {

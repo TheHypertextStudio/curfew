@@ -2,8 +2,7 @@ import CurfewKit
 import SwiftUI
 
 nonisolated enum TaskBrowserPanelCopy {
-    static let title = "Websites during work"
-    static let connectAction = "Connect Docket"
+        static let connectAction = "Connect Docket"
     static let breakAction = "Take 15-minute break"
     static let mappingAction = "Add destination"
     static let selectorKinds = ["Task", "Project", "Label"]
@@ -11,104 +10,123 @@ nonisolated enum TaskBrowserPanelCopy {
 
     static func availabilityMessage(for flavor: CurfewFlavor) -> String? {
         flavor == .development
-            ? "Websites during work isn't available in this build."
+            ? "Docket isn't available in this build."
             : nil
     }
 }
 
-/// Chrome destination rules and Docket pairing inside Settings → Integrations.
-struct TaskBrowserEnforcementPanel: View {
+/// Docket as a source of work blocks: one row on the Work blocks page whose
+/// detail sheet holds the connection, its health, and the Chrome break.
+struct DocketSourceRow: View {
     @Environment(CurfewAppModel.self) private var model
     let controller: TaskBrowserEnforcementController
-    @State private var selectorKind = SelectorKind.task
-    @State private var selectorID = ""
-    @State private var mappingsExpanded = false
-    @State private var destination = ""
-    @State private var scopeKind = BrowserDestinationScope.Kind.origin
 
     var body: some View {
-        Section {
-            if let unavailable = TaskBrowserPanelCopy.availabilityMessage(for: .current),
-               !model.isDemoSession {
-                SettingsActionRow(title: "Docket", detail: unavailable, actionTitle: nil)
-            } else {
-                connectionControls
-                if SettingsDeveloperDetail.isVisible {
-                    DisclosureGroup("Connection details") {
-                        statusRows
+        if let unavailable = TaskBrowserPanelCopy.availabilityMessage(for: .current),
+           !model.isDemoSession {
+            SettingsActionRow(title: "Docket", detail: unavailable, actionTitle: nil)
+        } else {
+            SettingsDetailRow(
+                title: "Docket",
+                detail: controller.errorMessage ?? controller.viewModel.connectionSummary,
+                tone: controller.errorMessage == nil && controller.viewModel.connectionIsHealthy
+                    ? .secondary : .warning,
+                identifier: "work-block-source-docket"
+            ) {
+                DocketDetail(controller: controller)
+                    .environment(model)
+            }
+            .task {
+                if CurfewFlavor.current != .development || model.isDemoSession {
+                    controller.refresh()
+                }
+            }
+        }
+    }
+}
+
+/// The Docket detail sheet: the connection, then what Curfew sees of Docket and
+/// Chrome, then the Chrome break and, with developer detail, raw rules.
+private struct DocketDetail: View {
+    let controller: TaskBrowserEnforcementController
+
+    var body: some View {
+        SettingsGroup(
+            "Connection",
+            footer: "A task you start in Docket starts a work block with the profile named "
+                + "in the task. Finishing the task ends the block."
+        ) {
+            SettingsActionRow(
+                title: "Docket",
+                detail: controller.errorMessage ?? controller.viewModel.connectionSummary,
+                tone: controller.errorMessage == nil && controller.viewModel.connectionIsHealthy
+                    ? .secondary : .warning,
+                actionTitle: controller.viewModel.docketAuthorization.isHealthy
+                    ? "Disconnect" : TaskBrowserPanelCopy.connectAction,
+                identifier: "task-browser-connect-button"
+            ) {
+                Task {
+                    if controller.viewModel.docketAuthorization.isHealthy {
+                        try? await controller.disconnect()
+                    } else {
+                        try? await controller.connect()
                     }
                 }
-                enforcementControls
-                if SettingsDeveloperDetail.isVisible {
-                    destinationsEditor
-                }
             }
-        } header: {
-            Text(TaskBrowserPanelCopy.title)
-                .accessibilityIdentifier("task-browser-enforcement-panel")
         }
-        .task {
-            if CurfewFlavor.current != .development || model.isDemoSession {
-                controller.refresh()
+        SettingsGroup {
+            SettingsActionRow(
+                title: "Chrome break",
+                detail: controller.viewModel.breakEndsAt.map {
+                    "Ends at \($0.formatted(date: .omitted, time: .shortened))"
+                } ?? "Chrome opens up for 15 minutes.",
+                actionTitle: TaskBrowserPanelCopy.breakAction,
+                identifier: "task-browser-break-button"
+            ) {
+                controller.beginBreak()
             }
+            .disabled(!controller.viewModel.canBeginBreak)
+        }
+        SettingsGroup("Status") {
+            statusRow("Docket sign-in", status: controller.viewModel.docketAuthorization)
+            statusRow("Last answer from Docket", status: controller.viewModel.docketPoll)
+            statusRow("Chrome extension", status: controller.viewModel.extensionHeartbeat)
+            statusRow("Chrome connection", status: controller.viewModel.nativeHost)
+            statusRow("Website limits", status: controller.viewModel.enforcementReadiness)
+        }
+        if SettingsDeveloperDetail.isVisible {
+            DocketDestinationRules(controller: controller)
         }
     }
 
-    /// The ID-based destination editor is a diagnostic tool: it needs raw
-    /// Docket identifiers, so it only appears with developer detail.
-    @ViewBuilder
-    private var destinationsEditor: some View {
-        Button {
-            mappingsExpanded.toggle()
-        } label: {
-            Label(
-                "Allowed destinations",
-                systemImage: mappingsExpanded ? "chevron.down" : "chevron.right"
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("task-browser-destinations-disclosure")
-        .accessibilityValue(mappingsExpanded ? "Expanded" : "Collapsed")
-        if mappingsExpanded {
-            mappingControls
-        }
-    }
-
-    private var connectionControls: some View {
-        SettingsActionRow(
-            title: "Docket",
-            detail: controller.errorMessage ?? controller.viewModel.statusSummary,
-            tone: controller.errorMessage == nil ? .secondary : .warning,
-            actionTitle: connectionActionTitle,
-            identifier: "task-browser-connect-button"
-        ) {
-            Task {
-                if controller.viewModel.docketAuthorization.isHealthy {
-                    try? await controller.disconnect()
-                } else {
-                    try? await controller.connect()
-                }
+    private func statusRow(_ title: String, status: TaskBrowserIntegrationStatus) -> some View {
+        SettingsRow(title: title) {
+            Label {
+                Text(status.detail)
+                    .font(CurfewTypography.body(13))
+                    .foregroundStyle(status.isHealthy ? CurfewTheme.ink : CurfewTheme.mutedInk)
+            } icon: {
+                Image(systemName: status.isHealthy
+                    ? "checkmark.circle.fill" : "exclamationmark.circle")
+                    .foregroundStyle(status.isHealthy ? CurfewTheme.accent : CurfewTheme.warning)
             }
         }
     }
+}
 
-    private var statusRows: some View {
-        VStack(spacing: CurfewSpacing.small) {
-            statusRow("Docket authorization", status: controller.viewModel.docketAuthorization)
-            statusRow("Last successful Docket poll", status: controller.viewModel.docketPoll)
-            statusRow("Chrome extension heartbeat", status: controller.viewModel.extensionHeartbeat)
-            statusRow("Native host", status: controller.viewModel.nativeHost)
-            statusRow("Enforcement", status: controller.viewModel.enforcementReadiness)
-        }
-    }
+/// "Chrome websites" under "While a block runs": the switch, held on with a
+/// lock until the running block ends.
+struct ChromeWebsitesRow: View {
+    let controller: TaskBrowserEnforcementController
+    /// When the running block ends, or `nil` for a block that lasts until its
+    /// task is done.
+    let lockedUntil: Date?
 
-    @ViewBuilder
-    private var enforcementControls: some View {
+    var body: some View {
         SettingsToggleRow(
-            title: "Limit Chrome during work",
-            detail: activeWorkDetail,
+            title: "Chrome websites",
+            detail: detail,
+            tone: controller.viewModel.isLockedByWorkBlock ? .locked : .secondary,
             identifier: "task-browser-enforcement-toggle",
             isOn: Binding(
                 get: { controller.viewModel.enforcementEnabled },
@@ -116,42 +134,41 @@ struct TaskBrowserEnforcementPanel: View {
             )
         )
         .disabled(!controller.viewModel.canToggleEnforcement)
-
-        SettingsActionRow(
-            title: "Break",
-            detail: controller.viewModel.breakEndsAt.map {
-                "Ends at \($0.formatted(date: .omitted, time: .shortened))"
-            } ?? "Chrome opens up for 15 minutes.",
-            actionTitle: TaskBrowserPanelCopy.breakAction,
-            identifier: "task-browser-break-button"
-        ) {
-            controller.beginBreak()
-        }
-        .disabled(!controller.viewModel.canBeginBreak)
     }
 
-    /// The active Docket task, or that there is none, under the switch.
-    private var activeWorkDetail: String {
+    private var detail: String {
         if controller.viewModel.isLockedByWorkBlock {
-            return "Stays on until the work block ends."
+            return lockedUntil.map {
+                "Locked until \($0.formatted(date: .omitted, time: .shortened))"
+            } ?? "Locked until the task is done"
         }
-        if let title = controller.viewModel.activeTaskTitle {
-            return "Active task: \(title)"
+        return "Chrome opens only the profile's websites. Other Chrome profiles stay closed."
+    }
+}
+
+/// The ID-based destination editor is a diagnostic tool: it needs raw
+/// Docket identifiers, so it only appears with developer detail.
+private struct DocketDestinationRules: View {
+    let controller: TaskBrowserEnforcementController
+    @State private var selectorKind = SelectorKind.task
+    @State private var selectorID = ""
+    @State private var destination = ""
+    @State private var scopeKind = BrowserDestinationScope.Kind.origin
+
+    var body: some View {
+        SettingsGroup(
+            "Destination rules",
+            footer: "Allow a website or URL path for a Docket task, project, or label."
+        ) {
+            ForEach(controller.settings.mappings) { mapping in
+                mappingRow(mapping)
+            }
+            mappingControls
         }
-        return "Curfew has no current work session from Docket."
     }
 
     private var mappingControls: some View {
         VStack(alignment: .leading, spacing: CurfewSpacing.medium) {
-            CurfewSectionTitle(
-                title: "Allowed destinations",
-                subtitle: "Allow a website or URL path for a Docket task, project, or label."
-            )
-
-            ForEach(controller.settings.mappings) { mapping in
-                mappingRow(mapping)
-            }
-
             HStack(spacing: CurfewSpacing.small) {
                 Picker("Selector", selection: $selectorKind) {
                     ForEach(SelectorKind.allCases) { kind in
@@ -183,29 +200,6 @@ struct TaskBrowserEnforcementPanel: View {
                 .disabled(selectorID.isEmpty || destination.isEmpty)
                 .accessibilityIdentifier("task-browser-add-mapping")
             }
-        }
-    }
-
-    private var connectionActionTitle: String {
-        controller.viewModel.docketAuthorization.isHealthy
-            ? "Disconnect Docket"
-            : TaskBrowserPanelCopy.connectAction
-    }
-
-    private func statusRow(
-        _ title: String,
-        status: TaskBrowserIntegrationStatus
-    ) -> some View {
-        HStack(spacing: CurfewSpacing.small) {
-            Image(systemName: status.isHealthy ? "checkmark.circle.fill" : "exclamationmark.circle")
-                .foregroundStyle(status.isHealthy ? CurfewTheme.accent : CurfewTheme.warning)
-                .accessibilityHidden(true)
-            Text(title)
-                .font(CurfewTypography.body(13))
-            Spacer()
-            Text(status.detail)
-                .font(CurfewTypography.bodyEmphasis(13))
-                .foregroundStyle(status.isHealthy ? CurfewTheme.ink : CurfewTheme.mutedInk)
         }
     }
 

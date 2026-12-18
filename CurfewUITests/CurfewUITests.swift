@@ -294,23 +294,26 @@ extension CurfewUITests {
 
     func testTaskBrowserEnforcementPanelActions() {
         let app = launchFixture("settings")
-        app.descendants(matching: .any)["settings-category-integrations"].click()
-        let destinations = app.buttons["task-browser-destinations-disclosure"]
-        XCTAssertTrue(destinations.waitForExistence(timeout: 5), app.debugDescription)
-        destinations.click()
+        app.descendants(matching: .any)["settings-category-workBlocks"].click()
+        let docket = app.buttons["work-block-source-docket"]
+        XCTAssertTrue(docket.waitForExistence(timeout: 5), app.debugDescription)
+        // The fixture's last Docket answer is stale, and the row says so in
+        // its one status line.
         XCTAssertTrue(
-            app.buttons["Remove instagram.com"].waitForExistence(timeout: 3),
-            "Expanded destinations must expose their remove action.\n\(app.debugDescription)"
+            docket.label.contains("Connected · Docket isn't responding"), docket.debugDescription
         )
+        docket.click()
 
-        XCTAssertTrue(app.staticTexts["Websites during work"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Stays on until the work block ends."].exists)
+        let removeButton = app.buttons["Remove instagram.com"]
+        let page = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        page.name = "docket-detail"
+        page.lifetime = .keepAlways
+        add(page)
+        XCTAssertTrue(
+            removeButton.waitForExistence(timeout: 3),
+            "The Docket page must expose destination rules.\n\(app.debugDescription)"
+        )
         XCTAssertTrue(app.staticTexts["instagram.com"].exists)
-
-        // Settings switch rows read as checkboxes to XCUITest. The fixture's
-        // Docket task runs a work block, which keeps website limits on.
-        let enforcementToggle = app.checkBoxes["task-browser-enforcement-toggle"]
-        XCTAssertFalse(enforcementToggle.isEnabled)
 
         let breakButton = app.buttons["task-browser-break-button"]
         XCTAssertTrue(breakButton.isEnabled)
@@ -321,9 +324,16 @@ extension CurfewUITests {
         )).firstMatch
         XCTAssertTrue(breakEnds.waitForExistence(timeout: 3), app.debugDescription)
 
-        let removeButton = app.buttons["Remove instagram.com"]
-        XCTAssertTrue(removeButton.exists)
+        // The rules sit at the bottom of the sheet, below its first screen.
+        breakButton.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .scroll(byDeltaX: 0, deltaY: 600)
+        let scrolled = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        scrolled.name = "docket-detail-rules"
+        scrolled.lifetime = .keepAlways
+        add(scrolled)
         removeButton.click()
         XCTAssertFalse(app.staticTexts["instagram.com"].exists)
+        app.buttons["settings-detail-done"].click()
+        XCTAssertTrue(docket.waitForExistence(timeout: 3))
     }
 }

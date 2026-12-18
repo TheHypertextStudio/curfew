@@ -121,26 +121,21 @@ struct SettingsExtensionsPanel: View {
 /// through `WarningIntervals.normalized` so the order is always preserved.
 struct SettingsWarningPanel: View {
     @Environment(CurfewAppModel.self) private var model
-    @State private var showsWarningTimes: Bool
-
-    init(expandedDetails: Bool = false) {
-        _showsWarningTimes = State(initialValue: expandedDetails)
-    }
-
     private static let fallbackChimeDetail =
         "Sounds a soft chime in the last five minutes if macOS blocks warning banners."
 
     var body: some View {
         @Bindable var model = model
         return SettingsGroup("Warnings") {
-            DisclosureGroup(isExpanded: $showsWarningTimes) {
-                warningControls
-                    .padding(.top, 4)
-            } label: {
-                SettingsRowLabel(
-                    title: "Warning times",
-                    detail: SettingsCopy.warningSummary(model.settings.warningIntervals)
-                )
+            SettingsDetailRow(
+                title: "Warning times",
+                detail: SettingsCopy.warningSummary(model.settings.warningIntervals),
+                identifier: "warning-times"
+            ) {
+                SettingsGroup(footer: "Each warning comes before the one after it.") {
+                    warningControls
+                }
+                .environment(model)
             }
             SettingsToggleRow(
                 title: "Play chime when notifications are off",
@@ -152,7 +147,7 @@ struct SettingsWarningPanel: View {
 
     private var warningControls: some View {
         let intervals = model.settings.warningIntervals
-        return VStack(alignment: .leading, spacing: CurfewSpacing.small) {
+        return Group {
             SettingsValueRow(
                 title: "First warning", value: warningBinding(
                     get: { $0.thirtyMinutes }, set: { $0.thirtyMinutes = $1 }

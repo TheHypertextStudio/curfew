@@ -8,32 +8,13 @@ struct SettingsIntegrationsPanel: View {
     @Environment(\.openWindow) private var openWindow
     @Binding var registrationStatus: ClaudeDesktopRegistration.Status
     @State private var didCopyConfig = false
-    @State private var manualSetupExpanded = false
-    @State private var showsBrowserIntegration: Bool
-    @State private var showsAIPermissions: Bool
 
-    init(
-        registrationStatus: Binding<ClaudeDesktopRegistration.Status>,
-        expandedDetails: Bool = false,
-        showsBrowserIntegration: Bool = false
-    ) {
+    init(registrationStatus: Binding<ClaudeDesktopRegistration.Status>) {
         _registrationStatus = registrationStatus
-        _showsAIPermissions = State(initialValue: expandedDetails)
-        _showsBrowserIntegration = State(initialValue: showsBrowserIntegration)
     }
 
     var body: some View {
         SettingsCommandLinePanel()
-        if CurfewFlavor.current != .development || model.isDemoSession {
-            DisclosureGroup(isExpanded: $showsBrowserIntegration) {
-                TaskBrowserEnforcementPanel(controller: model.taskBrowserEnforcement)
-            } label: {
-                SettingsRowLabel(
-                    title: "Chrome and Docket",
-                    detail: "Keep Chrome to the websites for your active Docket task."
-                )
-            }
-        }
         if model.featureFlags.mcpServerEnabled {
             mcpConfigPanel
         }
@@ -72,13 +53,11 @@ struct SettingsIntegrationsPanel: View {
                 identifier: "assistant-enabled",
                 isOn: $model.settings.mcpEnabled
             )
-            DisclosureGroup(isExpanded: $showsAIPermissions) {
-                Text(SettingsIntegrationCopy.localAIAuthorityDetails)
-                    .font(CurfewTypography.body(12))
-                    .foregroundStyle(CurfewTheme.mutedInk)
-                    .fixedSize(horizontal: false, vertical: true)
-            } label: {
-                SettingsRowLabel(title: "Data access and shutdown requests")
+            SettingsDetailRow(
+                title: "Data access and shutdown requests",
+                identifier: "assistant-data-access"
+            ) {
+                SettingsGroup(footer: SettingsIntegrationCopy.localAIAuthorityDetails) {}
             }
             if model.settings.mcpEnabled {
                 SettingsPickerRow(
@@ -109,32 +88,25 @@ struct SettingsIntegrationsPanel: View {
         }
     }
 
-    @ViewBuilder
     private var manualSetupRow: some View {
-        Button {
-            manualSetupExpanded.toggle()
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: manualSetupExpanded ? "chevron.down" : "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(CurfewTheme.mutedInk)
-                    .accessibilityHidden(true)
-                SettingsRowLabel(title: "Manual setup")
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("manual-assistant-setup")
-        .accessibilityValue(manualSetupExpanded ? "Expanded" : "Collapsed")
-        if manualSetupExpanded {
-            SettingsActionRow(
-                title: "Assistant configuration",
-                detail: "Add the bundled curfew-mcp server to your assistant's MCP configuration.",
-                actionTitle: didCopyConfig ? "Copied" : "Copy configuration",
-                identifier: "copy-assistant-config"
+        SettingsDetailRow(
+            title: "Manual setup",
+            detail: "For assistants other than Claude Desktop",
+            identifier: "manual-assistant-setup"
+        ) {
+            SettingsGroup(
+                footer: "Paste the configuration into your assistant's MCP settings. "
+                    + "It runs the curfew-mcp server inside Curfew."
             ) {
-                copyClaudeDesktopConfig()
-                didCopyConfig = true
+                SettingsActionRow(
+                    title: "Assistant configuration",
+                    detail: "Add the bundled curfew-mcp server to your assistant's MCP configuration.",
+                    actionTitle: didCopyConfig ? "Copied" : "Copy configuration",
+                    identifier: "copy-assistant-config"
+                ) {
+                    copyClaudeDesktopConfig()
+                    didCopyConfig = true
+                }
             }
         }
     }
