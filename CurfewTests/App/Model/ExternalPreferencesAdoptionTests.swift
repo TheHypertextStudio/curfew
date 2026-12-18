@@ -11,12 +11,23 @@ struct ExternalPreferencesAdoptionTests {
         defer { fixture.cleanup() }
         var initial = fixture.store.load()
         initial.hasCompletedInitialSetup = true
+        for day in Weekday.allCases {
+            initial.schedule.rules[day] = DayRule(
+                isDayOff: false, lockMinutes: 18 * 60, unlockMinutes: 7 * 60
+            )
+        }
         fixture.store.save(initial)
         fixture.store.saveAutomaticScheduleConsent(true)
 
-        let model = fixture.makeModel()
+        // A locked Mac rightly refuses looser consent and limits, so the edits
+        // land at midday rather than whenever the test happens to run.
+        let workingClock = try #require(Calendar.current.date(
+            from: DateComponents(year: 2026, month: 12, day: 14, hour: 12, minute: 0)
+        ))
+        let model = fixture.makeModel(clock: workingClock)
         defer { model.stopEnforcementForUninstall() }
         model.completeInitialization()
+        try #require(model.state.phase == .working)
         try #require(model.isSunriseEnabled)
         try #require(model.automaticScheduleEnabled)
 

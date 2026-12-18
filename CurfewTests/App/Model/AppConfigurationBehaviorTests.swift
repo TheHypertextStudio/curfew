@@ -396,7 +396,7 @@ struct SettingsSectionTests {
     func sectionSet() {
         #expect(SettingsSection.allCases.map(\.title) == [
             "Protection", "Warnings and limits", "Rest screen", "Sunrise", "Commitments",
-            "Presence", "Shutdown", "Protected work",
+            "Presence", "Shutdown", "Protected work", "Work blocks",
             "Account", "Integrations", "Advanced", "About"
         ])
         #expect(SettingsSection.enforcement.rawValue == "enforcement")
