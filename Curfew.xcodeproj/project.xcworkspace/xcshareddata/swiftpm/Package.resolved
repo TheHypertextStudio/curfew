@@ -1,13 +1,13 @@
 {
-  "originHash" : "2908c6d9d94e5bb5690fc3134dd54e88270fdb3c9b6833b9d159ea5a4664a89c",
+  "originHash" : "1131903a9ad83b0d713ae022b9f923895ba30913997e25ce69bced244a78848b",
   "pins" : [
     {
       "identity" : "curfew-protocols",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/TheHypertextStudio/curfew-protocols.git",
       "state" : {
-        "revision" : "05856c12c41584edb17d23e9e94ac558c21ea91d",
-        "version" : "0.0.16"
+        "revision" : "91ddb1386345129498c4d3e340a56903705b57ad",
+        "version" : "0.0.17"
       }
     },
     {
