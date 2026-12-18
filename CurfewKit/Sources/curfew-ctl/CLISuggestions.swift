@@ -22,21 +22,31 @@ enum CLISuggestions {
         command.configuration.subcommands.flatMap { [$0._commandName] + commandNames($0) }
     }
 
+    /// Edit distance that counts swapping two neighboring letters as one
+    /// edit, since that is the most common typo ("stauts" for "status").
     private static func distance(_ first: String, _ second: String) -> Int {
         let left = Array(first)
         let right = Array(second)
-        var previous = Array(0 ... right.count)
-        for (leftIndex, character) in left.enumerated() {
-            var current = [leftIndex + 1]
-            for (rightIndex, other) in right.enumerated() {
-                current.append(min(
-                    current[rightIndex] + 1,
-                    previous[rightIndex + 1] + 1,
-                    previous[rightIndex] + (character == other ? 0 : 1)
-                ))
+        var table = Array(
+            repeating: Array(repeating: 0, count: right.count + 1),
+            count: left.count + 1
+        )
+        for row in 0 ... left.count { table[row][0] = row }
+        for column in 0 ... right.count { table[0][column] = column }
+        for row in stride(from: 1, through: left.count, by: 1) {
+            for column in stride(from: 1, through: right.count, by: 1) {
+                let cost = left[row - 1] == right[column - 1] ? 0 : 1
+                table[row][column] = min(
+                    table[row - 1][column] + 1,
+                    table[row][column - 1] + 1,
+                    table[row - 1][column - 1] + cost
+                )
+                if row > 1, column > 1, left[row - 1] == right[column - 2],
+                   left[row - 2] == right[column - 1] {
+                    table[row][column] = min(table[row][column], table[row - 2][column - 2] + 1)
+                }
             }
-            previous = current
         }
-        return previous.last ?? left.count
+        return table[left.count][right.count]
     }
 }

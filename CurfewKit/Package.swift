@@ -9,7 +9,7 @@ let curfewProtocolsDependency: Package.Dependency = if let localPath =
 } else {
     .package(
         url: "https://github.com/TheHypertextStudio/curfew-protocols.git",
-        exact: "0.0.16"
+        exact: "0.0.17"
     )
 }
 
@@ -133,7 +133,8 @@ let package = Package(
         .testTarget(
             name: "CurfewMCPTests",
             dependencies: [
-                .target(name: "curfew-mcp")
+                .target(name: "curfew-mcp"),
+                .product(name: "CurfewProtocols", package: "curfew-protocols")
             ],
             path: "Tests/CurfewMCPTests"
         ),

@@ -140,6 +140,11 @@ struct CLIError: Error {
             "Local requests are disabled. Enable Allow assistants on this Mac in Integrations.",
             69
         ),
+        "block.end_refused": (
+            "Work blocks run until their planned end; scripts and hooks can only start or extend one. " +
+                "End one early yourself with sudo curfew-ctl break-glass.",
+            69
+        ),
         "internal.unexpected": (
             "The command failed unexpectedly. Include the private support file in the report.",
             70

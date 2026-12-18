@@ -52,7 +52,29 @@ extension CurfewAppModel {
         )
         enforcer.start()
         workBlockCalendar.start()
+        startWorkBlockTriggers()
         workBlockAppEnforcer = enforcer
         workBlockBlockedPanel = panel
+    }
+
+    /// Answers `curfew-ctl block start` and `curfew_start_work_block` within a
+    /// second, and opens the loopback endpoint for other scripts.
+    private func startWorkBlockTriggers() {
+        let inbox = WorkBlockInbox()
+        workBlocks.drain(inbox, at: Date())
+        workBlockInboxTimer = Timer
+            .scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.workBlocks.drain(inbox, at: Date()) }
+            }
+        let endpoint = WorkBlockEndpointServer(coordinator: workBlocks)
+        endpoint.start()
+        workBlockEndpoint = endpoint
+    }
+
+    func stopWorkBlockTriggers() {
+        workBlockInboxTimer?.invalidate()
+        workBlockInboxTimer = nil
+        workBlockEndpoint?.stop()
+        workBlockEndpoint = nil
     }
 }
