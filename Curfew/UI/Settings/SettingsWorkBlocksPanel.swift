@@ -16,12 +16,14 @@ struct SettingsWorkBlocksPanel: View {
         Group {
             SettingsGroup(
                 "Now",
-                footer: "Starting a task in Docket, an event on your work calendar, or choosing "
-                    + "Start on a profile starts a work block. Only the block's apps and sites "
-                    + "stay open until it ends. A block started here runs its full length."
+                footer: "A Docket task, an event on your work calendar, a script or Start on a "
+                    + "profile starts a work block. Only the block's apps and sites stay open "
+                    + "until it ends, and nothing ends a block early except break-glass."
             ) {
+                // The timeline's date is when the last tick was scheduled, which can be
+                // before a block that just started, so ask about the present instead.
                 TimelineView(.periodic(from: .now, by: 15)) { context in
-                    currentBlock(at: context.date)
+                    currentBlock(at: max(context.date, Date()))
                 }
             }
             SettingsGroup(
