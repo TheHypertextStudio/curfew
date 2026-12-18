@@ -12,12 +12,69 @@ private let workBlockLogger = Logger(subsystem: "studio.hypertext.curfew", categ
 final class WorkBlockCoordinator {
     private(set) var profiles: [WorkBlockProfile]
     private(set) var engine: WorkBlockEngine
+    private(set) var settings: WorkBlockSettings
     @ObservationIgnored private let store: WorkBlockStore
+
+    static let breakLength: TimeInterval = 15 * 60
+    /// A reason shorter than this is a reflex, not a reason.
+    static let minimumReasonLength = 10
 
     init(store: WorkBlockStore = WorkBlockStore()) {
         self.store = store
         self.profiles = store.loadProfiles()
         self.engine = store.loadEngine()
+        self.settings = store.loadSettings()
+    }
+
+    var passwordManagerBundleID: String? {
+        settings.passwordManagerBundleID
+    }
+
+    func setPasswordManager(_ bundleID: String?) {
+        settings.passwordManagerBundleID = bundleID
+        do {
+            try store.saveSettings(settings)
+        } catch {
+            workBlockLogger.error("The work block settings could not be saved.")
+        }
+    }
+
+    /// Starts a block by hand that ends after `minutes` and cannot be ended sooner.
+    func startManualBlock(profile: WorkBlockProfile, minutes: Int, at date: Date) {
+        engine.submit(WorkBlockObservation(
+            source: .manual,
+            key: UUID().uuidString,
+            title: profile.name,
+            start: date,
+            plannedEnd: date.addingTimeInterval(TimeInterval(minutes) * 60),
+            allowList: profile.allowList,
+            observedAt: date
+        ))
+        persist()
+    }
+
+    /// Lets one more app through for the rest of the running blocks. The
+    /// typed reason gates the action but is never stored.
+    @discardableResult
+    func allowApplication(_ bundleID: String, reason: String, at date: Date) -> Bool {
+        guard reason.trimmingCharacters(in: .whitespacesAndNewlines).count >= Self
+            .minimumReasonLength,
+            engine.policy(at: date) != nil
+        else { return false }
+        engine.allowApplicationForRunningBlocks(bundleID, at: date)
+        persist()
+        return true
+    }
+
+    func canRequestBreak(at date: Date) -> Bool {
+        engine.canTakeBreak(at: date)
+    }
+
+    @discardableResult
+    func requestBreak(at date: Date) -> Bool {
+        guard engine.takeBreak(for: Self.breakLength, at: date) else { return false }
+        persist()
+        return true
     }
 
     func currentPolicy(at date: Date) -> WorkBlockPolicy? {
