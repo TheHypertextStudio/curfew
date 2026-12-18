@@ -14,9 +14,16 @@ struct ExternalPreferencesAdoptionTests {
         fixture.store.save(initial)
         fixture.store.saveAutomaticScheduleConsent(true)
 
-        let model = fixture.makeModel()
+        // Midday, so the default schedule is unlocked. On the wall clock this
+        // test failed every evening, because a locked Mac rightly refuses to
+        // turn the schedule off or loosen limits.
+        let middayClock = try #require(Calendar.current.date(
+            from: DateComponents(year: 2026, month: 12, day: 14, hour: 12, minute: 0)
+        ))
+        let model = fixture.makeModel(clock: middayClock)
         defer { model.stopEnforcementForUninstall() }
         model.completeInitialization()
+        try #require(model.state.phase != .locked)
         try #require(model.isSunriseEnabled)
         try #require(model.automaticScheduleEnabled)
 
