@@ -102,8 +102,9 @@ struct BlockEndCommand: ParsableCommand {
     func run() throws {
         throw CLIError(
             "block.end_refused",
-            "A work block runs until its planned end. Scripts and hooks can start or extend one, never end it.",
-            action: "To end it early yourself, run: sudo curfew-ctl break-glass",
+            "A work block runs until its planned end.",
+            action: "Scripts can start or extend a block, never end it. To end it early, run:\n"
+                + "    sudo curfew-ctl break-glass",
             exitStatus: 69
         )
     }
