@@ -60,6 +60,7 @@ struct ReflectionPromptsView: View {
             }
         }
         .formStyle(.grouped)
+        .accessibilityIdentifier("reflection-prompts")
         .scrollContentBackground(.hidden)
         .background(CurfewTheme.canvas)
         .confirmationDialog(
