@@ -196,9 +196,9 @@ the Mac offers for a blocked app:
   answers `grant`, or `deny` once the break is used. The policy then carries
   `breakEndsAt`, so the extension reopens the original URL.
 
-The close button removes the tab. When a Curfew older than these actions sends a
-policy without `canTakeBreak`, the page shows only the countdown and the
-Settings hint, because that app would send every review to Docket.
+When a Curfew older than these actions sends a policy without `canTakeBreak`,
+the page shows only the countdown and the Settings hint, because that app
+would send every review to Docket.
 
 The page uses Curfew's web design system: `scripts/build.mjs` copies
 `tokens.css`, `theme-init.js` and the Calistoga and Hanken Grotesk fonts (with

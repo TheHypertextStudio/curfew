@@ -47,7 +47,6 @@ const statusMessage = document.querySelector<HTMLElement>('#status')!;
 const remaining = document.querySelector<HTMLElement>('#remaining')!;
 const remainingTime = document.querySelector<HTMLElement>('#remaining-time')!;
 const breakButton = document.querySelector<HTMLButtonElement>('#break')!;
-const closeButton = document.querySelector<HTMLButtonElement>('#close')!;
 
 const requestID = new URL(location.href).searchParams.get('request');
 const demoContext = __CURFEW_BLOCKER_DEMO__ ? developmentBlockerFixture(location.href) : null;
@@ -143,12 +142,6 @@ justification.addEventListener('input', () => {
   if (workBlockMode && statusMessage.dataset.tone !== 'blocked') {
     submit.disabled = justification.value.trim().length < 20;
   }
-});
-
-closeButton.addEventListener('click', () => {
-  void chromeAPI.tabs
-    ?.getCurrent()
-    .then((tab) => (tab?.id === undefined ? undefined : chromeAPI.tabs?.remove(tab.id)));
 });
 
 breakButton.addEventListener('click', () => {
