@@ -36,6 +36,7 @@ components:
     macos:
       app_name: Curfew
       min_system_version: '26.0'
+      dmg_background: packaging/dmg-background.png
   - id: kit
     kind: swiftpm
     path: CurfewKit
