@@ -212,6 +212,15 @@ public extension WorkBlockContext {
                       .rawValue
               ) else { return [] }
         let range = NSRange(text.startIndex..., in: text)
-        return detector.matches(in: text, range: range).compactMap(\.url)
+        return detector.matches(in: text, range: range).compactMap { match in
+            guard let url = match.url else { return nil }
+            // The detector fills in http for a bare domain such as
+            // github.com/team. Sites are reached over https, so a link typed
+            // without a scheme means the https site.
+            guard url.scheme == "http",
+                  let typed = Range(match.range, in: text),
+                  !text[typed].contains("://") else { return url }
+            return URL(string: "https://\(text[typed])") ?? url
+        }
     }
 }
