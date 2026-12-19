@@ -18,9 +18,9 @@ struct SetupReviewDemoTests {
         #expect(model.loadSetupFlow().currentStep == .permissions)
     }
 
-    @Test("A first-run demo still opens on the welcome")
-    func firstRunOpensOnWelcome() {
+    @Test("A first-run demo still opens on sign-in, where setup starts")
+    func firstRunOpensOnSignIn() {
         let model = CurfewAppModel.demoModel(review: .normal, showsFirstRun: true)
-        #expect(model.loadSetupFlow().currentStep == .welcome)
+        #expect(model.loadSetupFlow().currentStep == .account)
     }
 }

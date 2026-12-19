@@ -8,6 +8,7 @@ struct FirstRunSafetyFlowTests {
     func scheduleNeedsExplicitChoice() {
         var flow = FirstRunFlow()
         flow.begin()
+        flow.advance()
 
         #expect(!flow.canAdvance)
         flow.advance()
@@ -22,7 +23,7 @@ struct FirstRunSafetyFlowTests {
         flow.chooseSchedule(.weeklySchedule)
 
         #expect(flow.scheduleChoice == .weeklySchedule)
-        #expect(flow.currentStep == .permissions)
+        #expect(flow.currentStep == .reflection)
     }
 
     @Test("No schedule yet can be explicitly selected without a weekly schedule")
@@ -32,7 +33,7 @@ struct FirstRunSafetyFlowTests {
         flow.chooseSchedule(.remoteControlsOnly)
 
         #expect(flow.scheduleChoice == .remoteControlsOnly)
-        #expect(flow.currentStep == .permissions)
+        #expect(flow.currentStep == .reflection)
     }
 }
 

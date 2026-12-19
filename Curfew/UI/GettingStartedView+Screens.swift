@@ -11,23 +11,37 @@ extension GettingStartedView {
             case .caption(let index): GettingStartedCopy.introCaptions[index]
             case .rest: GettingStartedCopy.welcomeTitle
             }
-        case .schedule: GettingStartedCopy.scheduleTitle
-        case .morning: GettingStartedCopy.morningTitle
-        case .permissions: FirstRunStep.permissions.title
         case .optional: GettingStartedCopy.optionalTitle(count: optionalAsks.count)
-        case .ready: FirstRunStep.ready.title
-        case .extras: GettingStartedCopy.extrasTitle
+        default: flow.currentStep.title
         }
     }
 
     var wordmark: SetupWordmark {
-        guard scene == .welcome else { return .hidden }
-        return introPhase == .title ? .title : .mark
+        switch scene {
+        case .welcome: introPhase == .title ? .title : .mark
+        default: .hidden
+        }
+    }
+
+    /// Back, when this screen has one. It never crosses the commit.
+    private var back: SetupAction? {
+        flow.canGoBack ? SetupAction(title: GettingStartedCopy.back) { change { flow.retreat() } }
+            : nil
+    }
+
+    private var continueAction: SetupAction {
+        SetupAction(title: "Continue") { change { flow.advance() } }
     }
 
     /// The quieter button, to the left of the main one.
     var secondaryAction: SetupAction? {
         switch scene {
+        case .account:
+            isSignedIn ? nil : SetupAction(
+                title: GettingStartedCopy.useLocally,
+                hint: GettingStartedCopy.useLocallyHint,
+                perform: leaveAccount
+            )
         case .welcome:
             if introPhase == .rest {
                 SetupAction(title: GettingStartedCopy.watchAgain, perform: playIntro)
@@ -39,21 +53,16 @@ extension GettingStartedView {
                 title: GettingStartedCopy.noScheduleYet,
                 hint: GettingStartedCopy.noScheduleYetHint
             ) { change { flow.chooseSchedule(.remoteControlsOnly) } }
-        case .permissions:
-            if flow.canGoBack {
-                SetupAction(title: "Back") { change { flow.retreat() } }
-            } else {
-                nil
-            }
         case .ready:
             SetupAction(
                 title: GettingStartedCopy.previewLock,
                 hint: "Shows the lock for a few seconds. Nothing locks.",
                 perform: previewLock
             )
-        case .extras:
-            SetupAction(title: signedIn ? "Done" : "Skip") { model.finishGettingStarted() }
-        case .morning, .optional:
+        case .pitch, .reflection, .sunrise, .permissions, .optional, .integrations,
+             .background:
+            back
+        case .warnings, .extras:
             nil
         }
     }
@@ -61,6 +70,17 @@ extension GettingStartedView {
     /// The main button. It is in the same place on every screen.
     var primaryAction: SetupAction? {
         switch scene {
+        case .account:
+            if isSignedIn {
+                SetupAction(title: "Continue", perform: leaveAccount)
+            } else {
+                SetupAction(
+                    title: GettingStartedCopy.signIn,
+                    isEnabled: !isSigningIn,
+                    hint: GettingStartedCopy.accountLine,
+                    perform: signIn
+                )
+            }
         case .welcome:
             if introPhase == .rest {
                 SetupAction(title: GettingStartedCopy.begin) { change { flow.begin() } }
@@ -70,17 +90,16 @@ extension GettingStartedView {
         case .schedule:
             SetupAction(
                 title: GettingStartedCopy.useSchedule,
-                isEnabled: !draftBinding.wrappedValue.workingDays.isEmpty
+                isEnabled: draftBinding.wrappedValue.hasNights
             ) {
-                if let draft {
-                    model.applySetupSchedule(draft)
-                }
+                model.applySetupSchedule(draftBinding.wrappedValue)
                 change { flow.chooseSchedule(.weeklySchedule) }
             }
-        case .morning:
-            SetupAction(
-                title: "Done", isEnabled: !draftBinding.wrappedValue.workingDays.isEmpty
-            ) { change { editingMorning = false } }
+        case .sunrise:
+            SetupAction(title: "Continue") {
+                model.applySetupSchedule(draftBinding.wrappedValue)
+                change { flow.advance() }
+            }
         case .permissions:
             if flow.isAccessibilityGranted {
                 SetupAction(title: flow.isReview ? "Done" : "Continue", isEnabled: !movingOn) {
@@ -93,34 +112,48 @@ extension GettingStartedView {
                     perform: openAccessibility
                 )
             }
-        case .optional:
-            SetupAction(title: "Continue") { change { flow.advance() } }
-        case .ready:
+        case .background:
+            SetupAction(title: "Continue") {
+                model.setOpensAtLogin(opensAtLogin)
+                model.setMenuBarIconVisible(showsMenuBarIcon)
+                change { flow.advance() }
+            }
+        case .ready, .extras:
             if flow.isReview {
                 SetupAction(title: "Done") { model.dismissGettingStarted() }
             } else {
-                SetupAction(title: "Continue") { change { flow.advance() } }
+                SetupAction(title: GettingStartedCopy.openCurfew) { model.finishGettingStarted() }
             }
-        case .extras:
-            nil
+        case .pitch, .reflection, .warnings, .optional, .integrations:
+            continueAction
         }
     }
 
     @ViewBuilder
     var content: some View {
         switch scene {
+        case .account:
+            if let account {
+                GettingStartedAccountContent(
+                    account: account, isSignedIn: isSignedIn, onSignedIn: accountSignedIn
+                )
+            }
         case .welcome:
             GettingStartedWelcomeContent(isRest: introPhase == .rest)
+        case .pitch:
+            GettingStartedPitchContent()
         case .schedule:
-            GettingStartedScheduleContent(
-                draft: draftBinding, onChange: { change { editingMorning = true } }
-            )
-        case .morning:
-            GettingStartedMorningContent(draft: draftBinding)
+            GettingStartedScheduleContent(draft: draftBinding)
+        case .reflection:
+            GettingStartedReflectionContent()
+        case .sunrise:
+            GettingStartedSunriseContent(draft: draftBinding)
         case .permissions:
             GettingStartedPermissionContent(
                 granted: flow.isAccessibilityGranted, waiting: waitingForAccess
             )
+        case .warnings:
+            GettingStartedWarningsContent()
         case .optional:
             GettingStartedOptionalContent(
                 asks: optionalAsks,
@@ -130,7 +163,13 @@ extension GettingStartedView {
                 onInstallHelper: installHelper,
                 onApproveHelper: approveHelper
             )
-        case .ready:
+        case .integrations:
+            GettingStartedIntegrationsContent()
+        case .background:
+            GettingStartedBackgroundContent(
+                opensAtLogin: $opensAtLogin, showsMenuBarIcon: $showsMenuBarIcon
+            )
+        case .ready, .extras:
             GettingStartedReadyContent(
                 readyLine: GettingStartedCopy.readyLine(
                     curfew: model.nextCurfew(after: now(), usesWeeklySchedule: usesWeeklySchedule),
@@ -138,11 +177,51 @@ extension GettingStartedView {
                 ),
                 helperNote: model.helperAbsenceNote
             )
-        case .extras:
-            GettingStartedExtrasContent(
-                makeAccount: makeAccount ?? { AccountEnrollmentController.settingsController() },
-                onSignedIn: { signedIn = true }
-            )
         }
+    }
+}
+
+// MARK: Account
+
+extension GettingStartedView {
+    var isSignedIn: Bool {
+        if signedIn || model.settings.accountSync.isEnrolled {
+            return true
+        }
+        if case .ready = account?.state {
+            return true
+        }
+        return false
+    }
+
+    var isSigningIn: Bool {
+        switch account?.state {
+        case .signingIn, .connectingDevice: true
+        default: false
+        }
+    }
+
+    func signIn() {
+        guard !model.isDemoSession, let account else { return }
+        Task { await account.signIn() }
+    }
+
+    /// The account is ready. Its schedule replaces the defaults the questions
+    /// would otherwise start from, and setup moves on by itself.
+    func accountSignedIn(_ enrollment: AccountDeviceEnrollment) {
+        model.settings.accountSync.enrollment = enrollment
+        signedIn = true
+        draft = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(animates ? 1.2 : 0))
+            leaveAccount()
+        }
+    }
+
+    /// On to the welcome, which plays its day.
+    func leaveAccount() {
+        guard flow.currentStep == .account else { return }
+        change { flow.leaveAccount() }
+        playIntro()
     }
 }

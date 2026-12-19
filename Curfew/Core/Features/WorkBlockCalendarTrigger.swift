@@ -47,8 +47,22 @@ final class WorkBlockCalendarTrigger {
         self.source = source
     }
 
+    /// Bumped when calendar access changes, so views listing ``calendars``
+    /// read them again.
+    private(set) var accessRevision = 0
+
     var calendars: [WorkBlockCalendar] {
-        source.authorizationStatus == .fullAccess ? source.calendars() : []
+        _ = accessRevision
+        return source.authorizationStatus == .fullAccess ? source.calendars() : []
+    }
+
+    /// Asks for calendar access when it has never been asked, so a calendar
+    /// can be picked. Setup's "Choose" uses this before anything is chosen.
+    func requestAccess() async {
+        if source.authorizationStatus == .notDetermined {
+            _ = await source.requestFullAccess()
+        }
+        accessRevision += 1
     }
 
     /// Picking a calendar is the only moment Curfew asks for calendar access.

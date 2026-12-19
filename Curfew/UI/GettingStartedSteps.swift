@@ -46,11 +46,22 @@ struct GettingStartedTimeControl: View {
     @Binding var draft: SetupScheduleDraft
     let field: SetupScheduleDraft.Field
     let label: String
+    /// The time's size against the full-size numeral, for two side by side.
+    var scale: CGFloat = 1
     @Environment(\.setupMetrics) private var metrics
     @State private var dragStart: SetupScheduleDraft?
 
+    private var numeral: CGFloat {
+        (metrics.numeral * scale).rounded()
+    }
+
     private var minutes: Int {
-        field == .curfew ? draft.lockMinutes : draft.unlockMinutes
+        switch field {
+        case .curfew: draft.lockMinutes
+        case .unlock: draft.unlockMinutes
+        case .weekendCurfew: draft.weekendLock
+        case .weekendUnlock: draft.weekendUnlock
+        }
     }
 
     private var date: Date {
@@ -65,7 +76,7 @@ struct GettingStartedTimeControl: View {
     private func timeText(_ date: Date) -> AttributedString {
         var text = date.formatted(Date.FormatStyle().hour().minute().attributed)
         for run in text.runs where run.dateField == .amPM {
-            text[run.range].font = SundownType.figure((metrics.numeral * 0.36).rounded())
+            text[run.range].font = SundownType.figure((numeral * 0.36).rounded())
         }
         return text
     }
@@ -77,7 +88,10 @@ struct GettingStartedTimeControl: View {
     }
 
     var body: some View {
-        HStack(spacing: GettingStartedLayout.spacing16) {
+        HStack(
+            spacing: scale < 1 ? GettingStartedLayout.spacing8 : GettingStartedLayout
+                .spacing16
+        ) {
             Button { step(-15) } label: { Image(systemName: "minus") }
                 .buttonStyle(GettingStartedStepButtonStyle())
                 .accessibilityLabel("\(GettingStartedCopy.earlier), \(label)")
@@ -88,7 +102,7 @@ struct GettingStartedTimeControl: View {
                 Text(timeText(date))
                     .contentTransition(.numericText(value: Double(minutes)))
             }
-            .sundownFont(.figure, size: metrics.numeral)
+            .sundownFont(.figure, size: numeral)
             .monospacedDigit()
             .fixedSize()
             .focusable()
@@ -122,84 +136,5 @@ struct GettingStartedTimeControl: View {
                 draft = start.adjusting(field, by: change)
             }
             .onEnded { _ in dragStart = nil }
-    }
-}
-
-/// The one question: when the day ends. The days and the unlock time are
-/// stated as defaults and changed on their own screen.
-struct GettingStartedScheduleContent: View {
-    @Binding var draft: SetupScheduleDraft
-    let onChange: () -> Void
-    @Environment(\.setupMetrics) private var metrics
-
-    var body: some View {
-        VStack(spacing: GettingStartedLayout.spacing8) {
-            GettingStartedTimeControl(
-                draft: $draft, field: .curfew, label: GettingStartedCopy.curfewLabel
-            )
-            HStack(spacing: GettingStartedLayout.spacing12) {
-                Text(GettingStartedCopy.defaultsLine(
-                    days: draft.workingDays, unlockMinutes: draft.unlockMinutes
-                ))
-                .sundownFont(.body, size: metrics.small)
-                Button(GettingStartedCopy.change, action: onChange)
-                    .buttonStyle(GettingStartedSecondaryButtonStyle(compact: true))
-                    .accessibilityHint(GettingStartedCopy.changeHint)
-            }
-        }
-    }
-}
-
-/// When this Mac opens again, and which days lock. Reached from "Change".
-struct GettingStartedMorningContent: View {
-    @Binding var draft: SetupScheduleDraft
-    @Environment(\.setupMetrics) private var metrics
-
-    private var calendar: Calendar {
-        .current
-    }
-
-    /// Weekdays in the locale's order.
-    private var orderedDays: [Weekday] {
-        let first = calendar.firstWeekday
-        return (0 ..< 7).compactMap { Weekday(rawValue: (first - 1 + $0) % 7 + 1) }
-    }
-
-    var body: some View {
-        VStack(spacing: GettingStartedLayout.spacing8) {
-            GettingStartedTimeControl(
-                draft: $draft, field: .unlock, label: GettingStartedCopy.unlockLabel
-            )
-            HStack(spacing: GettingStartedLayout.spacing8) {
-                ForEach(orderedDays) { day in
-                    Toggle(isOn: binding(for: day)) {
-                        Text(calendar.veryShortWeekdaySymbols[day.rawValue - 1])
-                    }
-                    .toggleStyle(GettingStartedChipStyle())
-                    .accessibilityLabel(calendar.weekdaySymbols[day.rawValue - 1])
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(GettingStartedCopy.daysLabel)
-            // Always in its place, shown only when there is something to say.
-            Text(GettingStartedCopy.pickADay)
-                .sundownFont(.body, size: metrics.small)
-                .opacity(draft.workingDays.isEmpty ? 1 : 0)
-                .animation(.easeOut(duration: 0.2), value: draft.workingDays.isEmpty)
-                .accessibilityHidden(!draft.workingDays.isEmpty)
-        }
-    }
-
-    private func binding(for day: Weekday) -> Binding<Bool> {
-        Binding(
-            get: { draft.workingDays.contains(day) },
-            set: { isOn in
-                if isOn {
-                    draft.workingDays.insert(day)
-                } else {
-                    draft.workingDays.remove(day)
-                }
-            }
-        )
     }
 }

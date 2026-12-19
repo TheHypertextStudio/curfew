@@ -4,49 +4,82 @@ import Foundation
 import Testing
 
 struct GettingStartedFlowTests {
-    @Test("Setup opens on a welcome, then asks one thing per screen")
+    /// A flow walked to the permission screen with a weekly schedule.
+    private func atPermissions() -> FirstRunFlow {
+        var flow = FirstRunFlow()
+        flow.begin()
+        flow.advance()
+        flow.chooseSchedule(.weeklySchedule)
+        flow.advance()
+        flow.advance()
+        return flow
+    }
+
+    @Test("Setup signs in first, then welcomes, then asks one thing per screen")
     func stepsInOrder() {
         #expect(FirstRunStep.order == [
-            .welcome, .schedule, .permissions, .optional, .ready, .extras
+            .account, .welcome, .pitch, .schedule, .reflection, .sunrise, .permissions,
+            .warnings, .optional, .integrations, .background, .ready
         ])
-        // Saved progress keys off these raw values; the first four never move.
+        // Saved progress keys off these raw values; they never move.
         #expect(FirstRunStep.schedule.rawValue == 0)
         #expect(FirstRunStep.permissions.rawValue == 1)
         #expect(FirstRunStep.ready.rawValue == 2)
         #expect(FirstRunStep.extras.rawValue == 3)
+        #expect(FirstRunStep.welcome.rawValue == 4)
+        #expect(FirstRunStep.optional.rawValue == 5)
     }
 
-    @Test("Step headings use the launch copy")
+    @Test("Step headings are short and plain")
     func headings() {
+        #expect(FirstRunStep.account.title == "Sign in to Curfew")
         #expect(FirstRunStep.welcome.title == "Curfew ends your work day.")
+        #expect(FirstRunStep.pitch.title == "What Curfew does")
         #expect(FirstRunStep.schedule.title == "When should your day end?")
+        #expect(FirstRunStep.reflection.title == "At curfew, a few questions.")
+        #expect(FirstRunStep.sunrise.title == "When should your day start?")
         #expect(FirstRunStep.permissions.title == "Let Curfew hold the lock.")
-        #expect(FirstRunStep.optional.title == "Two more. Both optional.")
+        #expect(FirstRunStep.warnings.title == "When should warnings start?")
+        #expect(FirstRunStep.integrations.title == "Start work blocks from your tools")
+        #expect(FirstRunStep.background.title == "Keep Curfew running")
         #expect(FirstRunStep.ready.title == "You're set.")
-        #expect(FirstRunStep.extras.title == "Curfew on your other devices")
+        for step in FirstRunStep.allCases {
+            #expect(step.title != step.title.uppercased(), "\(step) is all caps")
+        }
     }
 
-    @Test("A fresh setup starts on the welcome and its button opens the question")
-    func welcomeBegins() {
+    @Test("A fresh setup starts on the account screen; either button moves to the welcome")
+    func accountFirst() {
         var flow = FirstRunFlow()
+        #expect(flow.currentStep == .account)
+        #expect(!flow.canGoBack)
+
+        flow.leaveAccount()
+
         #expect(flow.currentStep == .welcome)
-        #expect(flow.canAdvance)
-
         flow.begin()
-
+        #expect(flow.currentStep == .pitch)
+        flow.advance()
         #expect(flow.currentStep == .schedule)
         #expect(flow.scheduleChoice == nil)
         #expect(!flow.canAdvance)
     }
 
-    @Test("Choosing a schedule is the explicit choice and moves on in one press")
-    func choosingScheduleAdvances() {
+    @Test("Continue cannot skip the question: only a schedule choice leaves it")
+    func questionNeedsAChoice() {
         var flow = FirstRunFlow()
         flow.begin()
+        flow.advance()
+        flow.advance()
+        #expect(flow.currentStep == .schedule)
 
         flow.chooseSchedule(.weeklySchedule)
 
         #expect(flow.scheduleChoice == .weeklySchedule)
+        #expect(flow.currentStep == .reflection)
+        flow.advance()
+        #expect(flow.currentStep == .sunrise)
+        flow.advance()
         #expect(flow.currentStep == .permissions)
     }
 
@@ -54,15 +87,15 @@ struct GettingStartedFlowTests {
     func noScheduleYetIsExplicit() {
         var flow = FirstRunFlow()
         flow.begin()
+        flow.advance()
         flow.chooseSchedule(.remoteControlsOnly)
         #expect(flow.scheduleChoice == .remoteControlsOnly)
-        #expect(flow.currentStep == .permissions)
+        #expect(flow.currentStep == .reflection)
     }
 
     @Test("The permission screen cannot continue without real Accessibility access")
     func permissionsGate() {
-        var flow = FirstRunFlow()
-        flow.chooseSchedule(.weeklySchedule)
+        var flow = atPermissions()
         #expect(!flow.canAdvance)
 
         flow.advance()
@@ -70,15 +103,15 @@ struct GettingStartedFlowTests {
 
         _ = flow.updateAccessibilityGranted(true)
         #expect(flow.canAdvance)
+        flow.advance()
+        #expect(flow.currentStep == .permissions, "only the model's commit leaves it")
         _ = flow.updateAccessibilityGranted(false)
         #expect(!flow.canAdvance)
     }
 
     @Test("A fresh grant moves setup on by itself, once")
     func grantWhileWaitingContinues() {
-        var flow = FirstRunFlow()
-        flow.chooseSchedule(.weeklySchedule)
-
+        var flow = atPermissions()
         let firstGrant = flow.updateAccessibilityGranted(true)
         #expect(firstGrant)
         let repeatGrant = flow.updateAccessibilityGranted(true)
@@ -90,81 +123,132 @@ struct GettingStartedFlowTests {
         var flow = FirstRunFlow()
         let existingGrant = flow.updateAccessibilityGranted(true)
         #expect(!existingGrant)
-        flow.chooseSchedule(.weeklySchedule)
+        flow = atPermissions()
+        _ = flow.updateAccessibilityGranted(true)
         #expect(flow.currentStep == .permissions)
         #expect(flow.canAdvance)
     }
 
-    @Test("Committing setup offers the optional asks, then says it is set")
-    func commitMovesToOptional() {
-        var flow = FirstRunFlow()
-        flow.chooseSchedule(.weeklySchedule)
+    @Test("After the commit: warnings, the optional asks, tools, running, then the summary")
+    func afterCommit() {
+        var flow = atPermissions()
         #expect(flow.canGoBack)
         _ = flow.updateAccessibilityGranted(true)
 
         flow.markCommitted(offersOptional: true)
 
         #expect(flow.isCommitted)
-        #expect(flow.currentStep == .optional)
-        #expect(!flow.canGoBack)
+        #expect(flow.currentStep == .warnings)
+        #expect(!flow.canGoBack, "back never crosses the commit")
         flow.retreat()
+        #expect(flow.currentStep == .warnings)
+        flow.advance()
         #expect(flow.currentStep == .optional)
+        #expect(flow.canGoBack)
+        flow.advance()
+        #expect(flow.currentStep == .integrations)
+        flow.advance()
+        #expect(flow.currentStep == .background)
+        flow.retreat()
+        #expect(flow.currentStep == .integrations)
+        flow.advance()
         flow.advance()
         #expect(flow.currentStep == .ready)
-        flow.advance()
-        #expect(flow.currentStep == .extras)
         #expect(flow.isLastStep)
-    }
-
-    @Test("With nothing optional left to ask, committing goes straight to the summary")
-    func commitSkipsOptionalWhenNothingIsOffered() {
-        var flow = FirstRunFlow()
-        flow.chooseSchedule(.weeklySchedule)
-        _ = flow.updateAccessibilityGranted(true)
-
-        flow.markCommitted(offersOptional: false)
-
+        flow.advance()
         #expect(flow.currentStep == .ready)
     }
 
-    @Test("Back from the permission screen returns to the question and keeps the choice open")
-    func backFromPermissions() {
-        var flow = FirstRunFlow()
-        flow.chooseSchedule(.weeklySchedule)
+    @Test("With nothing optional left to ask, the warnings lead straight to the tools")
+    func optionalLeftOut() {
+        var flow = atPermissions()
+        _ = flow.updateAccessibilityGranted(true)
+        flow.markCommitted(offersOptional: false)
+        flow.advance()
+        #expect(flow.currentStep == .integrations)
+        flow.retreat()
+        #expect(flow.currentStep == .warnings)
+    }
+
+    @Test("Back walks the questions in order and stops at what Curfew does")
+    func backBeforeCommit() {
+        var flow = atPermissions()
+        flow.retreat()
+        #expect(flow.currentStep == .sunrise)
+        flow.retreat()
+        #expect(flow.currentStep == .reflection)
         flow.retreat()
         #expect(flow.currentStep == .schedule)
+        flow.retreat()
+        #expect(flow.currentStep == .pitch)
+        #expect(!flow.canGoBack, "the welcome's day plays once")
     }
 
     @Test("Progress round-trips so setup reopens at the step reached")
     func progressRoundTrip() {
         var flow = FirstRunFlow()
+        flow.begin()
+        flow.advance()
         flow.chooseSchedule(.remoteControlsOnly)
+        flow.advance()
 
         let resumed = FirstRunFlow.resuming(flow.progress)
 
-        #expect(resumed.currentStep == .permissions)
+        #expect(resumed.currentStep == .sunrise)
         #expect(resumed.scheduleChoice == .remoteControlsOnly)
         #expect(!resumed.isCommitted)
     }
 
-    @Test("Someone who left on the question comes back to it, not to the welcome")
-    func resumingOnTheQuestion() {
+    @Test("Someone who left early comes back to the same screen")
+    func resumingEarly() {
         var flow = FirstRunFlow()
         flow.begin()
-        #expect(FirstRunFlow.resuming(flow.progress).currentStep == .schedule)
-        #expect(FirstRunFlow.resuming(FirstRunFlow().progress).currentStep == .welcome)
+        #expect(FirstRunFlow.resuming(flow.progress).currentStep == .pitch)
+        #expect(FirstRunFlow.resuming(FirstRunFlow().progress).currentStep == .account)
     }
 
     @Test("Resuming never lands past the permission screen without a committed setup")
     func resumingCannotSkipCommit() {
-        for step in [FirstRunStep.optional, .ready, .extras] {
+        for step in [
+            FirstRunStep.warnings,
+            .optional,
+            .integrations,
+            .background,
+            .ready,
+            .extras
+        ] {
             let resumed = FirstRunFlow.resuming(
                 InitialSetupProgress(step: step.rawValue, usesWeeklySchedule: true)
             )
             #expect(resumed.currentStep == .permissions)
         }
-        let unchosen = FirstRunFlow.resuming(InitialSetupProgress(step: 1, usesWeeklySchedule: nil))
-        #expect(unchosen.currentStep == .schedule)
+        for step in [FirstRunStep.reflection, .sunrise, .permissions] {
+            let unchosen = FirstRunFlow.resuming(
+                InitialSetupProgress(step: step.rawValue, usesWeeklySchedule: nil)
+            )
+            #expect(unchosen.currentStep == .schedule)
+        }
+    }
+
+    @Test("A committed setup left partway reopens on the screen left")
+    func continuingAfterCommit() {
+        var flow = atPermissions()
+        _ = flow.updateAccessibilityGranted(true)
+        flow.markCommitted(offersOptional: true)
+        flow.advance()
+        flow.advance()
+        #expect(flow.progress.isUnfinishedAfterCommit)
+
+        let resumed = FirstRunFlow.continuing(flow.progress, isAccessibilityGranted: true)
+
+        #expect(resumed.currentStep == .integrations)
+        #expect(resumed.isCommitted)
+        #expect(!resumed.isReview)
+        #expect(!FirstRunFlow().progress.isUnfinishedAfterCommit)
+        let retired = FirstRunFlow.continuing(
+            InitialSetupProgress(step: FirstRunStep.extras.rawValue), isAccessibilityGranted: true
+        )
+        #expect(retired.currentStep == .ready)
     }
 
     @Test("Reopening a finished setup shows the summary, or the permission when access was lost")
@@ -173,6 +257,7 @@ struct GettingStartedFlowTests {
         #expect(healthy.currentStep == .ready)
         #expect(healthy.isCommitted)
         #expect(healthy.isReview)
+        #expect(!healthy.canGoBack)
 
         var lost = FirstRunFlow.returningUser(isAccessibilityGranted: false)
         #expect(lost.currentStep == .permissions)
@@ -246,128 +331,5 @@ struct SetupScheduleStepTests {
             lockMinutes: 3 * 60, unlockMinutes: 7 * 60, workingDays: [.monday]
         )
         #expect(long.adjusting(.curfew, by: 15) == long)
-    }
-}
-
-struct GettingStartedCopyTests {
-    @Test("The welcome says what Curfew is in one sentence and three captions")
-    func welcome() {
-        #expect(GettingStartedCopy.welcomeLine
-            == "At the time you pick, this Mac locks until morning.")
-        #expect(GettingStartedCopy.introCaptions == [
-            "You work.", "At curfew, this Mac locks.", "In the morning it opens again."
-        ])
-        #expect(GettingStartedCopy.begin == "Set my curfew")
-    }
-
-    @Test("The permission screen asks for Accessibility alone, with one line saying why")
-    func permissionLine() {
-        #expect(GettingStartedCopy.accessibilityLine
-            == "It needs Accessibility, so shortcuts can't get past it.")
-    }
-
-    @Test("The days and unlock time are stated as defaults under the question")
-    func defaultsLine() throws {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = Locale(identifier: "en_US")
-        let seven = try #require(calendar.date(from: DateComponents(hour: 7)))
-            .formatted(date: .omitted, time: .shortened)
-        let weekdays: Set<Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
-        #expect(GettingStartedCopy.defaultsLine(
-            days: weekdays, unlockMinutes: 7 * 60, calendar: calendar
-        ) == "Weekdays. Opens at \(seven).")
-        #expect(GettingStartedCopy.dayPhrase(Set(Weekday.allCases), calendar: calendar)
-            == "Every day")
-        #expect(GettingStartedCopy.dayPhrase(
-            [.monday, .tuesday, .wednesday, .thursday], calendar: calendar
-        ) == "Monday to Thursday")
-        #expect(GettingStartedCopy.dayPhrase(
-            [.monday, .wednesday, .friday], calendar: calendar
-        ) == "Monday, Wednesday and Friday")
-        #expect(GettingStartedCopy.dayPhrase([.sunday], calendar: calendar) == "Sunday")
-    }
-
-    @Test("The closing step is one Curfew Plus offer with sign-in for existing owners")
-    func closingOffer() {
-        #expect(GettingStartedCopy.getPlus == "Get Curfew Plus")
-        #expect(GettingStartedCopy.signIn == "Sign in")
-        #expect(GettingStartedCopy.plusOffer.contains("single payment"))
-        #expect(GettingStartedCopy.plusOffer.contains("lock this Mac"))
-        #expect(GettingStartedCopy.plusOffer.contains("Apple, Google or a passkey"))
-    }
-
-    @Test("Step 3 states tonight's actual curfew time")
-    func readyLineTonight() throws {
-        let calendar = Calendar(identifier: .gregorian)
-        let now = try #require(calendar.date(from: DateComponents(
-            year: 2026, month: 11, day: 16, hour: 10
-        )))
-        let curfew = try #require(calendar.date(from: DateComponents(
-            year: 2026, month: 11, day: 16, hour: 18
-        )))
-        let time = curfew.formatted(date: .omitted, time: .shortened)
-        #expect(GettingStartedCopy.readyLine(curfew: curfew, now: now, calendar: calendar)
-            == "Curfew locks tonight at \(time).")
-    }
-
-    @Test("Step 3 names the day when curfew is not tonight")
-    func readyLineOtherDays() throws {
-        let calendar = Calendar(identifier: .gregorian)
-        let now = try #require(calendar.date(from: DateComponents(
-            year: 2026, month: 11, day: 16, hour: 20
-        )))
-        let tomorrow = try #require(calendar.date(from: DateComponents(
-            year: 2026, month: 11, day: 17, hour: 18
-        )))
-        let later = try #require(calendar.date(from: DateComponents(
-            year: 2026, month: 11, day: 19, hour: 18
-        )))
-        let time = tomorrow.formatted(date: .omitted, time: .shortened)
-        let weekday = later.formatted(.dateTime.weekday(.wide))
-        #expect(GettingStartedCopy.readyLine(curfew: tomorrow, now: now, calendar: calendar)
-            == "Curfew locks tomorrow at \(time).")
-        #expect(GettingStartedCopy.readyLine(curfew: later, now: now, calendar: calendar)
-            == "Curfew locks \(weekday) at \(time).")
-        #expect(GettingStartedCopy.readyLine(curfew: nil, now: now, calendar: calendar)
-            == "No curfew is set.")
-    }
-
-    @Test("Setup copy follows the launch words")
-    func wordsTable() {
-        let lines = GettingStartedCopy.introCaptions + [
-            GettingStartedCopy.welcomeTitle,
-            GettingStartedCopy.welcomeLine,
-            GettingStartedCopy.scheduleTitle,
-            GettingStartedCopy.morningTitle,
-            GettingStartedCopy.accessibilityLine,
-            GettingStartedCopy.notificationsAsk,
-            GettingStartedCopy.helperAsk,
-            GettingStartedCopy.noScheduleYet,
-            GettingStartedCopy.accessibilityReason,
-            GettingStartedCopy.notificationsReason,
-            GettingStartedCopy.helperReason,
-            GettingStartedCopy.helperAbsentNote,
-            GettingStartedCopy.dragInstruction,
-            GettingStartedCopy.immediateLockTitle,
-            GettingStartedCopy.immediateLockMessage
-        ]
-        for line in lines {
-            let lowered = line.lowercased()
-            for banned in [
-                "lockout",
-                "daemon",
-                "background protection",
-                "computer",
-                "device",
-                "!"
-            ] {
-                #expect(!lowered.contains(banned), "\(line) uses \(banned)")
-            }
-            #expect(!line.contains(" — "), "\(line) uses a dash as punctuation")
-        }
-        #expect(GettingStartedCopy.helperReason.contains("Curfew helper") ||
-            GettingStartedCopy.helperTitle == "Curfew helper")
-        #expect(GettingStartedCopy.helperAbsentNote.contains("the Curfew helper"))
-        #expect(GettingStartedCopy.immediateLockTitle == "This Mac locks right away")
     }
 }

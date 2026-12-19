@@ -2,14 +2,20 @@ import CurfewKit
 import Foundation
 import ServiceManagement
 
-/// Step 1's editable schedule: one curfew, one unlock, and which days lock.
+/// Setup's editable schedule: a curfew and an unlock, the nights that lock,
+/// and, when weekends differ, a second pair of times for Friday and Saturday
+/// nights (whose unlocks are Saturday and Sunday mornings).
 struct SetupScheduleDraft: Equatable {
     var lockMinutes: Int
     var unlockMinutes: Int
     var workingDays: Set<Weekday>
+    var pattern: SetupSchedulePattern = .pickNights
+    var weekendLockMinutes: Int?
+    var weekendUnlockMinutes: Int?
 
-    /// Prefills from the current schedule: the first working day's times
-    /// (Monday first), and every day that is not a day off.
+    /// Prefills from the current schedule: the first working weeknight's
+    /// times (Monday first), the weekend's when they differ, and every day
+    /// that is not a day off.
     static func prefilled(from schedule: WeeklySchedule) -> SetupScheduleDraft {
         let order: [Weekday] = [
             .monday,
@@ -21,45 +27,102 @@ struct SetupScheduleDraft: Equatable {
             .sunday
         ]
         let working = Set(order.filter { !schedule.rule(for: $0).isDayOff })
-        let source = order.first(where: working.contains).map(schedule.rule(for:))
+        let weeknights = order.filter { !SetupWeekend.nights.contains($0) }
+        let source = weeknights.first(where: working.contains).map(schedule.rule(for:))
+            ?? order.first(where: working.contains).map(schedule.rule(for:))
             ?? schedule.rule(for: .monday)
-        return SetupScheduleDraft(
+        var draft = SetupScheduleDraft(
             lockMinutes: source.lockMinutes,
             unlockMinutes: source.unlockMinutes,
             workingDays: working
         )
+        let weekend = schedule.rule(for: .friday)
+        let weekendDiffers = SetupWeekend.nights.allSatisfy(working.contains)
+            && (weekend.lockMinutes != source.lockMinutes
+                || weekend.unlockMinutes != source.unlockMinutes)
+        if working.count < order.count {
+            draft.pattern = .pickNights
+        } else if weekendDiffers {
+            draft.pattern = .weekendsDiffer
+            draft.weekendLockMinutes = weekend.lockMinutes
+            draft.weekendUnlockMinutes = weekend.unlockMinutes
+        } else {
+            draft.pattern = .everyNight
+        }
+        return draft
     }
 
-    /// The two times the question screens change.
+    /// The times the question screens change.
     enum Field {
         case curfew
         case unlock
+        case weekendCurfew
+        case weekendUnlock
+    }
+
+    var weekendLock: Int {
+        weekendLockMinutes ?? lockMinutes
+    }
+
+    var weekendUnlock: Int {
+        weekendUnlockMinutes ?? unlockMinutes
+    }
+
+    /// Whether the draft can be used: at least one night locks.
+    var hasNights: Bool {
+        pattern != .pickNights || !workingDays.isEmpty
+    }
+
+    /// Switches how the nights relate. Weekend times start from the weeknight
+    /// times, an hour later, the first time they are offered.
+    func with(pattern: SetupSchedulePattern) -> SetupScheduleDraft {
+        var next = self
+        next.pattern = pattern
+        if pattern == .weekendsDiffer, weekendLockMinutes == nil {
+            next.weekendLockMinutes = (lockMinutes + 60) % 1440
+            next.weekendUnlockMinutes = (unlockMinutes + 60) % 1440
+        }
+        if pattern != .pickNights {
+            next.workingDays = Set(Weekday.allCases)
+        }
+        return next
     }
 
     /// Moves one time by `minutes`, wrapping past midnight. A change that
     /// would leave the day shorter than an hour or longer than twenty is
-    /// refused, so the two times can never cross.
+    /// refused, so the two times of a pair can never cross.
     func adjusting(_ field: Field, by minutes: Int) -> SetupScheduleDraft {
         func wrapped(_ value: Int) -> Int {
             ((value % 1440) + 1440) % 1440
+        }
+        func fits(lock: Int, unlock: Int) -> Bool {
+            (60 ... 1200).contains(wrapped(lock - unlock))
         }
         var next = self
         switch field {
         case .curfew: next.lockMinutes = wrapped(lockMinutes + minutes)
         case .unlock: next.unlockMinutes = wrapped(unlockMinutes + minutes)
+        case .weekendCurfew: next.weekendLockMinutes = wrapped(weekendLock + minutes)
+        case .weekendUnlock: next.weekendUnlockMinutes = wrapped(weekendUnlock + minutes)
         }
-        let dayLength = wrapped(next.lockMinutes - next.unlockMinutes)
-        return (60 ... 1200).contains(dayLength) ? next : self
+        let weekdayFits = fits(lock: next.lockMinutes, unlock: next.unlockMinutes)
+        let weekendFits = fits(lock: next.weekendLock, unlock: next.weekendUnlock)
+        switch field {
+        case .curfew, .unlock: return weekdayFits ? next : self
+        case .weekendCurfew, .weekendUnlock: return weekendFits ? next : self
+        }
     }
 
-    /// The same times on every day, preserving nothing but the chosen days.
+    /// The draft written over `base`: times and nights off for every day,
+    /// with the weekend pair on Friday and Saturday when weekends differ.
     func schedule(basedOn base: WeeklySchedule) -> WeeklySchedule {
         var next = base
         for day in Weekday.allCases {
             var rule = next.rule(for: day)
-            rule.lockMinutes = lockMinutes
-            rule.unlockMinutes = unlockMinutes
-            rule.isDayOff = !workingDays.contains(day)
+            let isWeekend = pattern == .weekendsDiffer && SetupWeekend.nights.contains(day)
+            rule.lockMinutes = isWeekend ? weekendLock : lockMinutes
+            rule.unlockMinutes = isWeekend ? weekendUnlock : unlockMinutes
+            rule.isDayOff = pattern == .pickNights && !workingDays.contains(day)
             next.rules[day] = rule
         }
         return next
@@ -206,13 +269,20 @@ extension CurfewAppModel {
     /// the saved step.
     func loadSetupFlow() -> FirstRunFlow {
         if settings.hasCompletedInitialSetup {
+            if let progress = setupProgressStore.load(), progress.isUnfinishedAfterCommit {
+                return .continuing(progress, isAccessibilityGranted: isAccessibilityTrusted)
+            }
             return .returningUser(isAccessibilityGranted: isAccessibilityTrusted)
         }
         return setupProgressStore.load().map(FirstRunFlow.resuming) ?? FirstRunFlow()
     }
 
+    /// Saves where setup is. After the commit only a first walk-through is
+    /// saved, so a review never reopens on its own at launch.
     func saveSetupProgress(_ flow: FirstRunFlow) {
-        guard !settings.hasCompletedInitialSetup else { return }
+        if settings.hasCompletedInitialSetup, !flow.isCommitted || flow.isReview {
+            return
+        }
         setupProgressStore.save(flow.progress)
     }
 
@@ -228,20 +298,66 @@ extension CurfewAppModel {
             return .activated
         }
         guard let choice = flow.scheduleChoice else { return .unavailable }
-        let outcome = completeInitialSetup(
+        return completeInitialSetup(
             choice: choice,
             confirmedImmediateLock: confirmedImmediateLock,
             at: now
         )
-        if outcome == .activated {
-            setupProgressStore.clear()
-        }
-        return outcome
     }
 
-    /// Closes setup and opens Today.
+    /// Closes setup and opens Today. Setup is walked through, so it no longer
+    /// reopens at launch.
     func finishGettingStarted() {
+        setupProgressStore.clear()
         dismissGettingStarted()
         appRouter.openWindow(id: MainWorkspaceSection.windowID)
+    }
+}
+
+/// What setup's later screens change: the questions, the warnings, opening
+/// at login and the menu bar icon. Each writes the same settings Settings
+/// does, so nothing set here is special to setup.
+@MainActor
+extension CurfewAppModel {
+    static let menuBarIconKey = "curfew.menuBarIconVisible.v1"
+
+    /// The preset the questions for `gate` match, or `nil` for the person's
+    /// own set.
+    func reflectionPreset(for gate: ReflectionGate) -> ReflectionPreset? {
+        let configuration = reflectionConfiguration
+        return ReflectionPreset.matching(
+            configuration.prompts(for: gate),
+            enabled: configuration.isEnabled(gate),
+            in: gate == .evening ? ReflectionPreset.evening : ReflectionPreset.morning
+        )
+    }
+
+    func applyReflectionPreset(_ preset: ReflectionPreset, gate: ReflectionGate) {
+        updateReflectionConfiguration(preset.applied(to: reflectionConfiguration, gate: gate))
+    }
+
+    func applyWarningPreset(_ preset: WarningPreset) {
+        settings.warningIntervals = preset.intervals.normalized
+    }
+
+    /// Whether Curfew opens when the person logs in.
+    var opensAtLogin: Bool {
+        privilegedHelperManager.loginItemStatus == .enabled
+    }
+
+    /// Registers or removes Curfew as a login item. The demo fixture and test
+    /// hosts never touch the system's login items.
+    func setOpensAtLogin(_ isOn: Bool) {
+        guard !isDemoSession, !RuntimeEnvironment.isUnitTestHost else { return }
+        if isOn {
+            privilegedHelperManager.registerLoginItem()
+        } else {
+            privilegedHelperManager.unregisterLoginItem()
+        }
+    }
+
+    func setMenuBarIconVisible(_ isVisible: Bool) {
+        showsMenuBarIcon = isVisible
+        settingsStore.storageDefaults.set(isVisible, forKey: Self.menuBarIconKey)
     }
 }
