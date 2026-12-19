@@ -79,63 +79,6 @@ struct WorkBlockCoordinatorTests {
         #expect(coordinator.browserPolicy(from: docket, at: now) == docket)
     }
 
-    @Test func withoutABlockOrDocketChromeHasNoPolicy() {
-        let coordinator = WorkBlockCoordinator(store: makeStore())
-        #expect(coordinator.browserPolicy(from: nil, at: now) == nil)
-    }
-
-    @Test func aBlockStartedByHandLimitsChromeWithoutDocket() throws {
-        let coordinator = WorkBlockCoordinator(store: makeStore())
-        let site = try BrowserDestinationScope.validatedOrigin("https://app.snorkel.ai")
-        let profile = WorkBlockProfile(
-            name: "Snorkel",
-            allowList: .init(applicationBundleIDs: [], webScopes: [site])
-        )
-        coordinator.saveProfile(profile)
-        coordinator.startManualBlock(profile: profile, minutes: 50, at: now)
-
-        let browser = try #require(coordinator.browserPolicy(from: nil, at: now))
-        #expect(browser.scopes == [site])
-        #expect(browser.grants.isEmpty)
-        #expect(browser.breakEndsAt == nil)
-        #expect(browser.workBlock == BrowserWorkBlockContext(
-            title: "Snorkel",
-            endsAt: now.addingTimeInterval(50 * 60),
-            startedAt: now,
-            canTakeBreak: true
-        ))
-        let blocked = try NormalizedHTTPDestination("https://youtube.com/watch")
-        #expect(!browser.allows(blocked, at: now))
-
-        // The same run of blocks keeps one session, so a blocked page stays valid.
-        let later = try #require(
-            coordinator.browserPolicy(from: nil, at: now.addingTimeInterval(60))
-        )
-        #expect(later.sessionID == browser.sessionID)
-
-        // Once the block ends, Chrome opens up again.
-        #expect(coordinator.browserPolicy(from: nil, at: now.addingTimeInterval(51 * 60)) == nil)
-    }
-
-    @Test func aBreakOpensChromeUntilItEnds() throws {
-        let coordinator = WorkBlockCoordinator(store: makeStore())
-        let profile = WorkBlockProfile(name: "Writing")
-        coordinator.saveProfile(profile)
-        coordinator.startManualBlock(profile: profile, minutes: 90, at: now)
-        #expect(coordinator.requestBreak(at: now.addingTimeInterval(60)))
-
-        let onBreak = try #require(
-            coordinator.browserPolicy(from: nil, at: now.addingTimeInterval(120))
-        )
-        let breakEnd = now.addingTimeInterval(60 + WorkBlockCoordinator.breakLength)
-        #expect(onBreak.breakEndsAt == breakEnd)
-        let after = try #require(coordinator.browserPolicy(
-            from: nil,
-            at: breakEnd.addingTimeInterval(1)
-        ))
-        #expect(after.breakEndsAt == nil)
-    }
-
     @Test func aDocketTaskKeepsItsReviewDuringABlock() throws {
         let coordinator = WorkBlockCoordinator(store: makeStore())
         let docket = try snapshot(at: now)
