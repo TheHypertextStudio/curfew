@@ -76,27 +76,32 @@ public nonisolated struct WorkBlockEndpointHandler: Sendable {
             return error(401, "A valid bearer token is required.")
         }
         let body = Data(data[split.upperBound...])
+        let method = String(requestLine[0])
         if requestLine[1] == Self.providerEventsPath, let applyProviderEvent {
-            guard requestLine[0] == "POST" else { return error(405, "Only POST sends an event.") }
-            guard let event = try? WorkBlockProviderEvent.decodeWire(body) else {
-                return error(400, "The event does not match work-block-provider/1.")
-            }
-            guard applyProviderEvent(event) else {
-                return error(422, "Curfew kept the block as it was.")
-            }
-            return Response(status: 200, body: Self.json(["status": "applied"]))
+            return respondToProviderEvent(method: method, body: body, apply: applyProviderEvent)
         }
         guard requestLine[1] == Self.path else { return error(404, "Not found.") }
-        guard requestLine[0] == "POST" else { return error(
-            405,
-            "Only POST starts or extends a block."
-        ) }
+        return respondToStart(method: method, body: body)
+    }
+
+    private func respondToProviderEvent(
+        method: String,
+        body: Data,
+        apply: (WorkBlockProviderEvent) -> Bool
+    ) -> Response {
+        guard method == "POST" else { return error(405, "Only POST sends an event.") }
+        guard let event = try? WorkBlockProviderEvent.decodeWire(body) else {
+            return error(400, "The event does not match work-block-provider/1.")
+        }
+        guard apply(event) else { return error(422, "Curfew kept the block as it was.") }
+        return Response(status: 200, body: Self.json(["status": "applied"]))
+    }
+
+    private func respondToStart(method: String, body: Data) -> Response {
+        guard method == "POST" else { return error(405, "Only POST starts or extends a block.") }
         let request: WorkBlockStartRequest
         do {
-            request = try WorkBlockStartRequest.decodeWire(
-                body,
-                source: .http
-            )
+            request = try WorkBlockStartRequest.decodeWire(body, source: .http)
         } catch {
             return self.error(400, WorkBlockStartError.malformedRequest.errorDescription ?? "")
         }

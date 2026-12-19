@@ -31,10 +31,15 @@ struct WorkBlockProviderTests {
     }
 
     @Test("Events that break the schema are refused", arguments: [
+        // swiftlint:disable:next line_length
         #"{"schemaVersion":"work-block-provider/2","type":"health","provider":"a","observedAt":"2027-01-15T08:00:00Z","healthy":true}"#,
+        // swiftlint:disable:next line_length
         #"{"schemaVersion":"work-block-provider/1","type":"health","provider":"A B","observedAt":"2027-01-15T08:00:00Z","healthy":true}"#,
+        // swiftlint:disable:next line_length
         #"{"schemaVersion":"work-block-provider/1","type":"health","provider":"a","observedAt":"2027-01-15T08:00:00Z"}"#,
+        // swiftlint:disable:next line_length
         #"{"schemaVersion":"work-block-provider/1","type":"started","provider":"a","observedAt":"2027-01-15T08:00:00Z","key":"k"}"#,
+        // swiftlint:disable:next line_length
         #"{"schemaVersion":"work-block-provider/1","type":"ended","provider":"a","observedAt":"2027-01-15T08:00:00Z","key":"k","extra":1}"#,
         #"{"schemaVersion":"work-block-provider/1","type":"ended","provider":"a","observedAt":"yesterday","key":"k"}"#
     ])
@@ -114,6 +119,7 @@ struct WorkBlockProviderTests {
     @Test("Manifests decode, and command plugins need a command")
     func manifests() throws {
         let script = try WorkBlockPluginManifest.decode(Data(
+            // swiftlint:disable:next line_length
             #"{"schemaVersion":"work-block-plugin/1","id":"plan-my-day","name":"Plan my day","kind":"agent","command":"/usr/local/bin/claude","arguments":["-p","plan"]}"#
                 .utf8
         ))

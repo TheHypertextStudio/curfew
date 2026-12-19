@@ -20,6 +20,7 @@ struct WorkBlockPluginHostTests {
     }
 
     @Test func aScriptPluginStartsABlockFromItsOutput() async throws {
+        // swiftlint:disable:next line_length
         let event = #"{"schemaVersion":"work-block-provider/1","type":"started","provider":"plan-my-day","observedAt":"2027-01-15T08:00:00Z","key":"k","start":"2027-01-15T08:00:00Z","context":{"title":"Write","details":"Section 2"}}"#
         let root = try pluginFolder(
             command: "/bin/sh",
@@ -41,6 +42,7 @@ struct WorkBlockPluginHostTests {
     }
 
     @Test func aPluginCannotSpeakForAnotherProvider() async throws {
+        // swiftlint:disable:next line_length
         let event = #"{"schemaVersion":"work-block-provider/1","type":"ended","provider":"docket","observedAt":"2027-01-15T08:00:00Z","key":"k"}"#
         let root = try pluginFolder(
             command: "/bin/sh",
