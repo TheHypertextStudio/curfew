@@ -90,7 +90,7 @@ struct BrowserNativeProtocolTests {
         let site = try BrowserDestinationScope.validatedOrigin("https://app.snorkel.ai")
         let blockPolicy = try BrowserPolicySnapshot.forWorkBlock(
             sessionID: #require(UUID(uuidString: "00000000-0000-0000-0000-000000000002")),
-            context: .init(title: "Snorkel", endsAt: generatedAt.addingTimeInterval(3_000)),
+            context: .init(title: "Snorkel", endsAt: generatedAt.addingTimeInterval(3000)),
             scopes: [site],
             breakEndsAt: nil,
             generatedAt: generatedAt
