@@ -68,6 +68,6 @@ listing and people can find it by name. Give the reviewer the notarized Curfew a
 dashboard's private test-instructions field. No account is needed. Use these instructions:
 
 > Install Curfew from the attached link and open it. In Settings → Work blocks, add a profile named
-> Review with the website example.com. In Settings → Integrations, turn on Limit Chrome during
-> work. From the Curfew menu, start a 25-minute block with the Review profile. In Chrome,
+> Review with the website example.com, and turn on Chrome websites on the same page. Choose
+> Start… on the Review profile and pick 25 minutes. In Chrome,
 > example.com opens and any other site shows Curfew's blocked page with the block's end time.
