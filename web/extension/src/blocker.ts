@@ -80,7 +80,7 @@ function showWorkBlock(response: BlockerDisplayContext, workBlock: BlockerWorkBl
   document.documentElement.dataset.mode = 'block';
   context.dataset.kind = 'block';
   host.textContent = workBlockHeadline(blockedSite(response).name, workBlock);
-  hint.textContent = workBlockHint;
+  hint.textContent = workBlockHint(response);
   hint.hidden = false;
   tick(workBlock);
   setInterval(() => tick(workBlock), 1000);
@@ -89,7 +89,7 @@ function showWorkBlock(response: BlockerDisplayContext, workBlock: BlockerWorkBl
     form.hidden = true;
     return;
   }
-  question.textContent = workBlockQuestion;
+  question.textContent = workBlockQuestion(response);
   justification.rows = 2;
   submit.textContent = 'Allow until block ends';
   submit.disabled = true;
