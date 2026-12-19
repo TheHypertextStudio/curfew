@@ -77,6 +77,59 @@ The audit log records `work_block.app_decided` with only the bundle ID and the
 decision. It writes one event each time the front app changes during a block,
 and one for every block.
 
+## Judging each change
+
+During a block, every change to what is in front of the owner goes to
+`WorkBlockJudge` in CurfewKit. A change is an app launch, an app coming to the
+front, a new window title, a Chrome tab navigation or activation, or a switch
+of Chrome profile. Each change becomes an `EnvironmentChange`, and the judge
+answers with a `WorkBlockVerdict` that says allow or block, gives a short
+reason, names how far a cached answer reaches (`exact`, `host` or `app`) and
+records what decided it.
+
+The judge answers in this order and stops at the first answer:
+
+1. The safety set (`safetySet`). Curfew, Finder, System Settings, the
+   protected-work terminals and the password manager are always allowed.
+   Chrome itself is allowed because each tab is judged on its own, and every
+   other browser is blocked. An empty tab is allowed, and a tab that is not a
+   website is blocked.
+2. The block's required apps and sites (`required`). These are the running
+   profiles' allow lists plus the apps and sites the trigger put in the
+   block's context.
+3. The owner's "Allow until block ends" (`owner`).
+4. An earlier model verdict in the same block (`cache`). The cache is keyed
+   by the running blocks' IDs, so a new block starts empty. A tab verdict
+   covers at most its host and never all of Chrome. Fail-closed verdicts are
+   never cached.
+5. The on-device model (`model`). It receives every running block's context:
+   the title, the details (the calendar event's notes or the Docket task's
+   description), the required apps and the required sites.
+
+If the model throws or takes longer than two seconds, the judge blocks
+(`fail_closed`) and the blocked panel says that Curfew could not check the
+change. A block never opens because the model failed.
+
+If the Mac has no model at all, the block works from its list alone, as it
+did before the judge existed. The safety set, the required apps and sites and
+the owner's allowances still pass, everything else is blocked with the reason
+"This isn't on the block's list", and `WorkBlockJudge.checksWithModel` is
+false so the panel and Settings can say that this Mac checks against the list
+only.
+
+On the Mac the model is Apple Foundation Models
+(`FoundationModelsWorkBlockJudge`), which needs macOS 26 and Apple
+Intelligence. A small open model through llama.cpp for Macs without Apple
+Intelligence is planned and uses the same `WorkBlockModelJudge` protocol.
+
+The verdict and change names match `schemas/work-block-provider.json` in
+curfew-protocols 0.0.18 (`safety_set`, `fail_closed`, `chrome_profile` and so
+on), so a verdict can cross to a provider plugin or another device unchanged.
+
+Each observation carries a `WorkBlockContext`. A trigger that sends no
+context gets one with the title alone. Blocks saved before contexts existed
+load with that same fallback.
+
 ## Starting a block by hand
 
 Each profile in Settings has a Start button for 25, 50 or 90 minutes. A block
