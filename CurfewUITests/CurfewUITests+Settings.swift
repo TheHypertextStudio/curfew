@@ -66,7 +66,11 @@ extension CurfewUITests {
         XCTAssertTrue(manage.waitForExistence(timeout: 3))
         // Scroll the prompt editor itself: the Journal behind the sheet is the
         // wider scroll view, and scrolling it leaves the button out of reach.
-        app.scrollViews["reflection-prompts"].scroll(byDeltaX: 0, deltaY: 10000)
+        // On macOS a negative delta moves the content up, toward its last row.
+        let editor = app.scrollViews["reflection-prompts"]
+        for _ in 0 ..< 5 where !manage.isHittable {
+            editor.scroll(byDeltaX: 0, deltaY: -1000)
+        }
         XCTAssertTrue(manage.isHittable)
         manage.click()
         XCTAssertTrue(app.scrollViews["settings-page-integrations"].waitForExistence(timeout: 3))
