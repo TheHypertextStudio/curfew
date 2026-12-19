@@ -79,7 +79,7 @@ struct TaskBrowserEnforcementPanel: View {
     private var connectionControls: some View {
         SettingsActionRow(
             title: "Docket",
-            detail: controller.errorMessage ?? controller.viewModel.statusSummary,
+            detail: controller.errorMessage ?? controller.viewModel.docketSummary,
             tone: controller.errorMessage == nil ? .secondary : .warning,
             actionTitle: connectionActionTitle,
             identifier: "task-browser-connect-button"
@@ -130,15 +130,12 @@ struct TaskBrowserEnforcementPanel: View {
         .disabled(!controller.viewModel.canBeginBreak)
     }
 
-    /// The active Docket task, or that there is none, under the switch.
+    /// What Chrome does now, under the switch. Docket's task is on its own row.
     private var activeWorkDetail: String {
         if controller.viewModel.isLockedByWorkBlock {
             return "Stays on until the work block ends."
         }
-        if let title = controller.viewModel.activeTaskTitle {
-            return "Active task: \(title)"
-        }
-        return "Curfew has no current work session from Docket."
+        return controller.viewModel.statusSummary
     }
 
     private var mappingControls: some View {

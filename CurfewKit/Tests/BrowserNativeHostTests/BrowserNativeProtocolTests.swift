@@ -85,6 +85,38 @@ struct BrowserNativeProtocolTests {
         #expect(encodedPolicy["breakEndsAt"] is NSNull)
     }
 
+    @Test func aWorkBlockPolicyNamesItsBlockAndRoundTrips() throws {
+        let generatedAt = Date(timeIntervalSince1970: 1_788_537_600)
+        let site = try BrowserDestinationScope.validatedOrigin("https://app.snorkel.ai")
+        let blockPolicy = try BrowserPolicySnapshot.forWorkBlock(
+            sessionID: #require(UUID(uuidString: "00000000-0000-0000-0000-000000000002")),
+            context: .init(title: "Snorkel", endsAt: generatedAt.addingTimeInterval(3_000)),
+            scopes: [site],
+            breakEndsAt: nil,
+            generatedAt: generatedAt
+        )
+        var response = BrowserNativeResponse(
+            requestID: "policy",
+            type: .getPolicy,
+            at: generatedAt
+        )
+        response.policy = blockPolicy
+
+        let object = try #require(JSONSerialization
+            .jsonObject(with: BrowserNativeJSON.encode(response)) as? [String: Any])
+        let encodedPolicy = try #require(object["policy"] as? [String: Any])
+        let workBlock = try #require(encodedPolicy["workBlock"] as? [String: Any])
+        #expect(workBlock["title"] as? String == "Snorkel")
+        #expect(workBlock["endsAt"] is String)
+        #expect(encodedPolicy["tracking"] as? String == "running")
+
+        let decoded = try BrowserNativeJSON.decode(
+            BrowserPolicySnapshot.self,
+            from: JSONSerialization.data(withJSONObject: encodedPolicy)
+        )
+        #expect(decoded == blockPolicy)
+    }
+
     @Test func policyRequestCarriesOnlyAnOptionalKnownRevision() throws {
         let data = Data(
             (

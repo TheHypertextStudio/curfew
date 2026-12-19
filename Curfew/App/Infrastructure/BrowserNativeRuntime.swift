@@ -14,6 +14,9 @@ final class BrowserNativeRuntime {
     private var processing = false
     private var stopped = false
     private var acceptsPolicyCallbacks = false
+    /// The work block state Chrome last received, so the tick republishes
+    /// only when a block starts, breaks or ends.
+    private var publishedWorkBlock: WorkBlockPolicy?
     private let startupIsAllowed: () -> Bool
     private let installForStartup: (() throws -> Void)?
     private let flavor: CurfewFlavor
@@ -52,10 +55,7 @@ final class BrowserNativeRuntime {
             self.workBlocks.observeDocket(policy, at: Date())
             guard !stopped, acceptsPolicyCallbacks else { return }
             do {
-                try publishPolicy(
-                    enforcementEnabled ? policy : nil,
-                    allowClearingRetainedPolicy: !enforcementEnabled
-                )
+                try publishPolicy(docket: policy, enabled: enforcementEnabled)
             } catch {
                 browserLogger.error("Browser policy snapshot could not be saved.")
             }
@@ -93,10 +93,7 @@ final class BrowserNativeRuntime {
             } else {
                 try install()
             }
-            try publishPolicy(
-                enforcementEnabled ? coordinator.policy(at: Date()) : nil,
-                allowClearingRetainedPolicy: !enforcementEnabled
-            )
+            try publishPolicy(docket: coordinator.policy(at: Date()), enabled: enforcementEnabled)
             acceptsPolicyCallbacks = true
             stopped = false
             watchDirectory()
@@ -152,11 +149,7 @@ final class BrowserNativeRuntime {
     }
 
     func setEnforcementEnabled(_ enabled: Bool, at date: Date = Date()) throws {
-        try publishPolicy(
-            enabled ? coordinator.policy(at: date) : nil,
-            at: date,
-            allowClearingRetainedPolicy: !enabled
-        )
+        try publishPolicy(docket: coordinator.policy(at: date), enabled: enabled, at: date)
         enforcementEnabled = enabled
         acceptsPolicyCallbacks = true
     }
@@ -182,10 +175,7 @@ final class BrowserNativeRuntime {
                 )
                 let response = Self.response(result)
                 guard !stopped else { return }
-                try publishPolicy(
-                    enforcementEnabled ? coordinator.policy(at: Date()) : nil,
-                    allowClearingRetainedPolicy: !enforcementEnabled
-                )
+                try publishPolicy(docket: coordinator.policy(at: Date()), enabled: enforcementEnabled)
                 try store.resolve(id: entry.id, result: response, at: Date())
                 let hostname = destination.reviewURL.host ?? ""
                 let kind = response.scope?.kind.rawValue ?? "none"
@@ -199,24 +189,44 @@ final class BrowserNativeRuntime {
         }
     }
 
+    /// Publishes what Chrome enforces: nothing while website limits are off,
+    /// otherwise Docket's task policy merged with any running work block.
     private func publishPolicy(
-        _ policy: BrowserPolicySnapshot?,
-        at date: Date = Date(),
-        allowClearingRetainedPolicy: Bool = false
+        docket: BrowserPolicySnapshot?,
+        enabled: Bool,
+        at date: Date = Date()
     ) throws {
+        let policy = enabled ? workBlocks.browserPolicy(from: docket, at: date) : nil
         // A new coordinator has no in-memory session. An outage or idle first
         // poll cannot prove that the signed session from the last run ended.
-        if policy == nil, !allowClearingRetainedPolicy,
+        // A stored work block policy needs no such proof: the engine knows.
+        if policy == nil, enabled,
            !coordinator.hasConfirmedPolicyObservation,
            !coordinator.hasConfirmedRetainedSessionEnd,
-           try store.readPolicy()?.policy != nil {
+           let stored = try store.readPolicy()?.policy,
+           stored.workBlock == nil {
             return
         }
         try store.writePolicy(
-            workBlocks.browserPolicy(from: policy, at: date),
-            retainedSessionIdentity: coordinator.retainedSessionIdentity,
+            policy,
+            retainedSessionIdentity: policy?.workBlock == nil
+                ? coordinator.retainedSessionIdentity
+                : nil,
             at: date
         )
+        publishedWorkBlock = enabled ? workBlocks.currentPolicy(at: date) : nil
+    }
+
+    /// Chrome follows work blocks as they start, take a break and end, even
+    /// when Docket is not connected. Called every second by the block tick.
+    func refreshWorkBlockPolicy(at date: Date = Date()) {
+        guard !stopped, acceptsPolicyCallbacks, enforcementEnabled,
+              workBlocks.currentPolicy(at: date) != publishedWorkBlock else { return }
+        do {
+            try publishPolicy(docket: coordinator.policy(at: date), enabled: true, at: date)
+        } catch {
+            browserLogger.error("Browser policy snapshot could not be saved.")
+        }
     }
 
     private func watchDirectory() {

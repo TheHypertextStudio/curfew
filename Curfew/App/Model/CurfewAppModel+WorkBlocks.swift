@@ -70,6 +70,7 @@ extension CurfewAppModel {
             workBlocks.honorBreakGlass(breakGlass.activeRelease(now: now))
             // The helper relaunches Curfew when this goes stale during a block.
             if workBlocks.currentPolicy(at: now) != nil { heartbeat.touch(at: now) }
+            browserNativeRuntime.refreshWorkBlockPolicy(at: now)
         }
         tick()
         workBlockInboxTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in

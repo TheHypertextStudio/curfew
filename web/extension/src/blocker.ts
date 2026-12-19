@@ -4,6 +4,9 @@ import {
   developmentBlockerFixture,
   invalidChallengeAnswerMessage,
   invalidJustificationMessage,
+  workBlockHint,
+  workBlockNotice,
+  type BlockerWorkBlock,
 } from './blocker-state';
 
 interface BlockerContext {
@@ -11,6 +14,7 @@ interface BlockerContext {
   hostname: string;
   question: string;
   challengeQuestion?: string;
+  workBlock?: BlockerWorkBlock;
 }
 
 export {};
@@ -32,6 +36,7 @@ const chromeAPI = chrome as BlockerChromeAPI;
 const task = document.querySelector<HTMLElement>('#task-title')!;
 const host = document.querySelector<HTMLElement>('#target-host')!;
 const question = document.querySelector<HTMLElement>('#question')!;
+const hint = document.querySelector<HTMLElement>('#hint')!;
 const form = document.querySelector<HTMLFormElement>('#review-form')!;
 const justification = document.querySelector<HTMLTextAreaElement>('#justification')!;
 const submit = document.querySelector<HTMLButtonElement>('#submit')!;
@@ -70,6 +75,15 @@ async function load(): Promise<void> {
   }
   task.textContent = response.taskTitle;
   host.textContent = response.hostname;
+  if (response.workBlock !== undefined) {
+    // A work block has no reviewer, so the page states the block and asks nothing.
+    document.title = 'Blocked · Curfew';
+    question.textContent = workBlockNotice(response.workBlock);
+    hint.textContent = workBlockHint;
+    hint.hidden = false;
+    form.hidden = true;
+    return;
+  }
   const prompt = blockerPrompt(response);
   question.textContent = prompt.question;
   challengeIsVisible = prompt.isChallenge;

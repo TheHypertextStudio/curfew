@@ -201,6 +201,67 @@ struct BrowserNativeLifecycleTests {
         #expect(try store.readPolicy()?.policy?.sessionID == sessionID)
     }
 
+    @Test func aBlockWithoutDocketReachesChromeAndLeavesWithIt() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BrowserNativeStore(directory: directory)
+        try store.activate()
+        let now = Date(timeIntervalSince1970: 1_788_537_600)
+        let workBlocks = WorkBlockCoordinator(store: WorkBlockStore(
+            directory: directory.appendingPathComponent("blocks", isDirectory: true)
+        ))
+        let runtime = BrowserNativeRuntime(
+            store: store,
+            coordinator: DocketBrowserPolicyCoordinator(
+                credentials: DocketCredentialStore(secretStore: EmptyBrowserCredentials())
+            ),
+            workBlocks: workBlocks
+        )
+        try runtime.setEnforcementEnabled(true, at: now)
+        #expect(try store.readPolicy()?.policy == nil)
+
+        let profile = WorkBlockProfile(name: "Writing")
+        workBlocks.saveProfile(profile)
+        workBlocks.startManualBlock(profile: profile, minutes: 25, at: now)
+        runtime.refreshWorkBlockPolicy(at: now.addingTimeInterval(1))
+        let policy = try #require(try store.readPolicy()?.policy)
+        #expect(policy.workBlock?.title == "Writing")
+        #expect(policy.scopes.isEmpty)
+
+        // Nothing changed, so Chrome is not asked to rebuild its rules.
+        let revision = try store.readPolicy()?.revision
+        runtime.refreshWorkBlockPolicy(at: now.addingTimeInterval(2))
+        #expect(try store.readPolicy()?.revision == revision)
+
+        runtime.refreshWorkBlockPolicy(at: now.addingTimeInterval(26 * 60))
+        #expect(try store.readPolicy()?.policy == nil)
+    }
+
+    @Test func aBlockLeavesChromeAloneWhileWebsiteLimitsAreOff() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BrowserNativeStore(directory: directory)
+        try store.activate()
+        let now = Date(timeIntervalSince1970: 1_788_537_600)
+        let workBlocks = WorkBlockCoordinator(store: WorkBlockStore(
+            directory: directory.appendingPathComponent("blocks", isDirectory: true)
+        ))
+        let runtime = BrowserNativeRuntime(
+            store: store,
+            coordinator: DocketBrowserPolicyCoordinator(
+                credentials: DocketCredentialStore(secretStore: EmptyBrowserCredentials())
+            ),
+            workBlocks: workBlocks
+        )
+        try runtime.setEnforcementEnabled(false, at: now)
+        let profile = WorkBlockProfile(name: "Writing")
+        workBlocks.startManualBlock(profile: profile, minutes: 25, at: now)
+        runtime.refreshWorkBlockPolicy(at: now.addingTimeInterval(1))
+        #expect(try store.readPolicy()?.policy == nil)
+    }
+
     @Test func disabledEnforcementStaysClearedAfterAQueuedReview() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
