@@ -73,6 +73,8 @@ export interface BrowserControllerDependencies {
   /** The profile's random key, sent with each heartbeat when present. */
   profileKey?(): Promise<string>;
   nativeHostName: string;
+  /** The name a site gives itself, so the blocked page can say "YouTube" for youtube.com. */
+  siteName?(origin: string): Promise<string | null>;
 }
 
 export interface NavigationError {
@@ -546,6 +548,7 @@ export class BrowserPolicyController {
   async getBlockerContext(requestID: string): Promise<{
     taskTitle: string;
     hostname: string;
+    siteName?: string;
     question: string;
     challengeQuestion?: string;
     workBlock?: BrowserWorkBlock;
@@ -555,10 +558,13 @@ export class BrowserPolicyController {
       return null;
     }
     const hostname = new URL(request.destination.origin).hostname;
+    const siteName = (await this.dependencies.siteName?.(request.destination.origin)) ?? null;
+    const named = siteName === null ? {} : { siteName };
     if (request.workBlock !== undefined) {
       return {
         taskTitle: request.workBlock.title,
         hostname,
+        ...named,
         question: '',
         workBlock: request.workBlock,
       };
@@ -566,7 +572,8 @@ export class BrowserPolicyController {
     return {
       taskTitle: request.task.title,
       hostname,
-      question: `What will you do on ${hostname}, and what will you produce for ${request.task.title}?`,
+      ...named,
+      question: `What will you do on ${siteName ?? hostname}, and what will you produce for ${request.task.title}?`,
       ...(request.challengeQuestion === undefined
         ? {}
         : { challengeQuestion: request.challengeQuestion }),

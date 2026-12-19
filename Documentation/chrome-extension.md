@@ -180,11 +180,27 @@ task. `workBlock` holds the block's `title` and, when known, `endsAt`,
 `workBlock` has no title, an invalid date or a non-boolean `canTakeBreak`, which
 leaves the cached rules to fail closed.
 
-The blocked page for a block names the block and says "&lt;host&gt; is blocked until
-&lt;time&gt;". A countdown sits in the sunset at the bottom, and the sun sinks
-as the block runs out (it moves in one-second steps and has no animation, so
-Reduce Motion needs no special case). The page offers two actions, the same two
-the Mac offers for a blocked app:
+The blocked page draws the sunset from the Curfew site across the whole window
+and puts everything to read and do on one card over it. The card says what the
+page belongs to ("Work block: &lt;title&gt;" or "Task: &lt;title&gt;") and heads
+with the site's own name, such as "YouTube is blocked until &lt;time&gt;", with
+the domain under it. During a block the countdown sits large in the sky beside
+the card (above it on a narrow window), and the sun sinks as the block runs out
+(it moves in one-second steps and has no animation, so Reduce Motion needs no
+special case).
+
+Chrome blocks the tab before the page loads, so the tab never has a title. To
+name the site, the worker reads the origin's home page once, without cookies
+and for at most 2.5 seconds, and takes its `og:site_name` or
+`application-name`, or the part of its `<title>` that matches the domain
+("Reddit - Dive into anything" gives "Reddit"; "Home | Welcome" gives
+nothing). It keeps the answer, including "no name", under
+`siteName:<origin>` in `chrome.storage.local` for 30 days, and tries an
+unreachable site again next time. Without a name the headline shows the domain.
+The request is not a tab navigation, so the block rules, which cover only
+`main_frame` loads, do not stop it.
+
+The page offers two actions, the same two the Mac offers for a blocked app:
 
 - **Allow until block ends** sends the reason (20 to 1,000 characters) as a
   normal `review_destination` request. The app sees that the session belongs to

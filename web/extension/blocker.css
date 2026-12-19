@@ -13,54 +13,81 @@
 
 html {
   min-height: 100%;
-  background: var(--surface);
+  background: var(--evening-surface);
 }
 
 body {
-  display: flex;
   min-width: 320px;
   min-height: 100vh;
-  flex-direction: column;
   margin: 0;
-  background: var(--surface);
   color: var(--on-surface);
   font: 400 var(--type-body) / var(--line-body) var(--body);
   -webkit-font-smoothing: antialiased;
 }
 
+/* The closing sunset from the Curfew site fills the window: sky, sun and two
+   hills, drawn in CSS so the page needs no image. During a work block the sun
+   sinks behind the hills as the block runs out. */
+.scene {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 120% 22% at 30% 104%, var(--footer-hill-near) 99%, transparent 100%),
+    radial-gradient(ellipse 90% 30% at 92% 100%, var(--footer-hill-far) 99%, transparent 100%),
+    radial-gradient(
+      circle clamp(4rem, 9vw, 8rem) at 78% calc(28% + var(--block-progress, 0.6) * 62%),
+      var(--landscape-sun) 99%,
+      transparent 100%
+    ),
+    linear-gradient(var(--evening-surface) 30%, var(--footer-sky));
+}
+
+/* The card holds everything to read and do; the countdown stays in the sky. */
 .page {
-  display: flex;
-  width: min(40rem, calc(100% - 2 * var(--page-gutter)));
-  flex: 1;
-  flex-direction: column;
-  margin: 0 auto;
-  padding-block: var(--space-5) var(--space-6);
+  display: grid;
+  min-height: 100vh;
+  align-content: center;
+  align-items: start;
+  grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
+  gap: var(--space-7);
+  padding: var(--space-7) var(--page-gutter);
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font: var(--wordmark-weight) 1.375rem / 1 var(--display);
-  letter-spacing: -0.02em;
-}
-
-.brand img {
-  display: block;
-}
-
-.request {
+.card {
   display: grid;
   gap: var(--space-3);
-  margin-block: auto;
-  padding-top: var(--space-6);
+  border-radius: var(--radius-medium);
+  padding: var(--space-6);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  font: var(--wordmark-weight) 1.5rem / 1 var(--display);
+  letter-spacing: -0.04em;
+  font-variation-settings: var(--wordmark-axes);
+}
+
+.brand-mark {
+  width: 1.6875rem;
+  height: 1.5rem;
+  flex: none;
+}
+
+.heading {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.domain {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--type-lead);
 }
 
 .context {
@@ -222,24 +249,6 @@ button.secondary:hover:not(:disabled) {
   color: var(--error);
 }
 
-/* The closing sunset from the Curfew site: sky, sun and two hills, drawn in
-   CSS so the page needs no image. During a work block the sun sinks behind
-   the hills as the block runs out. */
-.landscape {
-  position: relative;
-  height: clamp(8rem, 24vh, 13rem);
-  flex: none;
-  background:
-    radial-gradient(ellipse 110% 35% at 35% 112%, var(--footer-hill-near) 99%, transparent 100%),
-    radial-gradient(ellipse 95% 45% at 95% 100%, var(--footer-hill-far) 99%, transparent 100%),
-    radial-gradient(
-      circle clamp(3rem, 7vw, 6rem) at 80% calc(30% + var(--block-progress, 0.6) * 75%),
-      var(--landscape-sun) 99%,
-      transparent 100%
-    ),
-    linear-gradient(var(--evening-surface), var(--footer-sky));
-}
-
 @media (prefers-reduced-motion: reduce) {
   button {
     transition: none;
@@ -250,24 +259,40 @@ button.secondary:hover:not(:disabled) {
   }
 }
 
-/* The block's countdown sits in the evening sky, left of the sinking sun. */
+/* The block's countdown, large in the evening sky beside the card. */
 .remaining {
-  position: absolute;
-  top: 42%;
-  left: max(var(--page-gutter), calc((100% - 40rem) / 2));
   display: grid;
   margin: 0;
+  padding-top: var(--space-6);
   color: var(--evening-on-surface);
-  transform: translateY(-50%);
 }
 
 .remaining__time {
-  font: var(--display-heading-weight) clamp(2.25rem, 5vw, 3.25rem) / 1 var(--display);
+  font: var(--display-heading-weight) clamp(3rem, 7vw, 5.5rem) / 1 var(--display);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
 
 .remaining__label {
   color: var(--evening-on-surface-variant);
-  font-size: var(--type-small);
+  font-size: var(--type-lead);
+}
+
+/* On a narrow window the countdown sits above the card. */
+@media (max-width: 52rem) {
+  .page {
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    padding-block: var(--space-6);
+  }
+
+  .remaining {
+    order: -1;
+    padding-top: 0;
+  }
+
+  .card {
+    padding: var(--space-5);
+  }
 }

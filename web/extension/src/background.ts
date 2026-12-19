@@ -3,6 +3,7 @@ import { nativeHostName } from './config';
 import { PolicyChangeWatcher } from './policy-watch';
 import { ProfileFocusReporter } from './profile-focus';
 import type { DynamicRule } from './rules';
+import { createSiteNameLookup } from './site-name';
 
 const expiryAlarmName = 'curfew-policy-expiry';
 const refreshAlarmName = 'curfew-policy-refresh';
@@ -79,6 +80,20 @@ const profileFocus = new ProfileFocusReporter({
   randomBytes: () => crypto.getRandomValues(new Uint8Array(16)),
   randomID: () => crypto.randomUUID(),
 });
+const siteName = createSiteNameLookup({
+  storage: chromeAPI.storage.local,
+  // No cookies go with the request, so reading the name never signs in to or
+  // changes anything on the site; Chrome's block rules cover only tab loads.
+  fetchHomePage: async (origin, signal) => {
+    const response = await fetch(`${origin}/`, { credentials: 'omit', signal });
+    if (!response.ok || !(response.headers.get('content-type') ?? '').includes('text/html')) {
+      throw new Error('The home page is not HTML.');
+    }
+    return response.text();
+  },
+  now: () => new Date(),
+});
+
 const controller = new BrowserPolicyController({
   storage: chromeAPI.storage.local,
   dynamicRules: {
@@ -115,6 +130,7 @@ const controller = new BrowserPolicyController({
   randomID: () => crypto.randomUUID(),
   profileKey: () => profileFocus.profileKey(),
   nativeHostName,
+  siteName,
 });
 const policyWatcher = new PolicyChangeWatcher(() => controller.waitForPolicyChange());
 
