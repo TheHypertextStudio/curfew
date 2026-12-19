@@ -130,3 +130,37 @@ A block is a commitment, so the ways to get out of one early are closed while it
 - Moving or deleting the calendar event, finishing the Docket task early, or a script's request cannot end the block. A source can end only a block that never promised an end.
 
 `sudo curfew-ctl break-glass` is the one way to end a block early. It ends every block that started before the release, whatever started it. The Docket task or calendar event that started a block cannot start it again. A task or event that starts after the release starts a new block as usual.
+
+## Shipping work blocks to end users
+
+Work blocks are ready for people outside the team only when all of these hold.
+Track each one against the signed release that ships it.
+
+1. **Signed candidate.** A push to `main` with the enforcement changes builds a
+   signed, notarized candidate on the Sparkle beta feed (`Documentation/RELEASE.md`).
+   A local Xcode build is a fallback for maintainers, never the install path in
+   user help.
+2. **Chrome Web Store listing.** Website limits need the Curfew Browser
+   extension from the Web Store. People can't be asked to load an unpacked
+   extension. Upload the draft, pin its key and item ID, and submit the
+   production package as `Documentation/chrome-extension.md` describes, using
+   the copy in `web/extension/store-listing.md`. Store review takes days, so
+   submit before the app release. Until the item is listed, `web/docs/work-blocks.mdx`
+   keeps its note that website limits are not available.
+3. **Setup inside the app.** A person must reach a working block from the app
+   alone: Accessibility, the helper, a first profile, the password manager,
+   the extension and, optionally, a calendar or Docket. Help pages explain;
+   they don't replace setup.
+4. **Signed-build walkthrough.** On the candidate, confirm on a clean Mac that
+   a manual block hides a non-allowed app, a calendar event starts a block,
+   quitting Curfew mid-block relaunches it within 30 seconds, and
+   `sudo curfew-ctl break-glass` ends the block. Record the result in
+   `Documentation/release-evidence`.
+5. **Promotion.** The owner promotes the reviewed candidate with
+   `./run release promote`, which publishes the GitHub Release, the Homebrew
+   cask and the production Sparkle feed.
+
+Rollback: withdraw the release with `studio.yml` `action=withdraw`. Work blocks
+store state only under Application Support `WorkBlocks`, so an older build
+ignores it. Removing the extension from the Web Store disables website limits
+without affecting app limits.
