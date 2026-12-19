@@ -8,15 +8,15 @@ extension CurfewUITests {
         let app = launchFixture("settings")
         defer { app.terminate() }
 
-        let visits: [(category: String, row: String?, name: String)] = [
-            ("workBlocks", nil, "work-blocks"),
-            ("workBlocks", "work-block-source-docket", "work-blocks-docket"),
-            ("workBlocks", "work-block-source-calendar", "work-blocks-calendar"),
-            ("workBlocks", "work-block-source-scripts", "work-blocks-scripts"),
-            ("integrations", nil, "integrations"),
-            ("enforcement", "warning-times", "warning-times"),
-            ("protectedWork", "protected-work-commands", "protected-work-commands"),
-            ("presence", "presence-privacy", "presence-privacy")
+        let visits = [
+            SettingsVisit("workBlocks", nil, "work-blocks"),
+            SettingsVisit("workBlocks", "work-block-source-docket", "work-blocks-docket"),
+            SettingsVisit("workBlocks", "work-block-source-calendar", "work-blocks-calendar"),
+            SettingsVisit("workBlocks", "work-block-source-scripts", "work-blocks-scripts"),
+            SettingsVisit("integrations", nil, "integrations"),
+            SettingsVisit("enforcement", "warning-times", "warning-times"),
+            SettingsVisit("protectedWork", "protected-work-commands", "protected-work-commands"),
+            SettingsVisit("presence", "presence-privacy", "presence-privacy")
         ]
         for visit in visits {
             let category = app.descendants(matching: .any)["settings-category-\(visit.category)"]
@@ -50,5 +50,18 @@ extension CurfewUITests {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+}
+
+/// One Settings page the capture opens: its category, the row that opens it, and the shot's name.
+private struct SettingsVisit {
+    let category: String
+    let row: String?
+    let name: String
+
+    init(_ category: String, _ row: String?, _ name: String) {
+        self.category = category
+        self.row = row
+        self.name = name
     }
 }
