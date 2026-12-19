@@ -132,6 +132,30 @@ final class WorkBlockCoordinator {
         return true
     }
 
+    /// Lets one website through for the rest of the running blocks, by the
+    /// same rule as ``allowApplication(_:reason:at:)``. It returns the scope
+    /// Chrome now allows, or `nil` when the reason or the block is missing.
+    func allowWebsite(
+        _ destination: NormalizedHTTPDestination,
+        reason: String,
+        at date: Date
+    ) -> BrowserDestinationScope? {
+        guard reason.trimmingCharacters(in: .whitespacesAndNewlines).count >= Self
+            .minimumReasonLength,
+            engine.policy(at: date) != nil,
+            let scope = try? BrowserDestinationScope.validatedOrigin(destination.origin)
+        else { return nil }
+        engine.allowWebsiteForRunningBlocks(scope, at: date)
+        persist()
+        return scope
+    }
+
+    /// Whether Chrome's request names the session these work blocks gave it,
+    /// rather than a Docket task's.
+    func ownsBrowserSession(_ sessionID: UUID?) -> Bool {
+        sessionID != nil && sessionID == browserSessionID
+    }
+
     func canRequestBreak(at date: Date) -> Bool {
         engine.canTakeBreak(at: date)
     }
@@ -200,7 +224,9 @@ final class WorkBlockCoordinator {
             sessionID: sessionID,
             context: BrowserWorkBlockContext(
                 title: policy.blocks.first?.title ?? "Work block",
-                endsAt: policy.plannedEnd
+                endsAt: policy.plannedEnd,
+                startedAt: policy.blocks.map(\.start).min(),
+                canTakeBreak: engine.canTakeBreak(at: date)
             ),
             scopes: policy.allowList.webScopes,
             breakEndsAt: engine.breakEnd(at: date),

@@ -4,15 +4,52 @@ import {
   blockerPrompt,
   buildReviewMessage,
   developmentBlockerFixture,
-  workBlockNotice,
+  workBlockAcceptsActions,
+  workBlockHeadline,
+  workBlockProgress,
+  workBlockTimeLeft,
 } from '../src/blocker-state';
 
 describe('blocker state', () => {
-  it('tells a work block when a blocked site opens again', () => {
+  it('tells a work block which site is blocked and when it opens again', () => {
     expect(
-      workBlockNotice({ title: 'Snorkel', endsAt: '2026-09-08T17:30:00.000Z' }, 'en-US'),
-    ).toMatch(/^Blocked until \d{1,2}:30\s?[AP]M\.$/);
-    expect(workBlockNotice({ title: 'Snorkel' })).toBe('Blocked until this work block ends.');
+      workBlockHeadline(
+        'youtube.com',
+        { title: 'Snorkel', endsAt: '2026-09-08T17:30:00.000Z' },
+        'en-US',
+      ),
+    ).toMatch(/^youtube\.com is blocked until \d{1,2}:30\s?[AP]M$/);
+    expect(workBlockHeadline('youtube.com', { title: 'Snorkel' })).toBe(
+      'youtube.com is blocked until this work block ends',
+    );
+  });
+
+  it('counts down the time left in the block', () => {
+    const block = {
+      title: 'Snorkel',
+      startedAt: '2026-09-08T17:00:00.000Z',
+      endsAt: '2026-09-08T18:00:00.000Z',
+    };
+    expect(workBlockTimeLeft(block, new Date('2026-09-08T17:36:19.400Z'))).toBe('23:41');
+    expect(workBlockTimeLeft(block, new Date('2026-09-08T16:00:00.000Z'))).toBe('2:00:00');
+    expect(workBlockTimeLeft(block, new Date('2026-09-08T18:05:00.000Z'))).toBe('0:00');
+    expect(workBlockTimeLeft({ title: 'Snorkel' }, new Date())).toBeNull();
+  });
+
+  it('sets the sun by how far through the block it is', () => {
+    const block = {
+      title: 'Snorkel',
+      startedAt: '2026-09-08T17:00:00.000Z',
+      endsAt: '2026-09-08T18:00:00.000Z',
+    };
+    expect(workBlockProgress(block, new Date('2026-09-08T17:15:00.000Z'))).toBe(0.25);
+    expect(workBlockProgress(block, new Date('2026-09-08T19:00:00.000Z'))).toBe(1);
+    expect(workBlockProgress({ title: 'Snorkel', endsAt: block.endsAt }, new Date())).toBeNull();
+  });
+
+  it('offers the reason and break only when this Curfew can answer them', () => {
+    expect(workBlockAcceptsActions({ title: 'Snorkel', canTakeBreak: false })).toBe(true);
+    expect(workBlockAcceptsActions({ title: 'Snorkel' })).toBe(false);
   });
 
   it('restores the targeted challenge after a blocker-page reload', () => {

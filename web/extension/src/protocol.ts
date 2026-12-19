@@ -43,6 +43,10 @@ export interface BrowserWorkBlock {
   title: string;
   /** Absent while the block has no planned end. */
   endsAt?: string;
+  /** When the block began. Curfew versions before the blocked page's actions omit it. */
+  startedAt?: string;
+  /** Whether the block's one break is still there to take. */
+  canTakeBreak?: boolean;
 }
 
 export interface NativeReviewResult {
@@ -55,7 +59,7 @@ export interface NativeReviewResult {
 export interface NativeResponse {
   schemaVersion: 'browser-host/1';
   requestId: string;
-  type: 'get_policy' | 'review_destination' | 'heartbeat' | 'focus';
+  type: 'get_policy' | 'review_destination' | 'take_break' | 'heartbeat' | 'focus';
   policy?: BrowserPolicySnapshot;
   result?: NativeReviewResult;
   error?: string;

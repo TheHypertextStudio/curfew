@@ -164,6 +164,16 @@ final class BrowserNativeRuntime {
         do {
             try store.prune(at: Date())
             for entry in try store.pending(at: Date()) {
+                if let response = answerForWorkBlock(entry.request, at: Date()) {
+                    guard !stopped else { return }
+                    try publishPolicy(
+                        docket: coordinator.policy(at: Date()),
+                        enabled: enforcementEnabled
+                    )
+                    try store.resolve(id: entry.id, result: response, at: Date())
+                    browserLogger.info("work block \(response.decision, privacy: .public)")
+                    continue
+                }
                 guard let destination = entry.request.destination else { continue }
                 let result = await coordinator.review(
                     rawDestination: destination.origin + destination.path,

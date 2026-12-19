@@ -53,11 +53,17 @@ describe('production upload package', () => {
       'blocker.css',
       'blocker.html',
       'blocker.js',
+      'fonts/Calistoga-OFL.txt',
+      'fonts/Calistoga-Regular.ttf',
+      'fonts/HankenGrotesk-OFL.txt',
+      'fonts/HankenGrotesk.ttf',
       'icons/icon-128.png',
       'icons/icon-16.png',
       'icons/icon-32.png',
       'icons/icon-48.png',
       'manifest.json',
+      'theme-init.js',
+      'tokens.css',
     ]);
     const manifest = JSON.parse(
       (await run('/usr/bin/unzip', ['-p', output, 'manifest.json'])).stdout,

@@ -64,11 +64,15 @@ waiting for a Docket poll. A stored block policy is cleared as soon as the
 block ends; the rule that keeps a retained Docket policy until Docket confirms
 its end does not apply to it.
 
-Nobody reviews access outside Docket, so Chrome's blocked page for a block
-asks nothing. It names the block, the site and the time the block ends, and
-says to add the site to the profile for later blocks. The extension answers
-a review request for such a policy with a denial and never calls the native
-host. A running Docket task keeps its own review, with the block's sites added.
+Chrome's blocked page for a block works like the Mac's blocked-app panel. A
+typed reason opens the site until the block ends: the app adds its origin to
+`addedWebScopes` on every running block, so it leaves with the block, and blocks
+saved before this field load with none. **Take a 15-minute break** spends the
+block's one break through the native host's `take_break` request. The page also
+counts the block down, and its snapshot carries `startedAt` and `canTakeBreak`
+for that. Only requests whose session ID is the work blocks' own session are
+answered here; a running Docket task keeps its own review, with the block's
+sites added. `Documentation/chrome-extension.md` describes the page.
 
 Rollback: reverting this change returns Chrome to Docket-only limits. Blocks
 started by hand, by calendar or by script then limit apps but not Chrome.

@@ -17,10 +17,16 @@ public nonisolated struct BrowserWorkBlockContext: Codable, Equatable, Sendable 
     public let title: String
     /// `nil` while the block has no planned end.
     public let endsAt: Date?
+    /// When the block began, so Chrome's blocked page can show how far along it is.
+    public let startedAt: Date?
+    /// Whether the block's one break is still there to take.
+    public let canTakeBreak: Bool?
 
-    public init(title: String, endsAt: Date?) {
+    public init(title: String, endsAt: Date?, startedAt: Date? = nil, canTakeBreak: Bool? = nil) {
         self.title = title
         self.endsAt = endsAt
+        self.startedAt = startedAt
+        self.canTakeBreak = canTakeBreak
     }
 }
 

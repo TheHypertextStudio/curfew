@@ -17,7 +17,6 @@ const answerLimitBytes = 8_192;
 const maximumAnswerCharacters = 1_000;
 const invalidJustificationReason = 'Justification must contain 20 to 1,000 characters.';
 const invalidChallengeAnswerReason = 'Challenge answer must contain 1 to 1,000 characters.';
-const workBlockDenialReason = 'This work block keeps this site closed until it ends.';
 const textEncoder = new TextEncoder();
 
 interface StoredBrowserRequest {
@@ -152,7 +151,9 @@ function isWorkBlock(value: unknown): value is BrowserWorkBlock {
   return (
     isRecord(value) &&
     typeof value.title === 'string' &&
-    (value.endsAt === undefined || hasValidDate(value.endsAt))
+    (value.endsAt === undefined || hasValidDate(value.endsAt)) &&
+    (value.startedAt === undefined || hasValidDate(value.startedAt)) &&
+    (value.canTakeBreak === undefined || typeof value.canTakeBreak === 'boolean')
   );
 }
 
@@ -589,10 +590,6 @@ export class BrowserPolicyController {
         await this.removeStoredRequest(input.requestID, policy);
         return { status: 'stale_session' } as const;
       }
-      if (request.workBlock !== undefined) {
-        // A work block has no reviewer; only its profile opens a site.
-        return { status: 'deny', reason: workBlockDenialReason } as const;
-      }
       let justification: string;
       let challengeAnswer: string | undefined;
       if (request.challengeIssued) {
@@ -721,6 +718,79 @@ export class BrowserPolicyController {
     await this.removeStoredRequest(requestID, response.policy);
     await this.dependencies.tabs.update(storedRequest.tabId, { url: storedRequest.originalURL });
     return { status: 'grant' };
+  }
+
+  /**
+   * Spends the running work block's one break from its blocked page. Curfew
+   * answers with a policy whose break opens every site, so the tab returns to
+   * the page that was blocked.
+   */
+  async takeBreak(requestID: string): Promise<BrowserReviewOutcome> {
+    const prepared = await this.serializePolicyOperation<
+      Omit<PreparedBrowserReview, 'justification'> | BrowserReviewOutcome
+    >(async () => {
+      const request = await this.readStoredRequest(requestID);
+      if (request === null) {
+        return { status: 'expired' } as const;
+      }
+      const policy = await this.readPolicy();
+      if (policy === null || policy.sessionID !== request.sessionID) {
+        await this.removeStoredRequest(requestID, policy);
+        return { status: 'stale_session' } as const;
+      }
+      if (request.workBlock === undefined) {
+        return { status: 'deny', reason: 'Only a work block has a break.' } as const;
+      }
+      const nativeRequestID = this.dependencies.randomID();
+      return {
+        request,
+        nativeRequestID,
+        nativeRequest: {
+          schemaVersion: 'browser-host/1',
+          requestId: nativeRequestID,
+          type: 'take_break',
+          sessionId: request.sessionID,
+        },
+      };
+    });
+    if ('status' in prepared) {
+      return prepared;
+    }
+    let response: NativeResponse;
+    try {
+      response = readNativeResponse(
+        await this.dependencies.native.send(
+          this.dependencies.nativeHostName,
+          prepared.nativeRequest,
+        ),
+        prepared.nativeRequestID,
+        'take_break',
+      );
+    } catch {
+      return { status: 'host_failure' };
+    }
+    return this.serializePolicyOperation(async () => {
+      if (response.policy !== undefined) {
+        await this.cachePolicy(response.policy);
+      }
+      if (response.error !== undefined || response.result === undefined) {
+        return { status: 'host_failure' } as const;
+      }
+      if (response.result.decision !== 'grant') {
+        return { status: 'deny', reason: response.result.reason } as const;
+      }
+      const stored = await this.readStoredRequest(requestID);
+      if (
+        stored === null ||
+        response.policy === undefined ||
+        !policyAllows(response.policy, stored.destination, this.dependencies.now())
+      ) {
+        return { status: 'host_failure' } as const;
+      }
+      await this.removeStoredRequest(requestID, response.policy);
+      await this.dependencies.tabs.update(stored.tabId, { url: stored.originalURL });
+      return { status: 'grant' } as const;
+    });
   }
 
   private async readPolicy(): Promise<BrowserPolicySnapshot | null> {
