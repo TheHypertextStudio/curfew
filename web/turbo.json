@@ -5,6 +5,12 @@
       "inputs": ["src/**/*.ts", "tsconfig.json", "$TURBO_DEFAULT$"],
       "outputs": []
     },
+    "test": {
+      "outputs": []
+    },
+    "build": {
+      "outputs": ["dist/**"]
+    },
     "deploy": {
       "cache": false,
       "dependsOn": ["typecheck"]
