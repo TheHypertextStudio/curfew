@@ -2,7 +2,7 @@
 
 Curfew is a macOS application that enforces daily work-hour boundaries. It dims displays with escalating warnings before cutoff, locks the Mac into a full-screen rest screen at curfew, optionally runs a morning Sunrise routine at unlock, and keeps the machine locked or powers it off overnight through a background daemon.
 
-`curfew-ctl` is Curfew's command-line interface for checking status, acting on Today, reading and exporting the Journal, editing schedules, weekly limits, and Sunrise, wrapping long builds in temporary protection leases, connecting a Mac to a Curfew account over SSH, and running emergency shutdown recovery. It follows the [Studio CLI standard](https://github.com/TheHypertextStudio/product-standards/blob/main/docs/cli.md) and provides live syntax and error lookups through `curfew-ctl --help` and `curfew-ctl explain <code>`.
+`curfew-ctl` is Curfew's command-line interface for checking status, acting on Today, reading and exporting the Journal, editing schedules, weekly limits, and Sunrise, declaring long builds and deployments as protected work so a lockout waits for them, connecting a Mac to a Curfew account over SSH, and running emergency shutdown recovery. It follows the [Studio CLI standard](https://github.com/TheHypertextStudio/product-standards/blob/main/docs/cli.md) and provides live syntax and error lookups through `curfew-ctl --help` and `curfew-ctl explain <code>`.
 
 ## The Curfew system
 
