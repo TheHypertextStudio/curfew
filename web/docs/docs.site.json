@@ -14,7 +14,13 @@
       },
       {
         "group": "Using Curfew",
-        "pages": ["schedules", "lockout", "exceptions", "reflections"]
+        "pages": [
+          "schedules",
+          "work-blocks",
+          "lockout",
+          "exceptions",
+          "reflections"
+        ]
       },
       {
         "group": "Curfew Plus",
