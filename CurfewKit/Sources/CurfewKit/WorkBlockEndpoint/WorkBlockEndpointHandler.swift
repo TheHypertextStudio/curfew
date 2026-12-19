@@ -1,8 +1,10 @@
 import Foundation
 
 /// The request logic of the loopback work-block endpoint, kept apart from the
-/// socket so every refusal can be tested. Only `POST /v1/work-blocks` exists:
-/// there is deliberately no route that ends or shortens a block.
+/// socket so every refusal can be tested. `POST /v1/work-blocks` starts or
+/// extends a block, and `POST /v2/provider-events` takes one provider event.
+/// There is deliberately no route that ends or shortens a promised block: a
+/// provider event can end only a block that never promised an end.
 public nonisolated struct WorkBlockEndpointHandler: Sendable {
     public struct Response: Equatable, Sendable {
         public let status: Int
@@ -28,17 +30,21 @@ public nonisolated struct WorkBlockEndpointHandler: Sendable {
     }
 
     public static let path = "/v1/work-blocks"
+    public static let providerEventsPath = "/v2/provider-events"
     public static let maximumRequestBytes = 16 * 1024
 
     private let token: String
     private let apply: @Sendable (WorkBlockStartRequest) -> WorkBlockInbox.Outcome
+    private let applyProviderEvent: (@Sendable (WorkBlockProviderEvent) -> Bool)?
 
     public init(
         token: String,
-        apply: @escaping @Sendable (WorkBlockStartRequest) -> WorkBlockInbox.Outcome
+        apply: @escaping @Sendable (WorkBlockStartRequest) -> WorkBlockInbox.Outcome,
+        applyProviderEvent: (@Sendable (WorkBlockProviderEvent) -> Bool)? = nil
     ) {
         self.token = token
         self.apply = apply
+        self.applyProviderEvent = applyProviderEvent
     }
 
     /// Whether `data` holds a whole request yet: its headers and the body its
@@ -69,6 +75,17 @@ public nonisolated struct WorkBlockEndpointHandler: Sendable {
         guard authorized(Self.headers(in: head)["authorization"]) else {
             return error(401, "A valid bearer token is required.")
         }
+        let body = Data(data[split.upperBound...])
+        if requestLine[1] == Self.providerEventsPath, let applyProviderEvent {
+            guard requestLine[0] == "POST" else { return error(405, "Only POST sends an event.") }
+            guard let event = try? WorkBlockProviderEvent.decodeWire(body) else {
+                return error(400, "The event does not match work-block-provider/1.")
+            }
+            guard applyProviderEvent(event) else {
+                return error(422, "Curfew kept the block as it was.")
+            }
+            return Response(status: 200, body: Self.json(["status": "applied"]))
+        }
         guard requestLine[1] == Self.path else { return error(404, "Not found.") }
         guard requestLine[0] == "POST" else { return error(
             405,
@@ -77,7 +94,7 @@ public nonisolated struct WorkBlockEndpointHandler: Sendable {
         let request: WorkBlockStartRequest
         do {
             request = try WorkBlockStartRequest.decodeWire(
-                Data(data[split.upperBound...]),
+                body,
                 source: .http
             )
         } catch {

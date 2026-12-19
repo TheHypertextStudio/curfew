@@ -85,6 +85,11 @@ extension CurfewAppModel {
         let endpoint = WorkBlockEndpointServer(coordinator: workBlocks)
         endpoint.start()
         workBlockEndpoint = endpoint
+        let plugins = WorkBlockPluginHost { [weak self] event in
+            self?.workBlocks.applyProviderEvent(event) ?? false
+        }
+        plugins.start()
+        workBlockPluginHost = plugins
     }
 
     func stopWorkBlockTriggers() {
@@ -92,5 +97,7 @@ extension CurfewAppModel {
         workBlockInboxTimer = nil
         workBlockEndpoint?.stop()
         workBlockEndpoint = nil
+        workBlockPluginHost?.stop()
+        workBlockPluginHost = nil
     }
 }
