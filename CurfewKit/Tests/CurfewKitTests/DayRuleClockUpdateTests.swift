@@ -57,3 +57,38 @@ struct DayRuleClockUpdateTests {
         #expect(updated.exception == nil)
     }
 }
+
+struct DayRuleClockTimesTests {
+    private static let evening = DayRule(
+        isDayOff: false,
+        lockMinutes: 22 * 60,
+        unlockMinutes: 8 * 60
+    )
+
+    @Test("An evening curfew stays on its own day")
+    func eveningStays() {
+        var rule = Self.evening
+        rule.setClockTimes(lock: 23 * 60)
+        #expect(rule.lockMinutes == 23 * 60)
+        #expect(rule.unlockMinutes == 8 * 60)
+    }
+
+    @Test("A curfew at or after midnight is stored on the night it ends")
+    func afterMidnightMovesADayOn() {
+        var rule = Self.evening
+        rule.setClockTimes(lock: 0)
+        #expect(rule.lockMinutes == DayRule.minutesPerDay)
+        rule.setClockTimes(lock: 90)
+        #expect(rule.lockMinutes == DayRule.minutesPerDay + 90)
+        #expect(rule.lockMinutes > Self.evening.lockMinutes)
+    }
+
+    @Test("Changing only the unlock keeps the curfew's clock time")
+    func unlockKeepsLockClock() {
+        var rule = Self.evening
+        rule.setClockTimes(lock: 30)
+        rule.setClockTimes(unlock: 7 * 60)
+        #expect(rule.lockMinutes == DayRule.minutesPerDay + 30)
+        #expect(rule.unlockMinutes == 7 * 60)
+    }
+}

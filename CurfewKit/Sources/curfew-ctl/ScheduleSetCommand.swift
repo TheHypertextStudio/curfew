@@ -117,12 +117,10 @@ struct ScheduleSetCommand: ParsableCommand {
 
     private func edited(_ rule: DayRule, mode: CurfewMode?, hoursLimit: Int?) -> DayRule {
         var rule = rule
-        if let lock = lockTime.flatMap(Self.minutes) {
-            rule.lockMinutes = lock
-        }
-        if let unlock = unlockTime.flatMap(Self.minutes) {
-            rule.unlockMinutes = unlock
-        }
+        rule.setClockTimes(
+            lock: lockTime.flatMap(Self.minutes),
+            unlock: unlockTime.flatMap(Self.minutes)
+        )
         if let dayOff {
             rule.isDayOff = dayOff
         }

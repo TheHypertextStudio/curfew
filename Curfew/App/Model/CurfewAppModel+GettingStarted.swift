@@ -122,11 +122,7 @@ struct SetupScheduleDraft: Equatable {
             let isWeekend = pattern == .weekendsDiffer && SetupWeekend.nights.contains(day)
             let lock = isWeekend ? weekendLock : lockMinutes
             let unlock = isWeekend ? weekendUnlock : unlockMinutes
-            // A curfew earlier on the clock than the morning unlock is after
-            // midnight. It ends that night, so it is saved a day on, the way
-            // the schedule stores times past midnight.
-            rule.lockMinutes = lock < unlock ? lock + 1440 : lock
-            rule.unlockMinutes = unlock
+            rule.setClockTimes(lock: lock, unlock: unlock)
             rule.isDayOff = pattern == .pickNights && !workingDays.contains(day)
             next.rules[day] = rule
         }
