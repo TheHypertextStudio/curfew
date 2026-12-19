@@ -39,10 +39,21 @@ struct BrowserNativeProtocolTests {
         #"{"schemaVersion":"browser-host/2","requestId":"one","type":"get_policy"}"#,
         #"{"schemaVersion":"browser-host/1","requestId":"one","type":"get_policy","allowAll":true}"#,
         #"{"schemaVersion":"browser-host/1","requestId":"one","type":"heartbeat","justification":"private"}"#,
-        #"{"schemaVersion":"browser-host/1","requestId":"","type":"get_policy"}"#
+        #"{"schemaVersion":"browser-host/1","requestId":"","type":"get_policy"}"#,
+        #"{"schemaVersion":"browser-host/1","requestId":"one","type":"take_break"}"#,
+        #"{"schemaVersion":"browser-host/1","requestId":"one","type":"take_break","# +
+            #""sessionId":"00000000-0000-0000-0000-000000000002","justification":"now please"}"#
     ])
     func rejectsAmbiguousRequests(json: String) {
         #expect(throws: (any Error).self) { try BrowserNativeRequest.decode(Data(json.utf8)) }
+    }
+
+    @Test func aBreakRequestNamesOnlyItsSession() throws {
+        let json = #"{"schemaVersion":"browser-host/1","requestId":"break","type":"take_break","# +
+            #""sessionId":"00000000-0000-0000-0000-000000000002"}"#
+        let request = try BrowserNativeRequest.decode(Data(json.utf8))
+        #expect(request.type == .takeBreak)
+        #expect(request.sessionID == UUID(uuidString: "00000000-0000-0000-0000-000000000002"))
     }
 
     @Test func requestAndResponsePreserveCorrelation() throws {

@@ -4,20 +4,43 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Request access · Curfew</title>
+    <script src="theme-init.js"></script>
+    <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="blocker.css" />
   </head>
   <body>
-    <main class="request" aria-labelledby="task-title">
-      <div class="brand" aria-label="Curfew">
-        <img src="icons/icon-32.png" alt="" width="32" height="32" />
-        <span>Curfew</span>
-      </div>
+    <main class="page">
+      <header class="top">
+        <div class="brand" aria-label="Curfew">
+          <img src="icons/icon-32.png" alt="" width="32" height="32" />
+          <span>Curfew</span>
+        </div>
+        <button class="close" id="close" type="button" aria-label="Close tab">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
 
-      <section class="request__body">
-        <h1 class="task" id="task-title">Loading current task…</h1>
-        <p class="host" id="target-host">Loading destination…</p>
+      <section class="request" aria-labelledby="target-host">
+        <p class="context" id="context" data-kind="task">
+          <svg class="context__icon context__icon--task" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m3 17 2 2 4-4" />
+            <path d="m3 7 2 2 4-4" />
+            <path d="M13 6h8" />
+            <path d="M13 12h8" />
+            <path d="M13 18h8" />
+          </svg>
+          <svg class="context__icon context__icon--block" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 2h4" />
+            <path d="m12 14 3-3" />
+            <circle cx="12" cy="14" r="8" />
+          </svg>
+          <span class="task" id="task-title">Loading current task…</span>
+        </p>
+        <h1 class="host" id="target-host">Loading destination…</h1>
         <p class="question" id="question">Loading access question…</p>
-        <p class="hint" id="hint" hidden></p>
 
         <form id="review-form">
           <textarea
@@ -33,11 +56,21 @@
 
           <div class="actions">
             <button id="submit" type="submit">Request access</button>
-            <p id="status" role="status" aria-live="polite"></p>
+            <button class="secondary" id="break" type="button" hidden>
+              Take a 15-minute break
+            </button>
           </div>
+          <p id="status" role="status" aria-live="polite"></p>
         </form>
+        <p class="hint" id="hint" hidden></p>
       </section>
     </main>
+    <div class="landscape">
+      <p class="remaining" id="remaining" hidden>
+        <span class="remaining__time" id="remaining-time"></span>
+        <span class="remaining__label">left in this block</span>
+      </p>
+    </div>
     <script type="module" src="blocker.js"></script>
   </body>
 </html>

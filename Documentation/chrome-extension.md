@@ -174,13 +174,36 @@ old-session requests before any tab can reopen.
 
 ### Work blocks without Docket
 
-A policy that carries `workBlock` (`title`, optional `endsAt`) comes from a
-Curfew work block, not a Docket task. The blocked page then shows the block's
-title as its heading, the hostname, "Blocked until &lt;time&gt;." and one line
-pointing to Settings → Work blocks. It hides the answer field and the action. A
-review attempt for that policy returns a denial without native messaging. The
-worker rejects a stored policy whose `workBlock` has no title or an invalid
-`endsAt`, which leaves the cached rules to fail closed.
+A policy that carries `workBlock` comes from a Curfew work block, not a Docket
+task. `workBlock` holds the block's `title` and, when known, `endsAt`,
+`startedAt` and `canTakeBreak`. The worker rejects a stored policy whose
+`workBlock` has no title, an invalid date or a non-boolean `canTakeBreak`, which
+leaves the cached rules to fail closed.
+
+The blocked page for a block names the block and says "&lt;host&gt; is blocked until
+&lt;time&gt;". A countdown sits in the sunset at the bottom, and the sun sinks
+as the block runs out (it moves in one-second steps and has no animation, so
+Reduce Motion needs no special case). The page offers two actions, the same two
+the Mac offers for a blocked app:
+
+- **Allow until block ends** sends the reason (20 to 1,000 characters) as a
+  normal `review_destination` request. The app sees that the session belongs to
+  its work blocks, adds the site's origin to every running block, republishes the
+  policy and answers `grant` with an origin scope. The extension then reopens the
+  original URL. The site leaves with the block.
+- **Take a 15-minute break** sends `take_break` with the session ID. The native
+  host queues it like a review. The app spends the block's one break and
+  answers `grant`, or `deny` once the break is used. The policy then carries
+  `breakEndsAt`, so the extension reopens the original URL.
+
+The close button removes the tab. When a Curfew older than these actions sends a
+policy without `canTakeBreak`, the page shows only the countdown and the
+Settings hint, because that app would send every review to Docket.
+
+The page uses Curfew's web design system: `scripts/build.mjs` copies
+`tokens.css`, `theme-init.js` and the Calistoga and Hanken Grotesk fonts (with
+their OFL licenses) from `landing/public/site-assets/design` into the build, so
+the page follows the site's colors and type in light and dark.
 
 ## Release and rollback
 

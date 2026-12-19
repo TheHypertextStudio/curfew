@@ -153,6 +153,10 @@ chromeAPI.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     void controller.getBlockerContext(request.requestID).then(sendResponse);
     return true;
   }
+  if (request.type === 'take_break' && typeof request.requestID === 'string') {
+    void controller.takeBreak(request.requestID).then(sendResponse);
+    return true;
+  }
   if (
     request.type === 'review_destination' &&
     typeof request.requestID === 'string' &&

@@ -85,7 +85,8 @@ describe('extension build', () => {
     const output = await build('production', TEST_PRODUCTION_IDENTITY);
 
     expect(output.blocker).toContain('src="icons/icon-32.png"');
-    expect(output.blocker).toContain('<h1 class="task" id="task-title"');
+    expect(output.blocker).toContain('id="task-title"');
+    expect(output.blocker).toContain('<h1 class="host" id="target-host"');
     expect(output.blocker).toContain('id="target-host"');
     expect(output.blocker).toContain('id="question"');
     expect(output.blocker).toContain('id="justification"');
@@ -99,6 +100,19 @@ describe('extension build', () => {
       'Unknown destinations stay blocked',
     ]) {
       expect(output.blocker).not.toContain(narration);
+    }
+  });
+
+  it('draws the blocked page with the Curfew design system and its fonts', async () => {
+    const output = await build('production', TEST_PRODUCTION_IDENTITY);
+
+    expect(output.blocker).toContain('<link rel="stylesheet" href="tokens.css" />');
+    expect(output.blocker).toContain('<script src="theme-init.js"></script>');
+    const tokens = await readFile(resolve(output.output, 'tokens.css'), 'utf8');
+    expect(tokens).toContain("font-family: 'Calistoga'");
+    for (const font of ['fonts/Calistoga-Regular.ttf', 'fonts/HankenGrotesk.ttf']) {
+      expect(tokens).toContain(`url('${font}')`);
+      expect((await readFile(resolve(output.output, font))).byteLength).toBeGreaterThan(0);
     }
   });
 
