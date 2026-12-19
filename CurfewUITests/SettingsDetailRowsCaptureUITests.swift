@@ -8,17 +8,7 @@ extension CurfewUITests {
         let app = launchFixture("settings")
         defer { app.terminate() }
 
-        let visits: [DetailVisit] = [
-            DetailVisit(category: "workBlocks", row: nil, name: "work-blocks"),
-            DetailVisit(category: "workBlocks", row: "work-block-source-docket", name: "work-blocks-docket"),
-            DetailVisit(category: "workBlocks", row: "work-block-source-calendar", name: "work-blocks-calendar"),
-            DetailVisit(category: "workBlocks", row: "work-block-source-scripts", name: "work-blocks-scripts"),
-            DetailVisit(category: "integrations", row: nil, name: "integrations"),
-            DetailVisit(category: "enforcement", row: "warning-times", name: "warning-times"),
-            DetailVisit(category: "protectedWork", row: "protected-work-commands", name: "protected-work-commands"),
-            DetailVisit(category: "presence", row: "presence-privacy", name: "presence-privacy")
-        ]
-        for visit in visits {
+        for visit in DetailVisit.all {
             let category = app.descendants(matching: .any)["settings-category-\(visit.category)"]
             XCTAssertTrue(category.waitForExistence(timeout: 5), visit.category)
             category.click()
@@ -57,4 +47,31 @@ private struct DetailVisit {
     let category: String
     let row: String?
     let name: String
+
+    static let all: [DetailVisit] = [
+        DetailVisit(category: "workBlocks", row: nil, name: "work-blocks"),
+        DetailVisit(
+            category: "workBlocks",
+            row: "work-block-source-docket",
+            name: "work-blocks-docket"
+        ),
+        DetailVisit(
+            category: "workBlocks",
+            row: "work-block-source-calendar",
+            name: "work-blocks-calendar"
+        ),
+        DetailVisit(
+            category: "workBlocks",
+            row: "work-block-source-scripts",
+            name: "work-blocks-scripts"
+        ),
+        DetailVisit(category: "integrations", row: nil, name: "integrations"),
+        DetailVisit(category: "enforcement", row: "warning-times", name: "warning-times"),
+        DetailVisit(
+            category: "protectedWork",
+            row: "protected-work-commands",
+            name: "protected-work-commands"
+        ),
+        DetailVisit(category: "presence", row: "presence-privacy", name: "presence-privacy")
+    ]
 }
