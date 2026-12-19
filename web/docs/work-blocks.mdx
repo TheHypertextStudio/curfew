@@ -21,8 +21,8 @@ block ends.
 4. Allow the Curfew helper when macOS asks. It brings Curfew back if it is quit
    during a block.
 5. Install the **Curfew Browser** extension from the Chrome Web Store in every
-   Chrome profile you work in, then turn on **Settings → Integrations → Limit
-   Chrome during work**.
+   Chrome profile you work in, then turn on **Settings → Work blocks → Chrome
+   websites**.
 
 ## Start a block
 
@@ -34,8 +34,9 @@ A block starts in any of these ways:
   Every timed event on it becomes a block from its start to its end. Name the
   event after a profile, such as "Snorkel review", to use that profile. Other
   events use the default profile. This doesn't need Plus.
-- **From Docket.** Connect Docket under **Settings → Integrations**. Starting
-  a task in Docket starts a block, and finishing the task ends it.
+- **From Docket.** Under **Settings → Work blocks → Docket**, choose **Connect
+  Docket**. Starting a task in Docket starts a block, and finishing the task
+  ends it. Docket is optional.
 - **From a script.** Run `curfew-ctl block start --profile Snorkel --until 17:30`.
   See [command line](/cli).
 
@@ -72,6 +73,6 @@ Use it only when you have to. It ends every running block at once.
 - **Apps aren't hidden:** check **System Settings → Privacy & Security →
   Accessibility** and make sure Curfew is on.
 - **Websites aren't blocked:** check that the extension is installed in the
-  Chrome profile you're using and **Limit Chrome during work** is on.
+  Chrome profile you're using and **Chrome websites** is on.
 - **Calendar events don't start blocks:** check **System Settings → Privacy &
   Security → Calendars** and make sure Curfew is allowed.
