@@ -60,6 +60,8 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
         case focus
         /// The blocked page asks for the running work block's one break.
         case takeBreak = "take_break"
+        /// The blocked page asks Curfew to open Settings on Work blocks.
+        case openSettings = "open_settings"
     }
 
     public let schemaVersion: String

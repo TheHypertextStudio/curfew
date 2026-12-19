@@ -35,6 +35,10 @@ extension CurfewAppModel {
         configureNotificationCallback()
         enableLiveProtectedWorkDetection()
         subscribeToAccessibilityTrustChanges()
+        browserNativeRuntime.onOpenSettings = { [weak self] in
+            self?.settingsDestination = .workBlocks
+            self?.openSettings()
+        }
         if !RuntimeEnvironment.isUnitTestHost {
             browserNativeRuntime.start()
         }

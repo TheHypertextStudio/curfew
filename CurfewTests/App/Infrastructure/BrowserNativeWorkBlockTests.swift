@@ -38,6 +38,20 @@ struct BrowserNativeWorkBlockTests {
         fixture.runtime.refreshWorkBlockPolicy(at: fixture.now.addingTimeInterval(1))
         #expect(try fixture.store.readPolicy()?.policy == nil)
     }
+
+    @Test func theBlockedPageOpensWorkBlocksSettings() async throws {
+        let fixture = try WorkBlockBrowserFixture()
+        defer { fixture.cleanUp() }
+        var opened = 0
+        fixture.runtime.onOpenSettings = { opened += 1 }
+        let request = try BrowserNativeRequest.decode(Data(
+            #"{"schemaVersion":"browser-host/1","requestId":"open","type":"open_settings"}"#.utf8
+        ))
+        let id = try fixture.store.enqueue(request, at: Date())
+        await fixture.runtime.processPending()
+        #expect(opened == 1)
+        #expect(try fixture.store.response(id: id)?.result?.decision == "grant")
+    }
 }
 
 @MainActor

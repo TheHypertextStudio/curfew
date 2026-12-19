@@ -30,6 +30,29 @@ struct BrowserNativeHostTests {
         #expect(try await host.handle(request(type: "heartbeat")).error == nil)
     }
 
+    @Test func openSettingsWaitsForTheAppToOpenIt() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BrowserNativeStore(directory: directory)
+        try store.activate()
+        let host = BrowserNativeHost(store: store, callerOrigin: "test", reviewTimeout: 2)
+        let waiting = try Task { try await host.handle(request(type: "open_settings")) }
+        var entries: [BrowserNativeEntry] = []
+        for _ in 0 ..< 200 where entries.isEmpty {
+            entries = try store.pending(at: Date())
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let entry = try #require(entries.first)
+        #expect(entry.request.type == .openSettings)
+        try store.resolve(
+            id: entry.id,
+            result: .init(decision: "grant", reason: "Curfew Settings is open."),
+            at: Date()
+        )
+        #expect(try await waiting.value.result?.decision == "grant")
+    }
+
     @Test func revokedMarkerBlocksEveryMutationWithoutCreatingFiles() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)

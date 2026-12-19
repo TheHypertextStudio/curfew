@@ -38,15 +38,12 @@ export function blockerContextLine(context: BlockerDisplayContext): string {
     : `Work block: ${context.workBlock.title}`;
 }
 
-// No-break spaces keep the Settings path on one line when the hint wraps.
-const workBlocksSettings = 'Curfew Settings\u00a0→\u00a0Work\u00a0blocks';
-
 /** How to let the blocked site into every block, naming the site and what to add. */
 export function workBlockHint(context: BlockerDisplayContext): string {
   const site = blockedSite(context);
   return site.domain === null
-    ? `To allow ${site.name} in every block, add the site in ${workBlocksSettings}.`
-    : `To allow ${site.name} in every block, add ${site.domain} in ${workBlocksSettings}.`;
+    ? `To allow ${site.name} in every block, add it to the block’s profile.`
+    : `To allow ${site.name} in every block, add ${site.domain} to the block’s profile.`;
 }
 
 /** The label over the reason field that lets a site through for the rest of the block. */

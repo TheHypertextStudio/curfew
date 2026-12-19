@@ -1029,6 +1029,26 @@ describe('BrowserPolicyController', () => {
     expect(testHarness.data['browserRequest:request-1']).toBeUndefined();
   });
 
+  it('asks Curfew to open Work blocks settings', async () => {
+    const testHarness = harness({
+      native: async (request) =>
+        response(request, { result: { decision: 'grant', reason: 'Curfew Settings is open.' } }),
+    });
+
+    await expect(testHarness.controller.openSettings()).resolves.toBe(true);
+    expect(testHarness.nativeRequests.at(-1)).toEqual({
+      schemaVersion: 'browser-host/1',
+      requestId: expect.any(String),
+      type: 'open_settings',
+    });
+  });
+
+  it('reports when Curfew cannot open its settings', async () => {
+    const testHarness = harness();
+
+    await expect(testHarness.controller.openSettings()).resolves.toBe(false);
+  });
+
   it('takes the work block break and reopens the blocked page', async () => {
     const onBreak = {
       ...workBlockPolicy({ title: 'Snorkel', canTakeBreak: false }),

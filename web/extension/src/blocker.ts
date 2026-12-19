@@ -39,6 +39,8 @@ const host = document.querySelector<HTMLElement>('#target-host')!;
 const domain = document.querySelector<HTMLElement>('#domain')!;
 const question = document.querySelector<HTMLElement>('#question')!;
 const hint = document.querySelector<HTMLElement>('#hint')!;
+const hintText = document.querySelector<HTMLElement>('#hint-text')!;
+const openSettings = document.querySelector<HTMLButtonElement>('#open-settings')!;
 const form = document.querySelector<HTMLFormElement>('#review-form')!;
 const justification = document.querySelector<HTMLTextAreaElement>('#justification')!;
 const submit = document.querySelector<HTMLButtonElement>('#submit')!;
@@ -80,8 +82,9 @@ function showWorkBlock(response: BlockerDisplayContext, workBlock: BlockerWorkBl
   document.documentElement.dataset.mode = 'block';
   context.dataset.kind = 'block';
   host.textContent = workBlockHeadline(blockedSite(response).name, workBlock);
-  hint.textContent = workBlockHint(response);
+  hintText.textContent = workBlockHint(response);
   hint.hidden = false;
+  openSettings.hidden = false;
   tick(workBlock);
   setInterval(() => tick(workBlock), 1000);
   if (!workBlockAcceptsActions(workBlock)) {
@@ -143,6 +146,20 @@ justification.addEventListener('input', () => {
   if (workBlockMode && statusMessage.dataset.tone !== 'blocked') {
     submit.disabled = justification.value.trim().length < 20;
   }
+});
+
+openSettings.addEventListener('click', () => {
+  if (demoContext !== null) {
+    statusMessage.textContent = 'Preview only.';
+    return;
+  }
+  void chromeAPI.runtime.sendMessage({ type: 'open_settings' }).then((opened) => {
+    if (opened !== true) {
+      statusMessage.textContent =
+        'Curfew did not answer. Open Curfew, then Settings → Work blocks.';
+      statusMessage.dataset.tone = 'blocked';
+    }
+  });
 });
 
 breakButton.addEventListener('click', () => {
