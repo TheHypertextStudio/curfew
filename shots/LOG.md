@@ -11,9 +11,9 @@ android-005-work-block-settings.png — On the Pixel, the new work-block setting
 android-006-add-window-dialog.png — On the Pixel, the add-work-window dialog picks days, times and a profile, but the From button wraps onto two lines.
 android-007-schedule-window-saved.png — On the Pixel, a saved weekday 9:00 AM to 12:00 PM work window appears in the weekly schedule.
 android-008-allow-list-picker.png — On the Pixel, the allow-list picker lists launchable apps found through queries, without QUERY_ALL_PACKAGES.
-006-pixel-sleep-as-android-dumpsys.png — On the Pixel, Sleep as Android's accessibility service is installed but not enabled or bound; it blocks with an overlay window and full-screen intents instead.
-007-pixel-sleep-as-android-manifest.png — Sleep as Android's accessibility service declares isAccessibilityTool=false, so Advanced Protection blocks it too.
 android-009-advanced-protection-notice.png — On the Pixel with Advanced Protection on, Curfew now says it cannot block apps and offers a button to open Advanced Protection.
-008-m2-app-policy-tests.png — The macOS app allow-list policy passes its tests (safety set, breaks, failing closed, termination after two failed hides, privacy-minimal audit). The 'Add to this block' test fails first.
+008-m2-app-policy-tests-red.png — Before the policy exists, the app allow-list policy tests fail to compile because WorkBlockAppPolicy does not exist.
+008-m2-app-policy-tests.png — The macOS app allow-list policy passes its tests (safety set, breaks, failing closed, termination after two failed hides, privacy-minimal audit).
+009-m2-app-hider-tests-red.png — Before the hider exists, the Mac app hider tests fail to compile.
 009-m2-app-hider-tests.png — The Mac app hider passes its tests: it hides a blocked app, brings back the last allowed one, never hides the safety set, does nothing without a block, and quits an app that refuses to hide twice.
 android-048-pixel-picker-screen-time.png — On the Pixel 8 Pro, the "Block at bedtime" picker shows each app's screen time this week under its name (main 4dce4ab).
