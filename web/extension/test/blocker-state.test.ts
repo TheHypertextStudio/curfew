@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   blockedSite,
+  workBlockQuestion,
+  workBlockHint,
   blockerContextLine,
   blockerPrompt,
   buildReviewMessage,
@@ -100,6 +102,31 @@ describe('blocker state', () => {
       name: 'youtube.com',
       domain: null,
     });
+  });
+
+  it('names the site and its domain where it says how to allow it in every block', () => {
+    const context = {
+      taskTitle: 'Plan',
+      hostname: 'youtube.com',
+      siteName: 'YouTube',
+      question: '',
+    };
+    expect(workBlockHint(context)).toBe(
+      'To allow YouTube in every block, add youtube.com in Curfew Settings\u00a0→\u00a0Work\u00a0blocks.',
+    );
+    expect(workBlockHint({ ...context, siteName: undefined })).toBe(
+      'To allow youtube.com in every block, add the site in Curfew Settings\u00a0→\u00a0Work\u00a0blocks.',
+    );
+  });
+
+  it("asks for a reason by the site's name", () => {
+    const context = {
+      taskTitle: 'Plan',
+      hostname: 'youtube.com',
+      siteName: 'YouTube',
+      question: '',
+    };
+    expect(workBlockQuestion(context)).toBe('Need YouTube for this block? Say why.');
   });
 
   it('says what the blocked page belongs to', () => {
