@@ -163,6 +163,15 @@ final class WorkBlockCoordinator {
         return scope
     }
 
+    /// Opens a site the judge decided belongs to the work, for the rest of
+    /// every running block, as a typed reason would.
+    func allowJudgedWebsite(_ scope: BrowserDestinationScope, at date: Date) -> Bool {
+        guard engine.policy(at: date) != nil else { return false }
+        engine.allowWebsiteForRunningBlocks(scope, at: date)
+        persist()
+        return true
+    }
+
     /// Whether Chrome's request names the session these work blocks gave it,
     /// rather than a Docket task's.
     func ownsBrowserSession(_ sessionID: UUID?) -> Bool {

@@ -60,7 +60,13 @@ export interface NativeResponse {
   schemaVersion: 'browser-host/1';
   requestId: string;
   type:
-    'get_policy' | 'review_destination' | 'take_break' | 'open_settings' | 'heartbeat' | 'focus';
+    | 'get_policy'
+    | 'review_destination'
+    | 'judge_destination'
+    | 'take_break'
+    | 'open_settings'
+    | 'heartbeat'
+    | 'focus';
   policy?: BrowserPolicySnapshot;
   result?: NativeReviewResult;
   error?: string;
