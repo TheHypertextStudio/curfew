@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  blockedSite,
+  blockerContextLine,
   blockerPrompt,
   buildReviewMessage,
   developmentBlockerFixture,
@@ -91,14 +93,32 @@ describe('blocker state', () => {
     expect(buildReviewMessage('request-1', '😀'.repeat(501), true)).toBeNull();
   });
 
+  it("heads the page with the site's own name and puts the domain under it", () => {
+    const named = { taskTitle: 'Plan', hostname: 'youtube.com', siteName: 'YouTube', question: '' };
+    expect(blockedSite(named)).toEqual({ name: 'YouTube', domain: 'youtube.com' });
+    expect(blockedSite({ ...named, siteName: undefined })).toEqual({
+      name: 'youtube.com',
+      domain: null,
+    });
+  });
+
+  it('says what the blocked page belongs to', () => {
+    const task = { taskTitle: 'Write the launch plan', hostname: 'youtube.com', question: '' };
+    expect(blockerContextLine(task)).toBe('Task: Write the launch plan');
+    expect(blockerContextLine({ ...task, workBlock: { title: 'Deep work' } })).toBe(
+      'Work block: Deep work',
+    );
+  });
+
   it('exposes the screenshot state only in an explicit development fixture', () => {
     const href = 'chrome-extension://curfew/blocker.html?curfew-demo=1';
 
     expect(developmentBlockerFixture(href)).toEqual({
       taskTitle: 'Complete LVBT social strategy',
       hostname: 'instagram.com',
+      siteName: 'Instagram',
       question:
-        'What will you do on instagram.com, and what will you produce for Complete LVBT social strategy?',
+        'What will you do on Instagram, and what will you produce for Complete LVBT social strategy?',
     });
     expect(developmentBlockerFixture('chrome-extension://curfew/blocker.html')).toBeNull();
   });

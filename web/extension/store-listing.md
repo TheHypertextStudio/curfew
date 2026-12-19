@@ -37,7 +37,8 @@ Use these permission justifications:
 - `declarativeNetRequest`: Curfew must block a site outside the running work block before the page
   loads, and install higher-priority allow rules for the block's sites.
 - Host access for `http://*/*` and `https://*/*`: Curfew applies the same limits to every site a
-  user can visit. It does not block or inspect page subresources.
+  user can visit. It does not block or inspect page subresources. To show a blocked site's name,
+  it reads that site's home page without cookies at most once a month.
 - `tabs` and `webNavigation`: Curfew must identify the blocked top-level tab, show the extension's
   local blocked page, and reopen the requested URL only after access is granted.
 - `nativeMessaging`: The extension exchanges versioned policy, review, and heartbeat messages with
@@ -55,6 +56,10 @@ the local Curfew app publishes. With Docket connected, a request for an unknown 
 the normalized origin and path, the current organization and task identifiers, and the user's
 answer to Docket and Athena. Normalization removes URL credentials, query strings, fragments, and
 default ports.
+
+To show a blocked site by name, the extension requests that site's home page without cookies at
+most once a month and keeps only the name it finds on the device. The request carries nothing about
+the user.
 
 Declare that Curfew does not sell data, use it for advertising, use it for credit decisions, or
 transfer it outside the work-limit purpose. Curfew does not inspect page content or subresources.

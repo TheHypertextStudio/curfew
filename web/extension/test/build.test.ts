@@ -84,7 +84,8 @@ describe('extension build', () => {
   it('builds one focused access request without self-narrating chrome', async () => {
     const output = await build('production', TEST_PRODUCTION_IDENTITY);
 
-    expect(output.blocker).toContain('src="icons/icon-32.png"');
+    expect(output.blocker).toContain('<svg class="brand-mark" viewBox="0 0 48 36"');
+    expect(output.blocker).toContain('id="domain"');
     expect(output.blocker).toContain('id="task-title"');
     expect(output.blocker).toContain('<h1 class="host" id="target-host"');
     expect(output.blocker).toContain('id="target-host"');

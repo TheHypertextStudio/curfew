@@ -1,4 +1,6 @@
 import {
+  blockedSite,
+  blockerContextLine,
   blockerPrompt,
   buildReviewMessage,
   developmentBlockerFixture,
@@ -28,16 +30,13 @@ interface BlockerChromeAPI {
   runtime: {
     sendMessage(message: Record<string, unknown>): Promise<unknown>;
   };
-  tabs?: {
-    getCurrent(): Promise<{ id?: number } | undefined>;
-    remove(tabId: number): Promise<void>;
-  };
 }
 
 const chromeAPI = chrome as BlockerChromeAPI;
 const context = document.querySelector<HTMLElement>('#context')!;
 const task = document.querySelector<HTMLElement>('#task-title')!;
 const host = document.querySelector<HTMLElement>('#target-host')!;
+const domain = document.querySelector<HTMLElement>('#domain')!;
 const question = document.querySelector<HTMLElement>('#question')!;
 const hint = document.querySelector<HTMLElement>('#hint')!;
 const form = document.querySelector<HTMLFormElement>('#review-form')!;
@@ -80,8 +79,7 @@ function showWorkBlock(response: BlockerDisplayContext, workBlock: BlockerWorkBl
   document.title = 'Blocked · Curfew';
   document.documentElement.dataset.mode = 'block';
   context.dataset.kind = 'block';
-  task.textContent = workBlock.title;
-  host.textContent = workBlockHeadline(response.hostname, workBlock);
+  host.textContent = workBlockHeadline(blockedSite(response).name, workBlock);
   hint.textContent = workBlockHint;
   hint.hidden = false;
   tick(workBlock);
@@ -103,12 +101,15 @@ function showWorkBlock(response: BlockerDisplayContext, workBlock: BlockerWorkBl
 }
 
 function render(response: BlockerDisplayContext): void {
-  task.textContent = response.taskTitle;
+  task.textContent = blockerContextLine(response);
+  const site = blockedSite(response);
+  domain.textContent = site.domain ?? '';
+  domain.hidden = site.domain === null;
   if (response.workBlock !== undefined) {
     showWorkBlock(response, response.workBlock);
     return;
   }
-  host.textContent = response.hostname;
+  host.textContent = site.name;
   const prompt = blockerPrompt(response);
   question.textContent = prompt.question;
   challengeIsVisible = prompt.isChallenge;
