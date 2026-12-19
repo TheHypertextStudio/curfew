@@ -22,6 +22,8 @@ final class BrowserNativeRuntime {
     private let flavor: CurfewFlavor
     /// Opens Settings on Work blocks when Chrome's blocked page asks.
     var onOpenSettings: (() -> Void)?
+    /// The on-device judge for tabs. `nil` keeps Chrome on the block's list alone.
+    var judgeTab: (@MainActor (EnvironmentChange, WorkBlockPolicy) async -> WorkBlockVerdict)?
     private(set) var installationError: String?
     private(set) var enforcementEnabled = false
 
@@ -166,6 +168,17 @@ final class BrowserNativeRuntime {
         do {
             try store.prune(at: Date())
             for entry in try store.pending(at: Date()) {
+                if entry.request.type == .judgeDestination {
+                    let response = await judgeForWorkBlock(entry.request, at: Date())
+                    guard !stopped else { return }
+                    try publishPolicy(
+                        docket: coordinator.policy(at: Date()),
+                        enabled: enforcementEnabled
+                    )
+                    try store.resolve(id: entry.id, result: response, at: Date())
+                    browserLogger.info("work block judged \(response.decision, privacy: .public)")
+                    continue
+                }
                 if let response = answerForWorkBlock(entry.request, at: Date()) {
                     guard !stopped else { return }
                     try publishPolicy(

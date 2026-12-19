@@ -52,6 +52,58 @@ struct BrowserNativeWorkBlockTests {
         #expect(opened == 1)
         #expect(try fixture.store.response(id: id)?.result?.decision == "grant")
     }
+
+    @Test func theJudgeOpensAnOnTaskSiteForTheRestOfTheBlock() async throws {
+        let fixture = try WorkBlockBrowserFixture()
+        defer { fixture.cleanUp() }
+        var asked: [EnvironmentChange] = []
+        fixture.runtime.judgeTab = { change, _ in
+            asked.append(change)
+            return WorkBlockVerdict(
+                decision: .allow, reason: "The docs belong to the task.",
+                cacheScope: .host, decidedBy: .model
+            )
+        }
+        let id = try fixture.judge("https://docs.example", title: "Labeling guide")
+        await fixture.runtime.processPending()
+
+        let result = try #require(try fixture.store.response(id: id)?.result)
+        #expect(result.decision == "grant")
+        #expect(result.reason == "The docs belong to the task.")
+        #expect(asked.first?.kind == .tab)
+        #expect(asked.first?.tabTitle == "Labeling guide")
+        let scopes = try #require(try fixture.store.readPolicy()?.policy?.scopes)
+        #expect(try scopes.contains(.validatedOrigin("https://docs.example")))
+    }
+
+    @Test func anOffTaskSiteStaysClosedWithTheJudgesReason() async throws {
+        let fixture = try WorkBlockBrowserFixture()
+        defer { fixture.cleanUp() }
+        fixture.runtime.judgeTab = { _, _ in
+            WorkBlockVerdict(
+                decision: .block, reason: "Video sites aren't part of this task.",
+                cacheScope: .host, decidedBy: .model
+            )
+        }
+        let id = try fixture.judge("https://videos.example")
+        await fixture.runtime.processPending()
+
+        let result = try #require(try fixture.store.response(id: id)?.result)
+        #expect(result.decision == "deny")
+        #expect(result.reason == "Video sites aren't part of this task.")
+        #expect(try fixture.store.readPolicy()?.policy?.scopes.isEmpty == true)
+    }
+
+    @Test func withoutAJudgeChromeKeepsToTheList() async throws {
+        let fixture = try WorkBlockBrowserFixture()
+        defer { fixture.cleanUp() }
+        let id = try fixture.judge("https://docs.example")
+        await fixture.runtime.processPending()
+
+        let result = try #require(try fixture.store.response(id: id)?.result)
+        #expect(result.decision == "deny")
+        #expect(result.reason == WorkBlockJudge.listOnlyReason)
+    }
 }
 
 @MainActor
@@ -75,6 +127,23 @@ private final class WorkBlockBrowserFixture {
             ),
             workBlocks: workBlocks
         )
+    }
+
+    /// Starts a block, publishes its policy and queues Chrome's question about `origin`.
+    func judge(_ origin: String, title: String? = nil) throws -> UUID {
+        try runtime.setEnforcementEnabled(true, at: Date())
+        let profile = WorkBlockProfile(name: "Snorkel")
+        workBlocks.startManualBlock(profile: profile, minutes: 25, at: Date())
+        runtime.refreshWorkBlockPolicy(at: Date())
+        let session = try #require(try store.readPolicy()?.policy?.sessionID)
+        var json: [String: Any] = [
+            "schemaVersion": "browser-host/1", "requestId": "judge", "type": "judge_destination",
+            "sessionId": session.uuidString,
+            "destination": ["origin": origin, "path": "/"]
+        ]
+        if let title { json["tabTitle"] = title }
+        let request = try BrowserNativeRequest.decode(JSONSerialization.data(withJSONObject: json))
+        return try store.enqueue(request, at: Date())
     }
 
     func cleanUp() {
