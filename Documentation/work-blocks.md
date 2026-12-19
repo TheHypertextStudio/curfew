@@ -68,7 +68,8 @@ Chrome's blocked page for a block works like the Mac's blocked-app panel. A
 typed reason opens the site until the block ends: the app adds its origin to
 `addedWebScopes` on every running block, so it leaves with the block, and blocks
 saved before this field load with none. **Take a 15-minute break** spends the
-block's one break through the native host's `take_break` request. The page also
+block's one break through the native host's `take_break` request, and the
+page's Settings link opens Settings → Work blocks through `open_settings`. The page also
 counts the block down, and its snapshot carries `startedAt` and `canTakeBreak`
 for that. Only requests whose session ID is the work blocks' own session are
 answered here; a running Docket task keeps its own review, with the block's

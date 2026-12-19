@@ -212,8 +212,15 @@ The page offers two actions, the same two the Mac offers for a blocked app:
   answers `grant`, or `deny` once the break is used. The policy then carries
   `breakEndsAt`, so the extension reopens the original URL.
 
+Under the actions, a hint names what to add to the block's profile so the site
+is open in every block, and **Open Work blocks settings** sends `open_settings`.
+That request carries no session or site. The native host queues it like a
+review, and the app brings Curfew forward with Settings on Work blocks and
+answers `grant`. When Curfew does not answer, the page says to open Settings by
+hand.
+
 When a Curfew older than these actions sends a policy without `canTakeBreak`,
-the page shows only the countdown and the Settings hint, because that app
+the page shows only the countdown and the Settings hint and link, because that app
 would send every review to Docket.
 
 The page uses Curfew's web design system: `scripts/build.mjs` copies

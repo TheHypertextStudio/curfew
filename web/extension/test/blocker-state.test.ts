@@ -112,10 +112,10 @@ describe('blocker state', () => {
       question: '',
     };
     expect(workBlockHint(context)).toBe(
-      'To allow YouTube in every block, add youtube.com in Curfew Settings\u00a0→\u00a0Work\u00a0blocks.',
+      'To allow YouTube in every block, add youtube.com to the block’s profile.',
     );
     expect(workBlockHint({ ...context, siteName: undefined })).toBe(
-      'To allow youtube.com in every block, add the site in Curfew Settings\u00a0→\u00a0Work\u00a0blocks.',
+      'To allow youtube.com in every block, add it to the block’s profile.',
     );
   });
 
