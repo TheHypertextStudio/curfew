@@ -96,6 +96,8 @@ public nonisolated struct WorkBlockObservation: Equatable, Sendable {
     /// `nil` means the block runs until its source ends it, as a Docket task does.
     public let plannedEnd: Date?
     public let allowList: WorkBlockAllowList
+    /// What the work is, for the judge. A trigger without details sends the title alone.
+    public let context: WorkBlockContext
     public let observedAt: Date
 
     public init(
@@ -105,6 +107,7 @@ public nonisolated struct WorkBlockObservation: Equatable, Sendable {
         start: Date,
         plannedEnd: Date?,
         allowList: WorkBlockAllowList,
+        context: WorkBlockContext? = nil,
         observedAt: Date
     ) {
         self.source = source
@@ -113,6 +116,7 @@ public nonisolated struct WorkBlockObservation: Equatable, Sendable {
         self.start = start
         self.plannedEnd = plannedEnd
         self.allowList = allowList
+        self.context = context ?? WorkBlockContext(title: title)
         self.observedAt = observedAt
     }
 }
@@ -138,6 +142,12 @@ public nonisolated struct WorkBlock: Codable, Equatable, Identifiable, Sendable 
     /// Each block allows one break, so a break cannot be renewed into a way out.
     public var hasTakenBreak = false
     public var hasEnded: Bool
+    /// Optional so blocks saved before the judge existed still load.
+    var storedContext: WorkBlockContext?
+
+    public var context: WorkBlockContext {
+        storedContext ?? WorkBlockContext(title: title)
+    }
 
     var effectiveAllowList: WorkBlockAllowList {
         var list = allowList
@@ -187,6 +197,7 @@ public nonisolated struct WorkBlockEngine: Codable, Equatable, Sendable {
         }) {
             blocks[index].title = observation.title
             blocks[index].allowList = observation.allowList
+            blocks[index].storedContext = observation.context
             blocks[index].plannedEnd = Self.later(blocks[index].plannedEnd, observation.plannedEnd)
             return true
         }
@@ -201,7 +212,8 @@ public nonisolated struct WorkBlockEngine: Codable, Equatable, Sendable {
             start: observation.start,
             plannedEnd: observation.plannedEnd,
             allowList: observation.allowList,
-            hasEnded: false
+            hasEnded: false,
+            storedContext: observation.context
         ))
         return true
     }
