@@ -179,9 +179,11 @@ final class CurfewStatusMenuController: NSObject, NSMenuDelegate {
         statusItem.length = max(labelHost.fittingSize.width + 12, NSStatusItem.squareLength)
     }
 
-    /// Keeps the button's spoken label and value on the live status.
+    /// Keeps the item's visibility and the button's spoken label and value
+    /// on the live state.
     private func trackAccessibility() {
         withObservationTracking {
+            statusItem.isVisible = model.showsMenuBarIcon
             statusItem.button?.setAccessibilityLabel(model.menuBarAccessibilityLabel)
             statusItem.button?.setAccessibilityValue(model.menuBarHeaderLine)
         } onChange: { [weak self] in

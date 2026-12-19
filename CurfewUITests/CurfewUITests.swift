@@ -273,28 +273,18 @@ extension CurfewUITests {
         let use = app.buttons["Use this schedule"]
         XCTAssertTrue(use.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["No schedule yet"].isHittable)
-        use.click()
-        XCTAssertTrue(app.staticTexts["Let Curfew hold the lock."].waitForExistence(timeout: 6))
+        SetupWalkthrough.toPermission(in: app)
         // The demo fixture already trusts Accessibility, so the permission
         // screen holds with Continue enabled instead of moving on by itself.
         XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Continue"].isEnabled)
         app.buttons["Back"].click()
-        XCTAssertTrue(app.staticTexts["When should your day end?"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["When should your day start?"].waitForExistence(timeout: 6))
     }
 
-    /// Setup opens on its welcome. Skips the welcome's day, or presses its
-    /// button once it rests, and waits for the question.
+    /// Setup opens on the account screen. Walks to the question.
     func openSetupQuestion(in app: XCUIApplication) {
-        let skip = app.buttons["Skip intro"]
-        let begin = app.buttons["Set my curfew"]
-        if skip.waitForExistence(timeout: 8) {
-            skip.click()
-        } else {
-            XCTAssertTrue(begin.waitForExistence(timeout: 8))
-            begin.click()
-        }
-        XCTAssertTrue(app.staticTexts["When should your day end?"].waitForExistence(timeout: 8))
+        SetupWalkthrough.toQuestion(in: app)
     }
 
     func testTaskBrowserEnforcementPanelActions() {

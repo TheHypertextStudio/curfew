@@ -25,6 +25,10 @@ final class CurfewAppModel: NSObject {
     /// again — re-invoking onboarding from Settings uses a different path.
     let shouldOpenSettingsOnLaunch: Bool
 
+    /// Whether Curfew's icon shows in the menu bar. Local to this Mac.
+    /// Saved by ``setMenuBarIconVisible(_:)``.
+    var showsMenuBarIcon = true
+
     /// Runtime module flags. See ``FeatureFlags``.
     let featureFlags: FeatureFlags
 
@@ -501,8 +505,13 @@ final class CurfewAppModel: NSObject {
         self.hasExplicitAutomaticScheduleConsent = savedScheduleConsent != nil &&
             !settingsStore.wasAutomaticScheduleConsentMigrated()
         self.automaticScheduleEnabled = resolvedScheduleConsent
-        // Setup reopens on every launch until it is completed.
+        // Setup reopens on every launch until it is completed and walked
+        // through to the end.
         self.shouldOpenSettingsOnLaunch = !loadedSettings.hasCompletedInitialSetup
+            || SetupProgressStore(defaults: settingsStore.storageDefaults).load()?
+            .isUnfinishedAfterCommit == true
+        self.showsMenuBarIcon = settingsStore.storageDefaults
+            .object(forKey: Self.menuBarIconKey) as? Bool ?? true
         let loadedEvents = settingsStore.loadOverrideEvents()
         self.overrideEvents = loadedEvents
 

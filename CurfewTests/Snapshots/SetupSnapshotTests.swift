@@ -24,21 +24,12 @@
                     settlingTime: 0.3, to: directory
                 )
             }
-            var question = FirstRunFlow()
-            question.begin()
-            try renderHosted(
-                setupView(flow: question, editingMorning: true).environment(model),
-                named: "setup-2b-morning", width: size.width, height: size.height,
-                settlingTime: 0.3, to: directory
-            )
-
             try renderSetupFloatingSurfaces(model: model, to: directory)
         }
 
-        private func setupView(flow: FirstRunFlow, editingMorning: Bool = false) -> some View {
+        private func setupView(flow: FirstRunFlow) -> some View {
             GettingStartedView(
                 flow: flow,
-                editingMorning: editingMorning,
                 notifications: FixedNotificationPermission(value: .notAsked),
                 makeAccount: {
                     // Never the real Keychain: a fresh, signed-out account.
@@ -80,27 +71,34 @@
             )
         }
 
+        /// One fixed cursor per screen, in order.
         static func setupFlows() -> [(String, FirstRunFlow)] {
-            let welcome = FirstRunFlow()
-            var schedule = welcome
-            schedule.begin()
-            var permissions = schedule
-            permissions.chooseSchedule(.weeklySchedule)
-            var optional = permissions
-            optional.updateAccessibilityGranted(true)
-            optional.markCommitted(offersOptional: true)
-            var ready = optional
-            ready.advance()
-            var extras = ready
-            extras.advance()
-            return [
-                ("1-welcome", welcome),
-                ("2-schedule", schedule),
-                ("3-permission", permissions),
-                ("4-optional", optional),
-                ("5-ready", ready),
-                ("6-extras", extras)
-            ]
+            var flows: [(String, FirstRunFlow)] = []
+            var flow = FirstRunFlow()
+            func add(_ name: String) {
+                flows.append(("\(flows.count + 1)-\(name)", flow))
+            }
+            add("account")
+            flow.leaveAccount()
+            add("welcome")
+            flow.begin()
+            add("pitch")
+            flow.advance()
+            add("schedule")
+            flow.chooseSchedule(.weeklySchedule)
+            add("reflection")
+            flow.advance()
+            add("sunrise")
+            flow.advance()
+            add("permission")
+            flow.updateAccessibilityGranted(true)
+            flow.markCommitted(offersOptional: true)
+            add("warnings")
+            for name in ["optional", "integrations", "background", "ready"] {
+                flow.advance()
+                add(name)
+            }
+            return flows
         }
     }
 #endif

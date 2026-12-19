@@ -51,6 +51,7 @@ struct GettingStartedScaffold<Content: View>: View {
             content
                 .id(scene)
                 .transition(.setupArrival(delay: delay + 0.08, animates: animates))
+                .padding(.vertical, GettingStartedLayout.spacing12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             actions
                 .frame(height: metrics.actionSlot)

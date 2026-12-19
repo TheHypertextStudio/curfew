@@ -4,18 +4,15 @@ import SwiftUI
 
 /// First-run setup, hosted by the `getting-started` window.
 ///
-/// One sky and one thing per screen:
-/// 1. A welcome. The sky plays one day behind three captions, then rests.
-/// 2. When should your day end? (an explicit schedule choice; the unlock time
-///    and the days sit behind "Change")
-/// 3. Let Curfew hold the lock. (Accessibility, required) Setup commits the
-///    moment access is granted.
-/// 4. Notifications and the Curfew helper, both optional.
-/// 5. You're set. States tonight's curfew and previews the lock.
-/// Then sync and the lifetime licence, which can be skipped as easily.
+/// One sky and one thing per screen, in ``FirstRunStep/order``:
+/// sign in (or this Mac only, or a licence key); the welcome, whose sky plays
+/// one day; what Curfew does; bedtime; the questions at curfew; Sunrise; the
+/// Accessibility grant, which commits setup; the warnings; notifications and
+/// the Curfew helper; tools that start work blocks; open at login and the menu
+/// bar icon; then a summary that opens Curfew.
 ///
 /// Progress is saved on every step change so setup reopens where the person
-/// left it until it is completed.
+/// left it until it is walked through to the end.
 struct GettingStartedView: View {
     @Environment(CurfewAppModel.self) var model
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -23,7 +20,9 @@ struct GettingStartedView: View {
     @State var flow: FirstRunFlow
     @State var hasLoaded: Bool
     @State var draft: SetupScheduleDraft?
-    @State var editingMorning: Bool
+    @State var account: AccountEnrollmentController?
+    @State var opensAtLogin = true
+    @State var showsMenuBarIcon = true
     @State var notificationStatus: SetupPermissionStatus
     @State var optionalAsks: [SetupOptionalAsk] = [.notifications, .helper]
     @State var dragHelper: AccessibilityDragHelper?
@@ -48,12 +47,10 @@ struct GettingStartedView: View {
 
     /// - Parameters:
     ///   - flow: A fixed cursor for snapshots; `nil` loads saved progress.
-    ///   - editingMorning: Shows the unlock and days screen of the question.
     ///   - notifications: Reads and requests notification permission.
     ///   - notificationStatus: The status shown before the first read.
     init(
         flow: FirstRunFlow? = nil,
-        editingMorning: Bool = false,
         notifications: (any NotificationPermissionProviding)? = nil,
         notificationStatus: SetupPermissionStatus = .notAsked,
         makeAccount: (@MainActor () -> AccountEnrollmentController)? = nil,
@@ -64,18 +61,11 @@ struct GettingStartedView: View {
         self.isLive = flow == nil
         _flow = State(initialValue: start)
         _hasLoaded = State(initialValue: flow != nil)
-        _editingMorning = State(initialValue: editingMorning)
         _notificationStatus = State(initialValue: notificationStatus)
-        // A live setup opens on the welcome's title card, before dawn, so the
-        // first frame is already the start of its day.
-        _story = State(
-            initialValue: flow == nil
-                ? SetupSkyStory(at: SetupSky.Intro.minute(at: 0))
-                : SetupSkyStory(
-                    restingOn: Self.scene(for: start.currentStep, editingMorning: editingMorning)
-                )
-        )
-        _introPhase = State(initialValue: flow == nil ? .title : .rest)
+        // A live setup opens on the account screen, in the night before the
+        // welcome's day; the welcome plays that day when it is reached.
+        _story = State(initialValue: SetupSkyStory(restingOn: Self.scene(for: start.currentStep)))
+        _introPhase = State(initialValue: .rest)
         self.notifications = notifications
         self.now = now
     }
@@ -151,19 +141,29 @@ struct GettingStartedView: View {
 // MARK: Scenes and the sky
 
 extension GettingStartedView {
-    static func scene(for step: FirstRunStep, editingMorning: Bool) -> SetupScene {
+    // Every step has the scene of the same name; the switch keeps the two
+    // lists exhaustive, which is why it is longer than the complexity limit.
+    // swiftlint:disable:next cyclomatic_complexity
+    static func scene(for step: FirstRunStep) -> SetupScene {
         switch step {
+        case .account: .account
         case .welcome: .welcome
-        case .schedule: editingMorning ? .morning : .schedule
+        case .pitch: .pitch
+        case .schedule: .schedule
+        case .reflection: .reflection
+        case .sunrise: .sunrise
         case .permissions: .permissions
+        case .warnings: .warnings
         case .optional: .optional
+        case .integrations: .integrations
+        case .background: .background
         case .ready: .ready
         case .extras: .extras
         }
     }
 
     var scene: SetupScene {
-        Self.scene(for: flow.currentStep, editingMorning: editingMorning)
+        Self.scene(for: flow.currentStep)
     }
 
     var animates: Bool {
@@ -174,10 +174,8 @@ extension GettingStartedView {
         if !hasLoaded {
             hasLoaded = true
             flow = model.loadSetupFlow()
-            if flow.currentStep != .welcome {
-                story = SetupSkyStory(restingOn: scene)
-                introPhase = .rest
-            }
+            story = SetupSkyStory(restingOn: scene)
+            introPhase = .rest
         }
         if draft == nil {
             draft = model.setupScheduleDraft
@@ -185,6 +183,10 @@ extension GettingStartedView {
         if !model.isDemoSession {
             model.refreshAccessibilityTrust()
             model.privilegedHelperManager.refreshStatus()
+        }
+        showsMenuBarIcon = model.showsMenuBarIcon
+        if account == nil {
+            account = (makeAccount ?? { AccountEnrollmentController.settingsController() })()
         }
         flow.updateAccessibilityGranted(model.isAccessibilityTrusted)
         refreshPermissions()

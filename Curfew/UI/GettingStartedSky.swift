@@ -4,14 +4,23 @@ import Foundation
 
 /// The screens setup can rest on. Each has its own hour of the sky.
 enum SetupScene: Equatable, CaseIterable, Sendable {
+    /// Sign in, this Mac only, or a licence key. Before the welcome's day.
+    case account
     /// The welcome, once its day has played.
     case welcome
+    /// What Curfew does.
+    case pitch
     /// When should your day end?
     case schedule
-    /// When does this Mac open again, and on which days.
-    case morning
+    /// The questions at curfew.
+    case reflection
+    /// When this Mac opens again, and the morning questions.
+    case sunrise
     case permissions
+    case warnings
     case optional
+    case integrations
+    case background
     case ready
     case extras
 }
@@ -45,13 +54,18 @@ enum SetupSky {
     static func restingMinute(for scene: SetupScene) -> Double {
         switch scene {
         // Just before sunrise.
-        case .welcome, .morning: day - 9
+        case .welcome, .sunrise: day - 9
         // A quarter hour after sunset, a little later on each screen.
-        case .schedule: dayLength + 15
+        case .pitch: dayLength + 15
+        case .schedule: dayLength + 16
         case .permissions: dayLength + 17
+        case .warnings: dayLength + 18
         case .optional: dayLength + 19
-        // The middle of the night, with the moon high above the heading.
-        case .ready, .extras: dayLength + 390
+        case .integrations: dayLength + 20
+        case .background: dayLength + 21
+        // The middle of the night, with the moon high above the heading;
+        // sign-in rests here too, so the welcome's dawn rises out of it.
+        case .account, .reflection, .ready, .extras: dayLength + 390
         }
     }
 

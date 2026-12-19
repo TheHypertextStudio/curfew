@@ -231,12 +231,35 @@ struct SetupReturnTests {
         let store = SetupModelFactory.store()
         var flow = FirstRunFlow()
         flow.chooseSchedule(.weeklySchedule)
+        flow.advance()
         SetupModelFactory.model(store: store).saveSetupProgress(flow)
 
         let reopened = SetupModelFactory.model(store: store).loadSetupFlow()
 
-        #expect(reopened.currentStep == .permissions)
+        #expect(reopened.currentStep == .sunrise)
         #expect(reopened.scheduleChoice == .weeklySchedule)
+    }
+
+    @Test("A committed setup left partway reopens at launch on the screen left, until finished")
+    func committedSetupReopensUntilWalkedThrough() {
+        let store = SetupModelFactory.store { $0.hasCompletedInitialSetup = true }
+        var flow = FirstRunFlow.returningUser(isAccessibilityGranted: true)
+        // A review is never saved, so it never reopens by itself.
+        SetupModelFactory.model(store: store, trusted: true).saveSetupProgress(flow)
+        #expect(!SetupModelFactory.model(store: store).shouldOpenSettingsOnLaunch)
+
+        flow = FirstRunFlow.continuing(
+            InitialSetupProgress(step: FirstRunStep.integrations.rawValue, offersOptional: false),
+            isAccessibilityGranted: true
+        )
+        SetupModelFactory.model(store: store, trusted: true).saveSetupProgress(flow)
+
+        let model = SetupModelFactory.model(store: store, trusted: true)
+        #expect(model.shouldOpenSettingsOnLaunch)
+        #expect(model.loadSetupFlow().currentStep == .integrations)
+        model.finishGettingStarted()
+        #expect(!SetupModelFactory.model(store: store).shouldOpenSettingsOnLaunch)
+        #expect(SetupModelFactory.model(store: store, trusted: true).loadSetupFlow().isReview)
     }
 
     @Test("A finished setup reopens as a summary, not the walkthrough")

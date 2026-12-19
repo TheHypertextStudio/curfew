@@ -14,17 +14,14 @@ enum GettingStartedCopy {
     static let introCaptions = [
         "You work.", "At curfew, this Mac locks.", "In the morning it opens again."
     ]
-    static let begin = "Set my curfew"
+    static let begin = "Get started"
     static let skipIntro = "Skip intro"
     static let watchAgain = "Watch again"
 
     static let scheduleTitle = "When should your day end?"
-    static let morningTitle = "When does this Mac open again?"
     static let curfewLabel = "Curfew time"
     static let unlockLabel = "Unlock time"
     static let daysLabel = "Days that lock"
-    static let change = "Change"
-    static let changeHint = "Sets when this Mac opens again and which days lock."
     static let pickADay = "Pick at least one day."
     static let earlier = "Earlier"
     static let later = "Later"
@@ -56,12 +53,60 @@ enum GettingStartedCopy {
     static let previewLock = "Preview the lock"
     static let endPreview = "End preview"
 
-    static let extrasTitle = "Curfew on your other devices"
-    static let plusOffer =
-        "Curfew Plus is a single payment. It syncs your schedule and lets your phone "
-            + "lock this Mac. Sign in with Apple, Google or a passkey."
-    static let getPlus = "Get Curfew Plus"
     static let signIn = "Sign in"
+
+    static let accountTitle = "Sign in to Curfew"
+    static let accountLine = "Your schedule and questions come with you."
+    static let accountFailed = "Sign in didn't finish. Try again, or use this Mac only."
+    static let accountSignedIn = "Signed in. Your settings are on their way."
+    static let useLocally = "Use on this Mac only"
+    static let useLocallyHint = "Everything works on this Mac. Sync and phone controls need an account."
+    static let haveLicenceKey = "I have a licence key"
+    static let licenceKeyPlaceholder = "Paste your licence key"
+    static let licenceActive = "Curfew Plus is active"
+
+    static let pitchTitle = "What Curfew does"
+    /// The pitch: three lines, each with its symbol.
+    static let pitchLines: [(symbol: String, text: String)] = [
+        ("moon.stars", "Locks this Mac at bedtime."),
+        ("sunrise", "Opens it in the morning with one question."),
+        ("square.stack.3d.up", "Keeps work time to the apps you need.")
+    ]
+
+    static let weeknightsLabel = "Sunday to Thursday"
+    static let weekendLabel = "Friday and Saturday"
+    static let weekdayMorningsLabel = "Monday to Friday"
+    static let weekendMorningsLabel = "Saturday and Sunday"
+
+    static let reflectionTitle = "At curfew, a few questions."
+    static let reflectionOffLine = "No questions. This Mac just locks."
+    static let sunriseTitle = "When should your day start?"
+    static let sunriseOffLine = "No questions. This Mac just opens."
+
+    static let warningsTitle = "When should warnings start?"
+    static func warningsLine(_ intervals: WarningIntervals) -> String {
+        let minutes = WarningPreset.minutes(intervals)
+        let list = minutes.dropLast().map(String.init).joined(separator: ", ")
+            + " and \(minutes.last ?? 1)"
+        return "Warnings at \(list) minutes before curfew."
+    }
+
+    static let integrationsTitle = "Start work blocks from your tools"
+    static let docketName = "Docket"
+    static let docketLine = "Starting a task starts a work block."
+    static let calendarName = "Calendar"
+    static let calendarLine = "Events on one calendar start work blocks."
+    static let connect = "Connect"
+    static let chooseCalendar = "Choose"
+
+    static let backgroundTitle = "Keep Curfew running"
+    static let openAtLogin = "Open at login"
+    static let openAtLoginLine = "So the lock holds after a restart."
+    static let menuBarIcon = "Show in the menu bar"
+    static let menuBarIconLine = "See the time left at a glance."
+
+    static let openCurfew = "Open Curfew"
+    static let back = "Back"
 
     static let immediateLockTitle = "This Mac locks right away"
     static let immediateLockMessage =
@@ -98,17 +143,6 @@ enum GettingStartedCopy {
         return names.dropLast().joined(separator: ", ") + " and " + last
     }
 
-    /// What the question screen assumes unless it is changed: the days that
-    /// lock and when this Mac opens again.
-    static func defaultsLine(
-        days: Set<Weekday>, unlockMinutes: Int, calendar: Calendar = .current
-    ) -> String {
-        let unlock = calendar.startOfDay(for: Date())
-            .addingTimeInterval(TimeInterval(unlockMinutes * 60))
-        let time = unlock.formatted(date: .omitted, time: .shortened)
-        return "\(dayPhrase(days, calendar: calendar)). Opens at \(time)."
-    }
-
     /// Step 3's statement of when this Mac next locks. Times come from the
     /// locale formatter; never a hard-coded 24-hour string.
     static func readyLine(curfew: Date?, now: Date, calendar: Calendar = .current) -> String {
@@ -128,48 +162,79 @@ enum GettingStartedCopy {
     }
 }
 
-/// One screen of first-run setup: a welcome, the question, the one required
-/// permission, the optional asks, the summary, and one optional closing offer.
+/// One screen of first-run setup.
 ///
-/// `Int`-backed because persisted progress keys off `rawValue`. The first four
-/// raw values are already saved on some Macs, so they never move; new screens
-/// take new values and ``order`` says where they sit.
+/// `Int`-backed because persisted progress keys off `rawValue`. Values already
+/// saved on some Macs never move; new screens take new values and ``order``
+/// says where they sit. `extras` is kept only so old saved progress still
+/// decodes: the account screen that replaced it comes first now.
 enum FirstRunStep: Int, CaseIterable, Identifiable {
     /// When should your day end?
     case schedule
     /// Accessibility, the one required grant.
     case permissions
-    /// Setup is committed; states tonight's curfew and offers a preview.
+    /// Setup is committed; states tonight's curfew, then opens Curfew.
     case ready
-    /// Optional: sync sign-in and the lifetime licence.
+    /// Retired: the old closing offer. Saved progress on it resumes at `ready`.
     case extras
-    /// Says what Curfew is before asking anything.
+    /// The illustrated welcome.
     case welcome
     /// Notifications and the Curfew helper, both optional.
     case optional
+    /// Sign in, use this Mac only, or enter a licence key. Always first.
+    case account
+    /// What Curfew does, in three lines.
+    case pitch
+    /// The questions at the end of the day, with presets and a preview.
+    case reflection
+    /// When this Mac opens again, and the morning questions.
+    case sunrise
+    /// When the warnings before curfew start.
+    case warnings
+    /// Optional tools that start work blocks, such as Docket.
+    case integrations
+    /// Open at login and the menu bar icon.
+    case background
 
     /// The screens in the order a person meets them.
     static let order: [FirstRunStep] = [
-        .welcome, .schedule, .permissions, .optional, .ready, .extras
+        .account, .welcome, .pitch, .schedule, .reflection, .sunrise, .permissions,
+        .warnings, .optional, .integrations, .background, .ready
+    ]
+
+    /// Screens that come after setup is committed (enforcement armed). A
+    /// person who quits on one of these comes back to it.
+    static let afterCommit: Set<FirstRunStep> = [
+        .warnings, .optional, .integrations, .background, .ready, .extras
     ]
 
     var id: Int {
         rawValue
     }
 
+    /// Where the screen sits in ``order``. The retired `extras` sits with `ready`.
+    var position: Int {
+        Self.order.firstIndex(of: self == .extras ? .ready : self) ?? 0
+    }
+
     var title: String {
         switch self {
+        case .account: GettingStartedCopy.accountTitle
         case .welcome: GettingStartedCopy.welcomeTitle
+        case .pitch: GettingStartedCopy.pitchTitle
         case .schedule: GettingStartedCopy.scheduleTitle
+        case .reflection: GettingStartedCopy.reflectionTitle
+        case .sunrise: GettingStartedCopy.sunriseTitle
         case .permissions: "Let Curfew hold the lock."
+        case .warnings: GettingStartedCopy.warningsTitle
         case .optional: GettingStartedCopy.optionalTitle(count: 2)
-        case .ready: "You're set."
-        case .extras: GettingStartedCopy.extrasTitle
+        case .integrations: GettingStartedCopy.integrationsTitle
+        case .background: GettingStartedCopy.backgroundTitle
+        case .ready, .extras: "You're set."
         }
     }
 }
 
-/// One of the asks setup makes after the required grant. Each can be left
 /// alone: pressing Continue is the skip.
 enum SetupOptionalAsk: Equatable {
     case notifications
@@ -188,148 +253,5 @@ enum SetupOptionalAsk: Equatable {
             asks.append(.helper)
         }
         return asks
-    }
-}
-
-/// An explicit choice about automatic lockouts, distinct from editing the
-/// proposed schedule and from authorizing remote fixed-duration controls.
-enum AutomaticScheduleChoice: Equatable {
-    case weeklySchedule
-    case remoteControlsOnly
-}
-
-/// Persisted cursor so setup reopens on the step the person reached.
-struct InitialSetupProgress: Codable, Equatable {
-    var step: Int
-    var usesWeeklySchedule: Bool?
-}
-
-/// Cursor through first-run setup.
-///
-/// A plain value type so the whole flow is unit tested without a run loop.
-/// The schedule choice is always an explicit press (`chooseSchedule`), and
-/// the permission screen is a hard gate on *real* Accessibility trust; setup
-/// is committed (enforcement armed) only by the model, after which
-/// `markCommitted` moves the cursor on and going back is no longer offered.
-struct FirstRunFlow: Equatable {
-    private(set) var currentStep: FirstRunStep = .welcome
-    /// Opening the editor is not consent. A choice is required before setup
-    /// leaves the question or arms enforcement.
-    private(set) var scheduleChoice: AutomaticScheduleChoice?
-    /// Live Accessibility trust, synced by the view from the model.
-    private(set) var isAccessibilityGranted = false
-    /// Whether setup has been completed and enforcement armed.
-    private(set) var isCommitted = false
-    /// Reopened after setup was already completed.
-    private(set) var isReview = false
-
-    var canAdvance: Bool {
-        switch currentStep {
-        case .welcome, .optional, .ready: true
-        case .schedule: scheduleChoice != nil
-        case .permissions: isAccessibilityGranted
-        case .extras: false
-        }
-    }
-
-    var canGoBack: Bool {
-        currentStep == .permissions && !isCommitted && !isReview
-    }
-
-    var isLastStep: Bool {
-        currentStep == .extras
-    }
-
-    var usesWeeklySchedule: Bool {
-        scheduleChoice == .weeklySchedule
-    }
-
-    var progress: InitialSetupProgress {
-        InitialSetupProgress(
-            step: currentStep.rawValue,
-            usesWeeklySchedule: scheduleChoice.map { $0 == .weeklySchedule }
-        )
-    }
-
-    /// The welcome's button: on to the question. Nothing is chosen yet.
-    mutating func begin() {
-        guard currentStep == .welcome else { return }
-        currentStep = .schedule
-    }
-
-    /// The explicit schedule choice. Both the primary button and the small
-    /// "no schedule yet" link call this, and both move on in the same press.
-    mutating func chooseSchedule(_ choice: AutomaticScheduleChoice) {
-        scheduleChoice = choice
-        if currentStep == .schedule || currentStep == .welcome {
-            currentStep = .permissions
-        }
-    }
-
-    /// Syncs live trust. Returns `true` exactly when a fresh grant arrives
-    /// while the permission screen is waiting for it, which is the only time
-    /// setup moves on by itself. Access that was already there waits for
-    /// Continue. Revoked trust re-closes the gate.
-    @discardableResult
-    mutating func updateAccessibilityGranted(_ granted: Bool) -> Bool {
-        let wasGranted = isAccessibilityGranted
-        isAccessibilityGranted = granted
-        return granted && !wasGranted && currentStep == .permissions
-    }
-
-    /// Called once the model has completed setup (or, for a returning
-    /// person, once access is back). The optional asks come next when there
-    /// is anything left to ask; a review goes straight to the summary.
-    mutating func markCommitted(offersOptional: Bool = false) {
-        isCommitted = true
-        if currentStep == .permissions || currentStep == .schedule || currentStep == .welcome {
-            currentStep = offersOptional && !isReview ? .optional : .ready
-        }
-    }
-
-    /// The optional asks to the summary, and the summary to the closing
-    /// offer. The earlier screens move on only through `begin`,
-    /// `chooseSchedule` and the model's commit.
-    mutating func advance() {
-        switch currentStep {
-        case .optional: currentStep = .ready
-        case .ready where !isReview: currentStep = .extras
-        default: break
-        }
-    }
-
-    mutating func retreat() {
-        guard canGoBack else { return }
-        currentStep = .schedule
-    }
-
-    /// Restores saved progress. Without a committed setup, the furthest a
-    /// person can land is the permission screen, and only with a recorded
-    /// schedule choice. Someone who never left the welcome sees it again.
-    static func resuming(_ progress: InitialSetupProgress) -> FirstRunFlow {
-        var flow = FirstRunFlow()
-        guard let step = FirstRunStep(rawValue: progress.step), step != .welcome else {
-            return flow
-        }
-        flow.begin()
-        guard let weekly = progress.usesWeeklySchedule, step != .schedule else { return flow }
-        flow.chooseSchedule(weekly ? .weeklySchedule : .remoteControlsOnly)
-        return flow
-    }
-
-    /// Setup reopened after it was completed: the summary, or the permission
-    /// screen when Accessibility has since been lost.
-    static func returningUser(isAccessibilityGranted: Bool) -> FirstRunFlow {
-        var flow = FirstRunFlow()
-        flow.isReview = true
-        flow.scheduleChoice = .weeklySchedule
-        if isAccessibilityGranted {
-            flow.isAccessibilityGranted = true
-            flow.isCommitted = true
-            flow.currentStep = .ready
-        } else {
-            flow.currentStep = .permissions
-        }
-        return flow
     }
 }

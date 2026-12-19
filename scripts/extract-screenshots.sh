@@ -26,7 +26,7 @@ case "$selected_test" in
     testCaptureCriticalStateMatrix | testCaptureWorkspaceMatrix | \
         testCaptureDistinctSettingsStates | testCaptureDistinctWorkspaceStates | \
         testCaptureOverlays | testCaptureOverrideContrast | testCaptureSettingsMatrix | \
-        testCaptureMenuBar | \
+        testCaptureMenuBar | testCaptureSetupWalkthrough | \
         testCaptureAStateConsistencyAccountHelper | \
         testCaptureAStateConsistencyAccountOffline | \
         testCaptureAStateConsistencyAccountSignIn | \

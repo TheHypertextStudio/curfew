@@ -16,9 +16,17 @@ struct SetupSkyStoryTests {
         #expect(SetupSky.restingMinute(for: .optional) > SetupSky.restingMinute(for: .permissions))
         #expect(SetupSky.restingMinute(for: .ready) >= curfew + 60)
         #expect(SetupSky.restingMinute(for: .extras) == SetupSky.restingMinute(for: .ready))
-        // The welcome and the morning question rest just before sunrise.
+        // The welcome and Sunrise rest just before sunrise; the questions at
+        // curfew rest at night, and the account screen before the welcome's day.
         #expect(SetupSky.restingMinute(for: .welcome) > 1440 - 15)
-        #expect(SetupSky.restingMinute(for: .morning) == SetupSky.restingMinute(for: .welcome))
+        #expect(SetupSky.restingMinute(for: .sunrise) == SetupSky.restingMinute(for: .welcome))
+        #expect(SetupSky.restingMinute(for: .reflection) >= curfew + 60)
+        #expect(SetupSky.restingMinute(for: .account) < SetupSky.restingMinute(for: .welcome))
+        // The screens after the permission get a little later each time.
+        let later: [SetupScene] = [.permissions, .warnings, .optional, .integrations, .background]
+        for (earlier, next) in zip(later, later.dropFirst()) {
+            #expect(SetupSky.restingMinute(for: next) > SetupSky.restingMinute(for: earlier))
+        }
     }
 
     @Test("Moving on is later the same day, or the next day")
