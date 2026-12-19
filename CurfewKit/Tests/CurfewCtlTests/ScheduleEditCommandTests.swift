@@ -53,6 +53,18 @@ struct ScheduleEditCommandTests {
         #expect(rule.mode == .hours)
     }
 
+    @Test("A curfew at or after midnight ends that night, not the start of the same day")
+    func midnightLockEndsTheNight() throws {
+        let midnight = try #require(Self.plan(["friday", "--lock", "00:00", "--unlock", "08:00"])
+            .pendingScheduleChange?.proposedSchedule.rule(for: .friday))
+        #expect(midnight.lockMinutes == 24 * 60)
+        #expect(midnight.unlockMinutes == 8 * 60)
+
+        let late = try #require(Self.plan(["friday", "--lock", "00:30"])
+            .pendingScheduleChange?.proposedSchedule.rule(for: .friday))
+        #expect(late.lockMinutes == 24 * 60 + 30)
+    }
+
     @Test("A work-hour limit needs a day that locks after hours worked")
     func hoursNeedsHoursMode() {
         #expect(throws: CLIError.self) {

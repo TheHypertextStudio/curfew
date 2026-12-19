@@ -34,17 +34,18 @@ struct DayRuleRow: View {
         model.editableSchedule.rule(for: weekday)
     }
 
-    /// Binding that adapts `DayRule.lockMinutes` (minute-of-day offset) to
-    /// the `Date` that SwiftUI's `DatePicker` expects. Read/write
-    /// round-tripped through `minutesToDate` / `dateToMinutes`.
+    /// Binding that adapts `DayRule.lockMinutes` to the `Date` that SwiftUI's
+    /// `DatePicker` expects. A curfew stored past midnight shows as its clock
+    /// time, and writes go through `DayRule.setClockTimes` so an after-midnight
+    /// curfew is saved on the night it ends, the same as in setup.
     private func lockBinding() -> Binding<Date> {
         Binding(
             get: {
-                minutesToDate(dayRule.lockMinutes)
+                minutesToDate(dayRule.lockMinutes % DayRule.minutesPerDay)
             },
             set: { newValue in
                 model.updateRule(for: weekday) { rule in
-                    rule.lockMinutes = dateToMinutes(newValue)
+                    rule.setClockTimes(lock: dateToMinutes(newValue))
                 }
             }
         )
@@ -58,7 +59,7 @@ struct DayRuleRow: View {
             },
             set: { newValue in
                 model.updateRule(for: weekday) { rule in
-                    rule.unlockMinutes = dateToMinutes(newValue)
+                    rule.setClockTimes(unlock: dateToMinutes(newValue))
                 }
             }
         )
