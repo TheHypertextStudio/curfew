@@ -8,9 +8,14 @@ public nonisolated struct BrowserSessionGrant: Codable, Equatable, Sendable {
 public nonisolated struct BrowserVisibleTask: Codable, Equatable, Sendable {
     public let id: String
     public let title: String
-    /// Docket's task description, when the snapshot carries one. Older
-    /// snapshots leave it out.
+    /// Docket's task description, for the on-device judge only. It never
+    /// reaches the policy file Chrome reads, because a description can hold
+    /// anything the user wrote about the task.
     public var description: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title
+    }
 }
 
 public nonisolated struct BrowserRetainedSessionIdentity: Codable, Equatable, Sendable {
