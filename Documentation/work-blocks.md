@@ -69,6 +69,15 @@ names the app and the block and offers two ways through:
   action and is not stored.
 - "Take a 15-minute break" pauses app blocking. Each block allows one break.
 
+An app the block's list does not cover is not hidden at once. The enforcer
+sends it to `WorkBlockJudge` as an `app_activate` change with the app's name
+and its focused window's title, read through Accessibility. The app stays in
+front for the at most two seconds the judge takes, and the enforcer then
+acts on the verdict. A new window title in an app the judge allowed is
+judged again as a `window` change, so a work app cannot become a way into
+something else. The blocked panel receives the verdict with its reason.
+Other browsers never reach the judge.
+
 Some apps are never hidden: Curfew, Finder, System Settings, the protected-work
 terminals, the apps macOS needs to stay usable, and the password manager chosen
 under Settings → Work blocks → Always open.

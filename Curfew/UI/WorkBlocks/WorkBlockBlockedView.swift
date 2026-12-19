@@ -1,5 +1,6 @@
 import AppKit
 import CurfewAtmosphere
+import CurfewKit
 import Observation
 import SwiftUI
 
@@ -14,6 +15,8 @@ final class WorkBlockBlockedState {
     var blockTitle = ""
     var canRequestBreak = true
     var kind: WorkBlockBlockedKind = .app
+    /// The judge's answer when it, not the list, turned the app away.
+    var verdict: WorkBlockVerdict?
     var reason = ""
     var onAdd: (String) -> Void = { _ in }
     var onBreak: () -> Void = {}

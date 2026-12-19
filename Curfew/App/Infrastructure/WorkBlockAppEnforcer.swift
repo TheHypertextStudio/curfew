@@ -17,16 +17,30 @@ final class WorkBlockAppEnforcer {
         var hide: @MainActor (pid_t) -> Bool
         var activate: @MainActor (String) -> Void
         var terminate: @MainActor (pid_t) -> Void
-        var showBlocked: @MainActor (String, WorkBlockBlockedKind) -> Void
+        var showBlocked: @MainActor (String, WorkBlockBlockedKind, WorkBlockVerdict?) -> Void
         /// The latest focus report from each Chrome profile running the extension.
         var profileFocus: @MainActor () -> [BrowserProfileFocus]
         /// Minimizes the app's focused window and answers whether it worked.
         var minimizeFrontWindow: @MainActor (pid_t) -> Bool
+        /// The app's name and its focused window's title, for the judge.
+        var describe: @MainActor (pid_t) -> (appName: String, windowTitle: String?) = { _ in
+            ("", nil)
+        }
     }
+
+    /// Asks the on-device judge about an app the block's list does not cover.
+    typealias Judge = @MainActor (EnvironmentChange, WorkBlockPolicy) async -> WorkBlockVerdict
 
     private let system: System
     private let policy: @MainActor () -> WorkBlockAppPolicy
     private let auditLog: AuditLog?
+    private let judge: Judge?
+    /// The judge's answer for the app and window in front now. One entry is
+    /// enough because only the front app is ever judged.
+    private var judged: (key: String, verdict: WorkBlockVerdict)?
+    private var pendingKey: String?
+    private var judgeTask: Task<Void, Never>?
+    private var lastJudgedBundleID: String?
     private var tracker = WorkBlockHideTracker()
     private var lastAllowedBundleID: String?
     private var lastAuditedBundleID: String?
@@ -38,11 +52,13 @@ final class WorkBlockAppEnforcer {
     init(
         system: System,
         policy: @escaping @MainActor () -> WorkBlockAppPolicy,
-        auditLog: AuditLog? = nil
+        auditLog: AuditLog? = nil,
+        judge: Judge? = nil
     ) {
         self.system = system
         self.policy = policy
         self.auditLog = auditLog
+        self.judge = judge
     }
 
     func start(center: NotificationCenter = NSWorkspace.shared.notificationCenter) {
@@ -74,7 +90,14 @@ final class WorkBlockAppEnforcer {
             frontSince = date
         }
         let policy = policy()
-        let decision = policy.decision(for: front.bundleID)
+        var decision = policy.decision(for: front.bundleID)
+        var verdict: WorkBlockVerdict?
+        if decision == .block, policy.isEnforcing, let judge, let block = policy.block,
+           !WorkBlockBrowsers.isOtherBrowser(front.bundleID) {
+            guard let answer = judgedVerdict(front, block: block, judge: judge) else { return }
+            verdict = answer
+            decision = answer.decision == .allow ? .allow : .block
+        }
         audit(front.bundleID, decision, at: date)
         guard decision == .block else {
             if WorkBlockBrowsers.isWorkBrowser(front.bundleID), policy.isEnforcing {
@@ -97,7 +120,46 @@ final class WorkBlockAppEnforcer {
         }
         let kind: WorkBlockBlockedKind = WorkBlockBrowsers
             .isOtherBrowser(front.bundleID) ? .otherBrowser : .app
-        system.showBlocked(front.bundleID, kind)
+        system.showBlocked(front.bundleID, kind, verdict)
+    }
+
+    /// Waits for the judge's answer that is in flight, so tests read a settled enforcer.
+    func settleJudge() async {
+        await judgeTask?.value
+    }
+
+    /// Returns the judge's verdict for the front app and window, or `nil`
+    /// while the judge is still deciding. The judge answers within two
+    /// seconds and then checks again, so an app is never left undecided.
+    private func judgedVerdict(
+        _ front: (bundleID: String, pid: pid_t),
+        block: WorkBlockPolicy,
+        judge: @escaping Judge
+    ) -> WorkBlockVerdict? {
+        let description = system.describe(front.pid)
+        let blockKey = WorkBlockJudgeInput(policy: block).blockKey
+        let key = [blockKey, front.bundleID, description.windowTitle ?? ""]
+            .joined(separator: "|")
+        if let judged, judged.key == key { return judged.verdict }
+        guard pendingKey != key else { return nil }
+        pendingKey = key
+        let kind: EnvironmentChange.Kind = lastJudgedBundleID == front.bundleID
+            ? .window : .appActivate
+        lastJudgedBundleID = front.bundleID
+        let change = EnvironmentChange(
+            kind: kind,
+            bundleID: front.bundleID,
+            appName: description.appName,
+            windowTitle: description.windowTitle
+        )
+        judgeTask = Task { @MainActor [weak self] in
+            let verdict = await judge(change, block)
+            guard let self else { return }
+            judged = (key, verdict)
+            if pendingKey == key { pendingKey = nil }
+            check(at: Date())
+        }
+        return nil
     }
 
     /// Chrome stays usable in a profile running the extension. A window from
@@ -122,7 +184,7 @@ final class WorkBlockAppEnforcer {
             }
             // The next Chrome window to come forward starts its own grace.
             lastFrontBundleID = nil
-            system.showBlocked(front.bundleID, .chromeProfile)
+            system.showBlocked(front.bundleID, .chromeProfile, nil)
         }
     }
 
@@ -153,7 +215,7 @@ enum WorkBlockBlockedKind: Equatable {
 
 extension WorkBlockAppEnforcer.System {
     static func live(
-        showBlocked: @escaping @MainActor (String, WorkBlockBlockedKind) -> Void,
+        showBlocked: @escaping @MainActor (String, WorkBlockBlockedKind, WorkBlockVerdict?) -> Void,
         profileFocus: @escaping @MainActor () -> [BrowserProfileFocus]
     ) -> Self {
         Self(
@@ -195,7 +257,26 @@ extension WorkBlockAppEnforcer.System {
                     kCFBooleanTrue
                 )
                     == .success
+            },
+            describe: { pid in
+                let name = NSRunningApplication(processIdentifier: pid)?.localizedName ?? ""
+                return (name, focusedWindowTitle(pid))
             }
         )
+    }
+
+    /// Needs Accessibility, as minimizing does. Without it the judge sees
+    /// the app alone and caches its verdict for the whole app.
+    private static func focusedWindowTitle(_ pid: pid_t) -> String? {
+        let app = AXUIElementCreateApplication(pid)
+        var window: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &window)
+            == .success, let window else { return nil }
+        // swiftlint:disable:next force_cast
+        let element = window as! AXUIElement
+        var title: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXTitleAttribute as CFString, &title)
+            == .success else { return nil }
+        return title as? String
     }
 }

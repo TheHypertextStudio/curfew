@@ -15,6 +15,8 @@ private final class FakeWorkspace {
     var focusReports: [BrowserProfileFocus] = []
     var minimized: [pid_t] = []
     var minimizeSucceeds = true
+    var blockedVerdicts: [WorkBlockVerdict?] = []
+    var windowTitle: String?
 
     func system() -> WorkBlockAppEnforcer.System {
         WorkBlockAppEnforcer.System(
@@ -26,7 +28,8 @@ private final class FakeWorkspace {
             },
             activate: { [unowned self] bundleID in activated.append(bundleID) },
             terminate: { [unowned self] pid in terminated.append(pid) },
-            showBlocked: { [unowned self] bundleID, kind in
+            showBlocked: { [unowned self] bundleID, kind, verdict in
+                blockedVerdicts.append(verdict)
                 blockedPanels.append(bundleID)
                 blockedKinds.append(kind)
             },
@@ -34,7 +37,8 @@ private final class FakeWorkspace {
             minimizeFrontWindow: { [unowned self] pid in
                 minimized.append(pid)
                 return minimizeSucceeds
-            }
+            },
+            describe: { [unowned self] _ in ("App", windowTitle) }
         )
     }
 }
