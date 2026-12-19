@@ -32,19 +32,19 @@ struct SetupScheduleDraft: Equatable {
             ?? order.first(where: working.contains).map(schedule.rule(for:))
             ?? schedule.rule(for: .monday)
         var draft = SetupScheduleDraft(
-            lockMinutes: source.lockMinutes,
+            lockMinutes: source.lockMinutes % 1440,
             unlockMinutes: source.unlockMinutes,
             workingDays: working
         )
         let weekend = schedule.rule(for: .friday)
         let weekendDiffers = SetupWeekend.nights.allSatisfy(working.contains)
-            && (weekend.lockMinutes != source.lockMinutes
+            && (weekend.lockMinutes % 1440 != source.lockMinutes % 1440
                 || weekend.unlockMinutes != source.unlockMinutes)
         if working.count < order.count {
             draft.pattern = .pickNights
         } else if weekendDiffers {
             draft.pattern = .weekendsDiffer
-            draft.weekendLockMinutes = weekend.lockMinutes
+            draft.weekendLockMinutes = weekend.lockMinutes % 1440
             draft.weekendUnlockMinutes = weekend.unlockMinutes
         } else {
             draft.pattern = .everyNight
@@ -120,8 +120,13 @@ struct SetupScheduleDraft: Equatable {
         for day in Weekday.allCases {
             var rule = next.rule(for: day)
             let isWeekend = pattern == .weekendsDiffer && SetupWeekend.nights.contains(day)
-            rule.lockMinutes = isWeekend ? weekendLock : lockMinutes
-            rule.unlockMinutes = isWeekend ? weekendUnlock : unlockMinutes
+            let lock = isWeekend ? weekendLock : lockMinutes
+            let unlock = isWeekend ? weekendUnlock : unlockMinutes
+            // A curfew earlier on the clock than the morning unlock is after
+            // midnight. It ends that night, so it is saved a day on, the way
+            // the schedule stores times past midnight.
+            rule.lockMinutes = lock < unlock ? lock + 1440 : lock
+            rule.unlockMinutes = unlock
             rule.isDayOff = pattern == .pickNights && !workingDays.contains(day)
             next.rules[day] = rule
         }
@@ -234,18 +239,23 @@ extension CurfewAppModel {
                   let weekday = Weekday(rawValue: calendar.component(.weekday, from: day))
             else { continue }
             let rule = schedule.rule(for: weekday)
+            // A curfew saved past midnight (1440 or more) falls on the next day.
+            let lockClock = rule.lockMinutes % 1440
             guard !rule.isDayOff,
+                  let lockDay = calendar.date(
+                      byAdding: .day, value: rule.lockMinutes / 1440, to: day
+                  ),
                   let lock = calendar.date(
-                      bySettingHour: rule.lockMinutes / 60,
-                      minute: rule.lockMinutes % 60,
+                      bySettingHour: lockClock / 60,
+                      minute: lockClock % 60,
                       second: 0,
-                      of: day
+                      of: lockDay
                   ),
                   lock > now,
                   let unlockDay = calendar.date(
                       byAdding: .day,
-                      value: rule.unlockMinutes <= rule.lockMinutes ? 1 : 0,
-                      to: day
+                      value: rule.unlockMinutes <= lockClock ? 1 : 0,
+                      to: lockDay
                   ),
                   let unlock = calendar.date(
                       bySettingHour: rule.unlockMinutes / 60,
