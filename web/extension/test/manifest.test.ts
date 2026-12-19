@@ -15,7 +15,7 @@ import {
 describe('buildManifest', () => {
   it('describes the blocked navigation and its work-session condition', () => {
     expect(buildManifest('development').description).toBe(
-      'Blocks unapproved Chrome destinations during a tracked Docket task.',
+      'Limits Chrome to the websites you choose during a Curfew work block.',
     );
   });
 
