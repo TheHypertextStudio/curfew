@@ -31,8 +31,8 @@ struct SettingsWorkBlocksPanel: View {
                     + "None of them can end one early."
             ) {
                 DocketSourceRow(controller: model.taskBrowserEnforcement)
-                calendarRow
-                scriptsRow
+                WorkBlockCalendarRow()
+                WorkBlockScriptsRow()
             }
             SettingsGroup(
                 "Profiles",
@@ -107,46 +107,6 @@ struct SettingsWorkBlocksPanel: View {
             .foregroundStyle(CurfewTheme.mutedInk)
     }
 
-    private var scriptsRow: some View {
-        SettingsDetailRow(
-            title: "Scripts and assistants",
-            detail: "curfew-ctl, assistants you allow, and a local web address",
-            identifier: "work-block-source-scripts"
-        ) {
-            SettingsGroup(
-                "Command line",
-                footer: "Use a time of day, an ISO 8601 time or a length such as +90m."
-            ) {
-                commandRow("curfew-ctl block start --profile Snorkel --until 17:30")
-            }
-            SettingsGroup(
-                "Assistants",
-                footer: "Assistants can start a block with curfew_start_work_block when "
-                    + "Allow assistants on this Mac is on in Integrations."
-            ) {
-                SettingsRow(title: "Allow assistants on this Mac") {
-                    statusValue(model.settings.mcpEnabled ? "On" : "Off")
-                }
-            }
-            SettingsGroup(
-                "Local web address",
-                footer: "While Curfew runs it listens on 127.0.0.1 and writes the address to "
-                    + "WorkBlocks/endpoint.json. Requests need the token Curfew keeps in your "
-                    + "login keychain."
-            ) {
-                commandRow("POST /v1/work-blocks")
-            }
-        }
-    }
-
-    private func commandRow(_ command: String) -> some View {
-        Text(command)
-            .font(.system(size: 12, design: .monospaced))
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 2)
-    }
-
     @ViewBuilder
     private func currentBlock(at date: Date) -> some View {
         if let policy = workBlocks.currentPolicy(at: date), let block = policy.blocks.first {
@@ -214,70 +174,6 @@ struct SettingsWorkBlocksPanel: View {
         }
     }
 
-    private var calendarRow: some View {
-        let trigger = model.workBlockCalendar
-        let chosen = trigger.calendars.first { $0.id == workBlocks.calendarID }?.title
-        return SettingsDetailRow(
-            title: "Calendar",
-            detail: trigger.needsAccessRepair
-                ? "Curfew can't read your calendar, so events don't start blocks." : nil,
-            tone: trigger.needsAccessRepair ? .warning : .secondary,
-            value: trigger.needsAccessRepair ? nil : (chosen ?? "None"),
-            identifier: "work-block-source-calendar"
-        ) {
-            calendarDetail
-        }
-    }
-
-    @ViewBuilder
-    private var calendarDetail: some View {
-        let trigger = model.workBlockCalendar
-        SettingsGroup(
-            footer: "Every timed event on this calendar is a work block from its start to its end. "
-                + "Moving or deleting an event never ends its block early."
-        ) {
-            if trigger.needsAccessRepair {
-                SettingsActionRow(
-                    title: "Calendar access is off",
-                    detail: "Curfew can't read your calendar, so events don't start work blocks.",
-                    tone: .warning,
-                    actionTitle: "Open Privacy Settings"
-                ) {
-                    if let url = URL(
-                        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"
-                    ) {
-                        NSWorkspace.shared.open(url)
-                    }
-                }
-            } else if trigger.calendars.isEmpty {
-                SettingsActionRow(
-                    title: "Calendar",
-                    detail: "None chosen",
-                    actionTitle: "Choose calendar\u{2026}"
-                ) {
-                    Task { await trigger.choose(calendarID: workBlocks.calendarID) }
-                }
-            } else {
-                SettingsRow(title: "Calendar") {
-                    Picker("Calendar", selection: Binding(
-                        get: { workBlocks.calendarID ?? "" },
-                        set: { id in
-                            Task { await trigger.choose(calendarID: id.isEmpty ? nil : id) }
-                        }
-                    )) {
-                        Text("None").tag("")
-                        ForEach(trigger.calendars) { calendar in
-                            Text(calendar.title).tag(calendar.id)
-                        }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                .accessibilityIdentifier("work-block-calendar")
-            }
-        }
-    }
-
     /// A block started by hand runs its full length; nothing ends it early.
     static let manualLengths = [25, 50, 90]
 
@@ -297,127 +193,5 @@ struct SettingsWorkBlocksPanel: View {
         let apps = allowList.applicationBundleIDs.count
         let sites = allowList.webScopes.count
         return "\(apps) \(apps == 1 ? "app" : "apps") · \(sites) \(sites == 1 ? "site" : "sites")"
-    }
-}
-
-/// Create or change one profile: its name, whether it is the fallback, its apps and its sites.
-struct WorkBlockProfileEditor: View {
-    @State private var profile: WorkBlockProfile
-    @State private var sitesText: String
-    @State private var siteError: String?
-    let save: (WorkBlockProfile) -> Void
-    let cancel: () -> Void
-
-    init(
-        profile: WorkBlockProfile,
-        save: @escaping (WorkBlockProfile) -> Void,
-        cancel: @escaping () -> Void
-    ) {
-        _profile = State(initialValue: profile)
-        _sitesText = State(
-            initialValue: profile.allowList.webScopes
-                .map { $0.origin + ($0.path ?? "") }
-                .sorted()
-                .joined(separator: "\n")
-        )
-        self.save = save
-        self.cancel = cancel
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(profile.name.isEmpty ? "New profile" : profile.name)
-                .font(CurfewTypography.title(18))
-            TextField("Name, such as Snorkel", text: $profile.name)
-                .textFieldStyle(.roundedBorder)
-                .accessibilityLabel("Profile name")
-            Toggle("Use when no other profile matches", isOn: $profile.isDefault)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("Apps").font(CurfewTypography.bodyEmphasis(12))
-                    Spacer()
-                    Button("Add apps…", action: addApps)
-                }
-                ForEach(profile.allowList.applicationBundleIDs.sorted(), id: \.self) { id in
-                    HStack {
-                        Text(Self.displayName(for: id))
-                        Spacer()
-                        Button {
-                            profile.allowList.applicationBundleIDs.remove(id)
-                        } label: {
-                            Image(systemName: "minus.circle")
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel("Remove \(Self.displayName(for: id))")
-                    }
-                    .font(CurfewTypography.body(13))
-                }
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Sites, one per line").font(CurfewTypography.bodyEmphasis(12))
-                TextEditor(text: $sitesText)
-                    .font(.system(.body, design: .monospaced))
-                    .frame(height: 90)
-                    .scrollContentBackground(.hidden)
-                    .padding(8)
-                    .background(CurfewTheme.surfaceMuted, in: RoundedRectangle(cornerRadius: 10))
-                    .accessibilityLabel("Sites, one per line")
-                if let siteError {
-                    Text(siteError)
-                        .font(CurfewTypography.body(12))
-                        .foregroundStyle(CurfewTheme.warning)
-                }
-            }
-            HStack {
-                Spacer()
-                Button("Cancel", action: cancel).keyboardShortcut(.cancelAction)
-                Button("Save", action: commit)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(profile.name.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-        }
-        .padding(24)
-        .frame(width: 440)
-    }
-
-    private func addApps() {
-        let current = profile.allowList.applicationBundleIDs.compactMap {
-            try? CommitmentTimeGoal.Application(
-                bundleIdentifier: $0,
-                name: Self.displayName(for: $0)
-            )
-        }
-        guard let choice = CommitmentApplicationPicker.choose(adding: current) else { return }
-        profile.allowList.applicationBundleIDs = Set(choice.applications.map(\.id))
-    }
-
-    private func commit() {
-        var scopes: Set<BrowserDestinationScope> = []
-        for line in sitesText.split(whereSeparator: \.isNewline) {
-            let raw = line.trimmingCharacters(in: .whitespaces)
-            guard !raw.isEmpty else { continue }
-            let value = raw.contains("://") ? raw : "https://" + raw
-            guard let destination = try? NormalizedHTTPDestination(value),
-                  let scope = destination.path == "/"
-                  ? try? BrowserDestinationScope.validatedOrigin(destination.origin)
-                  : try? BrowserDestinationScope.validatedPathPrefix(
-                      origin: destination.origin, path: destination.path
-                  )
-            else {
-                siteError = "\u{201C}\(raw)\u{201D} isn't a web address Curfew can allow."
-                return
-            }
-            scopes.insert(scope)
-        }
-        profile.name = profile.name.trimmingCharacters(in: .whitespaces)
-        profile.allowList.webScopes = scopes
-        save(profile)
-    }
-
-    static func displayName(for bundleID: String) -> String {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
-        else { return bundleID }
-        return FileManager.default.displayName(atPath: url.path)
-            .replacingOccurrences(of: ".app", with: "")
     }
 }

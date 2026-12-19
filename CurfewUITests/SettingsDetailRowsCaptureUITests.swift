@@ -8,15 +8,15 @@ extension CurfewUITests {
         let app = launchFixture("settings")
         defer { app.terminate() }
 
-        let visits: [(category: String, row: String?, name: String)] = [
-            ("workBlocks", nil, "work-blocks"),
-            ("workBlocks", "work-block-source-docket", "work-blocks-docket"),
-            ("workBlocks", "work-block-source-calendar", "work-blocks-calendar"),
-            ("workBlocks", "work-block-source-scripts", "work-blocks-scripts"),
-            ("integrations", nil, "integrations"),
-            ("enforcement", "warning-times", "warning-times"),
-            ("protectedWork", "protected-work-commands", "protected-work-commands"),
-            ("presence", "presence-privacy", "presence-privacy")
+        let visits: [DetailVisit] = [
+            DetailVisit(category: "workBlocks", row: nil, name: "work-blocks"),
+            DetailVisit(category: "workBlocks", row: "work-block-source-docket", name: "work-blocks-docket"),
+            DetailVisit(category: "workBlocks", row: "work-block-source-calendar", name: "work-blocks-calendar"),
+            DetailVisit(category: "workBlocks", row: "work-block-source-scripts", name: "work-blocks-scripts"),
+            DetailVisit(category: "integrations", row: nil, name: "integrations"),
+            DetailVisit(category: "enforcement", row: "warning-times", name: "warning-times"),
+            DetailVisit(category: "protectedWork", row: "protected-work-commands", name: "protected-work-commands"),
+            DetailVisit(category: "presence", row: "presence-privacy", name: "presence-privacy")
         ]
         for visit in visits {
             let category = app.descendants(matching: .any)["settings-category-\(visit.category)"]
@@ -51,4 +51,10 @@ extension CurfewUITests {
         shot.lifetime = .keepAlways
         add(shot)
     }
+}
+
+private struct DetailVisit {
+    let category: String
+    let row: String?
+    let name: String
 }
