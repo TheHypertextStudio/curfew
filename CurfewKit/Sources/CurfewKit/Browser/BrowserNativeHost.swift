@@ -42,7 +42,7 @@ public nonisolated struct BrowserNativeHost: Sendable {
                 response.generatedAt = record.generatedAt
             case .heartbeat, .focus:
                 try recordPresence(request)
-            case .reviewDestination, .takeBreak, .openSettings:
+            case .reviewDestination, .takeBreak, .openSettings, .judgeDestination:
                 // Only the app can answer these: a site review, the block's
                 // break, or opening its own Settings window.
                 let id = try store.enqueue(request, at: Date())

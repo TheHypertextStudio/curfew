@@ -957,6 +957,66 @@ describe('BrowserPolicyController', () => {
     });
   });
 
+  it('opens a site the judge says belongs to the work block', async () => {
+    const opened = workBlockPolicy({ title: 'Snorkel' }, [
+      { kind: 'origin', origin: 'https://app.snorkel.ai' },
+      { kind: 'origin', origin: 'https://research.example' },
+    ]);
+    const testHarness = harness({
+      native: async (request) => ({
+        schemaVersion: 'browser-host/1',
+        requestId: String(request.requestId),
+        type: 'judge_destination',
+        policy: opened,
+        result: { decision: 'grant', reason: 'Research for the report.' },
+        generatedAt: '2026-09-08T17:50:00.000Z',
+      }),
+    });
+    await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
+    await testHarness.controller.handleNavigationError(blockedResearch);
+
+    expect(testHarness.nativeRequests.at(-1)).toMatchObject({
+      type: 'judge_destination',
+      destination: { origin: 'https://research.example', path: '/notes' },
+    });
+    expect(testHarness.tabUpdates).toEqual([{ tabId: 14, url: 'https://research.example/notes' }]);
+    await expect(testHarness.controller.getBlockerContext('request-1')).resolves.toBeNull();
+  });
+
+  it('shows the judge reason when it keeps a site closed', async () => {
+    const testHarness = harness({
+      native: async (request) => ({
+        schemaVersion: 'browser-host/1',
+        requestId: String(request.requestId),
+        type: 'judge_destination',
+        result: { decision: 'deny', reason: 'Not part of: Snorkel' },
+        generatedAt: '2026-09-08T17:50:00.000Z',
+      }),
+    });
+    await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
+    await testHarness.controller.handleNavigationError(blockedResearch);
+
+    expect(testHarness.tabUpdates.at(-1)?.url).toContain('blocker.html');
+    await expect(testHarness.controller.getBlockerContext('request-1')).resolves.toMatchObject({
+      judgeReason: 'Not part of: Snorkel',
+    });
+  });
+
+  it('keeps a site closed when the judge cannot answer', async () => {
+    const testHarness = harness();
+    await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
+    await testHarness.controller.handleNavigationError(blockedResearch);
+
+    expect(testHarness.tabUpdates.at(-1)?.url).toContain('blocker.html');
+  });
+
+  it('never asks the judge during a Docket task', async () => {
+    const testHarness = harness();
+    await routeBlockedPage(testHarness);
+
+    expect(testHarness.nativeRequests.some((r) => r.type === 'judge_destination')).toBe(false);
+  });
+
   it('names the blocked site the way the site names itself', async () => {
     const lookedUp: string[] = [];
     const testHarness = harness({
@@ -1003,14 +1063,16 @@ describe('BrowserPolicyController', () => {
     ]);
     const testHarness = harness({
       native: async (request) =>
-        response(request, {
-          policy: opened,
-          result: {
-            decision: 'grant',
-            reason: 'Allowed until this block ends.',
-            scope: { kind: 'origin', origin: 'https://research.example' },
-          },
-        }),
+        request.type === 'judge_destination'
+          ? response(request, { result: { decision: 'deny', reason: 'Off task.' } })
+          : response(request, {
+              policy: opened,
+              result: {
+                decision: 'grant',
+                reason: 'Allowed until this block ends.',
+                scope: { kind: 'origin', origin: 'https://research.example' },
+              },
+            }),
     });
     await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
     await testHarness.controller.handleNavigationError(blockedResearch);
@@ -1056,10 +1118,12 @@ describe('BrowserPolicyController', () => {
     };
     const testHarness = harness({
       native: async (request) =>
-        response(request, {
-          policy: onBreak,
-          result: { decision: 'grant', reason: 'Your break has started.' },
-        }),
+        request.type === 'judge_destination'
+          ? response(request, { result: { decision: 'deny', reason: 'Off task.' } })
+          : response(request, {
+              policy: onBreak,
+              result: { decision: 'grant', reason: 'Your break has started.' },
+            }),
     });
     await testHarness.controller.cachePolicy(
       workBlockPolicy({ title: 'Snorkel', canTakeBreak: true }),

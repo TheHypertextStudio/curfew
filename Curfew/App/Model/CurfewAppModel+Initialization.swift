@@ -39,6 +39,13 @@ extension CurfewAppModel {
             self?.settingsDestination = .workBlocks
             self?.openSettings()
         }
+        let tabJudge = WorkBlockJudge(
+            safety: workBlockSafetySet,
+            model: FoundationModelsWorkBlockJudge.make()
+        )
+        browserNativeRuntime.judgeTab = { change, policy in
+            await tabJudge.verdict(for: change, input: WorkBlockJudgeInput(policy: policy))
+        }
         if !RuntimeEnvironment.isUnitTestHost {
             browserNativeRuntime.start()
         }

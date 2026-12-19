@@ -28,6 +28,8 @@ interface StoredBrowserRequest {
   task: BrowserPolicySnapshot['task'];
   workBlock?: BrowserWorkBlock;
   challengeIssued: boolean;
+  /** Why the on-device judge kept this site closed, when it decided. */
+  judgeReason?: string;
   challengeQuestion?: string;
   originalJustification?: string;
   createdAt: string;
@@ -482,6 +484,18 @@ export class BrowserPolicyController {
       }
       const id = this.dependencies.randomID();
       owner.requestID = id;
+      let judgeReason: string | undefined;
+      if (policy.workBlock !== undefined) {
+        const verdict = await this.judgeDestination(policy, destination);
+        if (!isCurrent()) {
+          return;
+        }
+        if (verdict.decision === 'grant') {
+          await this.dependencies.tabs.update(details.tabId, { url: details.url });
+          return;
+        }
+        judgeReason = verdict.reason;
+      }
       const request: StoredBrowserRequest = {
         id,
         tabId: details.tabId,
@@ -490,6 +504,7 @@ export class BrowserPolicyController {
         sessionID: policy.sessionID,
         task: policy.task,
         ...(policy.workBlock === undefined ? {} : { workBlock: policy.workBlock }),
+        ...(judgeReason === undefined ? {} : { judgeReason }),
         challengeIssued: false,
         createdAt: createdAt.toISOString(),
         expiresAt: new Date(createdAt.getTime() + requestLifetimeMilliseconds).toISOString(),
@@ -519,6 +534,49 @@ export class BrowserPolicyController {
         await this.dependencies.storage.remove(`${requestKeyPrefix}${owner.requestID}`);
         delete owner.requestID;
       }
+    }
+  }
+
+  /**
+   * Asks Curfew's on-device judge whether a site outside the work block's
+   * list belongs to the work. A grant arrives with a policy that already
+   * allows the site. Anything else, including a host failure, keeps it
+   * closed.
+   */
+  private async judgeDestination(
+    policy: BrowserPolicySnapshot,
+    destination: NormalizedDestination,
+  ): Promise<{ decision: 'grant' | 'deny'; reason?: string }> {
+    const requestID = this.dependencies.randomID();
+    const request: Record<string, unknown> = {
+      schemaVersion: 'browser-host/1',
+      requestId: requestID,
+      type: 'judge_destination',
+      sessionId: policy.sessionID,
+      destination,
+      ...(this.dependencies.profileKey === undefined
+        ? {}
+        : { profileKey: await this.dependencies.profileKey() }),
+    };
+    try {
+      const response = readNativeResponse(
+        await this.dependencies.native.send(this.dependencies.nativeHostName, request),
+        requestID,
+        'judge_destination',
+      );
+      if (response.result?.decision !== 'grant' || response.policy === undefined) {
+        return { decision: 'deny', reason: response.result?.reason };
+      }
+      if (
+        response.policy.sessionID !== policy.sessionID ||
+        !policyAllows(response.policy, destination, this.dependencies.now())
+      ) {
+        return { decision: 'deny', reason: response.result.reason };
+      }
+      await this.serializePolicyOperation(() => this.cachePolicy(response.policy!));
+      return { decision: 'grant' };
+    } catch {
+      return { decision: 'deny' };
     }
   }
 
@@ -552,6 +610,7 @@ export class BrowserPolicyController {
     question: string;
     challengeQuestion?: string;
     workBlock?: BrowserWorkBlock;
+    judgeReason?: string;
   } | null> {
     const request = await this.readStoredRequest(requestID);
     if (request === null) {
@@ -567,6 +626,7 @@ export class BrowserPolicyController {
         ...named,
         question: '',
         workBlock: request.workBlock,
+        ...(request.judgeReason === undefined ? {} : { judgeReason: request.judgeReason }),
       };
     }
     return {

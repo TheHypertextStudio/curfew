@@ -62,6 +62,9 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
         case takeBreak = "take_break"
         /// The blocked page asks Curfew to open Settings on Work blocks.
         case openSettings = "open_settings"
+        /// A tab tried a site outside the work block's list, and the
+        /// extension asks whether it belongs to the work.
+        case judgeDestination = "judge_destination"
     }
 
     public let schemaVersion: String
@@ -75,6 +78,8 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
     /// The extension's random per-profile key: 32 lowercase hex characters.
     public var profileKey: String?
     public var focused: Bool?
+    /// The tab's title when Chrome knows it, for the judge.
+    public var tabTitle: String?
 
     public static func decode(_ data: Data) throws -> Self {
         guard data.count <= maximumEncodedBytes,
@@ -104,6 +109,11 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
         }
         if type == .takeBreak, result.sessionID == nil {
             throw BrowserNativeError.invalidRequest
+        }
+        if type == .judgeDestination {
+            guard result.sessionID != nil, result.destination != nil,
+                  (result.tabTitle?.utf16.count ?? 0) <= 512
+            else { throw BrowserNativeError.invalidRequest }
         }
         if let key = result.profileKey, !Self.isProfileKey(key) {
             throw BrowserNativeError.invalidRequest
@@ -136,8 +146,13 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
         if type == .takeBreak {
             keys.insert("sessionId")
         }
-        if type == .reviewDestination {
-            keys.formUnion(["sessionId", "destination", "justification", "challengeAnswer"])
+        if type == .judgeDestination {
+            keys.formUnion(["sessionId", "destination", "tabTitle", "profileKey"])
+        }
+        if type == .reviewDestination || type == .judgeDestination {
+            if type == .reviewDestination {
+                keys.formUnion(["sessionId", "destination", "justification", "challengeAnswer"])
+            }
             guard let destination = object["destination"] as? [String: Any],
                   Set(destination.keys) == ["origin", "path"],
                   let origin = destination["origin"] as? String,
@@ -156,7 +171,7 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, type, knownPolicyRevision, destination, justification, challengeAnswer
-        case profileKey, focused
+        case profileKey, focused, tabTitle
         case requestID = "requestId"
         case sessionID = "sessionId"
     }
