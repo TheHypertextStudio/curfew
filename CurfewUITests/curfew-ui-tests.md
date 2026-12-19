@@ -9,6 +9,15 @@ Foreground UI launch tests using XCTest.
 Contains semantic fixture tests for onboarding gates, warning/lockout surfaces,
 override friction, v0.1 integration visibility, helper errors, and Sparkle.
 
+### `SetupWalkthrough.swift`
+
+Moves first-run setup from the account screen to the schedule question or the
+permission screen. A setup screen's buttons wait for the sky before they rise
+in, up to about two seconds after a long sweep such as curfew to sunrise. They
+are in the accessibility tree before they can take a click, so each move waits
+for its button to be hittable, checks that the next heading appears, and
+presses once more only when the first press came too early and nothing moved.
+
 ### `CurfewUITestsLaunchTests.swift`
 
 Contains launch smoke test assertions for foreground running state.

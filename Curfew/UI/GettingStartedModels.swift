@@ -57,6 +57,12 @@ enum GettingStartedCopy {
 
     static let accountTitle = "Sign in to Curfew"
     static let accountLine = "Your schedule and questions come with you."
+    /// The account offer: what signing in adds, then what staying local keeps.
+    static let accountLines: [(symbol: String, text: String)] = [
+        ("arrow.triangle.2.circlepath", "Your schedule and questions on every Mac."),
+        ("iphone", "Curfew's controls on your phone."),
+        ("lock.laptopcomputer", "Or keep everything on this Mac.")
+    ]
     static let accountFailed = "Sign in didn't finish. Try again, or use this Mac only."
     static let accountSignedIn = "Signed in. Your settings are on their way."
     static let useLocally = "Use on this Mac only"
