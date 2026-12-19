@@ -144,6 +144,9 @@ struct ChromeWebsitesRow: View {
                 "Locked until \($0.formatted(date: .omitted, time: .shortened))"
             } ?? "Locked until the task is done"
         }
+        if !controller.viewModel.canToggleEnforcement {
+            return "Add the Curfew Browser extension to Chrome first."
+        }
         return "Chrome opens only the profile's websites. Other Chrome profiles stay closed."
     }
 }

@@ -283,6 +283,11 @@ public nonisolated struct WorkBlockEngine: Codable, Equatable, Sendable {
         return true
     }
 
+    /// When the running break ends, or `nil` when no break is running.
+    public func breakEnd(at date: Date) -> Date? {
+        isOnBreak(at: date) ? breakEndsAt : nil
+    }
+
     private func isOnBreak(at date: Date) -> Bool {
         breakEndsAt.map { date < $0 } ?? false
     }

@@ -2,6 +2,7 @@ import { normalizeDestination } from './destination';
 import type {
   BrowserDestinationScope,
   BrowserPolicySnapshot,
+  BrowserWorkBlock,
   NativeResponse,
   NormalizedDestination,
 } from './protocol';
@@ -16,6 +17,7 @@ const answerLimitBytes = 8_192;
 const maximumAnswerCharacters = 1_000;
 const invalidJustificationReason = 'Justification must contain 20 to 1,000 characters.';
 const invalidChallengeAnswerReason = 'Challenge answer must contain 1 to 1,000 characters.';
+const workBlockDenialReason = 'This work block keeps this site closed until it ends.';
 const textEncoder = new TextEncoder();
 
 interface StoredBrowserRequest {
@@ -25,6 +27,7 @@ interface StoredBrowserRequest {
   destination: NormalizedDestination;
   sessionID: string;
   task: BrowserPolicySnapshot['task'];
+  workBlock?: BrowserWorkBlock;
   challengeIssued: boolean;
   challengeQuestion?: string;
   originalJustification?: string;
@@ -145,6 +148,14 @@ function isScope(value: unknown): value is BrowserDestinationScope {
   }
 }
 
+function isWorkBlock(value: unknown): value is BrowserWorkBlock {
+  return (
+    isRecord(value) &&
+    typeof value.title === 'string' &&
+    (value.endsAt === undefined || hasValidDate(value.endsAt))
+  );
+}
+
 function isPolicy(value: unknown): value is BrowserPolicySnapshot {
   if (
     !isRecord(value) ||
@@ -163,6 +174,9 @@ function isPolicy(value: unknown): value is BrowserPolicySnapshot {
     return false;
   }
   if (value.breakEndsAt !== null && !hasValidDate(value.breakEndsAt)) {
+    return false;
+  }
+  if (value.workBlock !== undefined && !isWorkBlock(value.workBlock)) {
     return false;
   }
   return value.grants.every(
@@ -184,6 +198,7 @@ function isStoredRequest(value: unknown): value is StoredBrowserRequest {
     typeof value.task.id !== 'string' ||
     typeof value.task.title !== 'string' ||
     typeof value.challengeIssued !== 'boolean' ||
+    (value.workBlock !== undefined && !isWorkBlock(value.workBlock)) ||
     !hasValidDate(value.createdAt) ||
     !hasValidDate(value.expiresAt)
   ) {
@@ -471,6 +486,7 @@ export class BrowserPolicyController {
         destination,
         sessionID: policy.sessionID,
         task: policy.task,
+        ...(policy.workBlock === undefined ? {} : { workBlock: policy.workBlock }),
         challengeIssued: false,
         createdAt: createdAt.toISOString(),
         expiresAt: new Date(createdAt.getTime() + requestLifetimeMilliseconds).toISOString(),
@@ -531,12 +547,21 @@ export class BrowserPolicyController {
     hostname: string;
     question: string;
     challengeQuestion?: string;
+    workBlock?: BrowserWorkBlock;
   } | null> {
     const request = await this.readStoredRequest(requestID);
     if (request === null) {
       return null;
     }
     const hostname = new URL(request.destination.origin).hostname;
+    if (request.workBlock !== undefined) {
+      return {
+        taskTitle: request.workBlock.title,
+        hostname,
+        question: '',
+        workBlock: request.workBlock,
+      };
+    }
     return {
       taskTitle: request.task.title,
       hostname,
@@ -563,6 +588,10 @@ export class BrowserPolicyController {
       if (policy === null || policy.sessionID !== request.sessionID) {
         await this.removeStoredRequest(input.requestID, policy);
         return { status: 'stale_session' } as const;
+      }
+      if (request.workBlock !== undefined) {
+        // A work block has no reviewer; only its profile opens a site.
+        return { status: 'deny', reason: workBlockDenialReason } as const;
       }
       let justification: string;
       let challengeAnswer: string | undefined;

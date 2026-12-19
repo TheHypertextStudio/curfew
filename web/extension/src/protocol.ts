@@ -32,6 +32,17 @@ export interface BrowserPolicySnapshot {
   breakEndsAt: string | null;
   connectionIsHealthy: boolean;
   generatedAt: string;
+  /**
+   * Present only when a work block, not a Docket task, produced the policy.
+   * Nobody reviews access outside Docket, so the blocked page asks nothing.
+   */
+  workBlock?: BrowserWorkBlock;
+}
+
+export interface BrowserWorkBlock {
+  title: string;
+  /** Absent while the block has no planned end. */
+  endsAt?: string;
 }
 
 export interface NativeReviewResult {
