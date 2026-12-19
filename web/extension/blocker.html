@@ -9,15 +9,17 @@
     <link rel="stylesheet" href="blocker.css" />
   </head>
   <body>
+    <div class="scene" aria-hidden="true"></div>
     <main class="page">
-      <header class="top">
-        <div class="brand" aria-label="Curfew">
-          <img src="icons/icon-32.png" alt="" width="32" height="32" />
+      <section class="card" aria-labelledby="target-host">
+        <div class="wordmark" aria-label="Curfew">
+          <svg class="brand-mark" viewBox="0 0 48 36" aria-hidden="true">
+            <path d="M7 23a17 17 0 0 1 34 0Z" fill="var(--brand-orange)" />
+            <path d="M2 29h44v5H2z" fill="currentColor" />
+          </svg>
           <span>Curfew</span>
         </div>
-      </header>
 
-      <section class="request" aria-labelledby="target-host">
         <p class="context" id="context" data-kind="task">
           <svg class="context__icon context__icon--task" viewBox="0 0 24 24" aria-hidden="true">
             <path d="m3 17 2 2 4-4" />
@@ -33,7 +35,10 @@
           </svg>
           <span class="task" id="task-title">Loading current task…</span>
         </p>
-        <h1 class="host" id="target-host">Loading destination…</h1>
+        <div class="heading">
+          <h1 class="host" id="target-host">Loading destination…</h1>
+          <p class="domain" id="domain" hidden></p>
+        </div>
         <p class="question" id="question">Loading access question…</p>
 
         <form id="review-form">
@@ -58,13 +63,12 @@
         </form>
         <p class="hint" id="hint" hidden></p>
       </section>
-    </main>
-    <div class="landscape">
+
       <p class="remaining" id="remaining" hidden>
         <span class="remaining__time" id="remaining-time"></span>
         <span class="remaining__label">left in this block</span>
       </p>
-    </div>
+    </main>
     <script type="module" src="blocker.js"></script>
   </body>
 </html>

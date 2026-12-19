@@ -13,11 +13,34 @@ export interface BlockerWorkBlock {
 export interface BlockerDisplayContext extends BlockerPromptContext {
   taskTitle: string;
   hostname: string;
+  /** The name the site gives itself, such as "YouTube", when it gives one. */
+  siteName?: string;
   workBlock?: BlockerWorkBlock;
 }
 
+/**
+ * The site's name for the headline, and its domain for the line under it.
+ * Without a name the headline shows the domain, so the line under it is empty.
+ */
+export function blockedSite(context: BlockerDisplayContext): {
+  name: string;
+  domain: string | null;
+} {
+  return context.siteName === undefined
+    ? { name: context.hostname, domain: null }
+    : { name: context.siteName, domain: context.hostname };
+}
+
+/** The line above the headline that says what the person is working on. */
+export function blockerContextLine(context: BlockerDisplayContext): string {
+  return context.workBlock === undefined
+    ? `Task: ${context.taskTitle}`
+    : `Work block: ${context.workBlock.title}`;
+}
+
+// No-break spaces keep the Settings path on one line when the hint wraps.
 export const workBlockHint =
-  'To allow it in every block, add it to the profile in Curfew Settings → Work blocks.';
+  'To allow it in every block, add it to the profile in Curfew Settings\u00a0→\u00a0Work\u00a0blocks.';
 
 /** The label over the reason field that lets a site through for the rest of the block. */
 export const workBlockQuestion = 'Need it for this block? Say why.';
@@ -59,18 +82,18 @@ export function workBlockProgress(workBlock: BlockerWorkBlock, now: Date): numbe
 
 /** The headline a work block's blocked page shows instead of asking for a reason. */
 export function workBlockHeadline(
-  hostname: string,
+  siteName: string,
   workBlock: BlockerWorkBlock,
   locale?: string,
 ): string {
   if (workBlock.endsAt === undefined) {
-    return `${hostname} is blocked until this work block ends`;
+    return `${siteName} is blocked until this work block ends`;
   }
   const time = new Date(workBlock.endsAt).toLocaleTimeString(locale, {
     hour: 'numeric',
     minute: '2-digit',
   });
-  return `${hostname} is blocked until ${time}`;
+  return `${siteName} is blocked until ${time}`;
 }
 
 export const invalidJustificationMessage = 'Justification must contain 20 to 1,000 characters.';
@@ -96,11 +119,12 @@ export function developmentBlockerFixture(href: string): BlockerDisplayContext |
   if (demo === 'block') {
     const now = Date.now();
     return {
-      taskTitle: 'Snorkel',
+      taskTitle: 'Write the launch plan',
       hostname: 'youtube.com',
+      siteName: 'YouTube',
       question: '',
       workBlock: {
-        title: 'Snorkel',
+        title: 'Write the launch plan',
         startedAt: new Date(now - 26 * 60_000 - 19_000).toISOString(),
         endsAt: new Date(now + 23 * 60_000 + 41_000).toISOString(),
         canTakeBreak: url.searchParams.get('curfew-break') !== 'used',
@@ -113,8 +137,9 @@ export function developmentBlockerFixture(href: string): BlockerDisplayContext |
   return {
     taskTitle: 'Complete LVBT social strategy',
     hostname: 'instagram.com',
+    siteName: 'Instagram',
     question:
-      'What will you do on instagram.com, and what will you produce for Complete LVBT social strategy?',
+      'What will you do on Instagram, and what will you produce for Complete LVBT social strategy?',
   };
 }
 

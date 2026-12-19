@@ -49,6 +49,7 @@ function harness(
     ) => Promise<void>;
     regexSupport?: (regex: string) => Promise<boolean>;
     storageSet?: (items: Record<string, unknown>, call: number) => Promise<void>;
+    siteName?: (origin: string) => Promise<string | null>;
   } = {},
 ) {
   const data: Record<string, unknown> = { ...options.stored };
@@ -147,6 +148,7 @@ function harness(
     now: () => new Date(now),
     randomID: () => `request-${++nextID}`,
     nativeHostName: 'studio.hypertext.curfew.dev.browser',
+    ...(options.siteName === undefined ? {} : { siteName: options.siteName }),
   };
   return {
     controller: new BrowserPolicyController(dependencies),
@@ -953,6 +955,45 @@ describe('BrowserPolicyController', () => {
       question: '',
       workBlock,
     });
+  });
+
+  it('names the blocked site the way the site names itself', async () => {
+    const lookedUp: string[] = [];
+    const testHarness = harness({
+      siteName: async (origin) => {
+        lookedUp.push(origin);
+        return 'Research Example';
+      },
+    });
+    await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
+    await testHarness.controller.handleNavigationError(blockedResearch);
+
+    await expect(testHarness.controller.getBlockerContext('request-1')).resolves.toMatchObject({
+      hostname: 'research.example',
+      siteName: 'Research Example',
+    });
+    expect(lookedUp).toEqual(['https://research.example']);
+  });
+
+  it('asks about the site by its name during a task', async () => {
+    const testHarness = harness({ siteName: async () => 'Research Example' });
+    await routeBlockedPage(testHarness);
+
+    await expect(testHarness.controller.getBlockerContext('request-1')).resolves.toMatchObject({
+      siteName: 'Research Example',
+      question:
+        'What will you do on Research Example, and what will you produce for Ship the Chrome gate?',
+    });
+  });
+
+  it('keeps the domain when the site names nothing', async () => {
+    const testHarness = harness({ siteName: async () => null });
+    await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
+    await testHarness.controller.handleNavigationError(blockedResearch);
+
+    const context = await testHarness.controller.getBlockerContext('request-1');
+    expect(context).not.toHaveProperty('siteName');
+    expect(context).toMatchObject({ hostname: 'research.example' });
   });
 
   it('asks Curfew to allow a site for the rest of the work block with a reason', async () => {
