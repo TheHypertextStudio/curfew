@@ -146,6 +146,68 @@ Each observation carries a `WorkBlockContext`. A trigger that sends no
 context gets one with the title alone. Blocks saved before contexts existed
 load with that same fallback.
 
+## Providers and plugins
+
+A provider is anything that starts, extends, describes or ends work blocks.
+The calendar is one (`WorkBlockCalendarTrigger` conforms to
+`WorkBlockProvider`), and the owner can add their own. Every provider speaks
+`WorkBlockProviderEvent`, the shape `schemas/work-block-provider.json` in
+curfew-protocols 0.0.18 defines: `started`, `extended`, `context_updated`,
+`ended` and `health`. The engine applies them under its usual rules, so an
+event can extend a block or change what it is about, and `ended` ends only a
+block that never promised an end. Owner-defined providers share the `hook`
+source, and their keys are stored as `<provider id>/<key>` so two plugins
+never collide. A `health` event that reports a provider unhealthy keeps its
+blocks running and marks the policy unhealthy, as for every source.
+
+Docket still reports through the Chrome native host. It moves behind the same
+interface once PR 242, which owns the native host, lands.
+
+### Script and agent plugins
+
+Each plugin is a folder `Plugins/<id>/` under Curfew's Application Support
+folder, holding a `plugin.json`:
+
+```json
+{
+  "schemaVersion": "work-block-plugin/1",
+  "id": "plan-my-day",
+  "name": "Plan my day",
+  "kind": "agent",
+  "command": "claude",
+  "arguments": ["-p", "Read my calendar and print a work-block-provider/1 event per block"]
+}
+```
+
+`WorkBlockPluginHost` reads every folder at launch, skips any whose
+`plugin.json` is invalid or whose folder name is not the plugin's `id`, and
+runs each `script` or `agent` command from its folder. A command without a
+leading `/` is found on `PATH` through `/usr/bin/env`. Each line the command
+writes to standard output is one event. A line that is not a valid event, or
+that names another provider, is dropped, so a plugin cannot speak for Docket
+or another plugin. When the command exits, Curfew restarts it after five
+seconds, doubling the wait up to five minutes while it keeps exiting within a
+minute. An agent plugin is the same thing with a command that runs an AI CLI.
+
+### Local callback
+
+Apps on the Mac can send the same events to the loopback endpoint with
+`POST /v2/provider-events` and the bearer token, next to the existing
+`POST /v1/work-blocks`. The endpoint answers 200 when the engine applied the
+event, 422 when the engine kept the block as it was, and 400 for an event that
+does not match the schema.
+
+### Remote webhooks (designed, not built)
+
+A provider outside the Mac posts a `WorkBlockWebhookDelivery` to the owner's
+Curfew Sync relay. The relay checks the HMAC-SHA256 signature over
+`deliveryId`, `sentAt` and the canonical JSON of the event with the secret
+Curfew issued to that provider, refuses deliveries older than five minutes or
+seen before, and forwards the event to the Mac over the existing sync channel,
+where it is applied exactly like a local callback. Curfew issues and rotates
+each provider's secret from Settings, and the relay never sees the block's
+context beyond the event itself.
+
 ## Starting a block by hand
 
 Each profile in Settings has a Start button for 25, 50 or 90 minutes. A block

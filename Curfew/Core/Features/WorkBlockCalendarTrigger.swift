@@ -141,3 +141,21 @@ final class SystemWorkBlockCalendarSource: WorkBlockCalendarSource {
         }
     }
 }
+
+extension WorkBlockCalendarTrigger: WorkBlockProvider {
+    var providerID: String {
+        "calendar"
+    }
+
+    var displayName: String {
+        "Calendar"
+    }
+
+    func startProviding() {
+        start()
+    }
+
+    func stopProviding() {
+        stop()
+    }
+}

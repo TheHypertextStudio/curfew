@@ -101,6 +101,18 @@ final class WorkBlockCoordinator {
         }
     }
 
+    /// Applies one event from a script, agent or local app. A started block
+    /// also gets the profile whose name matches its title.
+    @discardableResult
+    func applyProviderEvent(_ event: WorkBlockProviderEvent) -> Bool {
+        let profile = event.context.flatMap {
+            WorkBlockProfile.matching(title: $0.title, in: profiles)
+        }
+        let applied = engine.apply(event, allowList: profile?.allowList ?? .init())
+        if applied { persist() }
+        return applied
+    }
+
     /// Ends every block that started before a break-glass release. The engine
     /// remembers the release, so honoring the same one again changes nothing.
     func honorBreakGlass(_ release: BreakGlassRelease?) {

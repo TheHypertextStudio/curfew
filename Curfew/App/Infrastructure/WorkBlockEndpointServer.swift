@@ -42,11 +42,19 @@ final class WorkBlockEndpointServer {
             return
         }
         let coordinator = coordinator
-        let handler = WorkBlockEndpointHandler(token: token) { request in
-            DispatchQueue.main.sync {
-                MainActor.assumeIsolated { coordinator.start(request, at: Date()) }
+        let handler = WorkBlockEndpointHandler(
+            token: token,
+            apply: { request in
+                DispatchQueue.main.sync {
+                    MainActor.assumeIsolated { coordinator.start(request, at: Date()) }
+                }
+            },
+            applyProviderEvent: { event in
+                DispatchQueue.main.sync {
+                    MainActor.assumeIsolated { coordinator.applyProviderEvent(event) }
+                }
             }
-        }
+        )
         listener.newConnectionHandler = { [queue] connection in
             Self.serve(connection, handler: handler, queue: queue)
         }
