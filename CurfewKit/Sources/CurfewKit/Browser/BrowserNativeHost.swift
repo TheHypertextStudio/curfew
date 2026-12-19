@@ -42,8 +42,9 @@ public nonisolated struct BrowserNativeHost: Sendable {
                 response.generatedAt = record.generatedAt
             case .heartbeat, .focus:
                 try recordPresence(request)
-            case .reviewDestination, .takeBreak:
-                // The app answers both: a site review or the block's break.
+            case .reviewDestination, .takeBreak, .openSettings:
+                // Only the app can answer these: a site review, the block's
+                // break, or opening its own Settings window.
                 let id = try store.enqueue(request, at: Date())
                 let deadline = ContinuousClock.now.advanced(by: .seconds(reviewTimeout))
                 while ContinuousClock.now < deadline, !Task.isCancelled {

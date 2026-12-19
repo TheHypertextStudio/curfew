@@ -255,6 +255,26 @@ button.secondary:hover:not(:disabled) {
     color-mix(in srgb, var(--on-surface) var(--state-hover), transparent);
 }
 
+/* The Settings link reads as a link inside the hint, not as a third action
+   competing with the two buttons above it. */
+button.link {
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--space-1);
+  background: none;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+button.link:hover:not(:disabled),
+button.link:active:not(:disabled) {
+  box-shadow: none;
+  transform: none;
+  text-decoration-thickness: 2px;
+}
+
 #status {
   margin: 0;
   color: var(--on-surface-variant);

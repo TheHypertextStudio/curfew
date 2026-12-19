@@ -732,6 +732,25 @@ export class BrowserPolicyController {
    * answers with a policy whose break opens every site, so the tab returns to
    * the page that was blocked.
    */
+  /** Asks Curfew to open its Settings on Work blocks; false when Curfew did not answer. */
+  async openSettings(): Promise<boolean> {
+    const nativeRequestID = this.dependencies.randomID();
+    try {
+      const response = readNativeResponse(
+        await this.dependencies.native.send(this.dependencies.nativeHostName, {
+          schemaVersion: 'browser-host/1',
+          requestId: nativeRequestID,
+          type: 'open_settings',
+        }),
+        nativeRequestID,
+        'open_settings',
+      );
+      return response.error === undefined && response.result?.decision === 'grant';
+    } catch {
+      return false;
+    }
+  }
+
   async takeBreak(requestID: string): Promise<BrowserReviewOutcome> {
     const prepared = await this.serializePolicyOperation<
       Omit<PreparedBrowserReview, 'justification'> | BrowserReviewOutcome

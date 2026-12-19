@@ -20,6 +20,8 @@ final class BrowserNativeRuntime {
     private let startupIsAllowed: () -> Bool
     private let installForStartup: (() throws -> Void)?
     private let flavor: CurfewFlavor
+    /// Opens Settings on Work blocks when Chrome's blocked page asks.
+    var onOpenSettings: (() -> Void)?
     private(set) var installationError: String?
     private(set) var enforcementEnabled = false
 

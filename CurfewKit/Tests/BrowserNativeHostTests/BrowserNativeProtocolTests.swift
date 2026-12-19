@@ -56,6 +56,16 @@ struct BrowserNativeProtocolTests {
         #expect(request.sessionID == UUID(uuidString: "00000000-0000-0000-0000-000000000002"))
     }
 
+    @Test func anOpenSettingsRequestCarriesNothingElse() throws {
+        let json = #"{"schemaVersion":"browser-host/1","requestId":"open","type":"open_settings"}"#
+        let request = try BrowserNativeRequest.decode(Data(json.utf8))
+        #expect(request.type == .openSettings)
+        let extra =
+            #"{"schemaVersion":"browser-host/1","requestId":"open","type":"open_settings","# +
+            #""sessionId":"00000000-0000-0000-0000-000000000002"}"#
+        #expect(throws: (any Error).self) { try BrowserNativeRequest.decode(Data(extra.utf8)) }
+    }
+
     @Test func requestAndResponsePreserveCorrelation() throws {
         let data = Data(
             #"{"schemaVersion":"browser-host/1","requestId":"caller-123","type":"get_policy"}"#
