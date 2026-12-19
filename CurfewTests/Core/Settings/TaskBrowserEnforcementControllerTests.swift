@@ -64,7 +64,9 @@ struct TaskBrowserEnforcementControllerTests {
         #expect(oauth.connectCount == 1)
     }
 
-    @Test("A failed Docket poll makes a ready panel unhealthy without user action")
+    /// Docket is an optional trigger: when it stops answering, its own row
+    /// turns unhealthy, but Chrome stays limited during work blocks.
+    @Test("A failed Docket poll marks Docket unhealthy without user action")
     func failedPollUpdatesLiveHealth() async throws {
         let fixture = try LiveHealthFixture()
         let controller = await fixture.makeController()
@@ -77,7 +79,7 @@ struct TaskBrowserEnforcementControllerTests {
         await waitUntil { !controller.viewModel.docketPoll.isHealthy }
 
         #expect(!controller.viewModel.docketPoll.isHealthy)
-        #expect(!controller.viewModel.enforcementReadiness.isHealthy)
+        #expect(controller.viewModel.enforcementReadiness.isHealthy)
     }
 
     @Test("A ready panel expires a 61-second Chrome heartbeat without user action")
