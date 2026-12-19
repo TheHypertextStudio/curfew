@@ -17,6 +17,7 @@ nonisolated struct TaskBrowserEnforcementViewModel: Equatable, Sendable {
     /// Website limits stay on until a running work block ends, so turning
     /// them off cannot be a way out of the block.
     let isLockedByWorkBlock: Bool
+    let workBlockRunning: Bool
     let enforcementEnabled: Bool
     let canBeginBreak: Bool
     let breakEndsAt: Date?
@@ -44,8 +45,9 @@ nonisolated struct TaskBrowserEnforcementViewModel: Equatable, Sendable {
         let extensionIsFresh = Self.isFresh(extensionSeenAt, at: now)
         let hostIsFresh = Self.isFresh(nativeHealth?.hostSeenAt, at: now)
         let hostIsHealthy = installationError == nil && hostIsInstalled && hostIsFresh
-        let isReady = settings.setupIsComplete && isAuthorized && pollIsFresh &&
-            extensionIsFresh && hostIsHealthy
+        // Docket is an optional trigger: Chrome is ready once the extension
+        // and the native host answer, whether or not Docket is connected.
+        let isReady = settings.setupIsComplete && extensionIsFresh && hostIsHealthy
 
         self.docketAuthorization = .init(
             detail: isAuthorized ? "Connected" : "Not connected",
@@ -75,6 +77,7 @@ nonisolated struct TaskBrowserEnforcementViewModel: Equatable, Sendable {
         )
         self.activeTaskTitle = policy?.task.title
         self.isLockedByWorkBlock = workBlockRunning && settings.enforcementEnabled
+        self.workBlockRunning = workBlockRunning
         self.canToggleEnforcement = settings.setupIsComplete && !isLockedByWorkBlock
         self.enforcementEnabled = settings.enforcementEnabled
         self.canBeginBreak = canBeginBreak
@@ -97,17 +100,11 @@ nonisolated struct TaskBrowserEnforcementViewModel: Equatable, Sendable {
     /// describe a checked preference as proof that Chrome is currently limited.
     var statusSummary: String {
         if !enforcementEnabled {
-            return "Website limits are off."
+            return canToggleEnforcement
+                ? "Website limits are off."
+                : "Add the Curfew Browser extension to Chrome to use website limits."
         }
-        if !docketAuthorization.isHealthy {
-            return "Connect Docket to use website limits."
-        }
-        if !docketPoll
-            .isHealthy {
-            return "Docket isn't responding. Check your connection to Docket."
-        }
-        if !nativeHost
-            .isHealthy {
+        if !nativeHost.isHealthy {
             return "The Chrome connection needs attention. Check connection details below."
         }
         if !extensionHeartbeat.isHealthy {
@@ -116,9 +113,13 @@ nonisolated struct TaskBrowserEnforcementViewModel: Equatable, Sendable {
         if breakEndsAt != nil {
             return "Website limits are paused for your break."
         }
-        return activeTaskTitle == nil
-            ? "Waiting for an active Docket task."
-            : "Ready to limit Chrome to websites for your active task."
+        if workBlockRunning {
+            return "Chrome is limited to this block's websites."
+        }
+        if docketAuthorization.isHealthy, !docketPoll.isHealthy {
+            return "Docket isn't responding. Check your connection to Docket."
+        }
+        return "Chrome will be limited during your next work block."
     }
 
     private static func isFresh(_ date: Date?, at now: Date) -> Bool {

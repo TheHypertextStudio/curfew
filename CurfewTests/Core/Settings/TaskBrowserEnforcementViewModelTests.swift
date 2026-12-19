@@ -188,8 +188,62 @@ struct TaskBrowserEnforcementViewModelTests {
         #expect(!viewModel.enforcementReadiness.isHealthy)
         #expect(!viewModel.canToggleEnforcement)
         #expect(!viewModel.enforcementEnabled)
-        #expect(viewModel.statusSummary == "Website limits are off.")
+        #expect(viewModel.statusSummary ==
+            "Add the Curfew Browser extension to Chrome to use website limits.")
         #expect(viewModel.activeTaskTitle == nil)
+    }
+
+    @Test("Chrome is ready and limited during a block without Docket")
+    func aBlockLimitsChromeWithoutDocket() {
+        let viewModel = TaskBrowserEnforcementViewModel(
+            settings: .init(chromeConnectedOnce: true, enforcementEnabled: true),
+            isAuthorized: false,
+            lastSuccessfulPoll: nil,
+            docketIsHealthy: false,
+            nativeHealth: .init(
+                extensionOrigin: "chrome-extension://curfew",
+                extensionSeenAt: now.addingTimeInterval(-10),
+                hostSeenAt: now.addingTimeInterval(-10),
+                isHealthy: true
+            ),
+            hostIsInstalled: true,
+            installationError: nil,
+            policy: nil,
+            canBeginBreak: false,
+            workBlockRunning: true,
+            now: now
+        )
+
+        #expect(viewModel.enforcementEnabled)
+        #expect(viewModel.enforcementReadiness.isHealthy)
+        #expect(viewModel.statusSummary == "Chrome is limited to this block's websites.")
+    }
+
+    @Test("Between blocks, Chrome waits for the next one")
+    func betweenBlocksChromeWaits() {
+        let viewModel = TaskBrowserEnforcementViewModel(
+            settings: .init(
+                docketConnectedOnce: true,
+                chromeConnectedOnce: true,
+                enforcementEnabled: true
+            ),
+            isAuthorized: true,
+            lastSuccessfulPoll: now.addingTimeInterval(-5),
+            docketIsHealthy: true,
+            nativeHealth: .init(
+                extensionOrigin: "chrome-extension://curfew",
+                extensionSeenAt: now.addingTimeInterval(-10),
+                hostSeenAt: now.addingTimeInterval(-10),
+                isHealthy: true
+            ),
+            hostIsInstalled: true,
+            installationError: nil,
+            policy: policy(tracking: .paused, breakEndsAt: nil),
+            canBeginBreak: false,
+            now: now
+        )
+
+        #expect(viewModel.statusSummary == "Chrome will be limited during your next work block.")
     }
 
     private func policy(

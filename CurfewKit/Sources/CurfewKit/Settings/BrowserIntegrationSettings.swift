@@ -14,7 +14,7 @@ public nonisolated struct BrowserIntegrationSettings: Codable, Equatable, Sendab
     ) {
         self.docketConnectedOnce = docketConnectedOnce
         self.chromeConnectedOnce = chromeConnectedOnce
-        self.enforcementEnabled = enforcementEnabled && docketConnectedOnce && chromeConnectedOnce
+        self.enforcementEnabled = enforcementEnabled && chromeConnectedOnce
         self.mappings = mappings.compactMap {
             try? WorkDestinationMapping.validated(
                 id: $0.id,
@@ -24,8 +24,10 @@ public nonisolated struct BrowserIntegrationSettings: Codable, Equatable, Sendab
         }
     }
 
+    /// Website limits need only the Chrome extension. Docket is an optional
+    /// trigger, so connecting it is never part of setup.
     public var setupIsComplete: Bool {
-        docketConnectedOnce && chromeConnectedOnce
+        chromeConnectedOnce
     }
 
     public mutating func recordDocketConnection() {

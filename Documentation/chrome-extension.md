@@ -172,6 +172,16 @@ original URL. A denial, cooldown, stale session, invalid response, or host error
 leaves the tab on the blocker page. A task switch replaces the rules and removes
 old-session requests before any tab can reopen.
 
+### Work blocks without Docket
+
+A policy that carries `workBlock` (`title`, optional `endsAt`) comes from a
+Curfew work block, not a Docket task. The blocked page then shows the block's
+title as its heading, the hostname, "Blocked until &lt;time&gt;." and one line
+pointing to Settings → Work blocks. It hides the answer field and the action. A
+review attempt for that policy returns a denial without native messaging. The
+worker rejects a stored policy whose `workBlock` has no title or an invalid
+`endsAt`, which leaves the cached rules to fail closed.
+
 ## Release and rollback
 
 The signed release check must use interactive Chrome. The engineer must prove

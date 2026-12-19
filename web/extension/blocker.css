@@ -9,6 +9,11 @@
   box-sizing: border-box;
 }
 
+/* The form sets its own display, which would otherwise override hidden. */
+[hidden] {
+  display: none !important;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
@@ -57,6 +62,13 @@ body {
   margin: 40px 0 14px;
   color: #37332e;
   font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.hint {
+  margin: 0;
+  color: #6f6a62;
+  font-size: 0.95rem;
   line-height: 1.5;
 }
 

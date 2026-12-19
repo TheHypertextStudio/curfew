@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { blockerPrompt, buildReviewMessage, developmentBlockerFixture } from '../src/blocker-state';
+import {
+  blockerPrompt,
+  buildReviewMessage,
+  developmentBlockerFixture,
+  workBlockNotice,
+} from '../src/blocker-state';
 
 describe('blocker state', () => {
+  it('tells a work block when a blocked site opens again', () => {
+    expect(
+      workBlockNotice({ title: 'Snorkel', endsAt: '2026-09-08T17:30:00.000Z' }, 'en-US'),
+    ).toMatch(/^Blocked until \d{1,2}:30\s?[AP]M\.$/);
+    expect(workBlockNotice({ title: 'Snorkel' })).toBe('Blocked until this work block ends.');
+  });
+
   it('restores the targeted challenge after a blocker-page reload', () => {
     expect(
       blockerPrompt({
