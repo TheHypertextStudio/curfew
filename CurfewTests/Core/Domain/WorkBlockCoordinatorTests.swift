@@ -16,13 +16,14 @@ struct WorkBlockCoordinatorTests {
 
     private func snapshot(
         title: String = "Label 40 Snorkel tasks",
+        description: String? = nil,
         healthy: Bool = true,
         at date: Date
     ) throws -> BrowserPolicySnapshot {
         try BrowserPolicySnapshot(
             schemaVersion: "browser-policy/1",
             sessionID: #require(UUID(uuidString: "00000000-0000-0000-0000-0000000000A1")),
-            task: BrowserVisibleTask(id: "task-1", title: title),
+            task: BrowserVisibleTask(id: "task-1", title: title, description: description),
             tracking: .running,
             scopes: [.validatedOrigin("https://docket.example")],
             grants: [],
@@ -39,6 +40,21 @@ struct WorkBlockCoordinatorTests {
         #expect(block.source == .docket)
         #expect(block.title == "Label 40 Snorkel tasks")
         #expect(block.plannedEnd == nil)
+    }
+
+    @Test func aDocketTaskAndACalendarEventGiveTheJudgeTheirDetails() throws {
+        let coordinator = WorkBlockCoordinator(store: makeStore())
+        let docket = try snapshot(title: "Ship", description: "Finish the judge", at: now)
+        coordinator.observeDocket(docket, at: now)
+        coordinator.observeCalendar([WorkBlockCalendarEvent(
+            id: "e1", title: "Snorkel sync", start: now,
+            end: now.addingTimeInterval(1800), isAllDay: false,
+            notes: "Notes at https://docs.google.com/document/d/1", url: nil
+        )], at: now)
+        let contexts = try #require(coordinator.currentPolicy(at: now)).blocks.map(\.context)
+        #expect(contexts.contains { $0.details == "Finish the judge" })
+        let event = try #require(contexts.first { $0.title == "Snorkel sync" })
+        #expect(event.requiredSites.map(\.origin) == ["https://docs.google.com"])
     }
 
     @Test func aFinishedDocketTaskEndsTheBlock() throws {

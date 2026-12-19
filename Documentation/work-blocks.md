@@ -135,6 +135,13 @@ The verdict and change names match `schemas/work-block-provider.json` in
 curfew-protocols 0.0.18 (`safety_set`, `fail_closed`, `chrome_profile` and so
 on), so a verdict can cross to a provider plugin or another device unchanged.
 
+The calendar trigger sends the event's title, its notes as details, and
+every web link in the notes or the event's URL field as a required site. A
+link opens its whole site, because a meeting or document link rarely covers
+everything the work needs there. Docket sends the task's title and its
+description, which reaches Curfew in the browser policy snapshot's
+`task.description` field. Profiles still add their allow lists on top.
+
 Each observation carries a `WorkBlockContext`. A trigger that sends no
 context gets one with the title alone. Blocks saved before contexts existed
 load with that same fallback.

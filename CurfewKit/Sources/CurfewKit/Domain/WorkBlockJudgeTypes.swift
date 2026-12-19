@@ -176,3 +176,42 @@ public protocol WorkBlockModelJudge: Sendable {
     func judge(_ change: EnvironmentChange, input: WorkBlockJudgeInput) async throws
         -> WorkBlockModelAnswer
 }
+
+public extension WorkBlockContext {
+    /// The context a calendar event gives: its title, its notes, and every web
+    /// link in the notes or the event's URL field as a required site.
+    static func calendarEvent(title: String, notes: String?, url: URL?) -> Self {
+        let notes = notes ?? ""
+        var links = webLinks(in: notes)
+        if let url { links.append(url) }
+        return Self(
+            title: title,
+            details: notes,
+            requiredSites: Set(links.compactMap(siteScope(for:)))
+        )
+    }
+
+    /// The context a Docket task gives. Docket sends a description when it has one.
+    static func docketTask(title: String, description: String?) -> Self {
+        Self(title: title, details: description ?? "")
+    }
+
+    /// A link to a page opens its whole site, because a meeting or a document
+    /// link rarely covers everything the work on that site needs.
+    private static func siteScope(for url: URL) -> BrowserDestinationScope? {
+        guard let destination = try? NormalizedHTTPDestination(url.absoluteString) else {
+            return nil
+        }
+        return try? BrowserDestinationScope.validatedOrigin(destination.origin)
+    }
+
+    private static func webLinks(in text: String) -> [URL] {
+        guard !text.isEmpty,
+              let detector = try? NSDataDetector(
+                  types: NSTextCheckingResult.CheckingType.link
+                      .rawValue
+              ) else { return [] }
+        let range = NSRange(text.startIndex..., in: text)
+        return detector.matches(in: text, range: range).compactMap(\.url)
+    }
+}

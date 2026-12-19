@@ -8,6 +8,9 @@ public nonisolated struct BrowserSessionGrant: Codable, Equatable, Sendable {
 public nonisolated struct BrowserVisibleTask: Codable, Equatable, Sendable {
     public let id: String
     public let title: String
+    /// Docket's task description, when the snapshot carries one. Older
+    /// snapshots leave it out.
+    public var description: String?
 }
 
 public nonisolated struct BrowserRetainedSessionIdentity: Codable, Equatable, Sendable {
@@ -257,7 +260,11 @@ public nonisolated struct BrowserWorkSessionReducer: Sendable {
         return BrowserPolicySnapshot(
             schemaVersion: "browser-policy/1",
             sessionID: session.id,
-            task: BrowserVisibleTask(id: session.task.id, title: session.task.title),
+            task: BrowserVisibleTask(
+                id: session.task.id,
+                title: session.task.title,
+                description: session.task.description
+            ),
             tracking: session.tracking,
             scopes: scopes,
             grants: session.grants.filter { $0.expiresAt > date },

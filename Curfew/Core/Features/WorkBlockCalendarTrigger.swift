@@ -14,6 +14,8 @@ struct WorkBlockCalendarEvent: Equatable {
     let start: Date
     let end: Date
     let isAllDay: Bool
+    var notes: String?
+    var url: URL?
 }
 
 /// Reads one chosen calendar for work blocks. Tests replace it so no real
@@ -132,7 +134,9 @@ final class SystemWorkBlockCalendarSource: WorkBlockCalendarSource {
                 title: event.title ?? "",
                 start: start,
                 end: end,
-                isAllDay: event.isAllDay
+                isAllDay: event.isAllDay,
+                notes: event.notes,
+                url: event.url
             )
         }
     }

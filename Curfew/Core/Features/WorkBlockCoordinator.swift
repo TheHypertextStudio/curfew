@@ -65,6 +65,7 @@ final class WorkBlockCoordinator {
                 start: event.start,
                 plannedEnd: event.end,
                 allowList: profile?.allowList ?? .init(),
+                context: .calendarEvent(title: event.title, notes: event.notes, url: event.url),
                 observedAt: date
             ))
         }
@@ -166,6 +167,10 @@ final class WorkBlockCoordinator {
             start: engine.blocks.first { $0.source == .docket && $0.key == key }?.start ?? date,
             plannedEnd: nil,
             allowList: profile?.allowList ?? .init(),
+            context: .docketTask(
+                title: snapshot.task.title,
+                description: snapshot.task.description
+            ),
             observedAt: date
         ))
         if snapshot.connectionIsHealthy {
