@@ -1,0 +1,75 @@
+---
+title: Work blocks
+description: Keep only the apps and websites for your current work open until the block ends.
+---
+
+<Note>The Curfew Browser extension is waiting for Chrome Web Store review. Until it is listed, website limits are not available; app limits work now.</Note>
+
+A work block keeps only the apps and websites for one piece of work open. Every
+other app is hidden, and every other website in Chrome is blocked, until the
+block ends.
+
+## Set up work blocks
+
+1. Open **Settings → Work blocks** and choose **Add profile**. Name it after the
+   work, such as "Snorkel", and add the apps and websites that work needs.
+   Mark one profile as the default.
+2. Under **Always open**, choose your password manager. Curfew, Finder, System
+   Settings and your protected-work terminals stay open in every block on
+   their own.
+3. Allow Accessibility when Curfew asks. Curfew can't hide apps without it.
+4. Allow the Curfew helper when macOS asks. It brings Curfew back if it is quit
+   during a block.
+5. Install the **Curfew Browser** extension from the Chrome Web Store in every
+   Chrome profile you work in, then turn on **Settings → Integrations → Limit
+   Chrome during work**.
+
+## Start a block
+
+A block starts in any of these ways:
+
+- **By hand.** In **Settings → Work blocks**, choose **Start…** on a profile
+  and pick 25, 50 or 90 minutes.
+- **From your calendar.** Under **Work blocks → Calendar**, choose a calendar.
+  Every timed event on it becomes a block from its start to its end. Name the
+  event after a profile, such as "Snorkel review", to use that profile. Other
+  events use the default profile. This doesn't need Plus.
+- **From Docket.** Connect Docket under **Settings → Integrations**. Starting
+  a task in Docket starts a block, and finishing the task ends it.
+- **From a script.** Run `curfew-ctl block start --profile Snorkel --until 17:30`.
+  See [command line](/cli).
+
+**Settings → Work blocks → Now** shows the running block, what started it and
+when it ends.
+
+## During a block
+
+- An app outside the block is hidden, and Curfew shows a panel. To keep it open
+  until the block ends, type a reason and choose **Allow until block ends**.
+- Safari and other browsers are hidden. Use Chrome for websites.
+- A Chrome window from a profile without the extension is minimized. Install
+  the extension in that profile, or use one that has it.
+- **Take a 15-minute break** opens everything for 15 minutes. Each block has
+  one break.
+
+## End a block early
+
+A block runs until its planned end. Moving or deleting the calendar event,
+running a script, or quitting Curfew doesn't end it early.
+
+In a real emergency, open Terminal and run:
+
+```sh
+sudo curfew-ctl break-glass
+```
+
+Use it only when you have to. It ends every running block at once.
+
+## If something isn't blocked
+
+- **Apps aren't hidden:** check **System Settings → Privacy & Security →
+  Accessibility** and make sure Curfew is on.
+- **Websites aren't blocked:** check that the extension is installed in the
+  Chrome profile you're using and **Limit Chrome during work** is on.
+- **Calendar events don't start blocks:** check **System Settings → Privacy &
+  Security → Calendars** and make sure Curfew is allowed.

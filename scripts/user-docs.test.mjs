@@ -91,6 +91,7 @@ test('public help covers setup, everyday use, Plus, integrations, and recovery',
     'index',
     'install',
     'schedules',
+    'work-blocks',
     'lockout',
     'exceptions',
     'reflections',
@@ -230,6 +231,16 @@ test('published help follows current Settings labels', async () => {
   assert.match(lockout, /Settings → Shutdown/);
   assert.match(lockout, /Enable auto shutdown/);
   assert.match(await read('web/docs/mcp-guide.mdx'), /Allow assistants on this Mac/);
+});
+
+test('work block help names the Settings page, the way through and the only early exit', async () => {
+  const content = await read('web/docs/work-blocks.mdx');
+  assert.match(content, /Settings → Work blocks/);
+  assert.match(content, /Allow until block ends/);
+  assert.match(content, /Take a 15-minute break/);
+  assert.match(content, /sudo curfew-ctl break-glass/);
+  assert.match(content, /Chrome Web Store/);
+  assert.doesNotMatch(content, /Add to this block|Load unpacked|Developer mode/);
 });
 
 test('installation help retains macOS requirements and the canonical download destination', async () => {
