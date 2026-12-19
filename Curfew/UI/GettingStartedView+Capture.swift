@@ -58,7 +58,8 @@ import SwiftUI
             model.applySetupSchedule(draftBinding.wrappedValue)
             change { flow.advance() }
             await pause(2.6)
-            continueFromPermissions(showsGrant: true)
+            // The walkthrough runs at any hour, so it never stops at the locks-right-away question.
+            continueFromPermissions(confirmedImmediateLock: true, showsGrant: true)
             await pause(3.4)
         }
 

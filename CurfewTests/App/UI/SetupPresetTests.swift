@@ -42,6 +42,35 @@ struct SetupSchedulePatternTests {
         #expect(none.with(pattern: .everyNight).hasNights)
     }
 
+    @Test("A curfew at or after midnight ends that night, not the start of the same day")
+    func midnightCurfewEndsTheNight() throws {
+        var draft = base.with(pattern: .weekendsDiffer)
+        draft.weekendLockMinutes = 0
+        draft.weekendUnlockMinutes = 8 * 60
+        let schedule = draft.schedule(basedOn: .standardNineToFive)
+        #expect(schedule.rule(for: .friday).lockMinutes == 24 * 60)
+        #expect(schedule.rule(for: .sunday).lockMinutes == 22 * 60)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        // Friday 18 December 2026, 8:14 PM: still four hours before curfew.
+        let fridayEvening = try #require(calendar.date(
+            from: DateComponents(year: 2026, month: 12, day: 18, hour: 20, minute: 14)
+        ))
+        let window = try #require(schedule.scheduleWindow(for: fridayEvening, calendar: calendar))
+        #expect(window.lockDate > fridayEvening)
+        #expect(calendar.component(.day, from: window.lockDate) == 19)
+
+        let next = try #require(
+            CurfewAppModel.nextCurfew(in: schedule, after: fridayEvening, calendar: calendar)
+        )
+        #expect(next.lock == window.lockDate)
+        #expect(minutesToHHMM(schedule.rule(for: .friday).lockMinutes) == "00:00")
+
+        let read = SetupScheduleDraft.prefilled(from: schedule)
+        #expect(read.weekendLock == 0)
+    }
+
     @Test("A schedule reads back as the pattern it was made with")
     func prefill() {
         let weekend = base.with(pattern: .weekendsDiffer).schedule(basedOn: .standardNineToFive)

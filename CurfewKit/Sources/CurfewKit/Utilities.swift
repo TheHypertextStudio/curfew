@@ -1,8 +1,10 @@
 import Foundation
 
-/// Converts minutes-from-midnight to `"HH:MM"` format.
+/// Converts minutes-from-midnight to `"HH:MM"` format. A time saved past
+/// midnight (1440 or more) shows as its clock time.
 public func minutesToHHMM(_ minutes: Int) -> String {
-    String(format: "%02d:%02d", minutes / 60, minutes % 60)
+    let clock = ((minutes % 1440) + 1440) % 1440
+    return String(format: "%02d:%02d", clock / 60, clock % 60)
 }
 
 /// Returns the stable ASCII token for `phase` used in plain-text and JSON output.
