@@ -42,7 +42,8 @@ public nonisolated struct BrowserNativeHost: Sendable {
                 response.generatedAt = record.generatedAt
             case .heartbeat, .focus:
                 try recordPresence(request)
-            case .reviewDestination:
+            case .reviewDestination, .takeBreak:
+                // The app answers both: a site review or the block's break.
                 let id = try store.enqueue(request, at: Date())
                 let deadline = ContinuousClock.now.advanced(by: .seconds(reviewTimeout))
                 while ContinuousClock.now < deadline, !Task.isCancelled {
@@ -59,7 +60,7 @@ public nonisolated struct BrowserNativeHost: Sendable {
                 }
                 try store.resolve(
                     id: id,
-                    result: .init(decision: "deny", reason: "The review timed out."),
+                    result: .init(decision: "deny", reason: "Curfew did not answer in time."),
                     at: Date()
                 )
                 response.error = "review_timeout"

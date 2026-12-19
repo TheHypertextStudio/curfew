@@ -58,6 +58,8 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
         case heartbeat
         /// A window in the extension's own Chrome profile gained or lost focus.
         case focus
+        /// The blocked page asks for the running work block's one break.
+        case takeBreak = "take_break"
     }
 
     public let schemaVersion: String
@@ -98,6 +100,9 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
                   (result.challengeAnswer?.utf8.count ?? 0) <= 8192
             else { throw BrowserNativeError.invalidRequest }
         }
+        if type == .takeBreak, result.sessionID == nil {
+            throw BrowserNativeError.invalidRequest
+        }
         if let key = result.profileKey, !Self.isProfileKey(key) {
             throw BrowserNativeError.invalidRequest
         }
@@ -125,6 +130,9 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
             keys.formUnion(["profileKey", "focused"])
             guard object["focused"] is Bool, object["profileKey"] != nil
             else { throw BrowserNativeError.invalidRequest }
+        }
+        if type == .takeBreak {
+            keys.insert("sessionId")
         }
         if type == .reviewDestination {
             keys.formUnion(["sessionId", "destination", "justification", "challengeAnswer"])

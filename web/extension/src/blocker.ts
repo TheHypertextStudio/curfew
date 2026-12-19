@@ -4,18 +4,16 @@ import {
   developmentBlockerFixture,
   invalidChallengeAnswerMessage,
   invalidJustificationMessage,
+  workBlockAcceptsActions,
+  workBlockHeadline,
   workBlockHint,
-  workBlockNotice,
+  workBlockProgress,
+  workBlockQuestion,
+  workBlockReasonMessage,
+  workBlockTimeLeft,
+  type BlockerDisplayContext,
   type BlockerWorkBlock,
 } from './blocker-state';
-
-interface BlockerContext {
-  taskTitle: string;
-  hostname: string;
-  question: string;
-  challengeQuestion?: string;
-  workBlock?: BlockerWorkBlock;
-}
 
 export {};
 
@@ -30,9 +28,14 @@ interface BlockerChromeAPI {
   runtime: {
     sendMessage(message: Record<string, unknown>): Promise<unknown>;
   };
+  tabs?: {
+    getCurrent(): Promise<{ id?: number } | undefined>;
+    remove(tabId: number): Promise<void>;
+  };
 }
 
 const chromeAPI = chrome as BlockerChromeAPI;
+const context = document.querySelector<HTMLElement>('#context')!;
 const task = document.querySelector<HTMLElement>('#task-title')!;
 const host = document.querySelector<HTMLElement>('#target-host')!;
 const question = document.querySelector<HTMLElement>('#question')!;
@@ -41,24 +44,84 @@ const form = document.querySelector<HTMLFormElement>('#review-form')!;
 const justification = document.querySelector<HTMLTextAreaElement>('#justification')!;
 const submit = document.querySelector<HTMLButtonElement>('#submit')!;
 const statusMessage = document.querySelector<HTMLElement>('#status')!;
+const remaining = document.querySelector<HTMLElement>('#remaining')!;
+const remainingTime = document.querySelector<HTMLElement>('#remaining-time')!;
+const breakButton = document.querySelector<HTMLButtonElement>('#break')!;
+const closeButton = document.querySelector<HTMLButtonElement>('#close')!;
 
 const requestID = new URL(location.href).searchParams.get('request');
 const demoContext = __CURFEW_BLOCKER_DEMO__ ? developmentBlockerFixture(location.href) : null;
 let challengeIsVisible = false;
+let workBlockMode = false;
 
 function stop(message: string): void {
   statusMessage.textContent = message;
   statusMessage.dataset.tone = 'blocked';
   justification.disabled = true;
   submit.disabled = true;
+  breakButton.disabled = true;
+}
+
+/** Counts the block down and lowers the landscape's sun as it runs out. */
+function tick(workBlock: BlockerWorkBlock): void {
+  const now = new Date();
+  const timeLeft = workBlockTimeLeft(workBlock, now);
+  remaining.hidden = timeLeft === null;
+  remainingTime.textContent = timeLeft ?? '';
+  const progress = workBlockProgress(workBlock, now);
+  if (progress !== null) {
+    document.documentElement.style.setProperty('--block-progress', String(progress));
+  }
+}
+
+function showWorkBlock(response: BlockerDisplayContext, workBlock: BlockerWorkBlock): void {
+  // A work block has no reviewer: a reason opens the site until the block
+  // ends, the same rule as apps on the Mac, or the block's one break opens all.
+  workBlockMode = true;
+  document.title = 'Blocked · Curfew';
+  document.documentElement.dataset.mode = 'block';
+  context.dataset.kind = 'block';
+  task.textContent = workBlock.title;
+  host.textContent = workBlockHeadline(response.hostname, workBlock);
+  hint.textContent = workBlockHint;
+  hint.hidden = false;
+  tick(workBlock);
+  setInterval(() => tick(workBlock), 1000);
+  if (!workBlockAcceptsActions(workBlock)) {
+    question.hidden = true;
+    form.hidden = true;
+    return;
+  }
+  question.textContent = workBlockQuestion;
+  justification.rows = 2;
+  submit.textContent = 'Allow until block ends';
+  submit.disabled = true;
+  breakButton.hidden = false;
+  if (workBlock.canTakeBreak === false) {
+    breakButton.disabled = true;
+    breakButton.textContent = 'Break already used';
+  }
+}
+
+function render(response: BlockerDisplayContext): void {
+  task.textContent = response.taskTitle;
+  if (response.workBlock !== undefined) {
+    showWorkBlock(response, response.workBlock);
+    return;
+  }
+  host.textContent = response.hostname;
+  const prompt = blockerPrompt(response);
+  question.textContent = prompt.question;
+  challengeIsVisible = prompt.isChallenge;
+  if (prompt.isChallenge) {
+    submit.textContent = 'Submit answer';
+  }
+  justification.focus();
 }
 
 async function load(): Promise<void> {
   if (demoContext !== null) {
-    task.textContent = demoContext.taskTitle;
-    host.textContent = demoContext.hostname;
-    question.textContent = demoContext.question;
-    justification.focus();
+    render(demoContext);
     return;
   }
   if (requestID === null) {
@@ -68,30 +131,61 @@ async function load(): Promise<void> {
   const response = (await chromeAPI.runtime.sendMessage({
     type: 'get_blocker_context',
     requestID,
-  })) as BlockerContext | null;
+  })) as BlockerDisplayContext | null;
   if (response === null) {
     stop('This request expired. Open the destination again.');
     return;
   }
-  task.textContent = response.taskTitle;
-  host.textContent = response.hostname;
-  if (response.workBlock !== undefined) {
-    // A work block has no reviewer, so the page states the block and asks nothing.
-    document.title = 'Blocked · Curfew';
-    question.textContent = workBlockNotice(response.workBlock);
-    hint.textContent = workBlockHint;
-    hint.hidden = false;
-    form.hidden = true;
+  render(response);
+}
+
+justification.addEventListener('input', () => {
+  if (workBlockMode && statusMessage.dataset.tone !== 'blocked') {
+    submit.disabled = justification.value.trim().length < 20;
+  }
+});
+
+closeButton.addEventListener('click', () => {
+  void chromeAPI.tabs
+    ?.getCurrent()
+    .then((tab) => (tab?.id === undefined ? undefined : chromeAPI.tabs?.remove(tab.id)));
+});
+
+breakButton.addEventListener('click', () => {
+  if (demoContext !== null) {
+    statusMessage.textContent = 'Preview only.';
     return;
   }
-  const prompt = blockerPrompt(response);
-  question.textContent = prompt.question;
-  challengeIsVisible = prompt.isChallenge;
-  if (prompt.isChallenge) {
-    submit.textContent = 'Submit answer';
+  if (requestID === null) {
+    return;
   }
-  justification.focus();
-}
+  breakButton.disabled = true;
+  statusMessage.textContent = 'Starting your break…';
+  statusMessage.dataset.tone = 'working';
+  void chromeAPI.runtime
+    .sendMessage({ type: 'take_break', requestID })
+    .then((value) => {
+      const outcome = value as ReviewOutcome;
+      if (outcome.status === 'grant') {
+        statusMessage.textContent = 'Break started. Opening the page…';
+        return;
+      }
+      if (outcome.status === 'deny') {
+        breakButton.textContent = 'Break already used';
+        statusMessage.textContent = outcome.reason;
+        statusMessage.dataset.tone = 'blocked';
+        return;
+      }
+      breakButton.disabled = false;
+      statusMessage.textContent = 'Curfew did not answer. Try again.';
+      statusMessage.dataset.tone = 'blocked';
+    })
+    .catch(() => {
+      breakButton.disabled = false;
+      statusMessage.textContent = 'Curfew did not answer. Try again.';
+      statusMessage.dataset.tone = 'blocked';
+    });
+});
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -104,9 +198,11 @@ form.addEventListener('submit', (event) => {
   }
   const message = buildReviewMessage(requestID, justification.value, challengeIsVisible);
   if (message === null) {
-    statusMessage.textContent = challengeIsVisible
-      ? invalidChallengeAnswerMessage
-      : invalidJustificationMessage;
+    statusMessage.textContent = workBlockMode
+      ? workBlockReasonMessage
+      : challengeIsVisible
+        ? invalidChallengeAnswerMessage
+        : invalidJustificationMessage;
     statusMessage.dataset.tone = 'blocked';
     return;
   }

@@ -7,6 +7,17 @@ import { build } from 'esbuild';
 import { buildManifest } from './manifest.mjs';
 
 const packageDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// The blocked page draws with Curfew's web design system, the same package the
+// site uses, so its roles, fonts and theme script are copied, never restated.
+const designDirectory = resolve(packageDirectory, '../../landing/public/site-assets/design');
+const designFiles = [
+  'tokens.css',
+  'theme-init.js',
+  'fonts/Calistoga-Regular.ttf',
+  'fonts/Calistoga-OFL.txt',
+  'fonts/HankenGrotesk.ttf',
+  'fonts/HankenGrotesk-OFL.txt',
+];
 const flavor = process.argv[2];
 if (flavor !== 'development' && flavor !== 'draft' && flavor !== 'production') {
   throw new Error('Build flavor must be development, draft, or production');
@@ -27,6 +38,7 @@ const manifest = buildManifest(flavor, {
 
 await mkdir(outputDirectory, { recursive: true });
 await mkdir(resolve(outputDirectory, 'icons'), { recursive: true });
+await mkdir(resolve(outputDirectory, 'fonts'), { recursive: true });
 await Promise.all([
   build({
     entryPoints: [resolve(packageDirectory, 'src/background.ts')],
@@ -50,6 +62,9 @@ await Promise.all([
   }),
   copyFile(resolve(packageDirectory, 'blocker.html'), resolve(outputDirectory, 'blocker.html')),
   copyFile(resolve(packageDirectory, 'blocker.css'), resolve(outputDirectory, 'blocker.css')),
+  ...designFiles.map((file) =>
+    copyFile(resolve(designDirectory, file), resolve(outputDirectory, file)),
+  ),
   ...[16, 32, 48, 128].map((size) =>
     copyFile(
       resolve(packageDirectory, `icons/icon-${size}.png`),

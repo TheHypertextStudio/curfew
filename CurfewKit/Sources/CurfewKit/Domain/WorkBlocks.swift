@@ -139,6 +139,9 @@ public nonisolated struct WorkBlock: Codable, Equatable, Identifiable, Sendable 
     /// Apps the owner added with a typed reason during this block. A source's
     /// next report never removes them, and they leave with the block.
     public var addedApplicationBundleIDs: Set<String> = []
+    /// Websites the owner allowed with a typed reason from Chrome's blocked
+    /// page. Like added apps, they leave with the block.
+    public var addedWebScopes: Set<BrowserDestinationScope> = []
     /// Each block allows one break, so a break cannot be renewed into a way out.
     public var hasTakenBreak = false
     public var hasEnded: Bool
@@ -149,9 +152,15 @@ public nonisolated struct WorkBlock: Codable, Equatable, Identifiable, Sendable 
         storedContext ?? WorkBlockContext(title: title)
     }
 
+    enum CodingKeys: String, CodingKey {
+        case id, source, key, title, start, plannedEnd, allowList
+        case addedApplicationBundleIDs, addedWebScopes, hasTakenBreak, hasEnded
+    }
+
     var effectiveAllowList: WorkBlockAllowList {
         var list = allowList
         list.applicationBundleIDs.formUnion(addedApplicationBundleIDs)
+        list.webScopes.formUnion(addedWebScopes)
         return list
     }
 
@@ -257,6 +266,16 @@ public nonisolated struct WorkBlockEngine: Codable, Equatable, Sendable {
         }
     }
 
+    /// "Allow until block ends" for a website, by the same rule as for apps.
+    public mutating func allowWebsiteForRunningBlocks(
+        _ scope: BrowserDestinationScope,
+        at date: Date
+    ) {
+        for index in blocks.indices where blocks[index].isRunning(at: date) {
+            blocks[index].addedWebScopes.insert(scope)
+        }
+    }
+
     public mutating func markUnhealthy(_ source: WorkBlockSource) {
         unhealthySources.insert(source)
     }
@@ -337,5 +356,30 @@ public nonisolated struct WorkBlockEngine: Codable, Equatable, Sendable {
     private static func later(_ lhs: Date?, _ rhs: Date?) -> Date? {
         guard let lhs, let rhs else { return nil }
         return max(lhs, rhs)
+    }
+}
+
+/// Blocks saved before websites could be allowed from Chrome's blocked page
+/// have no `addedWebScopes`; they decode with none.
+public extension WorkBlock {
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.source = try container.decode(WorkBlockSource.self, forKey: .source)
+        self.key = try container.decode(String.self, forKey: .key)
+        self.title = try container.decode(String.self, forKey: .title)
+        self.start = try container.decode(Date.self, forKey: .start)
+        self.plannedEnd = try container.decodeIfPresent(Date.self, forKey: .plannedEnd)
+        self.allowList = try container.decode(WorkBlockAllowList.self, forKey: .allowList)
+        self.addedApplicationBundleIDs = try container.decode(
+            Set<String>.self,
+            forKey: .addedApplicationBundleIDs
+        )
+        self.addedWebScopes = try container.decodeIfPresent(
+            Set<BrowserDestinationScope>.self,
+            forKey: .addedWebScopes
+        ) ?? []
+        self.hasTakenBreak = try container.decode(Bool.self, forKey: .hasTakenBreak)
+        self.hasEnded = try container.decode(Bool.self, forKey: .hasEnded)
     }
 }

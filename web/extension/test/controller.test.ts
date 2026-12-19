@@ -5,7 +5,7 @@ import {
   type BrowserControllerDependencies,
   type BrowserReviewOutcome,
 } from '../src/controller';
-import type { BrowserPolicySnapshot, NativeResponse } from '../src/protocol';
+import type { BrowserPolicySnapshot, BrowserWorkBlock, NativeResponse } from '../src/protocol';
 
 const now = new Date('2026-09-08T18:00:00.000Z');
 
@@ -204,6 +204,13 @@ const blockedResearch = {
   error: 'net::ERR_BLOCKED_BY_CLIENT',
   url: 'https://research.example/notes',
 };
+
+function workBlockPolicy(
+  workBlock: BrowserWorkBlock,
+  scopes: BrowserPolicySnapshot['scopes'] = [{ kind: 'origin', origin: 'https://app.snorkel.ai' }],
+): BrowserPolicySnapshot {
+  return policy({ task: { id: 'work-block', title: workBlock.title }, scopes, workBlock });
+}
 
 describe('BrowserPolicyController', () => {
   it('does not replace a newer work navigation after an old request write resumes', async () => {
@@ -929,32 +936,114 @@ describe('BrowserPolicyController', () => {
     });
   });
 
-  it('states the work block on the blocked page and asks for nothing', async () => {
-    const blockPolicy = policy({
-      task: { id: 'work-block', title: 'Snorkel' },
-      scopes: [{ kind: 'origin', origin: 'https://app.snorkel.ai' }],
-      workBlock: { title: 'Snorkel', endsAt: '2026-09-08T18:50:00.000Z' },
-    });
+  it('names the work block on its blocked page', async () => {
+    const workBlock = {
+      title: 'Snorkel',
+      endsAt: '2026-09-08T18:50:00.000Z',
+      startedAt: '2026-09-08T17:50:00.000Z',
+      canTakeBreak: true,
+    };
     const testHarness = harness();
-    await testHarness.controller.cachePolicy(blockPolicy);
+    await testHarness.controller.cachePolicy(workBlockPolicy(workBlock));
     await testHarness.controller.handleNavigationError(blockedResearch);
 
     await expect(testHarness.controller.getBlockerContext('request-1')).resolves.toEqual({
       taskTitle: 'Snorkel',
       hostname: 'research.example',
       question: '',
-      workBlock: { title: 'Snorkel', endsAt: '2026-09-08T18:50:00.000Z' },
+      workBlock,
     });
+  });
+
+  it('asks Curfew to allow a site for the rest of the work block with a reason', async () => {
+    const opened = workBlockPolicy({ title: 'Snorkel' }, [
+      { kind: 'origin', origin: 'https://app.snorkel.ai' },
+      { kind: 'origin', origin: 'https://research.example' },
+    ]);
+    const testHarness = harness({
+      native: async (request) =>
+        response(request, {
+          policy: opened,
+          result: {
+            decision: 'grant',
+            reason: 'Allowed until this block ends.',
+            scope: { kind: 'origin', origin: 'https://research.example' },
+          },
+        }),
+    });
+    await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
+    await testHarness.controller.handleNavigationError(blockedResearch);
+
     await expect(
       testHarness.controller.reviewDestination({
         requestID: 'request-1',
         justification: 'I need these notes for the labeling guide.',
       }),
-    ).resolves.toEqual({
-      status: 'deny',
-      reason: 'This work block keeps this site closed until it ends.',
+    ).resolves.toEqual({ status: 'grant' });
+    expect(testHarness.nativeRequests.at(-1)).toMatchObject({
+      type: 'review_destination',
+      sessionId: policy().sessionID,
+      destination: { origin: 'https://research.example', path: '/notes' },
     });
-    expect(testHarness.nativeRequests).toHaveLength(0);
+    expect(testHarness.data['browserRequest:request-1']).toBeUndefined();
+  });
+
+  it('takes the work block break and reopens the blocked page', async () => {
+    const onBreak = {
+      ...workBlockPolicy({ title: 'Snorkel', canTakeBreak: false }),
+      breakEndsAt: '2026-09-08T18:15:00.000Z',
+    };
+    const testHarness = harness({
+      native: async (request) =>
+        response(request, {
+          policy: onBreak,
+          result: { decision: 'grant', reason: 'Your break has started.' },
+        }),
+    });
+    await testHarness.controller.cachePolicy(
+      workBlockPolicy({ title: 'Snorkel', canTakeBreak: true }),
+    );
+    await testHarness.controller.handleNavigationError(blockedResearch);
+
+    await expect(testHarness.controller.takeBreak('request-1')).resolves.toEqual({
+      status: 'grant',
+    });
+    expect(testHarness.nativeRequests.at(-1)).toEqual({
+      schemaVersion: 'browser-host/1',
+      requestId: expect.any(String),
+      type: 'take_break',
+      sessionId: policy().sessionID,
+    });
+    expect(testHarness.tabUpdates.at(-1)?.url).toContain('research.example');
+  });
+
+  it('keeps the page blocked when the break is already used', async () => {
+    const testHarness = harness({
+      native: async (request) =>
+        response(request, {
+          result: { decision: 'deny', reason: "This block's break is already used." },
+        }),
+    });
+    await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
+    await testHarness.controller.handleNavigationError(blockedResearch);
+    const updates = testHarness.tabUpdates.length;
+
+    await expect(testHarness.controller.takeBreak('request-1')).resolves.toEqual({
+      status: 'deny',
+      reason: "This block's break is already used.",
+    });
+    expect(testHarness.tabUpdates).toHaveLength(updates);
+  });
+
+  it('offers no break outside a work block', async () => {
+    const testHarness = harness();
+    await routeBlockedPage(testHarness);
+
+    await expect(testHarness.controller.takeBreak('request-1')).resolves.toEqual({
+      status: 'deny',
+      reason: 'Only a work block has a break.',
+    });
+    expect(testHarness.nativeRequests.filter((r) => r.type === 'take_break')).toHaveLength(0);
   });
 
   it('treats a stored work block without a title as no policy', async () => {

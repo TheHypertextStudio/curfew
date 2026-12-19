@@ -100,7 +100,9 @@ struct WorkBlockCoordinatorTests {
         #expect(browser.breakEndsAt == nil)
         #expect(browser.workBlock == BrowserWorkBlockContext(
             title: "Snorkel",
-            endsAt: now.addingTimeInterval(50 * 60)
+            endsAt: now.addingTimeInterval(50 * 60),
+            startedAt: now,
+            canTakeBreak: true
         ))
         let blocked = try NormalizedHTTPDestination("https://youtube.com/watch")
         #expect(!browser.allows(blocked, at: now))
