@@ -33,9 +33,13 @@ extension CurfewAppModel {
         guard workBlockAppEnforcer == nil, !isDemoSession,
               !RuntimeEnvironment.isUnitTestHost, !RuntimeEnvironment.isDemoFixture else { return }
         let panel = WorkBlockBlockedPanel(coordinator: workBlocks)
+        let judge = WorkBlockJudge(
+            safety: workBlockSafetySet,
+            model: FoundationModelsWorkBlockJudge.make()
+        )
         let enforcer = WorkBlockAppEnforcer(
             system: .live(
-                showBlocked: { panel.show(bundleID: $0, kind: $1) },
+                showBlocked: { panel.show(bundleID: $0, kind: $1, verdict: $2) },
                 profileFocus: { (try? BrowserNativeStore().profileFocus()) ?? [] }
             ),
             policy: { [weak self] in
@@ -48,7 +52,10 @@ extension CurfewAppModel {
                     safety: workBlockSafetySet
                 )
             },
-            auditLog: auditLog
+            auditLog: auditLog,
+            judge: { change, policy in
+                await judge.verdict(for: change, input: WorkBlockJudgeInput(policy: policy))
+            }
         )
         enforcer.start()
         workBlockCalendar.start()
