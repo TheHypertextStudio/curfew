@@ -929,6 +929,43 @@ describe('BrowserPolicyController', () => {
     });
   });
 
+  it('states the work block on the blocked page and asks for nothing', async () => {
+    const blockPolicy = policy({
+      task: { id: 'work-block', title: 'Snorkel' },
+      scopes: [{ kind: 'origin', origin: 'https://app.snorkel.ai' }],
+      workBlock: { title: 'Snorkel', endsAt: '2026-09-08T18:50:00.000Z' },
+    });
+    const testHarness = harness();
+    await testHarness.controller.cachePolicy(blockPolicy);
+    await testHarness.controller.handleNavigationError(blockedResearch);
+
+    await expect(testHarness.controller.getBlockerContext('request-1')).resolves.toEqual({
+      taskTitle: 'Snorkel',
+      hostname: 'research.example',
+      question: '',
+      workBlock: { title: 'Snorkel', endsAt: '2026-09-08T18:50:00.000Z' },
+    });
+    await expect(
+      testHarness.controller.reviewDestination({
+        requestID: 'request-1',
+        justification: 'I need these notes for the labeling guide.',
+      }),
+    ).resolves.toEqual({
+      status: 'deny',
+      reason: 'This work block keeps this site closed until it ends.',
+    });
+    expect(testHarness.nativeRequests).toHaveLength(0);
+  });
+
+  it('treats a stored work block without a title as no policy', async () => {
+    const broken = { ...policy(), workBlock: { endsAt: now.toISOString() } };
+    const testHarness = harness({ stored: { browserPolicy: broken } });
+
+    await testHarness.controller.handleNavigationError(blockedResearch);
+
+    expect(testHarness.tabUpdates).toHaveLength(0);
+  });
+
   it('installs a bounded grant before reopening the exact original URL', async () => {
     const grantedPolicy = policy({
       grants: [

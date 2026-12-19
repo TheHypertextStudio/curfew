@@ -50,6 +50,29 @@ session's block with no planned end, and a nil snapshot ends it. The Chrome
 native host publishes Docket's own scopes plus the sites in the running
 block's profile, so a profile widens the browser policy and never narrows it.
 
+## Websites during a block
+
+Website limits never depend on Docket. Setup needs only the Curfew Browser
+extension to answer once; "Limit Chrome during work" then turns on without a
+Docket account. While a block runs with no Docket task, the native host
+publishes a `browser-policy/1` snapshot built from the block alone: the
+profile's sites as scopes, no grants, the block's break as `breakEndsAt`, and a
+`workBlock` object with the block's title and planned end. The work block tick
+in `CurfewAppModel` republishes it once a second only when the merged block
+policy changes, so Chrome follows a block that starts, breaks or ends without
+waiting for a Docket poll. A stored block policy is cleared as soon as the
+block ends; the rule that keeps a retained Docket policy until Docket confirms
+its end does not apply to it.
+
+Nobody reviews access outside Docket, so Chrome's blocked page for a block
+asks nothing. It names the block, the site and the time the block ends, and
+says to add the site to the profile for later blocks. The extension answers
+a review request for such a policy with a denial and never calls the native
+host. A running Docket task keeps its own review, with the block's sites added.
+
+Rollback: reverting this change returns Chrome to Docket-only limits. Blocks
+started by hand, by calendar or by script then limit apps but not Chrome.
+
 ## Apps during a block
 
 `WorkBlockAppEnforcer` keeps every app outside the running block in the

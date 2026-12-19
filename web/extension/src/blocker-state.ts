@@ -8,6 +8,26 @@ export interface BlockerDisplayContext extends BlockerPromptContext {
   hostname: string;
 }
 
+export interface BlockerWorkBlock {
+  title: string;
+  endsAt?: string;
+}
+
+export const workBlockHint =
+  'To open this site in later blocks, add it to the profile in Curfew Settings → Work blocks.';
+
+/** What a work block's blocked page says instead of asking for a reason. */
+export function workBlockNotice(workBlock: BlockerWorkBlock, locale?: string): string {
+  if (workBlock.endsAt === undefined) {
+    return 'Blocked until this work block ends.';
+  }
+  const time = new Date(workBlock.endsAt).toLocaleTimeString(locale, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return `Blocked until ${time}.`;
+}
+
 export const invalidJustificationMessage = 'Justification must contain 20 to 1,000 characters.';
 export const invalidChallengeAnswerMessage = 'Challenge answer must contain 1 to 1,000 characters.';
 

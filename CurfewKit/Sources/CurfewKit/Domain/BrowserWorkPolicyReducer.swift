@@ -18,6 +18,20 @@ public nonisolated struct BrowserVisibleTask: Codable, Equatable, Sendable {
     }
 }
 
+/// The running work block a policy comes from when no Docket task is running.
+/// Chrome shows it on the blocked page. Nobody reviews access outside Docket,
+/// so a site the block's profile leaves out stays blocked until the block ends.
+public nonisolated struct BrowserWorkBlockContext: Codable, Equatable, Sendable {
+    public let title: String
+    /// `nil` while the block has no planned end.
+    public let endsAt: Date?
+
+    public init(title: String, endsAt: Date?) {
+        self.title = title
+        self.endsAt = endsAt
+    }
+}
+
 public nonisolated struct BrowserRetainedSessionIdentity: Codable, Equatable, Sendable {
     public nonisolated enum ValidationError: Error, Equatable {
         case invalidIdentifier
@@ -76,10 +90,35 @@ public nonisolated struct BrowserPolicySnapshot: Codable, Equatable, Sendable {
     public let breakEndsAt: Date?
     public let connectionIsHealthy: Bool
     public let generatedAt: Date
+    /// Set only when a work block, not a Docket task, produced this policy.
+    public var workBlock: BrowserWorkBlockContext?
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, sessionID, task, tracking, scopes, grants, breakEndsAt
-        case connectionIsHealthy, generatedAt
+        case connectionIsHealthy, generatedAt, workBlock
+    }
+
+    /// The policy for a work block that runs without a Docket task: only the
+    /// profile's sites are open, and a break opens everything until it ends.
+    public static func forWorkBlock(
+        sessionID: UUID,
+        context: BrowserWorkBlockContext,
+        scopes: Set<BrowserDestinationScope>,
+        breakEndsAt: Date?,
+        generatedAt: Date
+    ) -> Self {
+        Self(
+            schemaVersion: "browser-policy/1",
+            sessionID: sessionID,
+            task: BrowserVisibleTask(id: "work-block", title: context.title),
+            tracking: .running,
+            scopes: scopes,
+            grants: [],
+            breakEndsAt: breakEndsAt,
+            connectionIsHealthy: true,
+            generatedAt: generatedAt,
+            workBlock: context
+        )
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -97,6 +136,7 @@ public nonisolated struct BrowserPolicySnapshot: Codable, Equatable, Sendable {
         }
         try container.encode(connectionIsHealthy, forKey: .connectionIsHealthy)
         try container.encode(generatedAt, forKey: .generatedAt)
+        try container.encodeIfPresent(workBlock, forKey: .workBlock)
     }
 
     /// The same snapshot with a work block's saved sites added to its scopes.
@@ -111,7 +151,8 @@ public nonisolated struct BrowserPolicySnapshot: Codable, Equatable, Sendable {
             grants: grants,
             breakEndsAt: breakEndsAt,
             connectionIsHealthy: connectionIsHealthy,
-            generatedAt: generatedAt
+            generatedAt: generatedAt,
+            workBlock: workBlock
         )
     }
 

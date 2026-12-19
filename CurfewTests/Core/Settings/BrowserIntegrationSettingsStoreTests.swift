@@ -34,19 +34,17 @@ struct BrowserIntegrationSettingsStoreTests {
         #expect(restored.mappings == [mapping])
     }
 
-    @Test("Enforcement stays off until Docket and Chrome have each connected once")
-    func setupGateRequiresBothConnections() {
+    @Test("Website limits need the Chrome extension once and never Docket")
+    func setupGateRequiresOnlyChrome() {
         var settings = BrowserIntegrationSettings()
 
-        let enabledBeforeSetup = settings.setEnforcementEnabled(true)
-        #expect(!enabledBeforeSetup)
-        settings.recordDocketConnection()
         let enabledBeforeChrome = settings.setEnforcementEnabled(true)
         #expect(!enabledBeforeChrome)
         settings.recordChromeConnection()
-        let enabledAfterSetup = settings.setEnforcementEnabled(true)
-        #expect(enabledAfterSetup)
+        let enabledWithoutDocket = settings.setEnforcementEnabled(true)
+        #expect(enabledWithoutDocket)
         #expect(settings.enforcementEnabled)
+        #expect(!settings.docketConnectedOnce)
     }
 
     @Test("Removing a mapping persists the remaining normalized list")

@@ -14,6 +14,9 @@ final class WorkBlockCoordinator {
     private(set) var engine: WorkBlockEngine
     private(set) var settings: WorkBlockSettings
     @ObservationIgnored private let store: WorkBlockStore
+    /// One ID for the whole run of blocks, so Chrome keeps a blocked page's
+    /// request while the same blocks run and drops it once they end.
+    @ObservationIgnored private var browserSessionID: UUID?
 
     static let breakLength: TimeInterval = 15 * 60
     /// A reason shorter than this is a reflex, not a reason.
@@ -181,15 +184,33 @@ final class WorkBlockCoordinator {
         persist()
     }
 
-    /// The snapshot the Chrome native host publishes: Docket's own scopes plus
-    /// the sites saved in the running block's profile.
+    /// The snapshot the Chrome native host publishes. A Docket task keeps its
+    /// own scopes and review, plus the sites saved in the running block's
+    /// profile. A block started any other way limits Chrome on its own, so
+    /// website limits never depend on Docket.
     func browserPolicy(
         from snapshot: BrowserPolicySnapshot?,
         at date: Date
     ) -> BrowserPolicySnapshot? {
-        guard let snapshot else { return nil }
-        guard let policy = engine.policy(at: date) else { return snapshot }
-        return snapshot.addingScopes(policy.allowList.webScopes)
+        guard let policy = engine.policy(at: date) else {
+            browserSessionID = nil
+            return snapshot
+        }
+        if let snapshot {
+            return snapshot.addingScopes(policy.allowList.webScopes)
+        }
+        let sessionID = browserSessionID ?? UUID()
+        browserSessionID = sessionID
+        return .forWorkBlock(
+            sessionID: sessionID,
+            context: BrowserWorkBlockContext(
+                title: policy.blocks.first?.title ?? "Work block",
+                endsAt: policy.plannedEnd
+            ),
+            scopes: policy.allowList.webScopes,
+            breakEndsAt: engine.breakEnd(at: date),
+            generatedAt: date
+        )
     }
 
     func saveProfile(_ profile: WorkBlockProfile) {
