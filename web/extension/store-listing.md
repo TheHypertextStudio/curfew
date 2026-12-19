@@ -1,14 +1,13 @@
 # Chrome Web Store listing
 
 This file gives the Curfew release engineer the exact dashboard copy and declarations for the
-unlisted internal release. The engineer must upload the keyless draft first, pin the assigned
-public key and item ID in the production package, and submit that replacement with deferred
-publishing.
+public release. The engineer must upload the keyless draft first, pin the assigned public key and
+item ID in the production package, and submit that replacement with deferred publishing.
 
 ## Listing
 
 - Name: `Curfew Browser`
-- Summary: `Blocks unapproved Chrome destinations while you work on a tracked Docket task.`
+- Summary: `Limits Chrome to the websites you choose during a Curfew work block.`
 - Category: `Productivity`
 - Language: `English (United States)`
 - Homepage: `https://thecurfew.app`
@@ -16,50 +15,59 @@ publishing.
 
 Use this detailed description:
 
-> Curfew Browser keeps top-level Chrome navigation tied to the task you are tracking in Docket.
-> Curfew allows destinations already attached to the task or mapped by you. It blocks an unknown
-> destination before the page loads and asks what you will do there, what you will produce, and
-> why the destination helps. Docket and Athena can grant a bounded origin or path prefix, ask one
-> follow-up question, or deny access. Grants expire after 30 minutes or when the work session ends.
-> The extension fails closed from its cached policy when Curfew, Docket, or Athena is unavailable.
+> Curfew Browser is the Chrome half of Curfew for Mac. When a work block starts, Chrome opens only
+> the websites saved in that block's profile. Any other site is stopped before it loads, and the
+> page says when the block ends. A block can start by hand, from your calendar, from a script, or
+> from a Docket task.
+>
+> If you connect Docket, a site outside the task can be requested: you say what you will do there
+> and what you will produce, and Docket and Athena can open that site or path for up to 30 minutes.
+>
+> The extension keeps its last rules when the Curfew app is unavailable, so a block stays in force.
+> It needs the Curfew app for Mac, which you can download at https://thecurfew.app.
 
 ## Single purpose and permissions
 
 Use this single-purpose statement:
 
-> Enforce Curfew's task-scoped destination policy on top-level HTTP and HTTPS navigation.
+> Enforce Curfew's work block website limits on top-level HTTP and HTTPS navigation.
 
 Use these permission justifications:
 
-- `declarativeNetRequest`: Curfew must block unknown top-level navigation before the destination
-  page loads and install higher-priority allow rules for approved scopes.
-- Host access for `http://*/*` and `https://*/*`: Curfew enforces the same top-level destination
-  policy across the sites a user can visit. It does not block or inspect page subresources.
+- `declarativeNetRequest`: Curfew must block a site outside the running work block before the page
+  loads, and install higher-priority allow rules for the block's sites.
+- Host access for `http://*/*` and `https://*/*`: Curfew applies the same limits to every site a
+  user can visit. It does not block or inspect page subresources.
 - `tabs` and `webNavigation`: Curfew must identify the blocked top-level tab, show the extension's
-  local blocker page, and reopen the requested URL only after a grant is installed.
+  local blocked page, and reopen the requested URL only after access is granted.
 - `nativeMessaging`: The extension exchanges versioned policy, review, and heartbeat messages with
   the locally installed Curfew app.
-- `storage`: The extension caches the last policy and pending one-question challenge so it remains
-  fail closed across worker suspension, browser restart, or loss of the native host.
+- `storage`: The extension caches the last policy and any pending request so limits stay in force
+  across worker suspension, browser restart, or loss of the Curfew app.
 - `alarms`: Chrome can suspend the MV3 worker. Alarms refresh policy, expire grants and breaks, and
-  restore the policy watcher after a native-host failure.
+  restore the policy watcher after the Curfew app restarts.
 
 ## Data declarations
 
 Declare handling of website activity because the extension observes top-level destination URLs.
-For an unknown destination, Curfew sends the normalized origin and path, current organization and
-task identifiers, and the user's review answer to Docket and Athena. Normalization removes URL
-credentials, query strings, fragments, and default ports. Known destinations stay local.
+Without Docket, nothing leaves the device: the extension compares each destination with the rules
+the local Curfew app publishes. With Docket connected, a request for an unknown destination sends
+the normalized origin and path, the current organization and task identifiers, and the user's
+answer to Docket and Athena. Normalization removes URL credentials, query strings, fragments, and
+default ports.
 
 Declare that Curfew does not sell data, use it for advertising, use it for credit decisions, or
-transfer it outside the task-enforcement purpose. Curfew does not inspect page content or
-subresources. It does not persist completed justifications or challenge answers. The local audit
-log stores only the hostname, decision, and scope kind.
+transfer it outside the work-limit purpose. Curfew does not inspect page content or subresources.
+It does not persist completed justifications or answers. The local audit log stores only the
+hostname, decision, and scope kind.
 
 ## Distribution and review
 
-Choose `Unlisted` distribution and deferred publishing. Supply the notarized Curfew app and a
-temporary Docket reviewer account through the dashboard's private test-instructions fields. Do not
-put credentials in this repository. Tell the reviewer to connect Curfew to Docket, start a test
-task, enable task browser enforcement, visit an unknown destination, and submit a concrete answer
-through the blocker page.
+Choose `Public` distribution and deferred publishing, so the app and the help page can link to the
+listing and people can find it by name. Give the reviewer the notarized Curfew app through the
+dashboard's private test-instructions field. No account is needed. Use these instructions:
+
+> Install Curfew from the attached link and open it. In Settings → Work blocks, add a profile named
+> Review with the website example.com. In Settings → Integrations, turn on Limit Chrome during
+> work. From the Curfew menu, start a 25-minute block with the Review profile. In Chrome,
+> example.com opens and any other site shows Curfew's blocked page with the block's end time.
