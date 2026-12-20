@@ -9,11 +9,20 @@ import Observation
 protocol AccountSyncTransporting: AnyObject {
     func connect(deviceID: UUID, callbacks: AccountSyncTransportCallbacks)
     func publishDeviceStatus(_ report: DeviceStatusReport, deviceID: UUID)
+    func publishLocalSchedule(
+        _ schedule: WeeklySchedule,
+        enrollment: AccountDeviceEnrollment
+    )
     func disconnect()
     func disconnectAndWaitForPendingOperations() async
 }
 
 extension AccountSyncTransporting {
+    func publishLocalSchedule(
+        _: WeeklySchedule,
+        enrollment _: AccountDeviceEnrollment
+    ) {}
+
     func disconnectAndWaitForPendingOperations() async {
         disconnect()
     }
@@ -30,6 +39,8 @@ struct AccountSyncTransportCallbacks {
     var onRemoteSchedule: (WeeklySchedule) -> Void = { _ in }
     /// Every account settings record was read and accepted.
     var onEncryptedSettingsRead: (Date) -> Void = { _ in }
+    /// All queued local account settings records were accepted by the coordinator.
+    var onEncryptedSettingsPublished: (Date) -> Void = { _ in }
 }
 
 @MainActor
@@ -57,6 +68,7 @@ final class AccountSyncEngine {
 
     private let transport: any AccountSyncTransporting
     @ObservationIgnored private var hasPendingEncryptedChanges = false
+    @ObservationIgnored private var hasUnpublishableLocalChanges = false
     /// A coordinator poll proves only the connection. Settings count as
     /// synchronized once a settings read in the same healthy stretch also
     /// verified, decrypted, and accepted the account's encrypted records.
@@ -134,6 +146,10 @@ final class AccountSyncEngine {
                 onEncryptedSettingsRead: { [weak self] date in
                     guard let self, lifecycleGeneration == generation else { return }
                     markEncryptedSettingsRead(at: date)
+                },
+                onEncryptedSettingsPublished: { [weak self] date in
+                    guard let self, lifecycleGeneration == generation else { return }
+                    markEncryptedSettingsPublished(at: date)
                 }
             )
         )
@@ -146,6 +162,7 @@ final class AccountSyncEngine {
         }
         isActive = false
         hasPendingEncryptedChanges = false
+        hasUnpublishableLocalChanges = false
         clearConfirmations()
         requiresAuthentication = false
         syncStatus = .accountFree
@@ -177,8 +194,20 @@ final class AccountSyncEngine {
     /// settings value is accepted by this API.
     func noteLocalSettingsChanged() {
         guard isActive else { return }
+        hasUnpublishableLocalChanges = true
         hasPendingEncryptedChanges = true
         syncStatus = .pendingEncryption
+    }
+
+    /// Seals and queues a local schedule edit for publication over E2EE sync.
+    func publishLocalSchedule(
+        _ schedule: WeeklySchedule,
+        enrollment: AccountDeviceEnrollment
+    ) {
+        guard isActive else { return }
+        hasPendingEncryptedChanges = true
+        syncStatus = .pendingEncryption
+        transport.publishLocalSchedule(schedule, enrollment: enrollment)
     }
 
     func receiveAuthenticatedWakeStatus(_ update: AccountWakeStatusUpdate) {
@@ -214,6 +243,13 @@ final class AccountSyncEngine {
     func markEncryptedSettingsRead(at date: Date) {
         guard isActive else { return }
         encryptedSettingsConfirmed = true
+        guard connectionConfirmed else { return }
+        syncStatus = confirmedStatus(at: date)
+    }
+
+    func markEncryptedSettingsPublished(at date: Date) {
+        guard isActive, !hasUnpublishableLocalChanges else { return }
+        hasPendingEncryptedChanges = false
         guard connectionConfirmed else { return }
         syncStatus = confirmedStatus(at: date)
     }

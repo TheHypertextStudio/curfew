@@ -38,7 +38,9 @@ range, and unknown-key rules checked on top of the generated type. It rejects an
 record that reuses an accepted version, using a Keychain ledger that survives
 relaunch. The newest accepted schedule enters the same queue as a local edit,
 so the cooldown and lockout rules apply. Any failure marks the settings channel
-unhealthy. This Mac does not yet publish its own edits.
+unhealthy. Local schedule edits are sealed as signed `account_settings`
+(`AccountScheduleV1`) records, queued in the ordered outbox, and published
+to `/sync/records`, while anti-bypass cooldowns still gate loosening locally.
 The account shows as synchronized only when two facts hold together: a
 coordinator poll succeeded, and a settings read verified, decrypted, and
 accepted every account settings record, including the case of no records yet.

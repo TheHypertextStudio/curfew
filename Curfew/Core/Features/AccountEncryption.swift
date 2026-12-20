@@ -590,13 +590,27 @@ private func canonicalJSON(_ object: [String: Any]) throws -> Data {
 
 extension AccountEncryptedRecord {
     func policyWireRecord() throws -> CurfewProtocols.EncryptedRecord {
-        guard namespace == .policy, cipherSuite == "AES-256-GCM",
+        guard namespace == .policy else {
+            throw AccountEncryptionError.invalidKeyMaterial
+        }
+        return try wireRecord()
+    }
+
+    func wireRecord() throws -> CurfewProtocols.EncryptedRecord {
+        guard cipherSuite == "AES-256-GCM",
               signatureAlgorithm == "ES256-P1363-SHA256" else {
             throw AccountEncryptionError.invalidKeyMaterial
         }
+        let wireNamespace: CurfewProtocols.EncryptedRecordNamespace = switch namespace {
+        case .accountSettings: .accountSettings
+        case .policy: .policy
+        case .callbacks: .callbacks
+        case .campaigns: .campaigns
+        case .wakePolicy: throw AccountEncryptionError.invalidKeyMaterial
+        }
         return CurfewProtocols.EncryptedRecord(
             aadDigest: aadDigest, cipherSuite: .aes256Gcm, ciphertext: ciphertext,
-            keyEpoch: keyEpoch, namespace: .policy, nonce: nonce,
+            keyEpoch: keyEpoch, namespace: wireNamespace, nonce: nonce,
             recordID: recordID.uuidString.lowercased(), signature: signature,
             signatureAlgorithm: .es256P1363Sha256,
             updatedAt: signedUpdatedAt ?? wireDate(updatedAt), version: version,
