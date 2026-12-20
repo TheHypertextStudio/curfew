@@ -45,7 +45,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     private let socketEnabled: Bool
     private let clock = ContinuousClock()
     private var startedAt = ContinuousClock.now
-    private var reconciliation = AccountSyncReconciliationSchedule()
+    var reconciliation = AccountSyncReconciliationSchedule()
     private nonisolated(unsafe) var reconciliationTasks: [
         AccountSyncReconciliationSchedule.Channel: Task<Void, Never>
     ] =
@@ -65,6 +65,9 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
         service: DocketTimeGoalConnection().service(store: CommitmentTimeGoalStore()),
         occurrences: commitmentOccurrences, keyStore: keyStore, now: now
     )
+    lazy var accountSettingsPublisher = AccountSettingsPublisher(
+        secretStore: secretStore, keyStore: keyStore, now: now
+    )
     nonisolated(unsafe) var resultPublicationTask: Task<Void, Error>?
     var resultPublicationGeneration = 0
     var publishedResults: [(
@@ -79,6 +82,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     var onRemoteOverride: ((AccountRemoteOverride?) -> Void)?
     var onRemoteSchedule: ((WeeklySchedule) -> Void)?
     var onEncryptedSettingsRead: ((Date) -> Void)?
+    var onEncryptedSettingsPublished: ((Date) -> Void)?
     var onRemoteCommandResult: ((CurfewKit.RemoteCommandResult) -> Void)?
     var onFailure: ((String) -> Void)?
     var healthyChannels: Set<AccountHealthChannel> = []
@@ -161,6 +165,7 @@ extension NativeAccountSyncTransport {
         onRemoteOverride = callbacks.onRemoteOverride
         onRemoteSchedule = callbacks.onRemoteSchedule
         onEncryptedSettingsRead = callbacks.onEncryptedSettingsRead
+        onEncryptedSettingsPublished = callbacks.onEncryptedSettingsPublished
         onRemoteCommandResult = callbacks.onRemoteCommandResult
         onFailure = callbacks.onFailure
         let generation = connectionGeneration
@@ -224,6 +229,7 @@ extension NativeAccountSyncTransport {
         onRemoteOverride = nil
         onRemoteSchedule = nil
         onEncryptedSettingsRead = nil
+        onEncryptedSettingsPublished = nil
         onRemoteCommandResult = nil
         onFailure = nil
         healthyChannels.removeAll()
@@ -278,7 +284,7 @@ extension NativeAccountSyncTransport {
         publishedResults.removeAll()
     }
 
-    private var elapsed: Duration {
+    var elapsed: Duration {
         startedAt.duration(to: clock.now)
     }
 
@@ -326,7 +332,7 @@ extension NativeAccountSyncTransport {
         }
     }
 
-    private func launchDueReconciliations(deviceID: UUID, generation: Int) {
+    func launchDueReconciliations(deviceID: UUID, generation: Int) {
         for channel in reconciliation.beginDue(at: elapsed) {
             reconciliationTasks[channel] = Task { [weak self] in
                 guard let self else { return }
@@ -341,21 +347,6 @@ extension NativeAccountSyncTransport {
                 reconciliation.finish(channel, at: elapsed, succeeded: succeeded)
                 reconciliationTasks[channel] = nil
             }
-        }
-    }
-
-    static func healthChannel(
-        _ channel: AccountSyncReconciliationSchedule
-            .Channel
-    ) -> AccountHealthChannel {
-        switch channel {
-        case .commands: .remoteCommands
-        case .overrides: .remoteOverride
-        case .wake: .accountState
-        case .peers: .peerDevices
-        case .results: .commandResults
-        case .settings: .encryptedSettings
-        case .commitments: .commitmentVerification
         }
     }
 

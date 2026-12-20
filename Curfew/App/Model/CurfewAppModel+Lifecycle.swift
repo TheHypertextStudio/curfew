@@ -257,8 +257,13 @@ extension CurfewAppModel {
         guard !isDemoSession else { return }
         if SyncAuthorityResolver.allowsCloudKit(account: settings.accountSync) {
             cloudKitSyncEngine.push(settings)
-        } else {
-            accountSyncEngine.noteLocalSettingsChanged()
+        } else if !isApplyingRemoteSchedule {
+            if settings.schedule != oldValue.schedule,
+               let enrollment = settings.accountSync.enrollment {
+                accountSyncEngine.publishLocalSchedule(settings.schedule, enrollment: enrollment)
+            } else {
+                accountSyncEngine.noteLocalSettingsChanged()
+            }
         }
         if remoteEligibilityChanged, settings.accountSync.isEnrolled {
             publishDeviceStatus(trigger: .configuration)

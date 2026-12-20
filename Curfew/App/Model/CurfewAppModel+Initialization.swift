@@ -108,6 +108,8 @@ extension CurfewAppModel {
             // can be hours old. Stamping the request with that stale time
             // would shorten the cooldown, so read the clock first.
             currentTime = enforcementClock()
+            isApplyingRemoteSchedule = true
+            defer { isApplyingRemoteSchedule = false }
             queueScheduleUpdate(schedule, requestedBy: .app)
         }
     }

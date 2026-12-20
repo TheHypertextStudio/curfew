@@ -12,6 +12,30 @@ private let commitmentSyncLogger = Logger(
 /// account sync drains on the results channel.
 @MainActor
 extension NativeAccountSyncTransport {
+    static func healthChannel(
+        _ channel: AccountSyncReconciliationSchedule
+            .Channel
+    ) -> AccountHealthChannel {
+        switch channel {
+        case .commands: .remoteCommands
+        case .overrides: .remoteOverride
+        case .wake: .accountState
+        case .peers: .peerDevices
+        case .results: .commandResults
+        case .settings: .encryptedSettings
+        case .commitments: .commitmentVerification
+        }
+    }
+
+    func publishLocalSchedule(
+        _ schedule: WeeklySchedule,
+        enrollment: CurfewKit.AccountDeviceEnrollment
+    ) {
+        accountSettingsPublisher.enqueueBestEffort(schedule: schedule, enrollment: enrollment)
+        reconciliation.invalidate(at: elapsed)
+        launchDueReconciliations(deviceID: enrollment.deviceID, generation: connectionGeneration)
+    }
+
     /// Publishes queued encrypted records before command results, and skips the
     /// network entirely when neither has anything waiting.
     func reconcileResults(deviceID: UUID, generation: Int) async throws {
@@ -59,37 +83,59 @@ extension NativeAccountSyncTransport {
         guard let sender = encryptedRecordSender?.sender
         else { throw NativeAccountSyncError.invalidResponse }
         let credentials = try currentCredentials(deviceID: deviceID)
-        try await sender.flush { entry in
-            guard self.isCurrentConnection(generation) else { throw CancellationError() }
-            let queued = try JSONDecoder().decode(
-                CurfewProtocols.EncryptedRecord.self,
-                from: entry.encryptedRecord
-            )
-            guard try ProtocolV2Bridge.matchesEncryptedRecord(
-                queued, queued: entry.encryptedRecord, recordID: entry.recordID,
-                counter: entry.counter, writerDeviceID: deviceID
-            ) else { throw NativeAccountSyncError.invalidResponse }
-            let response: Data
-            do {
-                response = try await self.authorizedHTTP.post(
-                    path: "/sync/records", body: entry.encryptedRecord, deviceID: deviceID,
-                    accessToken: credentials.accessToken,
-                    signingPrivateKey: credentials.keys.signingPrivateKey
+        var flushedSettings = false
+        while try !outbox.pending().isEmpty {
+            var acknowledgedSettings: [EncryptedRecordOutbox.Entry] = []
+            try await sender.flush { entry in
+                guard self.isCurrentConnection(generation) else { throw CancellationError() }
+                let queued = try JSONDecoder().decode(
+                    CurfewProtocols.EncryptedRecord.self,
+                    from: entry.encryptedRecord
                 )
-            } catch NativeAccountSyncError.rejected(409) {
-                guard try await self.alreadyAccepted(
-                    entry, deviceID: deviceID, generation: generation, credentials: credentials
+                guard try ProtocolV2Bridge.matchesEncryptedRecord(
+                    queued, queued: entry.encryptedRecord, recordID: entry.recordID,
+                    counter: entry.counter, writerDeviceID: deviceID
                 ) else { throw NativeAccountSyncError.invalidResponse }
-                return
+                try await self.postOrConfirmAccepted(
+                    entry, deviceID: deviceID, generation: generation, credentials: credentials
+                )
+                if queued.namespace == .accountSettings {
+                    acknowledgedSettings.append(entry)
+                }
             }
-            guard self.isCurrentConnection(generation),
+            for entry in acknowledgedSettings {
+                flushedSettings = true
+                try accountSettingsPublisher.didFlush(
+                    recordID: entry.recordID, encryptedRecord: entry.encryptedRecord
+                )
+            }
+        }
+        if flushedSettings, !accountSettingsPublisher.hasDeferredSchedule {
+            onEncryptedSettingsPublished?(now())
+        }
+    }
+
+    private func postOrConfirmAccepted(
+        _ entry: EncryptedRecordOutbox.Entry,
+        deviceID: UUID,
+        generation: Int,
+        credentials: (accessToken: String, keys: AccountDeviceKeyMaterial)
+    ) async throws {
+        do {
+            let response = try await authorizedHTTP.post(
+                path: "/sync/records", body: entry.encryptedRecord, deviceID: deviceID,
+                accessToken: credentials.accessToken,
+                signingPrivateKey: credentials.keys.signingPrivateKey
+            )
+            guard isCurrentConnection(generation),
                   try ProtocolV2Bridge.matchesEncryptedRecordAcceptance(
-                      response,
-                      queued: entry.encryptedRecord,
-                      recordID: entry.recordID,
-                      counter: entry.counter,
-                      writerDeviceID: deviceID
+                      response, queued: entry.encryptedRecord, recordID: entry.recordID,
+                      counter: entry.counter, writerDeviceID: deviceID
                   ) else { throw NativeAccountSyncError.invalidResponse }
+        } catch NativeAccountSyncError.rejected(409) {
+            guard try await alreadyAccepted(
+                entry, deviceID: deviceID, generation: generation, credentials: credentials
+            ) else { throw NativeAccountSyncError.invalidResponse }
         }
     }
 

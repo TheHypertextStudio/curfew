@@ -20,6 +20,23 @@ enum AccountSettingsSchedulePayload {
         "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"
     ]
 
+    static func payload(from schedule: CurfewKit.WeeklySchedule) throws -> AccountScheduleV1 {
+        let days = try AccountScheduleDaysV1(
+            friday: dayPayload(from: schedule.rule(for: .friday)),
+            monday: dayPayload(from: schedule.rule(for: .monday)),
+            saturday: dayPayload(from: schedule.rule(for: .saturday)),
+            sunday: dayPayload(from: schedule.rule(for: .sunday)),
+            thursday: dayPayload(from: schedule.rule(for: .thursday)),
+            tuesday: dayPayload(from: schedule.rule(for: .tuesday)),
+            wednesday: dayPayload(from: schedule.rule(for: .wednesday))
+        )
+        return AccountScheduleV1(days: days, schemaVersion: 1)
+    }
+
+    static func encode(_ schedule: CurfewKit.WeeklySchedule) throws -> Data {
+        try payload(from: schedule).jsonData()
+    }
+
     static func schedule(from plaintext: Data) throws -> CurfewKit.WeeklySchedule {
         try rejectUnknownKeys(in: plaintext)
         let payload = try AccountScheduleV1(data: plaintext)
@@ -78,6 +95,30 @@ enum AccountSettingsSchedulePayload {
         )
     }
 
+    private static func dayPayload(from rule: DayRule) throws -> AccountScheduleDayV1 {
+        if let limit = rule.hoursLimitMinutes, !(1 ... 1440).contains(limit) {
+            throw NativeAccountSyncError.invalidResponse
+        }
+        let mode: AccountScheduleModeV1 = switch rule.mode {
+        case .time: .time
+        case .hours: .hours
+        case .combined: .combined
+        }
+        return AccountScheduleDayV1(
+            exception: rule.exception.map { _ in AccountScheduleExceptionV1() },
+            hoursLimitMinutes: rule.hoursLimitMinutes,
+            isDayOff: rule.isDayOff,
+            lockTime: formatMinutes(rule.lockMinutes),
+            mode: mode,
+            unlockTime: formatMinutes(rule.unlockMinutes)
+        )
+    }
+
+    private static func formatMinutes(_ total: Int) -> String {
+        let normalized = ((total % 1440) + 1440) % 1440
+        return String(format: "%02d:%02d", normalized / 60, normalized % 60)
+    }
+
     /// The protocol's `LocalTime` pattern, `^([01][0-9]|2[0-3]):[0-5][0-9]$`.
     private static func minutes(_ text: String) -> Int? {
         let digits = Array(text.utf8)
@@ -122,6 +163,10 @@ struct AccountSettingsVersionLedger {
             throw NativeAccountSyncError.invalidResponse
         }
         return .alreadyAccepted
+    }
+
+    func acceptedVersion(for recordID: UUID) throws -> Int {
+        try entries()[recordID.uuidString.lowercased()]?.version ?? 0
     }
 
     func accept(_ record: AccountEncryptedRecord) throws {

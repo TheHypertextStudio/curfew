@@ -207,6 +207,7 @@ final class CurfewAppModel: NSObject {
     /// records only; CloudKit is stopped before this engine starts.
     let accountSyncEngine: AccountSyncEngine
 
+    @ObservationIgnored var isApplyingRemoteSchedule = false
     @ObservationIgnored var wakeReleaseInFlight = false
     @ObservationIgnored var lastWakeReleaseAttemptAt: Date?
 
