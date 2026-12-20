@@ -11,6 +11,7 @@ import { buildDynamicRules, buildFailClosedRules, type DynamicRule } from './rul
 const policyKey = 'browserPolicy';
 const policyRevisionKey = 'browserPolicyRevision';
 const policyTransitionKey = 'browserPolicyTransition';
+const workBlockDeniedScopesKey = 'workBlockDeniedScopes';
 const requestKeyPrefix = 'browserRequest:';
 const requestLifetimeMilliseconds = 2 * 60 * 1_000;
 const answerLimitBytes = 8_192;
@@ -84,6 +85,22 @@ export interface NavigationError {
   frameId: number;
   error: string;
   url: string;
+}
+
+export interface NavigationCommitted {
+  tabId: number;
+  frameId: number;
+  url: string;
+}
+
+interface StoredWorkBlockDenial {
+  scope: BrowserDestinationScope;
+  reason?: string;
+}
+
+interface StoredWorkBlockDenials {
+  sessionID: string;
+  entries: StoredWorkBlockDenial[];
 }
 
 interface NavigationOwnership {
@@ -186,6 +203,18 @@ function isPolicy(value: unknown): value is BrowserPolicySnapshot {
   }
   return value.grants.every(
     (grant) => isRecord(grant) && isScope(grant.scope) && hasValidDate(grant.expiresAt),
+  );
+}
+
+function isStoredWorkBlockDenials(value: unknown): value is StoredWorkBlockDenials {
+  if (!isRecord(value) || typeof value.sessionID !== 'string' || !Array.isArray(value.entries)) {
+    return false;
+  }
+  return value.entries.every(
+    (entry) =>
+      isRecord(entry) &&
+      isScope(entry.scope) &&
+      (entry.reason === undefined || typeof entry.reason === 'string'),
   );
 }
 
@@ -393,52 +422,90 @@ export class BrowserPolicyController {
   ): Promise<void> {
     await this.dependencies.storage.set({ [policyTransitionKey]: true });
     const dynamicRules = await this.dependencies.dynamicRules.get();
-    const rules = buildDynamicRules(policy, at);
+    const storedDenials = await this.readStoredWorkBlockDenials();
+    const denials =
+      policy !== null &&
+      policy.workBlock !== undefined &&
+      storedDenials !== null &&
+      storedDenials.sessionID === policy.sessionID
+        ? storedDenials.entries
+        : [];
+    const rules = buildDynamicRules(
+      policy,
+      at,
+      denials.map((entry) => entry.scope),
+    );
+    const failClosed = buildFailClosedRules();
+    const installedRuleIDs = dynamicRules.map((rule) => rule.id);
     if (policy === null) {
       await this.dependencies.dynamicRules.replace({
-        removeRuleIds: dynamicRules.map((rule) => rule.id),
+        removeRuleIds: installedRuleIDs,
         addRules: [],
       });
     } else {
-      const blockOnly = rules.slice(0, 1);
-      const installedRuleIDs = dynamicRules.map((rule) => rule.id);
-      const baseBlockIsInstalled = dynamicRules.some((rule) => rule.id === blockOnly[0].id);
-      if (!baseBlockIsInstalled) {
-        await this.dependencies.dynamicRules.replace({
-          removeRuleIds: installedRuleIDs,
-          addRules: blockOnly,
-        });
-      }
-      const allowRules = rules.slice(1);
-      if (rules.length <= 1_000 && (await this.supportsEveryRegex(allowRules))) {
+      const includesBaseBlock = rules.some((rule) => rule.id === failClosed[0].id);
+      const regexRules = rules.filter((rule) => rule.id !== failClosed[0].id);
+      if (includesBaseBlock) {
+        const baseBlockIsInstalled = dynamicRules.some((rule) => rule.id === failClosed[0].id);
+        if (!baseBlockIsInstalled) {
+          await this.dependencies.dynamicRules.replace({
+            removeRuleIds: installedRuleIDs,
+            addRules: failClosed,
+          });
+        }
+        if (rules.length <= 1_000 && (await this.supportsEveryRegex(regexRules))) {
+          try {
+            await this.dependencies.dynamicRules.replace({
+              removeRuleIds: baseBlockIsInstalled
+                ? installedRuleIDs
+                : failClosed.map((rule) => rule.id),
+              addRules: rules,
+            });
+          } catch {
+            if (baseBlockIsInstalled) {
+              await this.dependencies.dynamicRules.replace({
+                removeRuleIds: installedRuleIDs,
+                addRules: failClosed,
+              });
+            }
+          }
+        } else if (baseBlockIsInstalled) {
+          await this.dependencies.dynamicRules.replace({
+            removeRuleIds: installedRuleIDs,
+            addRules: failClosed,
+          });
+        }
+      } else if (rules.length <= 1_000 && (await this.supportsEveryRegex(regexRules))) {
         try {
           await this.dependencies.dynamicRules.replace({
-            removeRuleIds: baseBlockIsInstalled
-              ? installedRuleIDs
-              : blockOnly.map((rule) => rule.id),
+            removeRuleIds: installedRuleIDs,
             addRules: rules,
           });
         } catch {
-          if (baseBlockIsInstalled) {
-            await this.dependencies.dynamicRules.replace({
-              removeRuleIds: installedRuleIDs,
-              addRules: blockOnly,
-            });
-          }
+          await this.dependencies.dynamicRules.replace({
+            removeRuleIds: installedRuleIDs,
+            addRules: failClosed,
+          });
         }
-      } else if (baseBlockIsInstalled) {
+      } else {
         await this.dependencies.dynamicRules.replace({
           removeRuleIds: installedRuleIDs,
-          addRules: blockOnly,
+          addRules: failClosed,
         });
       }
     }
     if (policy === null) {
-      await this.dependencies.storage.remove(policyKey);
+      await this.dependencies.storage.remove([policyKey, workBlockDeniedScopesKey]);
       if (revision !== undefined) {
         await this.dependencies.storage.set({ [policyRevisionKey]: revision });
       }
     } else {
+      if (
+        policy.workBlock === undefined ||
+        (storedDenials !== null && storedDenials.sessionID !== policy.sessionID)
+      ) {
+        await this.dependencies.storage.remove(workBlockDeniedScopesKey);
+      }
       await this.dependencies.storage.set({
         [policyKey]: policy,
         ...(revision === undefined ? {} : { [policyRevisionKey]: revision }),
@@ -486,15 +553,11 @@ export class BrowserPolicyController {
       owner.requestID = id;
       let judgeReason: string | undefined;
       if (policy.workBlock !== undefined) {
-        const verdict = await this.judgeDestination(policy, destination);
+        const cached = await this.findWorkBlockDenial(policy.sessionID, destination);
         if (!isCurrent()) {
           return;
         }
-        if (verdict.decision === 'grant') {
-          await this.dependencies.tabs.update(details.tabId, { url: details.url });
-          return;
-        }
-        judgeReason = verdict.reason;
+        judgeReason = cached?.reason;
       }
       const request: StoredBrowserRequest = {
         id,
@@ -538,15 +601,180 @@ export class BrowserPolicyController {
   }
 
   /**
+   * Judges a top-level page after it commits during a work block so sites never
+   * hit a pre-load block screen on first visit. Allowed sites stay open; denied
+   * verdicts add a block rule for later visits and redirect this tab. Transport
+   * failures block this tab without caching a deny rule.
+   */
+  async handleNavigationCommitted(details: NavigationCommitted): Promise<void> {
+    if (details.frameId !== 0) {
+      return;
+    }
+    let destination: NormalizedDestination;
+    try {
+      destination = normalizeDestination(details.url);
+    } catch {
+      return;
+    }
+    const owner: NavigationOwnership = { url: details.url };
+    this.navigationOwners.set(details.tabId, owner);
+    const isCurrent = () => this.navigationOwners.get(details.tabId) === owner;
+    let redirected = false;
+    try {
+      const policy = await this.readPolicy();
+      if (!isCurrent() || policy === null || policy.workBlock === undefined) {
+        return;
+      }
+      const createdAt = this.dependencies.now();
+      if (policyAllows(policy, destination, createdAt)) {
+        return;
+      }
+      let judgeReason: string | undefined;
+      const cached = await this.findWorkBlockDenial(policy.sessionID, destination);
+      if (!isCurrent()) {
+        return;
+      }
+      if (cached !== null) {
+        judgeReason = cached.reason;
+      } else {
+        const verdict = await this.judgeDestination(policy, destination);
+        if (!isCurrent()) {
+          return;
+        }
+        if (verdict.decision === 'grant') {
+          return;
+        }
+        judgeReason = verdict.reason;
+        if (verdict.cacheable) {
+          await this.recordWorkBlockDenial(
+            policy.sessionID,
+            { kind: 'origin', origin: destination.origin },
+            verdict.reason,
+          );
+          if (!isCurrent()) {
+            return;
+          }
+        }
+      }
+      await this.discardStoredRequestsForTab(details.tabId, undefined, owner);
+      if (!isCurrent()) {
+        return;
+      }
+      const id = this.dependencies.randomID();
+      owner.requestID = id;
+      const request: StoredBrowserRequest = {
+        id,
+        tabId: details.tabId,
+        originalURL: details.url,
+        destination,
+        sessionID: policy.sessionID,
+        task: policy.task,
+        workBlock: policy.workBlock,
+        ...(judgeReason === undefined ? {} : { judgeReason }),
+        challengeIssued: false,
+        createdAt: createdAt.toISOString(),
+        expiresAt: new Date(createdAt.getTime() + requestLifetimeMilliseconds).toISOString(),
+      };
+      await this.dependencies.storage.set({ [`${requestKeyPrefix}${id}`]: request });
+      if (!isCurrent()) {
+        return;
+      }
+      await this.scheduleNextExpiry(policy, createdAt);
+      const generation = this.policyGeneration;
+      const currentPolicy = await this.readPolicy();
+      if (
+        !isCurrent() ||
+        generation !== this.policyGeneration ||
+        this.policyUpdatesInFlight > 0 ||
+        currentPolicy === null ||
+        currentPolicy.sessionID !== policy.sessionID ||
+        policyAllows(currentPolicy, destination, this.dependencies.now())
+      ) {
+        return;
+      }
+      await this.dependencies.tabs.update(details.tabId, { url: this.blockerURL(id) });
+      redirected = true;
+    } finally {
+      delete owner.url;
+      if (!redirected && owner.requestID !== undefined) {
+        await this.dependencies.storage.remove(`${requestKeyPrefix}${owner.requestID}`);
+        delete owner.requestID;
+      }
+    }
+  }
+
+  private async readStoredWorkBlockDenials(): Promise<StoredWorkBlockDenials | null> {
+    const stored = (await this.dependencies.storage.get(workBlockDeniedScopesKey))[
+      workBlockDeniedScopesKey
+    ];
+    return isStoredWorkBlockDenials(stored) ? stored : null;
+  }
+
+  private async findWorkBlockDenial(
+    sessionID: string,
+    destination: NormalizedDestination,
+  ): Promise<StoredWorkBlockDenial | null> {
+    const stored = await this.readStoredWorkBlockDenials();
+    if (stored === null || stored.sessionID !== sessionID) {
+      return null;
+    }
+    return stored.entries.find((entry) => scopeAllows(entry.scope, destination)) ?? null;
+  }
+
+  private async recordWorkBlockDenial(
+    sessionID: string,
+    scope: BrowserDestinationScope,
+    reason?: string,
+  ): Promise<void> {
+    await this.serializePolicyOperation(async () => {
+      const currentPolicy = await this.readPolicy();
+      if (
+        currentPolicy === null ||
+        currentPolicy.sessionID !== sessionID ||
+        currentPolicy.workBlock === undefined
+      ) {
+        return;
+      }
+      const existing = await this.readStoredWorkBlockDenials();
+      const entries =
+        existing !== null && existing.sessionID === sessionID ? [...existing.entries] : [];
+      const key =
+        scope.kind === 'origin'
+          ? `origin:${scope.origin}`
+          : `path_prefix:${scope.origin}:${scope.path}`;
+      const matchIndex = entries.findIndex((entry) => {
+        const entryKey =
+          entry.scope.kind === 'origin'
+            ? `origin:${entry.scope.origin}`
+            : `path_prefix:${entry.scope.origin}:${entry.scope.path}`;
+        return entryKey === key;
+      });
+      const updated: StoredWorkBlockDenial = {
+        scope,
+        ...(reason === undefined ? {} : { reason }),
+      };
+      if (matchIndex >= 0) {
+        entries[matchIndex] = updated;
+      } else {
+        entries.push(updated);
+      }
+      await this.dependencies.storage.set({
+        [workBlockDeniedScopesKey]: { sessionID, entries },
+      });
+      await this.cachePolicy(currentPolicy);
+    });
+  }
+
+  /**
    * Asks Curfew's on-device judge whether a site outside the work block's
    * list belongs to the work. A grant arrives with a policy that already
-   * allows the site. Anything else, including a host failure, keeps it
-   * closed.
+   * allows the site. Explicit denials are cacheable; host or transport errors
+   * still close the tab without caching.
    */
   private async judgeDestination(
     policy: BrowserPolicySnapshot,
     destination: NormalizedDestination,
-  ): Promise<{ decision: 'grant' | 'deny'; reason?: string }> {
+  ): Promise<{ decision: 'grant' } | { decision: 'deny'; reason?: string; cacheable: boolean }> {
     const requestID = this.dependencies.randomID();
     const request: Record<string, unknown> = {
       schemaVersion: 'browser-host/1',
@@ -564,19 +792,23 @@ export class BrowserPolicyController {
         requestID,
         'judge_destination',
       );
-      if (response.result?.decision !== 'grant' || response.policy === undefined) {
-        return { decision: 'deny', reason: response.result?.reason };
+      if (response.error !== undefined || response.result === undefined) {
+        return { decision: 'deny', reason: response.error, cacheable: false };
+      }
+      if (response.result.decision !== 'grant') {
+        return { decision: 'deny', reason: response.result.reason, cacheable: true };
       }
       if (
+        response.policy === undefined ||
         response.policy.sessionID !== policy.sessionID ||
         !policyAllows(response.policy, destination, this.dependencies.now())
       ) {
-        return { decision: 'deny', reason: response.result.reason };
+        return { decision: 'deny', reason: response.result.reason, cacheable: false };
       }
       await this.serializePolicyOperation(() => this.cachePolicy(response.policy!));
       return { decision: 'grant' };
     } catch {
-      return { decision: 'deny' };
+      return { decision: 'deny', cacheable: false };
     }
   }
 
@@ -894,7 +1126,11 @@ export class BrowserPolicyController {
       removeRuleIds: dynamicRules.map((rule) => rule.id),
       addRules: buildFailClosedRules(),
     });
-    await this.dependencies.storage.remove([policyKey, policyRevisionKey]);
+    await this.dependencies.storage.remove([
+      policyKey,
+      policyRevisionKey,
+      workBlockDeniedScopesKey,
+    ]);
     await this.dependencies.storage.remove(policyTransitionKey);
     return true;
   }

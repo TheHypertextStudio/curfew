@@ -131,4 +131,55 @@ describe('buildDynamicRules', () => {
     });
     expect(expired.some((rule) => rule.id === 2)).toBe(false);
   });
+
+  it('omits the catch-all block rule during a work block and blocks denied scopes at priority 50', () => {
+    const rules = buildDynamicRules(
+      policy({
+        workBlock: { title: 'Snorkel' },
+        scopes: [{ kind: 'origin', origin: 'https://docs.example' }],
+        grants: [],
+      }),
+      at,
+      [
+        { kind: 'origin', origin: 'https://docs.example' },
+        { kind: 'origin', origin: 'https://distraction.example' },
+      ],
+    );
+
+    expect(rules.some((rule) => rule.id === 1)).toBe(false);
+    expect(rules).toContainEqual({
+      id: 1_000,
+      priority: 100,
+      action: { type: 'allow' },
+      condition: {
+        regexFilter: '^https://docs\\.example(/|$)',
+        isUrlFilterCaseSensitive: true,
+        resourceTypes: ['main_frame'],
+      },
+    });
+    expect(rules).toContainEqual({
+      id: 50_000,
+      priority: 50,
+      action: { type: 'block' },
+      condition: {
+        regexFilter: '^https://distraction\\.example(/|$)',
+        isUrlFilterCaseSensitive: true,
+        resourceTypes: ['main_frame'],
+      },
+    });
+    expect(rules.filter((rule) => rule.action.type === 'block')).toHaveLength(1);
+  });
+
+  it('installs no rules during a work block break', () => {
+    const rules = buildDynamicRules(
+      policy({
+        workBlock: { title: 'Snorkel' },
+        breakEndsAt: '2026-09-08T18:15:00.000Z',
+      }),
+      at,
+      [{ kind: 'origin', origin: 'https://distraction.example' }],
+    );
+
+    expect(rules).toEqual([]);
+  });
 });

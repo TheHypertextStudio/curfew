@@ -159,15 +159,19 @@ On the Mac the model is Apple Foundation Models
 Intelligence. A small open model through llama.cpp for Macs without Apple
 Intelligence is planned and uses the same `WorkBlockModelJudge` protocol.
 
-In Chrome, a site outside the block's list still hits the extension's
-blocking rules first. The extension then sends `judge_destination` to the
-native host with the site, the tab's title and the Chrome profile. When the
-judge allows the site, Curfew adds it to the block's websites at the reach
-the verdict named (the exact page for `exact`, the whole origin otherwise),
-publishes the new policy and the extension reopens the tab. When the judge
-blocks it, or the native host fails or times out, the tab stays on the
-blocked page with the judge's reason. Docket task sessions never send
-`judge_destination`.
+In Chrome, a work block leaves out the catch-all blocking rule so an
+unlisted site loads normally without a pre-load screen. When the top-level
+navigation commits, the extension sends `judge_destination` to the native
+host with the site, the tab's title and the Chrome profile. When the judge
+allows the site, Curfew adds it to the block's websites at the reach the
+verdict named (the exact page for `exact`, the whole origin otherwise),
+publishes the new policy and the tab stays open unchanged. When the judge
+blocks it, the extension saves the denied site and reason for the current
+block, installs a blocking rule below the allow rules so later visits stop
+before rendering, and redirects the tab to the blocked page with the judge's
+reason. If the native host fails or times out, the tab still goes to the
+blocked page without caching a blocking rule. Docket task sessions keep
+their catch-all blocking rule and never send `judge_destination`.
 
 The verdict and change names match `schemas/work-block-provider.json` in
 curfew-protocols 0.0.18 (`safety_set`, `fail_closed`, `chrome_profile` and so
