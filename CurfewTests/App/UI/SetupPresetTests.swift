@@ -179,6 +179,15 @@ struct GettingStartedCopyTests {
         #expect(GettingStartedCopy.haveLicenceKey == "I have a licence key")
     }
 
+    @Test("The account screen lists what signing in adds without overpromising phone controls")
+    func accountLines() {
+        #expect(GettingStartedCopy.accountLines.map(\.text) == [
+            "Your schedule and questions on every Mac.",
+            "Lock this Mac from your phone.",
+            "Or keep everything on this Mac."
+        ])
+    }
+
     @Test("Step 3 states tonight's actual curfew time")
     func readyLineTonight() throws {
         let calendar = Calendar(identifier: .gregorian)
