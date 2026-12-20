@@ -93,36 +93,45 @@ public nonisolated struct BrowserNativeRequest: Codable, Equatable, Sendable {
         guard try BrowserNativeJSON.encode(result).count <= maximumEncodedBytes else {
             throw BrowserNativeError.messageTooLarge
         }
-        guard result.schemaVersion == "browser-host/1",
-              !result.requestID.isEmpty, result.requestID.utf8.count <= 128
+        try result.validate(for: type)
+        return result
+    }
+
+    private func validate(for type: MessageType) throws {
+        guard schemaVersion == "browser-host/1",
+              !requestID.isEmpty, requestID.utf8.count <= 128
         else { throw BrowserNativeError.invalidRequest }
-        if type == .reviewDestination {
-            guard result.sessionID != nil, result.destination != nil,
-                  let justification = result.justification,
-                  justification == justification.trimmingCharacters(in: .whitespacesAndNewlines),
-                  (20 ... 1000).contains(justification.utf16.count),
-                  justification.utf8.count <= 8192,
-                  (result.challengeAnswer?.utf16.count ?? 1) <= 1000,
-                  result.challengeAnswer?.isEmpty == false || result.challengeAnswer == nil,
-                  (result.challengeAnswer?.utf8.count ?? 0) <= 8192
+        switch type {
+        case .reviewDestination:
+            try validateReviewDestination()
+        case .takeBreak:
+            guard sessionID != nil else { throw BrowserNativeError.invalidRequest }
+        case .judgeDestination:
+            guard sessionID != nil, destination != nil,
+                  (tabTitle?.utf16.count ?? 0) <= 512
             else { throw BrowserNativeError.invalidRequest }
+        default:
+            break
         }
-        if type == .takeBreak, result.sessionID == nil {
+        if let key = profileKey, !Self.isProfileKey(key) {
             throw BrowserNativeError.invalidRequest
         }
-        if type == .judgeDestination {
-            guard result.sessionID != nil, result.destination != nil,
-                  (result.tabTitle?.utf16.count ?? 0) <= 512
-            else { throw BrowserNativeError.invalidRequest }
-        }
-        if let key = result.profileKey, !Self.isProfileKey(key) {
-            throw BrowserNativeError.invalidRequest
-        }
-        if let revision = result.knownPolicyRevision,
+        if let revision = knownPolicyRevision,
            revision.isEmpty || revision.utf8.count > 128 {
             throw BrowserNativeError.invalidRequest
         }
-        return result
+    }
+
+    private func validateReviewDestination() throws {
+        guard sessionID != nil, destination != nil,
+              let justification,
+              justification == justification.trimmingCharacters(in: .whitespacesAndNewlines),
+              (20 ... 1000).contains(justification.utf16.count),
+              justification.utf8.count <= 8192,
+              (challengeAnswer?.utf16.count ?? 1) <= 1000,
+              challengeAnswer?.isEmpty == false || challengeAnswer == nil,
+              (challengeAnswer?.utf8.count ?? 0) <= 8192
+        else { throw BrowserNativeError.invalidRequest }
     }
 
     /// The keys each message type may carry, after checking the fields that
