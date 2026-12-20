@@ -1,4 +1,8 @@
-import { BrowserPolicyController, type NavigationError } from './controller';
+import {
+  BrowserPolicyController,
+  type NavigationCommitted,
+  type NavigationError,
+} from './controller';
 import { nativeHostName } from './config';
 import { PolicyChangeWatcher } from './policy-watch';
 import { ProfileFocusReporter } from './profile-focus';
@@ -53,6 +57,9 @@ interface ChromeAPI {
     };
   };
   webNavigation: {
+    onCommitted: {
+      addListener(listener: (details: NavigationCommitted) => void): void;
+    };
     onErrorOccurred: {
       addListener(listener: (details: NavigationError) => void): void;
     };
@@ -136,6 +143,10 @@ const policyWatcher = new PolicyChangeWatcher(() => controller.waitForPolicyChan
 
 chromeAPI.windows.onFocusChanged.addListener((windowId) => {
   void profileFocus.report(windowId !== chromeAPI.windows.WINDOW_ID_NONE);
+});
+
+chromeAPI.webNavigation.onCommitted.addListener((details) => {
+  void controller.handleNavigationCommitted(details);
 });
 
 chromeAPI.webNavigation.onErrorOccurred.addListener((details) => {

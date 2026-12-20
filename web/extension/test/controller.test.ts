@@ -6,6 +6,7 @@ import {
   type BrowserReviewOutcome,
 } from '../src/controller';
 import type { BrowserPolicySnapshot, BrowserWorkBlock, NativeResponse } from '../src/protocol';
+import type { DynamicRule } from '../src/rules';
 
 const now = new Date('2026-09-08T18:00:00.000Z');
 
@@ -957,7 +958,7 @@ describe('BrowserPolicyController', () => {
     });
   });
 
-  it('opens a site the judge says belongs to the work block', async () => {
+  it('leaves a site open without reloading when the judge says it belongs to the work block', async () => {
     const opened = workBlockPolicy({ title: 'Snorkel' }, [
       { kind: 'origin', origin: 'https://app.snorkel.ai' },
       { kind: 'origin', origin: 'https://research.example' },
@@ -973,17 +974,22 @@ describe('BrowserPolicyController', () => {
       }),
     });
     await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
-    await testHarness.controller.handleNavigationError(blockedResearch);
+    await testHarness.controller.handleNavigationCommitted({
+      tabId: blockedResearch.tabId,
+      frameId: 0,
+      url: blockedResearch.url,
+    });
 
     expect(testHarness.nativeRequests.at(-1)).toMatchObject({
       type: 'judge_destination',
       destination: { origin: 'https://research.example', path: '/notes' },
     });
-    expect(testHarness.tabUpdates).toEqual([{ tabId: 14, url: 'https://research.example/notes' }]);
+    expect(testHarness.tabUpdates).toEqual([]);
+    expect(testHarness.data.workBlockDeniedScopes).toBeUndefined();
     await expect(testHarness.controller.getBlockerContext('request-1')).resolves.toBeNull();
   });
 
-  it('shows the judge reason when it keeps a site closed', async () => {
+  it('blocks after commit, caches the deny rule, and uses the cached reason before render next time', async () => {
     const testHarness = harness({
       native: async (request) => ({
         schemaVersion: 'browser-host/1',
@@ -994,20 +1000,66 @@ describe('BrowserPolicyController', () => {
       }),
     });
     await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
-    await testHarness.controller.handleNavigationError(blockedResearch);
+    expect(
+      ((testHarness.ruleUpdates.at(-1)?.addRules ?? []) as DynamicRule[]).some(
+        (rule) => rule.id === 1,
+      ),
+    ).toBe(false);
+
+    await testHarness.controller.handleNavigationCommitted({
+      tabId: blockedResearch.tabId,
+      frameId: 0,
+      url: blockedResearch.url,
+    });
 
     expect(testHarness.tabUpdates.at(-1)?.url).toContain('blocker.html');
-    await expect(testHarness.controller.getBlockerContext('request-1')).resolves.toMatchObject({
+    expect(testHarness.ruleUpdates.at(-1)?.addRules ?? []).toContainEqual(
+      expect.objectContaining({
+        priority: 50,
+        action: { type: 'block' },
+        condition: expect.objectContaining({
+          regexFilter: '^https://research\\.example(/|$)',
+        }),
+      }),
+    );
+    const firstRequestID = new URL(testHarness.tabUpdates.at(-1)!.url).searchParams.get('request')!;
+    await expect(testHarness.controller.getBlockerContext(firstRequestID)).resolves.toMatchObject({
+      judgeReason: 'Not part of: Snorkel',
+    });
+
+    const judgeCallsBefore = testHarness.nativeRequests.filter(
+      (request) => request.type === 'judge_destination',
+    ).length;
+    await testHarness.controller.handleNavigationError(blockedResearch);
+
+    const judgeCallsAfter = testHarness.nativeRequests.filter(
+      (request) => request.type === 'judge_destination',
+    ).length;
+    expect(judgeCallsAfter).toBe(judgeCallsBefore);
+    const secondRequestID = new URL(testHarness.tabUpdates.at(-1)!.url).searchParams.get(
+      'request',
+    )!;
+    await expect(testHarness.controller.getBlockerContext(secondRequestID)).resolves.toMatchObject({
       judgeReason: 'Not part of: Snorkel',
     });
   });
 
-  it('keeps a site closed when the judge cannot answer', async () => {
+  it('closes the tab without caching a deny rule when the judge cannot answer', async () => {
     const testHarness = harness();
     await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
-    await testHarness.controller.handleNavigationError(blockedResearch);
+    await testHarness.controller.handleNavigationCommitted({
+      tabId: blockedResearch.tabId,
+      frameId: 0,
+      url: blockedResearch.url,
+    });
 
     expect(testHarness.tabUpdates.at(-1)?.url).toContain('blocker.html');
+    expect(testHarness.data.workBlockDeniedScopes).toBeUndefined();
+    expect(
+      ((testHarness.ruleUpdates.at(-1)?.addRules ?? []) as DynamicRule[]).some(
+        (rule) => rule.action.type === 'block',
+      ),
+    ).toBe(false);
   });
 
   it('never asks the judge during a Docket task', async () => {

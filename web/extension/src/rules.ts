@@ -56,15 +56,50 @@ function scopeRegex(scope: BrowserDestinationScope): string {
   return `^${origin}${escapeRegex(scope.path)}(/|[?#]|$)`;
 }
 
-export function buildDynamicRules(policy: BrowserPolicySnapshot | null, now: Date): DynamicRule[] {
+export function buildDynamicRules(
+  policy: BrowserPolicySnapshot | null,
+  now: Date,
+  deniedScopes: BrowserDestinationScope[] = [],
+): DynamicRule[] {
   if (policy === null) {
     return [];
   }
 
-  const rules = buildFailClosedRules();
-  if (policy.breakEndsAt !== null && new Date(policy.breakEndsAt).getTime() > now.getTime()) {
-    rules.push(breakRule);
-    return rules;
+  const onBreak =
+    policy.breakEndsAt !== null && new Date(policy.breakEndsAt).getTime() > now.getTime();
+  if (policy.workBlock !== undefined) {
+    if (onBreak) {
+      return [];
+    }
+  } else {
+    const base = buildFailClosedRules();
+    if (onBreak) {
+      base.push(breakRule);
+      return base;
+    }
+    const scopes = new Map<string, BrowserDestinationScope>();
+    for (const scope of policy.scopes) {
+      scopes.set(scopeKey(scope), scope);
+    }
+    for (const grant of policy.grants) {
+      if (new Date(grant.expiresAt).getTime() > now.getTime()) {
+        scopes.set(scopeKey(grant.scope), grant.scope);
+      }
+    }
+    const sortedScopes = [...scopes.entries()].sort(([left], [right]) => left.localeCompare(right));
+    base.push(
+      ...sortedScopes.map(([, scope], index): DynamicRule => ({
+        id: 1_000 + index,
+        priority: 100,
+        action: { type: 'allow' },
+        condition: {
+          regexFilter: scopeRegex(scope),
+          isUrlFilterCaseSensitive: true,
+          resourceTypes: ['main_frame'],
+        },
+      })),
+    );
+    return base;
   }
 
   const scopes = new Map<string, BrowserDestinationScope>();
@@ -76,13 +111,31 @@ export function buildDynamicRules(policy: BrowserPolicySnapshot | null, now: Dat
       scopes.set(scopeKey(grant.scope), grant.scope);
     }
   }
-
   const sortedScopes = [...scopes.entries()].sort(([left], [right]) => left.localeCompare(right));
+  const rules: DynamicRule[] = sortedScopes.map(([, scope], index): DynamicRule => ({
+    id: 1_000 + index,
+    priority: 100,
+    action: { type: 'allow' },
+    condition: {
+      regexFilter: scopeRegex(scope),
+      isUrlFilterCaseSensitive: true,
+      resourceTypes: ['main_frame'],
+    },
+  }));
+
+  const denied = new Map<string, BrowserDestinationScope>();
+  for (const scope of deniedScopes) {
+    const key = scopeKey(scope);
+    if (!scopes.has(key)) {
+      denied.set(key, scope);
+    }
+  }
+  const sortedDenied = [...denied.entries()].sort(([left], [right]) => left.localeCompare(right));
   rules.push(
-    ...sortedScopes.map(([, scope], index): DynamicRule => ({
-      id: 1_000 + index,
-      priority: 100,
-      action: { type: 'allow' },
+    ...sortedDenied.map(([, scope], index): DynamicRule => ({
+      id: 50_000 + index,
+      priority: 50,
+      action: { type: 'block' },
       condition: {
         regexFilter: scopeRegex(scope),
         isUrlFilterCaseSensitive: true,
