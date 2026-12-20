@@ -384,7 +384,9 @@ extension ThemeConsistencyTests {
         #expect(!app.contains("MenuBarExtra"))
         let controller = try source("Curfew/App/Infrastructure/CurfewStatusMenuController.swift")
         #expect(controller.contains("NSStatusBar.system.statusItem"))
-        #expect(controller.contains("entries(allowsQuit: model.allowsQuit)"))
+        #expect(controller.contains("entries(") && controller
+            .contains("allowsQuit: model.allowsQuit") && controller
+            .contains("allowsPauseForToday: allowsPause"))
         // The hold button keeps keyboard focus but never shows a resting ring.
         let hold = try source("Curfew/UI/Horizon/HoldToConfirm.swift")
         #expect(hold.contains(".focusEffectDisabled()"))
