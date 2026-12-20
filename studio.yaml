@@ -31,7 +31,7 @@ components:
     nested_binaries:
       Contents/PlugIns/CurfewWidget.appex: CurfewWidget/CurfewWidget.entitlements
     direct_provisioning_profiles:
-      studio.hypertext.apps.curfew: Curfew Developer ID
+      studio.hypertext.apps.curfew: Curfew Studio Apps Developer ID
       studio.hypertext.apps.curfew.widget: Curfew Widget Developer ID
     macos:
       app_name: Curfew
