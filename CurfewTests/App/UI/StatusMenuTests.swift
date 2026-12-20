@@ -24,6 +24,19 @@ struct StatusMenuTests {
         ])
     }
 
+    @Test("Pause for today appears only outside lockout and opens more input")
+    func pauseForTodayEntriesAndTitle() {
+        #expect(CurfewStatusMenu.entries(allowsQuit: true, allowsPauseForToday: true) == [
+            .status, .command(.openCurfew), .command(.pauseForToday),
+            .command(.settings), .separator, .command(.quit)
+        ])
+        #expect(CurfewStatusMenu.entries(allowsQuit: false, allowsPauseForToday: false) == [
+            .status, .command(.openCurfew), .command(.settings)
+        ])
+        #expect(StatusMenuCommand.pauseForToday.title == "Pause for today\u{2026}")
+        #expect(StatusMenuCommand.pauseForToday.keyEquivalent.isEmpty)
+    }
+
     @Test("Commands use the system's titles and shortcuts")
     func commandTitlesAndShortcuts() {
         #expect(StatusMenuCommand.openCurfew.title == "Open Curfew")
