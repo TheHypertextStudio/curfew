@@ -4,8 +4,8 @@ import SwiftUI
 
 // MARK: Account
 
-/// The first screen: one line on what an account carries, the sign-in's live
-/// state, and a licence key that unlocks Curfew Plus as soon as it is pasted.
+/// The first screen: what an account carries, the sign-in's live state, and
+/// a licence key that unlocks Curfew Plus as soon as it is pasted.
 /// The buttons (Sign in, Use on this Mac only) are the scaffold's.
 struct GettingStartedAccountContent: View {
     @Environment(CurfewAppModel.self) private var model
@@ -24,23 +24,30 @@ struct GettingStartedAccountContent: View {
         }
     }
 
-    private var line: String {
+    /// What the account changes, or what just happened to it.
+    private var status: String? {
         if isSignedIn {
             return GettingStartedCopy.accountSignedIn
         }
         if case .failed = account.state {
             return GettingStartedCopy.accountFailed
         }
-        return GettingStartedCopy.accountLine
+        return nil
     }
 
     var body: some View {
+        // The offer fills the middle like the pitch does; the key and any
+        // sign-in news sit just above the buttons they belong to.
         VStack(spacing: GettingStartedLayout.spacing16) {
-            Text(line)
-                .setupBody(metrics.body)
-                .contentTransition(.opacity)
-            ZStack {
-                if isSigningIn {
+            Spacer(minLength: 0)
+            GettingStartedSymbolLines(lines: GettingStartedCopy.accountLines)
+            Spacer(minLength: GettingStartedLayout.spacing16)
+            ZStack(alignment: .bottom) {
+                if let status, !isSigningIn {
+                    Text(status)
+                        .setupBody(metrics.small)
+                        .transition(.opacity)
+                } else if isSigningIn {
                     HStack(spacing: GettingStartedLayout.spacing8) {
                         ProgressView().controlSize(.small)
                         Button("Cancel") { account.cancelSignIn() }
@@ -54,17 +61,20 @@ struct GettingStartedAccountContent: View {
                 } else if showsKey {
                     keyField.transition(.opacity)
                 } else {
-                    Button(GettingStartedCopy.haveLicenceKey) {
+                    Button {
                         withAnimation(.snappy(duration: 0.25)) { showsKey = true }
                         keyFocused = true
+                    } label: {
+                        Label(GettingStartedCopy.haveLicenceKey, systemImage: "key")
                     }
                     .buttonStyle(.plain)
                     .sundownFont(.body, size: metrics.small)
-                    .underline()
+                    .foregroundStyle(GettingStartedPalette.ink.opacity(0.72))
+                    .contentShape(Rectangle())
                     .transition(.opacity)
                 }
             }
-            .frame(height: 64)
+            .frame(height: 64, alignment: .bottom)
             .animation(.spring(duration: 0.4, bounce: 0.15), value: isSigningIn)
             .animation(
                 .spring(duration: 0.4, bounce: 0.15),
@@ -129,13 +139,15 @@ struct GettingStartedAccountContent: View {
 
 // MARK: Pitch
 
-/// What Curfew does: three lines, each with its symbol.
-struct GettingStartedPitchContent: View {
+/// Short lines, each led by its symbol. The pitch and the account offer
+/// both read this way.
+struct GettingStartedSymbolLines: View {
     @Environment(\.setupMetrics) private var metrics
+    let lines: [(symbol: String, text: String)]
 
     var body: some View {
         VStack(alignment: .leading, spacing: GettingStartedLayout.spacing16) {
-            ForEach(GettingStartedCopy.pitchLines, id: \.text) { line in
+            ForEach(lines, id: \.text) { line in
                 HStack(spacing: GettingStartedLayout.spacing16) {
                     Image(systemName: line.symbol)
                         .font(.system(size: metrics.body * 1.3, weight: .regular))
@@ -147,6 +159,13 @@ struct GettingStartedPitchContent: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// What Curfew does: three lines, each with its symbol.
+struct GettingStartedPitchContent: View {
+    var body: some View {
+        GettingStartedSymbolLines(lines: GettingStartedCopy.pitchLines)
     }
 }
 
