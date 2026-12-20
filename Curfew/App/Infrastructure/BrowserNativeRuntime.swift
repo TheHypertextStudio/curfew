@@ -168,56 +168,59 @@ final class BrowserNativeRuntime {
         do {
             try store.prune(at: Date())
             for entry in try store.pending(at: Date()) {
-                if entry.request.type == .judgeDestination {
-                    let response = await judgeForWorkBlock(entry.request, at: Date())
-                    guard !stopped else { return }
-                    try publishPolicy(
-                        docket: coordinator.policy(at: Date()),
-                        enabled: enforcementEnabled
-                    )
-                    try store.resolve(id: entry.id, result: response, at: Date())
-                    browserLogger.info("work block judged \(response.decision, privacy: .public)")
-                    continue
-                }
-                if let response = answerForWorkBlock(entry.request, at: Date()) {
-                    guard !stopped else { return }
-                    try publishPolicy(
-                        docket: coordinator.policy(at: Date()),
-                        enabled: enforcementEnabled
-                    )
-                    try store.resolve(id: entry.id, result: response, at: Date())
-                    browserLogger.info("work block \(response.decision, privacy: .public)")
-                    continue
-                }
-                guard let destination = entry.request.destination else { continue }
-                let result = await coordinator.review(
-                    rawDestination: destination.origin + destination.path,
-                    justification: entry.request.justification ?? "",
-                    challengeAnswer: entry.request.challengeAnswer,
-                    at: Date(), expectedSessionID: entry.request.sessionID,
-                    requestIsFresh: { [store] in
-                        entry
-                            .isFresh(at: Date()) &&
-                            (try? store.pending(at: Date()).contains { $0.id == entry.id }) == true
-                    }
-                )
-                let response = Self.response(result)
+                try await processEntry(entry)
                 guard !stopped else { return }
-                try publishPolicy(
-                    docket: coordinator.policy(at: Date()),
-                    enabled: enforcementEnabled
-                )
-                try store.resolve(id: entry.id, result: response, at: Date())
-                let hostname = destination.reviewURL.host ?? ""
-                let kind = response.scope?.kind.rawValue ?? "none"
-                browserLogger
-                    .info(
-                        "\(hostname, privacy: .public) \(response.decision, privacy: .public) \(kind, privacy: .public)"
-                    )
             }
         } catch {
             browserLogger.error("Browser request queue could not be processed.")
         }
+    }
+
+    private func processEntry(_ entry: BrowserNativeEntry) async throws {
+        if entry.request.type == .judgeDestination {
+            let response = await judgeForWorkBlock(entry.request, at: Date())
+            guard !stopped else { return }
+            try publishAndResolve(entry: entry, response: response)
+            browserLogger.info("work block judged \(response.decision, privacy: .public)")
+            return
+        }
+        if let response = answerForWorkBlock(entry.request, at: Date()) {
+            guard !stopped else { return }
+            try publishAndResolve(entry: entry, response: response)
+            browserLogger.info("work block \(response.decision, privacy: .public)")
+            return
+        }
+        guard let destination = entry.request.destination else { return }
+        let result = await coordinator.review(
+            rawDestination: destination.origin + destination.path,
+            justification: entry.request.justification ?? "",
+            challengeAnswer: entry.request.challengeAnswer,
+            at: Date(), expectedSessionID: entry.request.sessionID,
+            requestIsFresh: { [store] in
+                entry.isFresh(at: Date()) &&
+                    (try? store.pending(at: Date()).contains { $0.id == entry.id }) == true
+            }
+        )
+        let response = Self.response(result)
+        guard !stopped else { return }
+        try publishAndResolve(entry: entry, response: response)
+        let hostname = destination.reviewURL.host ?? ""
+        let kind = response.scope?.kind.rawValue ?? "none"
+        browserLogger
+            .info(
+                "\(hostname, privacy: .public) \(response.decision, privacy: .public) \(kind, privacy: .public)"
+            )
+    }
+
+    private func publishAndResolve(
+        entry: BrowserNativeEntry,
+        response: BrowserNativeResponse
+    ) throws {
+        try publishPolicy(
+            docket: coordinator.policy(at: Date()),
+            enabled: enforcementEnabled
+        )
+        try store.resolve(id: entry.id, result: response, at: Date())
     }
 
     /// Publishes what Chrome enforces: nothing while website limits are off,
