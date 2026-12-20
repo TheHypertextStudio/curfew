@@ -15,9 +15,9 @@ enum GettingStartedLayout {
     static let spacing40: CGFloat = 40
 
     /// The smallest frame every screen fits in at the default text size.
-    static let contentMinimum = CGSize(width: 720, height: 520)
-    /// The window opens at exactly the size its content needs.
-    static let windowSize = contentMinimum
+    static let contentMinimum = CGSize(width: 820, height: 600)
+    /// A roomy modern setup window, matching the main workspace proportions.
+    static let windowSize = CGSize(width: 920, height: 660)
 }
 
 /// Colours setup uses over the sky.
@@ -57,17 +57,17 @@ struct SetupMetrics: Equatable {
     static func window(_ size: CGSize) -> SetupMetrics {
         // Scale with whichever side is tighter, so a wide window does not
         // outgrow the band its text must stay inside.
-        let unit = min(size.width, size.height * 720 / 520) / 720
-        let headline = (32 * unit).rounded()
+        let unit = min(size.width, size.height * 920 / 660) / 920
+        let headline = max(30, (36 * unit).rounded())
         return SetupMetrics(
             headline: headline,
-            numeral: (84 * unit).rounded(),
+            numeral: (92 * unit).rounded(),
             body: max(15, (17 * unit).rounded()),
             small: max(13, (14 * unit).rounded()),
             button: max(15, (16 * unit).rounded()),
-            markSlot: (28 * unit).rounded(),
+            markSlot: max(24, (28 * unit).rounded()),
             headlineSlot: (headline * 1.3).rounded(),
-            actionSlot: max(44, (44 * unit).rounded()),
+            actionSlot: max(48, (48 * unit).rounded()),
             bandHeight: size.height * SetupSky.textBand.height
         )
     }

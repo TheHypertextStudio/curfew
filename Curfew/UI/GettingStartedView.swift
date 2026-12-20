@@ -99,10 +99,9 @@ struct GettingStartedView: View {
         .ignoresSafeArea()
         .frame(
             minWidth: GettingStartedLayout.contentMinimum.width,
-            idealWidth: GettingStartedLayout.windowSize.width,
-            minHeight: GettingStartedLayout.contentMinimum.height,
-            idealHeight: GettingStartedLayout.windowSize.height
+            minHeight: GettingStartedLayout.contentMinimum.height
         )
+        .background { GettingStartedDefaultWindowSize(size: GettingStartedLayout.windowSize) }
         .foregroundStyle(GettingStartedPalette.ink)
         .tint(GettingStartedPalette.ink)
         .onAppear(perform: load)

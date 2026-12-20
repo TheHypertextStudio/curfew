@@ -75,6 +75,7 @@ struct GettingStartedAccountContent: View {
                 }
             }
             .frame(height: 64, alignment: .bottom)
+            .padding(.bottom, GettingStartedLayout.spacing8)
             .animation(.spring(duration: 0.4, bounce: 0.15), value: isSigningIn)
             .animation(
                 .spring(duration: 0.4, bounce: 0.15),
@@ -146,7 +147,7 @@ struct GettingStartedSymbolLines: View {
     let lines: [(symbol: String, text: String)]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: GettingStartedLayout.spacing16) {
+        VStack(alignment: .leading, spacing: GettingStartedLayout.spacing24) {
             ForEach(lines, id: \.text) { line in
                 HStack(spacing: GettingStartedLayout.spacing16) {
                     Image(systemName: line.symbol)

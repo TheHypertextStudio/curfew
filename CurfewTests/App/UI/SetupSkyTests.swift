@@ -101,7 +101,9 @@ struct SetupSkyStoryTests {
 /// proof.
 struct SetupSkyContrastTests {
     private static let windows = [
-        CGSize(width: 720, height: 520), CGSize(width: 1100, height: 760)
+        GettingStartedLayout.contentMinimum,
+        GettingStartedLayout.windowSize,
+        CGSize(width: 1100, height: 760)
     ]
 
     @Test("Every resting screen gives small text 4.5 to 1", arguments: SetupScene.allCases)
@@ -127,5 +129,19 @@ struct SetupSkyContrastTests {
     @Test("The primary button's own fill carries its label")
     func primaryButton() {
         #expect(SetupSky.contrast(SetupSky.ink, SetupSky.primaryFill) >= 4.5)
+    }
+
+    @Test("The moon clears the title bar and stays above the text band")
+    func moonClearsTopAndTextBand() {
+        let size = GettingStartedLayout.windowSize
+        let frame = SetupSky.frame(
+            at: SetupSky.restingMinute(for: .account),
+            moonDate: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        let skyHeight = size.height * SetupSky.heightScale
+        let centerY = (1 - frame.moon.y) * skyHeight
+        let radius = HorizonGeometry.moonRadius * skyHeight
+        #expect(centerY - radius >= 48)
+        #expect(centerY + radius <= size.height * SetupSky.textBand.minY)
     }
 }
