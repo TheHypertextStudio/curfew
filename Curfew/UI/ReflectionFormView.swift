@@ -32,6 +32,10 @@ struct ReflectionFormView: View {
     /// Whether non-text panels switch to solid fills for Reduce Transparency.
     let usesSolidPanels: Bool
 
+    /// Non-interactive preview mode avoids embedding AppKit text editors that
+    /// could steal focus or intercept clicks when scaled inside setup.
+    let isPreview: Bool
+
     /// Called with the built answers when the user submits. Only prompts the
     /// user actually answered are included.
     let onSubmit: ([ReflectionAnswer]) -> Void
@@ -51,12 +55,14 @@ struct ReflectionFormView: View {
         draft: ReflectionDraft, submitLabel: String, skipLabel: String = "Skip",
         usesSolidPanels: Bool, emptyTitle: String = "No questions here yet.",
         emptyDetail: String = "Add some in Journal.", extraAnswerGiven: Bool = false,
+        isPreview: Bool = false,
         onSubmit: @escaping ([ReflectionAnswer]) -> Void, onSkip: @escaping () -> Void
     ) {
         self.draft = draft
         self.submitLabel = submitLabel
         self.skipLabel = skipLabel
         self.usesSolidPanels = usesSolidPanels
+        self.isPreview = isPreview
         self.emptyTitle = emptyTitle
         self.emptyDetail = emptyDetail
         self.extraAnswerGiven = extraAnswerGiven
@@ -102,7 +108,7 @@ struct ReflectionFormView: View {
         }
         .frame(maxWidth: 560, alignment: .leading)
         // Typing starts at once, as in the override composer and Sunrise.
-        .onAppear { focusedPrompt = Self.firstWrittenPromptID(visiblePrompts) }
+        .onAppear { if !isPreview { focusedPrompt = Self.firstWrittenPromptID(visiblePrompts) } }
     }
 
     /// The first question answered in words, which takes focus when the form
@@ -184,25 +190,31 @@ struct ReflectionFormView: View {
     private func control(for prompt: ReflectionPrompt) -> some View {
         switch prompt.kind {
         case .text:
-            let focused = focusedPrompt == prompt.id
-            TextEditor(text: textBinding(for: prompt.id))
-                .foregroundStyle(SundownPalette.warmWhite)
-                .font(.system(size: editorFontSize))
-                .scrollContentBackground(.hidden)
-                .focused($focusedPrompt, equals: prompt.id)
-                .frame(height: 56)
-                .padding(.horizontal, CurfewSpacing.small)
-                .padding(.vertical, CurfewSpacing.small)
-                .background(SceneField.fill, in: SceneField.shape)
-                .overlay {
-                    SceneField.shape.strokeBorder(
-                        SundownPalette.warmWhite.opacity(focused ? 0.6 : 0.16),
-                        lineWidth: focused ? 1.5 : 1
-                    )
+            let focused = !isPreview && focusedPrompt == prompt.id
+            Group {
+                if isPreview {
+                    Color.clear
+                } else {
+                    TextEditor(text: textBinding(for: prompt.id))
+                        .foregroundStyle(SundownPalette.warmWhite)
+                        .font(.system(size: editorFontSize))
+                        .scrollContentBackground(.hidden)
+                        .focused($focusedPrompt, equals: prompt.id)
+                        .accessibilityLabel(prompt.text)
+                        .accessibilityIdentifier("reflection-answer")
                 }
-                .animation(.easeOut(duration: 0.15), value: focused)
-                .accessibilityLabel(prompt.text)
-                .accessibilityIdentifier("reflection-answer")
+            }
+            .frame(height: 56)
+            .padding(.horizontal, CurfewSpacing.small)
+            .padding(.vertical, CurfewSpacing.small)
+            .background(SceneField.fill, in: SceneField.shape)
+            .overlay {
+                SceneField.shape.strokeBorder(
+                    SundownPalette.warmWhite.opacity(focused ? 0.6 : 0.16),
+                    lineWidth: focused ? 1.5 : 1
+                )
+            }
+            .animation(.easeOut(duration: 0.15), value: focused)
         case .rating:
             ratingControl(for: prompt.id, scale: prompt.ratingMax)
         case .mood:

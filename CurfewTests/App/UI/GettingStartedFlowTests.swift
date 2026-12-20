@@ -1,6 +1,8 @@
+import AppKit
 @testable import Curfew
 @testable import CurfewKit
 import Foundation
+import SwiftUI
 import Testing
 
 struct GettingStartedFlowTests {
@@ -331,5 +333,34 @@ struct SetupScheduleStepTests {
             lockMinutes: 3 * 60, unlockMinutes: 7 * 60, workingDays: [.monday]
         )
         #expect(long.adjusting(.curfew, by: 15) == long)
+    }
+}
+
+@MainActor
+struct GettingStartedQuestionsPreviewTests {
+    @Test("Compact questions preview stays bounded and embeds no AppKit text views")
+    func compactPreviewStaysBoundedWithoutTextViews() {
+        let prompts = [
+            ReflectionPrompt(text: "What is today for?", kind: .text),
+            ReflectionPrompt(text: "How ready do you feel?", kind: .rating, ratingMax: 5)
+        ]
+        let preview = GettingStartedQuestionsPreview(
+            prompts: prompts,
+            offLine: "No morning questions.",
+            submitLabel: "Start the day",
+            compact: true
+        )
+        let host = NSHostingView(rootView: preview)
+        host.frame = NSRect(x: 0, y: 0, width: 360, height: 84)
+        host.layoutSubtreeIfNeeded()
+
+        #expect(host.fittingSize.height <= 84)
+        #expect(host.fittingSize.width <= 360)
+        #expect(!containsTextView(host))
+    }
+
+    private func containsTextView(_ view: NSView) -> Bool {
+        if view is NSTextView { return true }
+        return view.subviews.contains(where: containsTextView)
     }
 }
