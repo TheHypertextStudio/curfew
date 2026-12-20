@@ -1,16 +1,19 @@
 import AppKit
+import CurfewKit
 import Observation
 import SwiftUI
 
 /// A native command in the menu bar menu.
 enum StatusMenuCommand: Equatable {
     case openCurfew
+    case pauseForToday
     case settings
     case quit
 
     var title: String {
         switch self {
         case .openCurfew: "Open Curfew"
+        case .pauseForToday: "Pause for today\u{2026}"
         case .settings: "Settings\u{2026}"
         case .quit: "Quit Curfew"
         }
@@ -19,7 +22,7 @@ enum StatusMenuCommand: Equatable {
     /// The ⌘ shortcut the menu shows and answers to; empty for none.
     var keyEquivalent: String {
         switch self {
-        case .openCurfew: ""
+        case .openCurfew, .pauseForToday: ""
         case .settings: ","
         case .quit: "q"
         }
@@ -40,10 +43,14 @@ enum StatusMenuEntry: Equatable {
 enum CurfewStatusMenu {
     /// The rows in order. The card has its own edge, so no separator follows
     /// it. Quit and its separator go while a lock withholds it.
-    static func entries(allowsQuit: Bool) -> [StatusMenuEntry] {
-        var entries: [StatusMenuEntry] = [
-            .status, .command(.openCurfew), .command(.settings)
-        ]
+    static func entries(
+        allowsQuit: Bool, allowsPauseForToday: Bool = false
+    ) -> [StatusMenuEntry] {
+        var entries: [StatusMenuEntry] = [.status, .command(.openCurfew)]
+        if allowsPauseForToday {
+            entries.append(.command(.pauseForToday))
+        }
+        entries.append(.command(.settings))
         if allowsQuit {
             entries += [.separator, .command(.quit)]
         }
@@ -147,6 +154,8 @@ final class CurfewStatusMenuController: NSObject, NSMenuDelegate {
         case .openCurfew:
             model.appRouter.activate()
             model.appRouter.openWindow(id: MainWorkspaceSection.windowID)
+        case .pauseForToday:
+            model.requestWorkspaceNavigation(to: .schedule)
         case .settings:
             model.openSettings()
         case .quit:
@@ -160,8 +169,12 @@ final class CurfewStatusMenuController: NSObject, NSMenuDelegate {
 
     private func rebuild() {
         cardHost.frame = NSRect(origin: .zero, size: cardHost.fittingSize)
+        let allowsPause = model.state.phase == .working || model.state.phase == .warning
         CurfewStatusMenu.populate(
-            menu, entries: CurfewStatusMenu.entries(allowsQuit: model.allowsQuit),
+            menu,
+            entries: CurfewStatusMenu.entries(
+                allowsQuit: model.allowsQuit, allowsPauseForToday: allowsPause
+            ),
             statusView: cardHost, target: self
         )
     }
