@@ -280,6 +280,15 @@ extension CurfewUITests {
         XCTAssertTrue(app.buttons["Continue"].isEnabled)
         app.buttons["Back"].click()
         XCTAssertTrue(app.staticTexts["When should your day start?"].waitForExistence(timeout: 6))
+        let preview = app.otherElements.matching(
+            NSPredicate(format: "label CONTAINS %@", "What is today for?")
+        ).firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 3))
+        let sunriseContinue = app.buttons["Continue"]
+        XCTAssertFalse(
+            preview.frame.intersects(sunriseContinue.frame),
+            "Questions preview \(preview.frame) overlaps Continue \(sunriseContinue.frame)"
+        )
     }
 
     /// Setup opens on the account screen. Walks to the question.

@@ -103,42 +103,58 @@ struct GettingStartedQuestionsPreview: View {
     @Environment(\.setupMetrics) private var metrics
 
     var body: some View {
-        let scale = compact ? 0.5 : 0.6
         let size = CGSize(width: compact ? 360 : 420, height: compact ? 84 : 132)
+        let shape = RoundedRectangle(cornerRadius: GettingStartedLayout.panelRadius)
+        // Keep the accessibility element on a plain frame sibling so the scaled
+        // form's unclipped height never inflates AX bounds over the action row.
         ZStack(alignment: .top) {
-            if prompts.isEmpty {
-                Text(offLine)
-                    .sundownFont(.body, size: metrics.small)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ReflectionFormView(
-                    draft: ReflectionDraft(prompts: prompts),
-                    submitLabel: submitLabel,
-                    usesSolidPanels: false,
-                    onSubmit: { _ in },
-                    onSkip: {}
+            shape
+                .fill(SundownPalette.nightSky.opacity(0.55))
+                .frame(width: size.width, height: size.height)
+                .overlay(alignment: .top) { previewContent(size: size) }
+                .clipShape(shape)
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .black, location: 0.75),
+                            .init(color: .clear, location: 1)
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                }
+                .accessibilityHidden(true)
+            Color.clear
+                .frame(width: size.width, height: size.height)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(
+                    prompts.isEmpty ? offLine : prompts.map(\.text).joined(separator: ", ")
                 )
-                .id(prompts.map(\.id))
-                .frame(width: size.width / scale, alignment: .top)
-                .scaleEffect(scale, anchor: .top)
-                .padding(.top, GettingStartedLayout.spacing16)
-                .disabled(true)
-            }
         }
         .frame(width: size.width, height: size.height, alignment: .top)
-        .clipped()
-        .mask {
-            LinearGradient(
-                stops: [.init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
-                startPoint: .top, endPoint: .bottom
-            )
-        }
-        .background(
-            SundownPalette.nightSky.opacity(0.55),
-            in: RoundedRectangle(cornerRadius: GettingStartedLayout.panelRadius)
-        )
         .allowsHitTesting(false)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(prompts.isEmpty ? offLine : prompts.map(\.text).joined(separator: ", "))
+    }
+
+    @ViewBuilder
+    private func previewContent(size: CGSize) -> some View {
+        let scale = compact ? 0.5 : 0.6
+        if prompts.isEmpty {
+            Text(offLine)
+                .sundownFont(.body, size: metrics.small)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ReflectionFormView(
+                draft: ReflectionDraft(prompts: prompts),
+                submitLabel: submitLabel,
+                usesSolidPanels: false,
+                onSubmit: { _ in },
+                onSkip: {}
+            )
+            .id(prompts.map(\.id))
+            .frame(width: size.width / scale, alignment: .top)
+            .scaleEffect(scale, anchor: .top)
+            .padding(.top, GettingStartedLayout.spacing16)
+            .disabled(true)
+            .accessibilityHidden(true)
+        }
     }
 }
