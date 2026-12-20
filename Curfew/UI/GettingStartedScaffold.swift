@@ -55,6 +55,7 @@ struct GettingStartedScaffold<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             actions
                 .frame(height: metrics.actionSlot)
+                .zIndex(1)
         }
     }
 

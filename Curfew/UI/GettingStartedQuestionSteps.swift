@@ -115,13 +115,16 @@ struct GettingStartedQuestionsPreview: View {
                     draft: ReflectionDraft(prompts: prompts),
                     submitLabel: submitLabel,
                     usesSolidPanels: false,
+                    isPreview: true,
                     onSubmit: { _ in },
                     onSkip: {}
                 )
                 .id(prompts.map(\.id))
-                .frame(width: size.width / scale, alignment: .top)
-                .scaleEffect(scale, anchor: .top)
                 .padding(.top, GettingStartedLayout.spacing16)
+                .frame(width: size.width / scale, height: size.height / scale, alignment: .top)
+                .clipped()
+                .scaleEffect(scale, anchor: .top)
+                .frame(width: size.width, height: size.height, alignment: .top)
                 .disabled(true)
             }
         }
