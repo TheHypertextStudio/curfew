@@ -107,11 +107,18 @@ final class WorkBlockCoordinator {
     /// Applies one event from a script, agent or local app. A started block
     /// also gets the profile whose name matches its title.
     @discardableResult
-    func applyProviderEvent(_ event: WorkBlockProviderEvent) -> Bool {
+    func applyProviderEvent(
+        _ event: WorkBlockProviderEvent,
+        source: WorkBlockSource = .hook
+    ) -> Bool {
         let profile = event.context.flatMap {
             WorkBlockProfile.matching(title: $0.title, in: profiles)
         }
-        let applied = engine.apply(event, allowList: profile?.allowList ?? .init())
+        let applied = engine.apply(
+            event,
+            allowList: profile?.allowList ?? .init(),
+            source: source
+        )
         if applied { persist() }
         return applied
     }
@@ -197,36 +204,17 @@ final class WorkBlockCoordinator {
     /// that session's block, `nil` ends it, and an unhealthy connection keeps
     /// the block enforced until Docket answers again.
     func observeDocket(_ snapshot: BrowserPolicySnapshot?, at date: Date) {
-        guard let snapshot else {
-            engine.markHealthy(.docket)
-            engine.endAll(from: .docket, observedAt: date)
-            persist()
-            return
-        }
-        let key = snapshot.sessionID.uuidString
-        for block in engine.blocks where block.source == .docket && block.key != key {
-            engine.end(source: .docket, key: block.key, observedAt: date)
-        }
-        let profile = WorkBlockProfile.matching(title: snapshot.task.title, in: profiles)
-        engine.submit(WorkBlockObservation(
-            source: .docket,
-            key: key,
-            title: snapshot.task.title,
-            start: engine.blocks.first { $0.source == .docket && $0.key == key }?.start ?? date,
-            plannedEnd: nil,
-            allowList: profile?.allowList ?? .init(),
-            context: .docketTask(
-                title: snapshot.task.title,
-                description: snapshot.task.description
-            ),
-            observedAt: date
-        ))
-        if snapshot.connectionIsHealthy {
-            engine.markHealthy(.docket)
-        } else {
-            engine.markUnhealthy(.docket)
-        }
-        persist()
+        let provider = WorkBlockDocketProvider(
+            activeKeys: { [weak self] in
+                self?.engine.blocks
+                    .filter { $0.source == .docket && !$0.hasEnded }
+                    .map(\.key) ?? []
+            },
+            apply: { [weak self] event in
+                self?.applyProviderEvent(event, source: .docket) ?? false
+            }
+        )
+        provider.observe(snapshot, at: date)
     }
 
     /// The snapshot the Chrome native host publishes. A Docket task keeps its

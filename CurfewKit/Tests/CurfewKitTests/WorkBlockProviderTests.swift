@@ -175,4 +175,44 @@ struct WorkBlockProviderTests {
         #expect(handler.respond(to: request("Bearer \(token)"), from: "10.0.0.2").status == 403)
         #expect(applied.count == 1)
     }
+
+    @Test("Explicit source keeps Docket blocks and health separate from hooks")
+    func sourceIsolation() throws {
+        var engine = WorkBlockEngine()
+        let start = WorkBlockProviderEvent(
+            kind: .started, provider: "docket", observedAt: observedDate,
+            key: "session-1", start: observedDate,
+            context: WorkBlockContext(title: "Ship Curfew", details: "Finish sync")
+        )
+        let started = engine.apply(start, source: .docket)
+        #expect(started)
+        let block = try #require(engine.blocks.first)
+        #expect(block.source == .docket)
+        #expect(block.key == "session-1")
+
+        let docketUnhealthy = engine.apply(
+            WorkBlockProviderEvent(
+                kind: .health, provider: "docket", observedAt: observedDate, healthy: false
+            ),
+            source: .docket
+        )
+        #expect(docketUnhealthy)
+        #expect(engine.policy(at: observedDate)?.state == .unhealthy)
+        let hookHealthy = engine.apply(
+            WorkBlockProviderEvent(
+                kind: .health, provider: "my-script", observedAt: observedDate, healthy: true
+            )
+        )
+        #expect(hookHealthy)
+        #expect(engine.policy(at: observedDate)?.state == .unhealthy)
+        let ended = engine.apply(
+            WorkBlockProviderEvent(
+                kind: .ended, provider: "docket", observedAt: observedDate.addingTimeInterval(2),
+                key: "session-1"
+            ),
+            source: .docket
+        )
+        #expect(ended)
+        #expect(engine.policy(at: observedDate.addingTimeInterval(3)) == nil)
+    }
 }

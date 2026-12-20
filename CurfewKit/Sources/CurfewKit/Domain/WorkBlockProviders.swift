@@ -279,34 +279,38 @@ public extension WorkBlockEngine {
     @discardableResult
     mutating func apply(
         _ event: WorkBlockProviderEvent,
-        allowList: WorkBlockAllowList = .init()
+        allowList: WorkBlockAllowList = .init(),
+        source: WorkBlockSource = .hook
     ) -> Bool {
+        // Untrusted hook plugins share one source and keep provider-prefixed keys;
+        // first-party callers like Docket pass their own source explicitly.
+        let resolvedKey = source == .hook ? event.engineKey : event.key
         switch event.kind {
         case .health:
-            if event.healthy == true { markHealthy(.hook) } else { markUnhealthy(.hook) }
+            if event.healthy == true { markHealthy(source) } else { markUnhealthy(source) }
             return true
         case .started:
-            guard let key = event.engineKey, let start = event.start,
+            guard let key = resolvedKey, let start = event.start,
                   let context = event.context else { return false }
             return submit(WorkBlockObservation(
-                source: .hook, key: key, title: context.title, start: start,
+                source: source, key: key, title: context.title, start: start,
                 plannedEnd: event.plannedEnd, allowList: allowList, context: context,
                 observedAt: event.observedAt
             ))
         case .extended, .contextUpdated:
-            guard let key = event.engineKey,
+            guard let key = resolvedKey,
                   let block = blocks.first(where: {
-                      $0.source == .hook && $0.key == key && !$0.hasEnded
+                      $0.source == source && $0.key == key && !$0.hasEnded
                   }) else { return false }
             let context = event.context ?? block.context
             return submit(WorkBlockObservation(
-                source: .hook, key: key, title: context.title, start: block.start,
+                source: source, key: key, title: context.title, start: block.start,
                 plannedEnd: event.plannedEnd ?? block.plannedEnd,
                 allowList: block.allowList, context: context, observedAt: event.observedAt
             ))
         case .ended:
-            guard let key = event.engineKey else { return false }
-            return end(source: .hook, key: key, observedAt: event.observedAt)
+            guard let key = resolvedKey else { return false }
+            return end(source: source, key: key, observedAt: event.observedAt)
         }
     }
 }
