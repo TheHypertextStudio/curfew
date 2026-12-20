@@ -345,7 +345,6 @@ struct CurfewApp: App {
         .defaultSize(GettingStartedLayout.windowSize)
         // Setup's sky runs to every edge of the window, under the title bar.
         .windowStyle(.hiddenTitleBar)
-        .windowResizability(.contentMinSize)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(Self.backgroundLaunch ? .disabled : .automatic)
     }

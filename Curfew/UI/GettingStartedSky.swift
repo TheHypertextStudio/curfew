@@ -41,9 +41,14 @@ enum SetupSky {
     /// and rises at its bottom edge.
     static let heightScale = 1.36
 
+    /// The celestial arc peaks here instead of 0.93 so the moon and sun clear
+    /// the window's top edge and traffic lights comfortably.
+    static let celestialPeak = 0.885
+    private static let rawArcPeak = 0.93
+
     /// Where every piece of setup's text sits, as a share of the window from
     /// its top left corner. The contrast tests sample all of it.
-    static let textBand = CGRect(x: 0.11, y: 0.16, width: 0.78, height: 0.62)
+    static let textBand = CGRect(x: 0.10, y: 0.25, width: 0.80, height: 0.53)
 
     /// Warm white, the ink over the sky.
     static let ink = HorizonRGB(0.99, 0.97, 0.94)
@@ -106,8 +111,19 @@ enum SetupSky {
             curfew: unlock.addingTimeInterval(dayLength * 60),
             nextUnlock: unlock.addingTimeInterval(day * 60)
         ).frame
+        frame.sun = lowered(frame.sun)
+        frame.moon = lowered(frame.moon)
         frame.moonPhase = HorizonMoment.moonPhaseAngle(at: moonDate)
         return frame
+    }
+
+    /// Lowers the sun and moon arc relative to the horizon so both clear the
+    /// window's title bar while sunrise and sunset stay at the bottom edge.
+    private static func lowered(_ point: HorizonPoint) -> HorizonPoint {
+        let horizon = HorizonGeometry.horizon
+        guard point.y > horizon else { return point }
+        let ratio = (celestialPeak - horizon) / (rawArcPeak - horizon)
+        return HorizonPoint(x: point.x, y: horizon + (point.y - horizon) * ratio)
     }
 
     /// WCAG contrast ratio between two sRGB colours.

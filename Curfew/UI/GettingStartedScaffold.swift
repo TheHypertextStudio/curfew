@@ -47,11 +47,11 @@ struct GettingStartedScaffold<Content: View>: View {
                 .frame(height: metrics.markSlot)
             heading
                 .frame(maxWidth: .infinity, minHeight: metrics.headlineSlot, alignment: .top)
-                .padding(.top, GettingStartedLayout.spacing4)
+                .padding(.top, GettingStartedLayout.spacing8)
             content
                 .id(scene)
                 .transition(.setupArrival(delay: delay + 0.08, animates: animates))
-                .padding(.vertical, GettingStartedLayout.spacing12)
+                .padding(.vertical, GettingStartedLayout.spacing24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             actions
                 .frame(height: metrics.actionSlot)
@@ -88,7 +88,7 @@ struct GettingStartedScaffold<Content: View>: View {
     /// title changes in place and the row re-centres smoothly when one comes
     /// or goes.
     private var actions: some View {
-        HStack(spacing: GettingStartedLayout.spacing12) {
+        HStack(spacing: GettingStartedLayout.spacing16) {
             if let secondary {
                 button(secondary)
                     .buttonStyle(GettingStartedSecondaryButtonStyle())
