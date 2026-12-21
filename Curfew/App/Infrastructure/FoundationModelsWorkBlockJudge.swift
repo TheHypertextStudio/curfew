@@ -6,9 +6,10 @@ import Foundation
 
 /// The Mac's on-device model for work-block verdicts.
 ///
-/// It returns `nil` from ``make()`` when Apple Intelligence is off or the Mac
-/// cannot run it, and the judge then blocks anything outside the block's own
-/// apps and sites.
+/// Prefers Apple Intelligence when available. On Macs without it, falls back
+/// to an explicitly configured HTTPS or loopback OpenAI-compatible endpoint.
+/// Returns `nil` when neither is available, and the judge then blocks anything
+/// outside the block's own apps and sites.
 enum FoundationModelsWorkBlockJudge {
     static func make() -> (any WorkBlockModelJudge)? {
         #if canImport(FoundationModels)
@@ -16,7 +17,24 @@ enum FoundationModelsWorkBlockJudge {
                 return AppleWorkBlockModelJudge()
             }
         #endif
-        return nil
+        return makeFallback()
+    }
+
+    static func makeFallback(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        defaults: UserDefaults = .standard
+    ) -> (any WorkBlockModelJudge)? {
+        let rawURL = environment[OpenAICompatibleWorkBlockJudge.endpointEnvKey]
+            ?? defaults.string(forKey: OpenAICompatibleWorkBlockJudge.defaultEndpointKey)
+        guard let rawURL,
+              let url = URL(string: rawURL.trimmingCharacters(in: .whitespacesAndNewlines))
+        else { return nil }
+        let model = environment[OpenAICompatibleWorkBlockJudge.modelEnvKey]
+            ?? defaults.string(forKey: OpenAICompatibleWorkBlockJudge.defaultModelKey)
+            ?? "default"
+        let apiKey = environment[OpenAICompatibleWorkBlockJudge.apiKeyEnvKey]
+            ?? defaults.string(forKey: OpenAICompatibleWorkBlockJudge.defaultAPIKeyKey)
+        return OpenAICompatibleWorkBlockJudge(endpointURL: url, model: model, apiKey: apiKey)
     }
 
     /// The instructions name every running block's title, details, apps and
