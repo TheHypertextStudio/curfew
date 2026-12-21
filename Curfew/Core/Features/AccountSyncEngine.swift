@@ -41,6 +41,8 @@ struct AccountSyncTransportCallbacks {
     var onEncryptedSettingsRead: (Date) -> Void = { _ in }
     /// All queued local account settings records were accepted by the coordinator.
     var onEncryptedSettingsPublished: (Date) -> Void = { _ in }
+    /// A signed work-block provider event delivered through Curfew Sync.
+    var onWorkBlockProviderEvent: (WorkBlockProviderEvent) -> Void = { _ in }
 }
 
 @MainActor
@@ -65,6 +67,7 @@ final class AccountSyncEngine {
     @ObservationIgnored var onRemoteOverrideReceived: ((AccountRemoteOverride?) -> Void)?
     @ObservationIgnored var onRemoteCommandResultReceived: ((RemoteCommandResult) -> Void)?
     @ObservationIgnored var onRemoteScheduleReceived: ((WeeklySchedule) -> Void)?
+    @ObservationIgnored var onWorkBlockProviderEventReceived: ((WorkBlockProviderEvent) -> Void)?
 
     private let transport: any AccountSyncTransporting
     @ObservationIgnored private var hasPendingEncryptedChanges = false
@@ -114,44 +117,52 @@ final class AccountSyncEngine {
         syncStatus = .connecting
         transport.connect(
             deviceID: enrollment.deviceID,
-            callbacks: AccountSyncTransportCallbacks(
-                onSynchronized: { [weak self] date in
-                    guard let self, lifecycleGeneration == generation else { return }
-                    markSynchronized(at: date)
-                },
-                onOffline: { [weak self] in
-                    guard let self, lifecycleGeneration == generation else { return }
-                    markOffline()
-                },
-                onWakeStatus: { [weak self] status in
-                    guard let self, lifecycleGeneration == generation else { return }
-                    receiveAuthenticatedWakeStatus(status)
-                },
-                onRemoteOverride: { [weak self] override in
-                    guard let self, lifecycleGeneration == generation else { return }
-                    receiveAuthenticatedRemoteOverride(override)
-                },
-                onRemoteCommandResult: { [weak self] result in
-                    guard let self, lifecycleGeneration == generation else { return }
-                    receiveRemoteCommandResult(result)
-                },
-                onFailure: { [weak self] reason in
-                    guard let self, lifecycleGeneration == generation else { return }
-                    rejectAuthentication(reason)
-                },
-                onRemoteSchedule: { [weak self] schedule in
-                    guard let self, lifecycleGeneration == generation else { return }
-                    receiveAuthenticatedRemoteSchedule(schedule)
-                },
-                onEncryptedSettingsRead: { [weak self] date in
-                    guard let self, lifecycleGeneration == generation else { return }
-                    markEncryptedSettingsRead(at: date)
-                },
-                onEncryptedSettingsPublished: { [weak self] date in
-                    guard let self, lifecycleGeneration == generation else { return }
-                    markEncryptedSettingsPublished(at: date)
-                }
-            )
+            callbacks: makeTransportCallbacks(generation: generation)
+        )
+    }
+
+    private func makeTransportCallbacks(generation: Int) -> AccountSyncTransportCallbacks {
+        AccountSyncTransportCallbacks(
+            onSynchronized: { [weak self] date in
+                guard let self, lifecycleGeneration == generation else { return }
+                markSynchronized(at: date)
+            },
+            onOffline: { [weak self] in
+                guard let self, lifecycleGeneration == generation else { return }
+                markOffline()
+            },
+            onWakeStatus: { [weak self] status in
+                guard let self, lifecycleGeneration == generation else { return }
+                receiveAuthenticatedWakeStatus(status)
+            },
+            onRemoteOverride: { [weak self] override in
+                guard let self, lifecycleGeneration == generation else { return }
+                receiveAuthenticatedRemoteOverride(override)
+            },
+            onRemoteCommandResult: { [weak self] result in
+                guard let self, lifecycleGeneration == generation else { return }
+                receiveRemoteCommandResult(result)
+            },
+            onFailure: { [weak self] reason in
+                guard let self, lifecycleGeneration == generation else { return }
+                rejectAuthentication(reason)
+            },
+            onRemoteSchedule: { [weak self] schedule in
+                guard let self, lifecycleGeneration == generation else { return }
+                receiveAuthenticatedRemoteSchedule(schedule)
+            },
+            onEncryptedSettingsRead: { [weak self] date in
+                guard let self, lifecycleGeneration == generation else { return }
+                markEncryptedSettingsRead(at: date)
+            },
+            onEncryptedSettingsPublished: { [weak self] date in
+                guard let self, lifecycleGeneration == generation else { return }
+                markEncryptedSettingsPublished(at: date)
+            },
+            onWorkBlockProviderEvent: { [weak self] event in
+                guard let self, lifecycleGeneration == generation else { return }
+                receiveWorkBlockProviderEvent(event)
+            }
         )
     }
 
@@ -228,6 +239,11 @@ final class AccountSyncEngine {
     func receiveRemoteCommandResult(_ result: RemoteCommandResult) {
         guard isActive else { return }
         onRemoteCommandResultReceived?(result)
+    }
+
+    func receiveWorkBlockProviderEvent(_ event: WorkBlockProviderEvent) {
+        guard isActive else { return }
+        onWorkBlockProviderEventReceived?(event)
     }
 
     func markSynchronized(at date: Date) {

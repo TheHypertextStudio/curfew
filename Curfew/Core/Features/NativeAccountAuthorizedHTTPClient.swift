@@ -40,13 +40,21 @@ struct NativeAccountAuthorizedHTTPClient {
 
     func get(
         path: String,
+        queryItems: [URLQueryItem] = [],
         deviceID: UUID,
         accessToken: String,
         signingPrivateKey: Data
     ) async throws -> Data? {
         let nonce = try await challenge(deviceID: deviceID, accessToken: accessToken)
         try Task.checkCancellation()
-        let url = baseURL.appending(path: path)
+        var url = baseURL.appending(path: path)
+        if !queryItems.isEmpty, var components = URLComponents(
+            url: url,
+            resolvingAgainstBaseURL: false
+        ) {
+            components.queryItems = queryItems
+            if let composed = components.url { url = composed }
+        }
         let proof = try proofFactory.make(.init(
             accessToken: accessToken,
             nonce: nonce,

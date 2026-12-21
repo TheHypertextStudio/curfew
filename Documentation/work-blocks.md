@@ -239,16 +239,17 @@ Apps on the Mac can send the same events to the loopback endpoint with
 event, 422 when the engine kept the block as it was, and 400 for an event that
 does not match the schema.
 
-### Remote webhooks (designed, not built)
+### Remote webhooks
 
 A provider outside the Mac posts a `WorkBlockWebhookDelivery` to the owner's
-Curfew Sync relay. The relay checks the HMAC-SHA256 signature over
-`deliveryId`, `sentAt` and the canonical JSON of the event with the secret
-Curfew issued to that provider, refuses deliveries older than five minutes or
-seen before, and forwards the event to the Mac over the existing sync channel,
-where it is applied exactly like a local callback. Curfew issues and rotates
-each provider's secret from Settings, and the relay never sees the block's
-context beyond the event itself.
+Curfew Sync relay (`POST /webhooks/work-blocks/:endpointId`). The relay checks
+the HMAC-SHA256 signature over `deliveryId`, `sentAt` and the canonical JSON of
+the event with the secret Curfew issued for that provider
+(`POST /sync/work-block-webhooks/providers`), refuses deliveries older than five
+minutes or seen before, and serves verified events to enrolled devices at
+`GET /sync/work-block-webhooks/events`. The Mac polls that endpoint during
+account sync ticks, tracks its cursor locally, and applies each event through
+the same path as a local callback.
 
 ## Starting a block by hand
 

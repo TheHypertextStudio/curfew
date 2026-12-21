@@ -163,6 +163,7 @@ extension NativeAccountSyncTransport {
             try await reconcilePendingResults(deviceID: deviceID, generation: generation)
             guard isCurrentConnection(generation) else { throw CancellationError() }
             try await reconcileStateRead(channel, deviceID: deviceID, generation: generation)
+            await pollWorkBlockWebhooks(deviceID: deviceID, generation: generation)
         case .wake:
             try await reconcileStateRead(channel, deviceID: deviceID, generation: generation)
         case .settings:
@@ -357,6 +358,28 @@ extension NativeAccountSyncTransport {
             )
             guard isCurrentConnection(generation) else { return }
             distributedPeerEpochs.insert(fingerprint)
+        }
+    }
+
+    /// Best-effort poll for signed remote work-block provider events. Failures
+    /// leave account sync healthy so older relays or offline periods never
+    /// interrupt schedule and lock reconciliation.
+    func pollWorkBlockWebhooks(deviceID: UUID, generation: Int) async {
+        guard isCurrentConnection(generation),
+              let credentials = try? currentCredentials(deviceID: deviceID)
+        else { return }
+        let queryItems = await workBlockWebhookPoller.currentQueryItems()
+        guard let data = try? await authorizedHTTP.get(
+            path: WorkBlockWebhookPoller.eventsPath,
+            queryItems: queryItems,
+            deviceID: deviceID,
+            accessToken: credentials.accessToken,
+            signingPrivateKey: credentials.keys.signingPrivateKey
+        ), isCurrentConnection(generation) else { return }
+        let events = await workBlockWebhookPoller.ingest(data)
+        guard isCurrentConnection(generation) else { return }
+        for event in events {
+            onWorkBlockProviderEvent?(event)
         }
     }
 }

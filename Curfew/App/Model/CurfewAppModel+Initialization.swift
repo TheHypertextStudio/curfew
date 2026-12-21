@@ -112,6 +112,9 @@ extension CurfewAppModel {
             defer { isApplyingRemoteSchedule = false }
             queueScheduleUpdate(schedule, requestedBy: .app)
         }
+        accountSyncEngine.onWorkBlockProviderEventReceived = { [weak self] event in
+            _ = self?.workBlocks.applyProviderEvent(event)
+        }
     }
 
     /// Merges a remote settings payload with the live local copy, deferring

@@ -84,7 +84,13 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     var onEncryptedSettingsRead: ((Date) -> Void)?
     var onEncryptedSettingsPublished: ((Date) -> Void)?
     var onRemoteCommandResult: ((CurfewKit.RemoteCommandResult) -> Void)?
+    var onWorkBlockProviderEvent: ((WorkBlockProviderEvent) -> Void)?
     var onFailure: ((String) -> Void)?
+    let workBlockWebhookPoller = WorkBlockWebhookPoller(
+        cursorURL: SharedPaths.applicationSupport
+            .appendingPathComponent("WorkBlocks")
+            .appendingPathComponent("webhook-cursor.json")
+    )
     var healthyChannels: Set<AccountHealthChannel> = []
     var requiredChannels: Set<AccountHealthChannel> = [
         .accountState,
@@ -157,8 +163,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
 
 @MainActor
 extension NativeAccountSyncTransport {
-    func connect(deviceID: UUID, callbacks: AccountSyncTransportCallbacks) {
-        disconnect()
+    private func installCallbacks(_ callbacks: AccountSyncTransportCallbacks) {
         onSynchronized = callbacks.onSynchronized
         onOffline = callbacks.onOffline
         onWakeStatus = callbacks.onWakeStatus
@@ -167,7 +172,13 @@ extension NativeAccountSyncTransport {
         onEncryptedSettingsRead = callbacks.onEncryptedSettingsRead
         onEncryptedSettingsPublished = callbacks.onEncryptedSettingsPublished
         onRemoteCommandResult = callbacks.onRemoteCommandResult
+        onWorkBlockProviderEvent = callbacks.onWorkBlockProviderEvent
         onFailure = callbacks.onFailure
+    }
+
+    func connect(deviceID: UUID, callbacks: AccountSyncTransportCallbacks) {
+        disconnect()
+        installCallbacks(callbacks)
         let generation = connectionGeneration
         startedAt = clock.now
         reconciliation = AccountSyncReconciliationSchedule(intervalOverride: pollingInterval)
