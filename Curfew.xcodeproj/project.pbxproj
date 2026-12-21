@@ -448,8 +448,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/TheHypertextStudio/curfew-protocols.git";
 			requirement = {
-				kind = exactVersion;
-				version = 0.0.17;
+				kind = revision;
+				revision = f146e2aaf1aa847a22061a9b90e69764c7f92240;
 			};
 		};
 		C0FE00000000000000000104 /* XCRemoteSwiftPackageReference "Sparkle" */ = {

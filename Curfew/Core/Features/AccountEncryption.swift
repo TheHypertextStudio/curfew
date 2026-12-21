@@ -279,6 +279,8 @@ enum AccountEncryptedRecordNamespace: String, Codable, Sendable {
     case wakePolicy = "wake_policy"
     case callbacks
     case campaigns
+    case checkpoints
+    case checkpointEntries = "checkpoint_entries"
 }
 
 struct AccountEncryptedRecord: Codable, Equatable, Sendable {
@@ -606,6 +608,8 @@ extension AccountEncryptedRecord {
         case .policy: .policy
         case .callbacks: .callbacks
         case .campaigns: .campaigns
+        case .checkpoints: .checkpoints
+        case .checkpointEntries: .checkpointEntries
         case .wakePolicy: throw AccountEncryptionError.invalidKeyMaterial
         }
         return CurfewProtocols.EncryptedRecord(
