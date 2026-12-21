@@ -4,7 +4,11 @@ import { loadDeploymentArtifact } from '../../scripts/deployment-config.mjs';
 // The provisioned Worker and KV namespace for each environment. The staging
 // variables still point a build at a disposable copy when one is set.
 const resources = {
-  production: { worker: 'curfew-issue-license', kv: '4313ea07769f4578a8fdd412620a412e' },
+  production: {
+    worker: 'curfew-issue-license',
+    kv: '4313ea07769f4578a8fdd412620a412e',
+    database: '45e5213b-bc31-436c-bbd4-8cf63eff0ba3',
+  },
   staging: { worker: 'curfew-issue-license-staging', kv: 'f533e31c946f4960898e09ef285bd743' },
 };
 
@@ -24,14 +28,19 @@ export default defineConfig(async (ctx) => {
   if (!production && (id === resources.production.kv || workerName === resources.production.worker))
     throw new Error('Staging must not use production license resources');
   const databaseID = production
-    ? process.env.CURFEW_LICENSE_PRODUCTION_DATABASE_ID
+    ? (process.env.CURFEW_LICENSE_PRODUCTION_DATABASE_ID ?? resources.production.database)
     : process.env.CURFEW_LICENSE_STAGING_DATABASE_ID;
   if (
     databaseID &&
     !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(databaseID)
   )
     throw new Error('Explicit retained license database UUID required');
-  if (!production && databaseID && databaseID === process.env.CURFEW_LICENSE_PRODUCTION_DATABASE_ID)
+  if (
+    !production &&
+    databaseID &&
+    (databaseID === resources.production.database ||
+      databaseID === process.env.CURFEW_LICENSE_PRODUCTION_DATABASE_ID)
+  )
     throw new Error('Staging must not use production license database');
   const retiredHosts = (config.retiredLicenseOrigins || []).map((origin) => new URL(origin).host);
   return {
