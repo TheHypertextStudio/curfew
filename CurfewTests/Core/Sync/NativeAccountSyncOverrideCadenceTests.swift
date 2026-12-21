@@ -310,18 +310,6 @@ private final class NativeCadenceSessionLifetime: NSObject, URLSessionDelegate,
     }
 }
 
-private final class NativeTransportDelaySequencer: @unchecked Sendable {
-    private let lock = NSLock()
-    private var count = 0
-
-    func nextDelay() -> TimeInterval {
-        lock.lock()
-        defer { lock.unlock() }
-        count += 1
-        return count == 1 ? 0 : 0.1
-    }
-}
-
 private final class NativeOverrideCadenceURLProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var handler: ((URLRequest) throws -> (Int, Data))?
     nonisolated(unsafe) static var responseDelay: ((URLRequest) -> TimeInterval)?
@@ -330,7 +318,11 @@ private final class NativeOverrideCadenceURLProtocol: URLProtocol, @unchecked Se
     private let sessionState: NativeTransportProtocolSession?
     private let diagnosticID = UUID().uuidString
 
-    override init(request: URLRequest, cachedResponse: CachedURLResponse?, client: (any URLProtocolClient)?) {
+    override init(
+        request: URLRequest,
+        cachedResponse: CachedURLResponse?,
+        client: (any URLProtocolClient)?
+    ) {
         self.sessionState = Self.sessions.session(for: request)
         super.init(request: request, cachedResponse: cachedResponse, client: client)
         trace("constructed")
@@ -390,6 +382,12 @@ private final class NativeOverrideCadenceURLProtocol: URLProtocol, @unchecked Se
     private func trace(_ event: String) {
         let owner = request.value(forHTTPHeaderField: "X-Curfew-Test-Session") ?? "unknown"
         let path = request.url?.path ?? "unknown"
-        NSLog("Curfew cadence fixture %@ request=%@ session=%@ path=%@", event, diagnosticID, owner, path)
+        NSLog(
+            "Curfew cadence fixture %@ request=%@ session=%@ path=%@",
+            event,
+            diagnosticID,
+            owner,
+            path
+        )
     }
 }

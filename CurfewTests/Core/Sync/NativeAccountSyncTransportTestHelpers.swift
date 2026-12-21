@@ -279,3 +279,15 @@ extension NativeAccountSyncTransportTests {
         return body
     }
 }
+
+final class NativeTransportDelaySequencer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+
+    func nextDelay() -> TimeInterval {
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        return count == 1 ? 0 : 0.1
+    }
+}
