@@ -50,31 +50,42 @@ final class OpenAICompatibleWorkBlockJudgeTests: XCTestCase {
     }
 
     func testParsesAllowVerdictAndNormalizesURL() async throws {
-        var capturedURL: URL?
+        let payload: [String: Any] = [
+            "decision": "allow",
+            "reason": "Apple docs help ship Curfew",
+            "scope": "host"
+        ]
+        let content = try XCTUnwrap(
+            String(
+                bytes: JSONSerialization.data(withJSONObject: payload),
+                encoding: .utf8
+            )
+        )
+        let data = try JSONSerialization.data(
+            withJSONObject: ["choices": [["message": ["content": content]]]]
+        )
         let judge = try XCTUnwrap(
             try OpenAICompatibleWorkBlockJudge(
                 endpointURL: XCTUnwrap(URL(string: "http://127.0.0.1:8099")),
                 model: "local-test",
                 apiKey: "secret-key"
             ) { request in
-                capturedURL = request.url
+                XCTAssertEqual(request.url?.path, "/v1/chat/completions")
                 XCTAssertEqual(
                     request.value(forHTTPHeaderField: "Authorization"),
                     "Bearer secret-key"
                 )
-                let json = #"{"choices":[{"message":{"content":"{\"decision\":\"allow\",\"reason\":\"Apple docs help ship Curfew\",\"scope\":\"host\"}"}}]}"#
                 let response = HTTPURLResponse(
                     url: request.url!,
                     statusCode: 200,
                     httpVersion: nil,
                     headerFields: nil
                 )!
-                return (Data(json.utf8), response)
+                return (data, response)
             }
         )
 
         let answer = try await judge.judge(sampleChange, input: sampleInput)
-        XCTAssertEqual(capturedURL?.path, "/v1/chat/completions")
         XCTAssertEqual(answer.decision, .allow)
         XCTAssertEqual(answer.cacheScope, .host)
         XCTAssertEqual(answer.reason, "Apple docs help ship Curfew")

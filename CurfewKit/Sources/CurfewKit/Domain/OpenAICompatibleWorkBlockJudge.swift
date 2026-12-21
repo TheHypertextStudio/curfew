@@ -79,8 +79,8 @@ public nonisolated struct OpenAICompatibleWorkBlockJudge: WorkBlockModelJudge {
         let body = RequestBody(
             model: model,
             messages: [
-                .init(role: "system", content: Self.instructions(for: input)),
-                .init(role: "user", content: Self.prompt(for: change))
+                RequestMessage(role: "system", content: Self.instructions(for: input)),
+                RequestMessage(role: "user", content: Self.prompt(for: change))
             ],
             temperature: 0.0,
             maxTokens: 256
@@ -187,41 +187,41 @@ public nonisolated struct OpenAICompatibleWorkBlockJudge: WorkBlockModelJudge {
         guard lines.count >= 2 else { return trimmed }
         return lines.dropFirst().dropLast().joined(separator: "\n")
     }
+}
 
-    private struct RequestBody: Encodable {
-        struct Message: Encodable {
-            let role: String
-            let content: String
-        }
+private struct RequestBody: Encodable {
+    let model: String
+    let messages: [RequestMessage]
+    let temperature: Double
+    let maxTokens: Int
 
-        let model: String
-        let messages: [Message]
-        let temperature: Double
-        let maxTokens: Int
-
-        enum CodingKeys: String, CodingKey {
-            case model
-            case messages
-            case temperature
-            case maxTokens = "max_tokens"
-        }
+    enum CodingKeys: String, CodingKey {
+        case model
+        case messages
+        case temperature
+        case maxTokens = "max_tokens"
     }
+}
 
-    private struct ResponseEnvelope: Decodable {
-        struct Choice: Decodable {
-            struct Message: Decodable {
-                let content: String?
-            }
+private struct RequestMessage: Encodable {
+    let role: String
+    let content: String
+}
 
-            let message: Message
-        }
+private struct ResponseEnvelope: Decodable {
+    let choices: [ResponseChoice]
+}
 
-        let choices: [Choice]
-    }
+private struct ResponseChoice: Decodable {
+    let message: ResponseMessage
+}
 
-    private struct VerdictPayload: Decodable {
-        let decision: String
-        let reason: String
-        let scope: String
-    }
+private struct ResponseMessage: Decodable {
+    let content: String?
+}
+
+private struct VerdictPayload: Decodable {
+    let decision: String
+    let reason: String
+    let scope: String
 }
