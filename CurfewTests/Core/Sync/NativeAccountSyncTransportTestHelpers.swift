@@ -95,6 +95,8 @@ extension NativeAccountSyncTransportTests {
             case ("GET", "/sync/remote-control/commands"):
                 onCommands?()
                 return try (200, batch.jsonData())
+            case ("GET", "/sync/work-block-webhooks/events"):
+                return (200, Data(#"{"events":[]}"#.utf8))
             default:
                 XCTFail("unexpected request: \(request.httpMethod ?? "nil") \(path)")
                 return (500, Data())
@@ -188,6 +190,8 @@ extension NativeAccountSyncTransportTests {
             return (404, Data())
         case ("GET", "/sync/remote-control/commands"):
             return try (200, RemoteCommandDeliveryBatch(commands: []).jsonData())
+        case ("GET", "/sync/work-block-webhooks/events"):
+            return (200, Data(#"{"events":[]}"#.utf8))
         default:
             XCTFail(
                 "unexpected request: \(request.httpMethod ?? "nil") \(request.url?.path ?? "nil")"
