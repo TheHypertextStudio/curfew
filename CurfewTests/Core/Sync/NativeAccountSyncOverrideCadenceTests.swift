@@ -163,6 +163,8 @@ final class NativeAccountSyncOverrideCadenceTests: XCTestCase {
             case "/sync/wake/status", "/sync/remote-overrides/active": return (404, Data())
             case "/sync/remote-control/commands":
                 return try (200, RemoteCommandDeliveryBatch(commands: []).jsonData())
+            case "/sync/work-block-webhooks/events":
+                return (200, Data(#"{"events":[]}"#.utf8))
             default: throw NativeAccountSyncError.invalidResponse
             }
         }
@@ -234,6 +236,8 @@ final class NativeAccountSyncOverrideCadenceTests: XCTestCase {
                 return (404, Data())
             case ("GET", "/sync/remote-control/commands"):
                 return try (200, RemoteCommandDeliveryBatch(commands: []).jsonData())
+            case ("GET", "/sync/work-block-webhooks/events"):
+                return (200, Data(#"{"events":[]}"#.utf8))
             default:
                 XCTFail("unexpected request: \(request.httpMethod ?? "nil") \(path)")
                 return (500, Data())
@@ -271,6 +275,8 @@ private extension NativeAccountSyncOverrideCadenceTests {
                 return (500, Data())
             case ("GET", "/sync/remote-control/commands"):
                 return try (200, RemoteCommandDeliveryBatch(commands: []).jsonData())
+            case ("GET", "/sync/work-block-webhooks/events"):
+                return (200, Data(#"{"events":[]}"#.utf8))
             default:
                 XCTFail("unexpected request: \(request.httpMethod ?? "nil") \(path)")
                 return (500, Data())
