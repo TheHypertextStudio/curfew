@@ -83,13 +83,13 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     var onRemoteSchedule: ((WeeklySchedule) -> Void)?
     var onEncryptedSettingsRead: ((Date) -> Void)?
     var onEncryptedSettingsPublished: ((Date) -> Void)?
+    var onRemoteCheckpointSync: (([CheckpointDefinitionV1], [CheckpointEntryV1]) -> Void)?
     var onRemoteCommandResult: ((CurfewKit.RemoteCommandResult) -> Void)?
-    var onWorkBlockProviderEvent: ((WorkBlockProviderEvent) -> Void)?
+    var onWorkBlockProviderEvent: ((CurfewKit.WorkBlockProviderEvent) -> Void)?
     var onFailure: ((String) -> Void)?
     let workBlockWebhookPoller = WorkBlockWebhookPoller(
         cursorURL: SharedPaths.applicationSupport
-            .appendingPathComponent("WorkBlocks")
-            .appendingPathComponent("webhook-cursor.json")
+            .appendingPathComponent("WorkBlocks/webhook-cursor.json")
     )
     var healthyChannels: Set<AccountHealthChannel> = []
     var requiredChannels: Set<AccountHealthChannel> = [

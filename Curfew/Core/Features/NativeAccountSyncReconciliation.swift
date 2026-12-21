@@ -179,9 +179,12 @@ extension NativeAccountSyncTransport {
             accessToken: credentials.accessToken,
             signingPrivateKey: credentials.keys.signingPrivateKey
         ), isCurrentConnection(generation) else { throw NativeAccountSyncError.invalidResponse }
-        let records = try JSONDecoder().decode([CurfewProtocols.EncryptedRecord].self, from: data)
-            .filter { $0.namespace == .accountSettings }
-        guard !records.isEmpty else {
+        let allRecords = try JSONDecoder().decode(
+            [CurfewProtocols.EncryptedRecord].self,
+            from: data
+        )
+        let records = allRecords.filter { $0.namespace == .accountSettings }
+        guard !records.isEmpty || hasCheckpointRecords(allRecords) else {
             onEncryptedSettingsRead?(now())
             return
         }
@@ -194,6 +197,11 @@ extension NativeAccountSyncTransport {
         let peers = try JSONDecoder().decode(
             [CurfewProtocols.AccountDeviceEnrollment].self,
             from: peerData
+        )
+        applyCheckpointRecords(
+            allRecords,
+            peers: peers,
+            accountRootKey: credentials.keys.accountRootKey
         )
         let ledger = AccountSettingsVersionLedger(secretStore: secretStore)
         // Every record must verify, decrypt, validate, and pass the rollback
