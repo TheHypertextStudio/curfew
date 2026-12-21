@@ -330,11 +330,7 @@ private final class NativeOverrideCadenceURLProtocol: URLProtocol, @unchecked Se
     private let sessionState: NativeTransportProtocolSession?
     private let diagnosticID = UUID().uuidString
 
-    override init(
-        request: URLRequest,
-        cachedResponse: CachedURLResponse?,
-        client: (any URLProtocolClient)?
-    ) {
+    override init(request: URLRequest, cachedResponse: CachedURLResponse?, client: (any URLProtocolClient)?) {
         self.sessionState = Self.sessions.session(for: request)
         super.init(request: request, cachedResponse: cachedResponse, client: client)
         trace("constructed")
@@ -393,12 +389,7 @@ private final class NativeOverrideCadenceURLProtocol: URLProtocol, @unchecked Se
 
     private func trace(_ event: String) {
         let owner = request.value(forHTTPHeaderField: "X-Curfew-Test-Session") ?? "unknown"
-        NSLog(
-            "Curfew cadence fixture %@ request=%@ session=%@ path=%@",
-            event,
-            diagnosticID,
-            owner,
-            request.url?.path ?? "unknown"
-        )
+        let path = request.url?.path ?? "unknown"
+        NSLog("Curfew cadence fixture %@ request=%@ session=%@ path=%@", event, diagnosticID, owner, path)
     }
 }
