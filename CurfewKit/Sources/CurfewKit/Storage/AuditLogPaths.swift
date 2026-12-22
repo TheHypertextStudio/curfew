@@ -13,7 +13,8 @@ public enum AuditLogPaths {
     /// mirroring the flavor split ``SharedPaths`` applies so a dev run never
     /// interleaves with the production install's audit history).
     public static var userDirectory: URL {
-        let base = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first
+        let base = TestRuntime.temporaryHome?.appendingPathComponent("Library", isDirectory: true)
+            ?? FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory() + "/Library")
         return base
             .appendingPathComponent("Logs", isDirectory: true)

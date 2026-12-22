@@ -27,6 +27,10 @@ public nonisolated enum SharedPaths {
     /// appends the flavor-specific app folder) and the deliberately
     /// flavor-neutral ``enforcementOwnerLock``.
     private static var applicationSupportBase: URL {
+        if let testHome = TestRuntime.temporaryHome {
+            return testHome
+                .appendingPathComponent("Library/Application Support", isDirectory: true)
+        }
         // Root processes must not resolve this through the system lookup: for a
         // LaunchDaemon it answers `/var/root/Library/Application Support`, which
         // is not where the app writes. ``userHomeDirectory`` redirects to the
@@ -59,8 +63,11 @@ public nonisolated enum SharedPaths {
     /// actually writes — a stale read that reads as "no lockout, no protected
     /// work" and would let root-level enforcement run against nothing. Root
     /// therefore resolves the console user's home instead.
+    ///
+    /// A process running tests gets a temporary home, so the suite never
+    /// writes to an installed Curfew's files.
     public static var userHomeDirectory: URL {
-        URL(
+        TestRuntime.temporaryHome ?? URL(
             fileURLWithPath: resolveHomeDirectory(
                 processHome: NSHomeDirectory(),
                 effectiveUserID: geteuid(),
@@ -118,7 +125,7 @@ public nonisolated enum SharedPaths {
     /// binaries (`curfew-ctl`, `curfew-mcp`) can still cooperate with the same
     /// storage root before the widget target is wired in.
     public static var widgetSharedContainer: URL {
-        if let container = FileManager.default.containerURL(
+        if TestRuntime.temporaryHome == nil, let container = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: widgetAppGroupIdentifier
         ) {
             return container

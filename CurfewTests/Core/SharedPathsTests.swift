@@ -50,6 +50,23 @@ struct SharedPathsTests {
         )
     }
 
+    @Test("Tests never resolve a path inside an installed Curfew's data")
+    func sUseATemporaryHome() {
+        let temporary = FileManager.default.temporaryDirectory.path
+        for url in [
+            SharedPaths.applicationSupport,
+            SharedPaths.remoteCommandEnrollment,
+            SharedPaths.enforcementOwnerLock,
+            SharedPaths.widgetSharedSupport,
+            SharedPaths.lockoutDeadline,
+            SharedPaths.sharedContainerActivityDatabase,
+            SharedPaths.userHomeDirectory,
+            AuditLogPaths.userDirectory
+        ] {
+            #expect(url.path.hasPrefix(temporary))
+        }
+    }
+
     @Test("Protected-work and break-glass paths sit beside the MCP queue")
     func newPathsLiveWithTheOtherSharedState() {
         let directory = SharedPaths.applicationSupport

@@ -126,9 +126,6 @@ nonisolated enum RuntimeEnvironment {
     /// Stronger test-host evidence for enforcement launch policy. An
     /// environment variable alone must not disarm a signed Curfew Dev app.
     static var hasLoadedTestRuntime: Bool {
-        if NSClassFromString("XCTestCase") != nil || NSClassFromString("XCTest") != nil {
-            return true
-        }
-        return Bundle.allBundles.contains { $0.bundleURL.pathExtension == "xctest" }
+        TestRuntime.isLoaded
     }
 }
