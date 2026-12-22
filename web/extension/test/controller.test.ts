@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   BrowserPolicyController,
@@ -1043,6 +1043,35 @@ describe('BrowserPolicyController', () => {
       judgeReason: 'Not part of: Snorkel',
     });
   });
+
+  it.each([
+    ['the same site', 'https://research.example/notes?t=5s', true],
+    ['another site', 'https://docket.example/tasks/1', false],
+  ])(
+    'judges the tab correctly when its address changes to %s before the answer',
+    async (_, changedURL, blocks) => {
+      let answer = () => {};
+      const judged = new Promise<void>((resolve) => (answer = resolve));
+      const testHarness = harness({
+        native: async (request) => {
+          await judged;
+          return response(request, { result: { decision: 'deny', reason: 'Off task.' } });
+        },
+      });
+      await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
+      const judging = testHarness.controller.handleNavigationCommitted({
+        tabId: blockedResearch.tabId,
+        frameId: 0,
+        url: blockedResearch.url,
+      });
+      await vi.waitFor(() => expect(testHarness.nativeRequests).toHaveLength(1));
+      await testHarness.controller.handleTabURLChanged(blockedResearch.tabId, changedURL);
+      answer();
+      await judging;
+
+      expect(testHarness.tabUpdates).toHaveLength(blocks ? 1 : 0);
+    },
+  );
 
   it('closes the tab without caching a deny rule when the judge cannot answer', async () => {
     const testHarness = harness();

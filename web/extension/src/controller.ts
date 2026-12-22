@@ -105,6 +105,8 @@ interface StoredWorkBlockDenials {
 
 interface NavigationOwnership {
   url?: string;
+  /** The site of a loaded page that is still being judged. */
+  judgedOrigin?: string;
   requestID?: string;
 }
 
@@ -334,6 +336,14 @@ export function readNativeResponse(
     throw new Error('The native host returned an invalid policy revision');
   }
   return value as unknown as NativeResponse;
+}
+
+function isOnOrigin(url: string, origin: string): boolean {
+  try {
+    return normalizeDestination(url).origin === origin;
+  } catch {
+    return false;
+  }
 }
 
 export class BrowserPolicyController {
@@ -616,7 +626,10 @@ export class BrowserPolicyController {
     } catch {
       return;
     }
-    const owner: NavigationOwnership = { url: details.url };
+    const owner: NavigationOwnership = {
+      url: details.url,
+      judgedOrigin: destination.origin,
+    };
     this.navigationOwners.set(details.tabId, owner);
     const isCurrent = () => this.navigationOwners.get(details.tabId) === owner;
     let redirected = false;
@@ -696,6 +709,7 @@ export class BrowserPolicyController {
       redirected = true;
     } finally {
       delete owner.url;
+      delete owner.judgedOrigin;
       if (!redirected && owner.requestID !== undefined) {
         await this.dependencies.storage.remove(`${requestKeyPrefix}${owner.requestID}`);
         delete owner.requestID;
@@ -827,6 +841,12 @@ export class BrowserPolicyController {
 
   async handleTabURLChanged(tabId: number, url: string): Promise<void> {
     const pending = this.navigationOwners.get(tabId);
+    // A page may rewrite its own address while it is judged, as YouTube does.
+    // The verdict covers the site, so it still applies. Loading another page
+    // commits and starts its own judgment.
+    if (pending?.judgedOrigin !== undefined && isOnOrigin(url, pending.judgedOrigin)) {
+      return;
+    }
     const owner: NavigationOwnership = pending?.url === url ? pending : {};
     this.navigationOwners.set(tabId, owner);
     const discarded = await this.discardStoredRequestsForTab(tabId, url, owner);
