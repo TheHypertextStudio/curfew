@@ -75,9 +75,14 @@ Each release has one notes file, `release-notes/<version>.md`. The candidate job
 copies it into the candidate, and promotion refuses a version without it. The
 GitHub Release shows the file as written, and the website renders the same file
 at `/releases/<version>` and lists every version at `/releases`. The download
-button takes its version from the newest notes file, so it needs no edit for a
-release. If you publish the website by itself, use a commit whose newest notes
-are for a public release, or the button will point to a missing file.
+button opens `/download-mac`. The website Worker reads the `appcast.xml`
+deployed with it and redirects to that version's installer, so the button needs
+no edit for a release and never offers one that is not public yet.
+
+If you publish the website by itself, include the live `appcast.xml`. Without
+it, installed apps can't check for updates and the button opens the newest
+GitHub Release page. Also use a commit whose newest notes are for a public
+release, because `/releases` lists every notes file.
 
 Write the notes in plain language with lines such as "Fixed ..." and
 "... now ...", and add the file in the change that bumps the version.

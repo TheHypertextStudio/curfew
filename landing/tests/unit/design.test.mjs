@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-import { macDownloadUrl } from '../../src/lib/mac-download.mjs';
+import { MAC_DOWNLOAD_PATH } from '../../src/lib/mac-download.mjs';
 
 test('landing uses the shared Curfew design and work-life balance story', async () => {
   const page = await readFile(new URL('../../src/pages/index.astro', import.meta.url), 'utf8');
@@ -40,19 +40,15 @@ test('primary navigation destinations have real pages', async () => {
   }
 });
 
-test('download page links the installer of the newest release', async () => {
+test('download page links the published installer', async () => {
   const home = await readFile(new URL('../../src/content/home.html', import.meta.url), 'utf8');
   const download = await readFile(
     new URL('../../src/content/download.html', import.meta.url),
     'utf8',
   );
   assert.match(home, /href="\/download"/);
-  assert.match(download, /href="\{\{MAC_DOWNLOAD_URL\}\}">Download for Mac</);
+  assert.ok(download.includes(`href="${MAC_DOWNLOAD_PATH}">Download for Mac<`));
   assert.doesNotMatch(download, /Curfew-v[\d.]+\.dmg/);
-  assert.equal(
-    macDownloadUrl('1.2.3'),
-    'https://github.com/TheHypertextStudio/curfew/releases/download/v1.2.3/Curfew-v1.2.3.dmg',
-  );
   for (const source of [home, download]) {
     assert.doesNotMatch(source, /releases\/latest|Mac app is coming soon/i);
   }
