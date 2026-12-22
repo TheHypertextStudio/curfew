@@ -38,19 +38,16 @@ test('primary navigation destinations have real pages', async () => {
   }
 });
 
-test('download entry explains availability before sending visitors to GitHub', async () => {
+test('download page links one exact installer version', async () => {
   const home = await readFile(new URL('../../src/content/home.html', import.meta.url), 'utf8');
   const download = await readFile(
     new URL('../../src/content/download.html', import.meta.url),
     'utf8',
   );
   assert.match(home, /href="\/download"/);
-  assert.match(download, /Mac app is coming soon/i);
+  assert.match(download, /releases\/download\/v([\d.]+)\/Curfew-v\1\.dmg/);
   for (const source of [home, download]) {
-    assert.doesNotMatch(
-      source,
-      /releases\/latest|Download for Mac|Download the latest Mac release/,
-    );
+    assert.doesNotMatch(source, /releases\/latest|Mac app is coming soon/i);
   }
 });
 
