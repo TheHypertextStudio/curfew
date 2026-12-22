@@ -112,18 +112,18 @@ import CurfewKit
 
             /// The content size for the matrix's named window sizes.
             func size(named name: String?) -> CGSize? {
-                let isMinimum = name == "minimum"
-                return switch self {
+                let sizes: (regular: CGSize, minimum: CGSize)
+                switch self {
                 case .workspace:
-                    isMinimum ? CGSize(width: 980, height: 660) : CGSize(width: 1080, height: 720)
+                    sizes = (CGSize(width: 1080, height: 720), CGSize(width: 980, height: 660))
                 case .settings:
-                    isMinimum ? CGSize(width: 760, height: 520) : CGSize(width: 860, height: 620)
+                    sizes = (CGSize(width: 860, height: 620), CGSize(width: 760, height: 520))
                 case .setup:
-                    isMinimum ? GettingStartedLayout.contentMinimum
-                        : GettingStartedLayout.windowSize
-                case .covering: CGSize(width: 1440, height: 900)
-                case .notice: nil
+                    sizes = (GettingStartedLayout.windowSize, GettingStartedLayout.contentMinimum)
+                case .covering: return CGSize(width: 1440, height: 900)
+                case .notice: return nil
                 }
+                return name == "minimum" ? sizes.minimum : sizes.regular
             }
         }
 

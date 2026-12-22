@@ -318,6 +318,19 @@ extension StateReviewTests {
 
 @MainActor
 extension StateReviewTests {
+    /// Text that shows each Settings page is the one that opened.
+    private static let settingsTitles = [
+        "general": "Shortcut blocking",
+        "enforcement": "More time and overrides",
+        "presence": "Presence",
+        "shutdown": "Shut down after curfew",
+        "protectedWork": "Protected work",
+        "account": "Curfew Account",
+        "integrations": "AI assistants",
+        "advanced": "Remove Curfew",
+        "about": "Curfew Plus"
+    ]
+
     func testSettingsMatrix() {
         for appearance in ["light", "dark"] {
             for size in ["default", "minimum"] {
@@ -340,18 +353,7 @@ extension StateReviewTests {
                         app.scrollViews["settings-page-\(section)"]
                             .waitForExistence(timeout: 3)
                     )
-                    let titles = [
-                        "general": "Shortcut blocking",
-                        "enforcement": "More time and overrides",
-                        "presence": "Presence",
-                        "shutdown": "Shut down after curfew",
-                        "protectedWork": "Protected work",
-                        "account": "Curfew Account",
-                        "integrations": "AI assistants",
-                        "advanced": "Remove Curfew",
-                        "about": "Curfew Plus"
-                    ]
-                    assertText(titles[section] ?? section, in: app)
+                    assertText(Self.settingsTitles[section] ?? section, in: app)
                     if section == "integrations" {
                         XCTAssertTrue(app.buttons["install-command-line-tool"].exists)
                         assertText("Command line", in: app)

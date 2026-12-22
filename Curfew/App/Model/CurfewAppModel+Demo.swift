@@ -43,17 +43,7 @@ import CurfewKit
                 settingsStore: settingsStore,
                 appRouter: SystemAppRouter(),
                 isDemoSession: true,
-                featureFlags: backgroundEnforcement ? .default
-                    : DemoReviewState.current == .accountHelperHidden ? .default
-                    : DemoReviewState.current.enablesPreviewConnections
-                    ? FeatureFlags(
-                        widgetKitEnabled: true,
-                        cloudSyncEnabled: true,
-                        mcpServerEnabled: true,
-                        privilegedHelperEnabled: true,
-                        calendarEnabled: true
-                    )
-                    : .shippingV1,
+                featureFlags: demoFeatureFlags(backgroundEnforcement: backgroundEnforcement),
                 activityRecorder: makeDemoActivityRecorder(now: now, journal: journal),
                 reflectionState: ReflectionRuntimeState(
                     recorder: DemoReflectionRecorder(entries: journal.reflections)
@@ -79,6 +69,20 @@ import CurfewKit
                 enforcementClock: backgroundEnforcement
                     ? { Date() >= deadline ? lockedTime : workingTime } : Date.init,
                 backgroundAcceptance: backgroundEnforcement
+            )
+        }
+
+        private static func demoFeatureFlags(backgroundEnforcement: Bool) -> FeatureFlags {
+            if backgroundEnforcement || DemoReviewState.current == .accountHelperHidden {
+                return .default
+            }
+            guard DemoReviewState.current.enablesPreviewConnections else { return .shippingV1 }
+            return FeatureFlags(
+                widgetKitEnabled: true,
+                cloudSyncEnabled: true,
+                mcpServerEnabled: true,
+                privilegedHelperEnabled: true,
+                calendarEnabled: true
             )
         }
 
@@ -108,6 +112,13 @@ import CurfewKit
                 NSApp.activate(ignoringOtherApps: true)
             }
 
+            presentDemoState(for: scenario, clock: clock)
+            openDemoSurface(for: scenario, isCapture: clock != nil)
+        }
+
+        /// Shows the scenario's time and evaluation. A capture's clock stands
+        /// still, so only other demos play the rest clock.
+        private func presentDemoState(for scenario: DemoScenario, clock: Date?) {
             currentTime = clock ?? DemoFixture.referenceTime(for: scenario, now: Date())
             state = DemoFixture.evaluation(for: scenario, now: currentTime)
             lockoutMessage = DemoFixture.lockoutMessage
@@ -115,13 +126,14 @@ import CurfewKit
                 applyDemoRestState(.restNight, clock: clock)
             }
             applyDemoReviewState(DemoReviewState.current, clock: clock)
-            if clock == nil {
-                playDemoRestClock()
-                if reflectionState.demoRestClock != nil {
-                    startEnforcementReassertionObservers()
-                }
+            guard clock == nil else { return }
+            playDemoRestClock()
+            if reflectionState.demoRestClock != nil {
+                startEnforcementReassertionObservers()
             }
+        }
 
+        private func openDemoSurface(for scenario: DemoScenario, isCapture: Bool) {
             switch scenario {
             case .settings:
                 if DemoReviewState
@@ -138,7 +150,7 @@ import CurfewKit
             case .overview, .configuration, .thisWeek, .menuBar, .backgroundEnforcement:
                 break
             case .warning, .earlyWarning, .lockout, .reel:
-                guard clock == nil else { break }
+                guard !isCapture else { break }
                 // Defer one more run-loop turn so the overlay windows land
                 // above the just-created main window.
                 DispatchQueue.main.async { [weak self] in
