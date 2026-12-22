@@ -67,6 +67,7 @@ import CurfewKit
                 place(window, surface: surface, session: session)
                 await holdSize(of: window, surface: surface, session: session)
                 await session.pause(settleSeconds(for: surface, model: model, session: session))
+                await clearFocus(in: window, surface: surface, session: session)
                 do {
                     try await registry(model: model, session: session)
                         .execute(session: session) { window.windowNumber }
@@ -243,6 +244,18 @@ import CurfewKit
                     window.center()
                 }
             }
+        }
+
+        /// AppKit gives an ordinary window's first control the keyboard, and
+        /// which one it picks differs between launches. Focus opens a chart's
+        /// details and selects a time field, so a capture shows none. The lock
+        /// and setup place their own cursor, which belongs in the picture.
+        private static func clearFocus(
+            in window: NSWindow, surface: Surface, session: CollateralSession
+        ) async {
+            guard surface == .workspace || surface == .settings else { return }
+            window.makeFirstResponder(nil)
+            await session.pause(0.4)
         }
 
         /// Setup's screens arrive with their sky, and its welcome first plays

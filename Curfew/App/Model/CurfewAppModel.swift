@@ -455,7 +455,8 @@ final class CurfewAppModel: NSObject {
         self.browserNativeRuntime = browserRuntime
         self.taskBrowserEnforcement = TaskBrowserEnforcementController(
             runtime: browserRuntime,
-            settingsStore: BrowserIntegrationSettingsStore(defaults: settingsStore.storageDefaults)
+            settingsStore: BrowserIntegrationSettingsStore(defaults: settingsStore.storageDefaults),
+            now: browserRuntime.statusClock
         )
         self.mcpSocketServer = MCPSocketServer()
         self.licenseGate = licenseGate ?? LicenseGate()

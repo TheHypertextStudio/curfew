@@ -17,6 +17,9 @@ final class BrowserNativeRuntime {
     /// The work block state Chrome last received, so the tick republishes
     /// only when a block starts, breaks or ends.
     private var publishedWorkBlock: WorkBlockPolicy?
+    /// The time that decides whether Docket and Chrome answered recently. A
+    /// demo stands still at the moment it shows.
+    let statusClock: () -> Date
     private let startupIsAllowed: () -> Bool
     private let installForStartup: (() throws -> Void)?
     private let flavor: CurfewFlavor
@@ -32,11 +35,13 @@ final class BrowserNativeRuntime {
         coordinator: DocketBrowserPolicyCoordinator? = nil,
         workBlocks: WorkBlockCoordinator? = nil,
         flavor: CurfewFlavor = .current,
+        statusClock: @escaping () -> Date = Date.init,
         startupIsAllowed: (() -> Bool)? = nil,
         installForStartup: (() throws -> Void)? = nil
     ) {
         self.store = store
         self.flavor = flavor
+        self.statusClock = statusClock
         self.coordinator = coordinator ?? DocketBrowserPolicyCoordinator()
         self.workBlocks = workBlocks ?? WorkBlockCoordinator(store: Self.defaultWorkBlockStore())
         self.startupIsAllowed = startupIsAllowed ?? {
