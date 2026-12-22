@@ -161,12 +161,11 @@ test('upcoming Plus guides identify their launch status', async () => {
   }
 });
 
-test('disconnect help requires removing assistant configuration, not just the app toggle', async () => {
+test('disconnect help names the switch that stops assistant access', async () => {
   for (const page of ['mcp-guide', 'privacy']) {
     const content = await read(`web/docs/${page}.mdx`);
-    assert.match(content, /can still read|remain readable/i);
-    assert.match(content, /configuration/);
-    assert.match(content, /restart/i);
+    assert.match(content, /turn off\s+\*\*Allow assistants on this Mac\*\*/i);
+    assert.doesNotMatch(content, /can still read|remain readable/i);
   }
 });
 
@@ -184,11 +183,10 @@ test('CLI help explains that legacy override requests are rejected', async () =>
   assert.match(content, /Need to get back in\?/);
 });
 
-test('assistant help does not present its countdown as current enforcement', async () => {
+test('assistant help says when the countdown is unavailable', async () => {
   const content = await read('web/docs/mcp-guide.mdx');
-  assert.match(content, /countdown.*saved schedule/);
-  assert.match(content, /hours-based/);
-  assert.match(content, /temporary extensions or active overrides/);
+  assert.match(content, /When Curfew is closed[\s\S]*unknown/);
+  assert.doesNotMatch(content, /countdown.*saved schedule/);
 });
 
 test('public help avoids self-narration and unnecessary contrast', async () => {

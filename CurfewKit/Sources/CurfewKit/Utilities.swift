@@ -27,4 +27,14 @@ public extension Calendar {
         components.weekday = firstWeekday
         return self.date(from: components) ?? startOfDay(for: date)
     }
+
+    /// The start of the latest `weekday` on or before `date`, which is when a
+    /// weekly budget last reset. Returns `nil` when calendar arithmetic fails
+    /// for the whole week, so a caller never resets a budget on a guess.
+    func startOfMostRecent(_ weekday: Weekday, onOrBefore date: Date) -> Date? {
+        let startOfToday = startOfDay(for: date)
+        return (0 ... 6).lazy
+            .compactMap { self.date(byAdding: .day, value: -$0, to: startOfToday) }
+            .first { component(.weekday, from: $0) == weekday.rawValue }
+    }
 }

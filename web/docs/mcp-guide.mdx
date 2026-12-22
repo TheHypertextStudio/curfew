@@ -34,9 +34,9 @@ overrides on the lockout screen.
 Try **“How long until my stopping time?”** or **“Summarize my reflections from
 this week.”** Check requested changes in Curfew.
 
-The assistant's countdown uses the saved schedule, excluding
-temporary extensions or active overrides. Check **Today** for current
-enforcement and hours-based limits.
+The assistant's countdown is the one Curfew shows, including extensions,
+overrides, and hours-based limits. When Curfew is closed, the assistant
+reports the time as unknown.
 
 <Warning>
   Connected assistants can read saved reflections and send them to their provider. Review the
@@ -68,11 +68,13 @@ and use `http://127.0.0.1:9847`. Only apps on this Mac can reach it.
 
 ## Disconnect or troubleshoot
 
-Remove Curfew's server entry from the assistant's configuration or connected
-tools, then fully quit and restart the assistant. Also turn off **Allow assistants on this Mac** in Curfew to stop the app from handling integration requests.
-Locally configured assistants can still read saved schedules and reflections
-while the toggle is off. Manage retained copies through the provider's privacy
-settings.
+Turn off **Allow assistants on this Mac** in Curfew to stop every assistant on
+this Mac from reading your information or requesting changes. The switch takes
+effect right away.
+
+To remove Curfew from an assistant, delete its server entry from the
+assistant's configuration or connected tools, then fully quit and restart the
+assistant. Manage copies the provider already has through its privacy settings.
 
 If tools do not appear during setup, fully quit and reopen the assistant and
 check the configured app path. For pending or denied requests, check the
