@@ -1,4 +1,5 @@
 import {
+  blockedLink,
   blockedSite,
   blockerContextLine,
   blockerPrompt,
@@ -37,6 +38,9 @@ const context = document.querySelector<HTMLElement>('#context')!;
 const task = document.querySelector<HTMLElement>('#task-title')!;
 const host = document.querySelector<HTMLElement>('#target-host')!;
 const domain = document.querySelector<HTMLElement>('#domain')!;
+const domainLink = document.querySelector<HTMLAnchorElement>('#domain-link')!;
+const domainText = document.querySelector<HTMLElement>('#domain-text')!;
+const domainCopied = document.querySelector<HTMLElement>('#domain-copied')!;
 const question = document.querySelector<HTMLElement>('#question')!;
 const hint = document.querySelector<HTMLElement>('#hint')!;
 const hintText = document.querySelector<HTMLElement>('#hint-text')!;
@@ -106,8 +110,11 @@ function showWorkBlock(response: BlockerDisplayContext, workBlock: BlockerWorkBl
 function render(response: BlockerDisplayContext): void {
   task.textContent = blockerContextLine(response);
   const site = blockedSite(response);
-  domain.textContent = site.domain ?? '';
-  domain.hidden = site.domain === null;
+  const link = blockedLink(response);
+  domainText.textContent = link.text;
+  domainLink.setAttribute('aria-label', link.label);
+  domainLink.href = response.url;
+  domain.hidden = false;
   if (response.workBlock !== undefined) {
     showWorkBlock(response, response.workBlock);
     return;
@@ -141,6 +148,29 @@ async function load(): Promise<void> {
   }
   render(response);
 }
+
+let copiedReset: ReturnType<typeof setTimeout> | undefined;
+
+// Following the link would only land on this page again, so a click copies the
+// address. It stays a real link so the browser's own Copy Link works on it.
+domainLink.addEventListener('click', (event) => {
+  event.preventDefault();
+  clearTimeout(copiedReset);
+  navigator.clipboard.writeText(domainLink.href).then(
+    () => {
+      domain.dataset.copied = '';
+      domainCopied.textContent = 'Link copied';
+      copiedReset = setTimeout(() => {
+        delete domain.dataset.copied;
+        domainCopied.textContent = '';
+      }, 2000);
+    },
+    () => {
+      delete domain.dataset.copied;
+      domainCopied.textContent = 'Could not copy the link.';
+    },
+  );
+});
 
 justification.addEventListener('input', () => {
   if (workBlockMode && statusMessage.dataset.tone !== 'blocked') {

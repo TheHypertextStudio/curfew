@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  blockedLink,
   blockedSite,
   workBlockQuestion,
   workBlockHint,
@@ -96,7 +97,7 @@ describe('blocker state', () => {
   });
 
   it("heads the page with the site's own name and puts the domain under it", () => {
-    const named = { taskTitle: 'Plan', hostname: 'youtube.com', siteName: 'YouTube', question: '' };
+    const named = { taskTitle: 'Plan', hostname: 'youtube.com', url: 'https://youtube.com/', siteName: 'YouTube', question: '' };
     expect(blockedSite(named)).toEqual({ name: 'YouTube', domain: 'youtube.com' });
     expect(blockedSite({ ...named, siteName: undefined })).toEqual({
       name: 'youtube.com',
@@ -104,10 +105,26 @@ describe('blocker state', () => {
     });
   });
 
+  it('offers the blocked address as a link to copy', () => {
+    const named = {
+      taskTitle: 'Plan',
+      hostname: 'youtube.com',
+      url: 'https://youtube.com/watch?v=1',
+      siteName: 'YouTube',
+      question: '',
+    };
+    expect(blockedLink(named)).toEqual({ text: 'youtube.com', label: 'youtube.com, copy link' });
+    expect(blockedLink({ ...named, siteName: undefined })).toEqual({
+      text: 'Copy link',
+      label: 'Copy link to youtube.com',
+    });
+  });
+
   it('names the site and its domain where it says how to allow it in every block', () => {
     const context = {
       taskTitle: 'Plan',
       hostname: 'youtube.com',
+      url: 'https://youtube.com/',
       siteName: 'YouTube',
       question: '',
     };
@@ -123,6 +140,7 @@ describe('blocker state', () => {
     const context = {
       taskTitle: 'Plan',
       hostname: 'youtube.com',
+      url: 'https://youtube.com/',
       siteName: 'YouTube',
       question: '',
     };
@@ -130,7 +148,7 @@ describe('blocker state', () => {
   });
 
   it('says what the blocked page belongs to', () => {
-    const task = { taskTitle: 'Write the launch plan', hostname: 'youtube.com', question: '' };
+    const task = { taskTitle: 'Write the launch plan', hostname: 'youtube.com', url: 'https://youtube.com/', question: '' };
     expect(blockerContextLine(task)).toBe('Task: Write the launch plan');
     expect(blockerContextLine({ ...task, workBlock: { title: 'Deep work' } })).toBe(
       'Work block: Deep work',
@@ -143,6 +161,7 @@ describe('blocker state', () => {
     expect(developmentBlockerFixture(href)).toEqual({
       taskTitle: 'Complete LVBT social strategy',
       hostname: 'instagram.com',
+      url: 'https://instagram.com/',
       siteName: 'Instagram',
       question:
         'What will you do on Instagram, and what will you produce for Complete LVBT social strategy?',

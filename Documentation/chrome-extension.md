@@ -138,7 +138,7 @@ stores the original URL under a random request ID for at most two minutes. The
 worker ignores that event when its current policy already allows the target,
 because another extension can produce the same Chrome error. The blocker URL
 contains only that ID. The blocker page receives the current task
-title, target hostname, and this question:
+title, target hostname, original URL, and this question:
 
 > What will you do on &lt;host&gt;, and what will you produce for &lt;task&gt;?
 
@@ -182,12 +182,16 @@ leaves the cached rules to fail closed.
 
 The blocked page draws the sunset from the Curfew site across the whole window
 and puts everything to read and do on one card over it. The card says what the
-page belongs to ("Work block: &lt;title&gt;" or "Task: &lt;title&gt;") and heads
-with the site's own name, such as "YouTube is blocked until &lt;time&gt;", with
-the domain under it. During a block the countdown sits large in the sky beside
-the card (above it on a narrow window), and the sun sinks as the block runs out
-(it moves in one-second steps and has no animation, so Reduce Motion needs no
-special case).
+page belongs to ("Work block: &lt;title&gt;" or "Task: &lt;title&gt;") and
+heads with the site's own name, such as "YouTube is blocked until
+&lt;time&gt;", with the domain under it. The domain is a link to the address
+the person tried to open. A click copies the full address, query string
+included but without any sign-in name or password in it, because following the
+link would only land on this page again. When the headline already shows the
+domain, the link reads "Copy link" instead. During a block the countdown sits
+large in the sky beside the card (above it on a narrow window), and the sun
+sinks as the block runs out (it moves in one-second steps and has no animation,
+so Reduce Motion needs no special case).
 
 Chrome blocks the tab before the page loads, so the tab never has a title. To
 name the site, the worker reads the origin's home page once, without cookies
