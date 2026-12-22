@@ -292,10 +292,10 @@ extension CurfewUITests {
         app.descendants(matching: .any)["settings-category-workBlocks"].click()
         let docket = app.buttons["work-block-source-docket"]
         XCTAssertTrue(docket.waitForExistence(timeout: 5), app.debugDescription)
-        // The fixture's last Docket answer is stale, and the row says so in
-        // its one status line.
+        // The row's one status line names the task Docket is running.
         XCTAssertTrue(
-            docket.label.contains("Connected · Docket isn't responding"), docket.debugDescription
+            docket.label.contains("Connected · Draft the spring fundraiser posts"),
+            docket.debugDescription
         )
         docket.click()
 

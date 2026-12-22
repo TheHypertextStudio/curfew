@@ -17,8 +17,8 @@ final class BrowserNativeRuntime {
     /// The work block state Chrome last received, so the tick republishes
     /// only when a block starts, breaks or ends.
     private var publishedWorkBlock: WorkBlockPolicy?
-    /// The time that decides whether Docket and Chrome answered recently. A
-    /// demo stands still at the moment it shows.
+    /// The time that decides whether Docket and Chrome answered recently, and
+    /// when a Docket block starts. A demo stands still at the moment it shows.
     let statusClock: () -> Date
     private let startupIsAllowed: () -> Bool
     private let installForStartup: (() throws -> Void)?
@@ -61,7 +61,7 @@ final class BrowserNativeRuntime {
             guard let self else { return }
             // Work blocks follow Docket even while Chrome enforcement is off,
             // because app blocking does not depend on the browser.
-            self.workBlocks.observeDocket(policy, at: Date())
+            self.workBlocks.observeDocket(policy, at: self.statusClock())
             guard !stopped, acceptsPolicyCallbacks else { return }
             do {
                 try publishPolicy(docket: policy, enabled: enforcementEnabled)

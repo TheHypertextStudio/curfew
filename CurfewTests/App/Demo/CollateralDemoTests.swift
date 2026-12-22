@@ -62,6 +62,8 @@ struct CollateralDemoTests {
         model.taskBrowserEnforcement.refresh()
         #expect(model.taskBrowserEnforcement.viewModel.connectionSummary
             == "Connected · Draft the spring fundraiser posts")
+        #expect(model.taskBrowserEnforcement.viewModel.isLockedByWorkBlock)
+        #expect(!model.taskBrowserEnforcement.viewModel.canToggleEnforcement)
         let workBlocks = model.browserNativeRuntime.workBlocks
         let policy = try #require(workBlocks.currentPolicy(at: Date()))
         #expect(policy.state == .active)
