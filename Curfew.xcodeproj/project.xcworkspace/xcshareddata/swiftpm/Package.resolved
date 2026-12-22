@@ -10,12 +10,20 @@
       }
     },
     {
+      "identity" : "release-engineering",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/TheHypertextStudio/release-engineering",
+      "state" : {
+        "revision" : "8eb9033a54f61af0800f3aad49ee3099d7e5661c"
+      }
+    },
+    {
       "identity" : "sparkle",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sparkle-project/Sparkle",
       "state" : {
-        "revision" : "b6496a74a087257ef5e6da1c5b29a447a60f5bd7",
-        "version" : "2.9.4"
+        "revision" : "eef1a539a373c1f1a320624b1130fc5de7b2e100",
+        "version" : "2.10.0"
       }
     },
     {
