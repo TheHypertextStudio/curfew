@@ -113,26 +113,25 @@ dev:
     open -n "build/Build/Products/Debug/Curfew Dev.app"
 
 # -----------------------------------------------------------------------
-# Capture (marketing + debug screenshots / video)
+# Collateral, state review and snapshots
 # -----------------------------------------------------------------------
 
-# CI / debug screenshots via XCUITest. Needs no Screen Recording permission,
-# so it also works on headless runners. Pass an optional test target (e.g.
-# `just capture testCaptureWorkspaceMatrix`). Output: build/screenshots/*.png.
-capture target="":
-    scripts/extract-screenshots.sh {{ target }}
+# Release stills and stories from collateral/matrix.json, through the shared
+# `hypertext` command. Needs Screen Recording permission. Add `--moment today`
+# or `--story first-setup` for part of the set. Output: ~/Collateral/curfew.
+collateral version *args:
+    hypertext collateral capture --repo . --version {{ version }} --platform macos --out ~/Collateral --visible-windows {{ args }}
+    hypertext collateral verify --repo . --version {{ version }} --platform macos --out ~/Collateral
 
-# Local high-fidelity marketing stills (per-window, with shadow) via
-# `screencapture`. Requires Screen Recording permission for the terminal.
-# Output: build/screenshots/*.png.
-capture-hero:
-    scripts/capture-marketing.sh
-
-# Local walkthrough video of the lockout overlay. Requires Screen Recording
-# permission. Pass a duration in seconds (default 18). Output:
-# build/screenshots/curfew-reel.mov.
-capture-video seconds="18":
-    scripts/capture-video.sh {{ seconds }}
+# Every demo state opened in the real app and checked. Takes over the desktop,
+# so run it on a spare Mac.
+review-states:
+    xcodebuild test \
+        -project {{ project }} \
+        -scheme {{ scheme }} \
+        -allowProvisioningUpdates \
+        -destination '{{ destination }}' \
+        -testPlan CurfewStateReview {{ xcodebuild_settings }}
 
 # Headless SwiftUI snapshots of the main-window destinations and every beat
 # of the stage (dusk, the night, Sunrise and the evening). Renders via

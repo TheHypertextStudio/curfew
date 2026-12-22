@@ -114,23 +114,23 @@ xcodebuild build -project Curfew.xcodeproj -scheme Curfew -configuration Debug -
 xcodebuild build -project Curfew.xcodeproj -scheme Curfew -configuration Release -destination 'platform=macOS'
 ```
 
-Marketing / debug capture (Debug-only demo fixture; never touches real
+Collateral and UI review (Debug-only demo fixture; never touches real
 settings/history and never arms enforcement, so auto-shutdown can't fire):
 
 ```bash
 just snapshot       # in-process NSWindow screenshots → build/screenshots/curfew-*.png (~4s, CI-safe, no perms)
-just capture        # XCUITest screenshots → build/screenshots/curfew-*.png (CI-safe, accepts optional target)
-just capture-hero   # local per-window stills with shadow (needs Screen Recording perm)
-just capture-video  # local lockout walkthrough .mov (needs Screen Recording perm)
+just collateral 0.1.0   # release stills and stories from collateral/matrix.json → ~/Collateral (needs Screen Recording perm)
+just review-states  # opens every demo state and checks it (takes over the desktop; use a spare Mac)
 
 # launch a single surface by hand
 CURFEW_DEMO_FIXTURE=1 CURFEW_DEMO_SCENARIO=lockout \
   build/Build/Products/Debug/Curfew.app/Contents/MacOS/Curfew
 ```
 
-Scenarios live in `Curfew/App/Demo/DemoFixture.swift`. `just capture-hero` /
-`capture-video` require Screen Recording permission (System Settings → Privacy &
-Security → Screen Recording); `just snapshot` and `just capture` do not.
+Scenarios live in `Curfew/App/Demo/DemoFixture.swift`. `just collateral` runs the
+shared `hypertext collateral` command from `TheHypertextStudio/product-standards`
+and is the only way to make release images; never add another capture script.
+`Documentation/ui-capture-guide.md` explains how to add a screen.
 
 Lint and format checks run inside `./run check` with the shared configuration
 from release-engineering. Format with `./run format` and confirm with

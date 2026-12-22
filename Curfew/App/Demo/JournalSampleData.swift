@@ -15,7 +15,27 @@ import CurfewKit
             let events: [ActivityEvent]
             let reflections: [Reflection]
             let records: [JournalDayRecord]
+
+            /// The sample with a morning answered on `now`'s day, unless `now`
+            /// is still before it.
+            func addingMorning(of now: Date, calendar: Calendar) -> Sample {
+                guard let morning = calendar.date(
+                    bySettingHour: 8, minute: 5, second: 0, of: now
+                ), morning <= now else { return self }
+                let reflections = reflections + [JournalSampleData.morning(
+                    at: morning, thing: JournalSampleData.todaysThing, ready: 4
+                )]
+                return Sample(
+                    events: events, reflections: reflections,
+                    records: JournalDayBuilder.records(
+                        events: events, reflections: reflections, calendar: calendar
+                    )
+                )
+            }
         }
+
+        /// The one thing on the captured day.
+        static let todaysThing = "Write the launch post"
 
         /// Curfew 6:00 PM, unlock 8:00 AM, weekdays only, ending on
         /// `lastDay` and starting about eleven months earlier.
@@ -43,18 +63,7 @@ import CurfewKit
                 else { continue }
                 let plan = DayPlan(weekday: weekday, random: &random, reasonIndex: &reasonIndex)
                 events += plan.events(curfew: curfew)
-                reflections.append(Reflection(timestamp: morning, gate: .morning, answers: [
-                    answer(
-                        JournalPromptIDs.oneThing,
-                        "What's the one thing that matters most today?",
-                        .text(plan.thing)
-                    ),
-                    answer(
-                        JournalPromptIDs.readiness,
-                        "How prepared do you feel to start work?",
-                        .rating(value: plan.ready, scale: 5)
-                    )
-                ]))
+                reflections.append(Self.morning(at: morning, thing: plan.thing, ready: plan.ready))
                 reflections.append(Reflection(timestamp: curfew, gate: .evening, answers: [
                     answer(eveningFinished, "What did you finish today?", .text(plan.finished)),
                     answer(
@@ -73,6 +82,21 @@ import CurfewKit
                 events: events, reflections: reflections, calendar: calendar
             )
             return Sample(events: events, reflections: reflections, records: records)
+        }
+
+        private static func morning(at date: Date, thing: String, ready: Int) -> Reflection {
+            Reflection(timestamp: date, gate: .morning, answers: [
+                answer(
+                    JournalPromptIDs.oneThing,
+                    "What's the one thing that matters most today?",
+                    .text(thing)
+                ),
+                answer(
+                    JournalPromptIDs.readiness,
+                    "How prepared do you feel to start work?",
+                    .rating(value: ready, scale: 5)
+                )
+            ])
         }
 
         private static let eveningFinished =

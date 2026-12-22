@@ -172,13 +172,16 @@ struct CurfewApp: App {
     /// `NSApplication.appearance` assignment doesn't reliably re-render). Only
     /// active in Debug demo launches; the shipping app always returns `nil` and
     /// follows Light/Dark Mode.
+    /// A collateral capture sets it from the matrix instead.
     private static var demoColorScheme: ColorScheme? {
         #if DEBUG
             let env = ProcessInfo.processInfo.environment
             guard CurfewLaunchBehavior.demoScenario(environment: env) != nil else {
                 return nil
             }
-            return env["CURFEW_DEMO_APPEARANCE"] == "dark" ? .dark : .light
+            let isDark = CurfewCollateralHost.session?.appearance.isDark
+                ?? (env["CURFEW_DEMO_APPEARANCE"] == "dark")
+            return isDark ? .dark : .light
         #else
             nil
         #endif
@@ -234,9 +237,7 @@ struct CurfewApp: App {
                 _model = State(wrappedValue: model)
                 let delegate = appDelegate
                 let demoAppearance: NSAppearance.Name =
-                    ProcessInfo.processInfo.environment["CURFEW_DEMO_APPEARANCE"] == "dark"
-                        ? .darkAqua
-                        : .aqua
+                    Self.demoColorScheme == .dark ? .darkAqua : .aqua
                 DispatchQueue.main.async {
                     delegate.model = model
                     // Demo/capture builds only: pin a deterministic appearance so
@@ -247,6 +248,7 @@ struct CurfewApp: App {
                     NSApplication.shared.appearance = NSAppearance(named: demoAppearance)
                     model.applyDemoScenario(scenario)
                     Self.installStatusMenu(model: model)
+                    CurfewCollateralHost.run(model: model, scenario: scenario)
                 }
                 return
             }

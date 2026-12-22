@@ -1,0 +1,305 @@
+import CurfewKit
+
+#if DEBUG
+    import AppKit
+    import HypertextCollateral
+    import SwiftUI
+
+    /// Presents one demo surface for `hypertext collateral capture`.
+    ///
+    /// The matrix in `collateral/matrix.json` launches the demo fixture with a
+    /// scenario and a clock; this host picks the window that scenario shows,
+    /// sizes it, and tells the capture tool when it is ready. The lock and the
+    /// warning are drawn in ordinary windows of their own, so a capture never
+    /// covers a display, takes the keyboard or arms enforcement.
+    ///
+    /// Release builds do not contain it, and a signed build never has a session.
+    @MainActor
+    enum CurfewCollateralHost {
+        /// The capture this launch is for, or `nil` for every other launch.
+        static let session = makeSession(
+            environment: ProcessInfo.processInfo.environment,
+            isDemoFixture: RuntimeEnvironment.isDemoFixture
+        )
+
+        /// The date and time the capture shows, or `nil` outside a capture.
+        static var clock: Date? {
+            session?.clock
+        }
+
+        /// The capture clock, or the wall clock outside a capture.
+        static var now: Date {
+            clock ?? Date()
+        }
+
+        private static var hasStarted = false
+        private static var activity: NSObjectProtocol?
+        private static var hostedWindow: NSWindow?
+
+        /// A capture runs only on top of the demo fixture's isolated stores.
+        static func makeSession(
+            environment: [String: String], isDemoFixture: Bool
+        ) -> CollateralSession? {
+            guard isDemoFixture else { return nil }
+            return CollateralSession.fromEnvironment(environment)
+        }
+
+        /// Shows `scenario`'s surface and runs the requested moment or story.
+        static func run(model: CurfewAppModel, scenario: DemoScenario) {
+            guard let session, !hasStarted else { return }
+            hasStarted = true
+            activity = ProcessInfo.processInfo.beginActivity(
+                options: [.userInitiated, .latencyCritical], reason: "Hypertext collateral capture"
+            )
+            Task {
+                let surface = Surface(scenario: scenario)
+                guard let window = await openWindow(for: surface, model: model, session: session)
+                else {
+                    session.signalDone(status: "error", error: "No window for \(scenario.rawValue)")
+                    return
+                }
+                place(window, surface: surface, session: session)
+                await session.pause(settleSeconds(for: surface, model: model, session: session))
+                do {
+                    try await registry(model: model, session: session)
+                        .execute(session: session) { window.windowNumber }
+                } catch {
+                    // `execute` has already reported the failure to the capture tool.
+                    NSLog("Curfew collateral failed: \(error)")
+                }
+            }
+        }
+
+        // MARK: Surfaces
+
+        /// Which window a scenario is captured from.
+        enum Surface: Equatable {
+            case workspace
+            case settings
+            case setup
+            /// The covering scene: the lock, the close-out or Sunrise.
+            case covering
+            case notice
+
+            init(scenario: DemoScenario) {
+                self = switch scenario {
+                case .overview, .configuration, .thisWeek, .menuBar, .backgroundEnforcement:
+                    .workspace
+                case .settings: .settings
+                case .gettingStarted: .setup
+                case .warning, .earlyWarning: .notice
+                case .lockout, .reel: .covering
+                }
+            }
+
+            /// The start of the SwiftUI window's identifier, for the windows
+            /// the app opens itself.
+            var windowIdentifier: String? {
+                switch self {
+                case .workspace: MainWorkspaceSection.windowID
+                case .settings: "com_apple_SwiftUI_Settings_window"
+                case .setup: CurfewAppModel.gettingStartedWindowID
+                case .covering, .notice: nil
+                }
+            }
+
+            /// The content size for the matrix's named window sizes.
+            func size(named name: String?) -> CGSize? {
+                let isMinimum = name == "minimum"
+                return switch self {
+                case .workspace:
+                    isMinimum ? CGSize(width: 980, height: 660) : CGSize(width: 1080, height: 720)
+                case .settings:
+                    isMinimum ? CGSize(width: 760, height: 520) : CGSize(width: 860, height: 620)
+                case .setup:
+                    isMinimum ? GettingStartedLayout.contentMinimum
+                        : GettingStartedLayout.windowSize
+                case .covering: CGSize(width: 1440, height: 900)
+                case .notice: nil
+                }
+            }
+        }
+
+        private static func openWindow(
+            for surface: Surface, model: CurfewAppModel, session: CollateralSession
+        ) async -> NSWindow? {
+            switch surface {
+            case .covering:
+                hostedWindow = coveringWindow(model: model)
+            case .notice:
+                hostedWindow = noticeWindow(model: model)
+            case .workspace, .settings, .setup:
+                break
+            }
+            if let hostedWindow { return hostedWindow }
+            guard let identifier = surface.windowIdentifier else { return nil }
+            for _ in 0 ..< 200 {
+                if let window = NSApp.windows.first(where: {
+                    $0.identifier?.rawValue.hasPrefix(identifier) == true
+                }) {
+                    return window
+                }
+                await session.pause(0.05)
+            }
+            return nil
+        }
+
+        /// The covering scene in one borderless window the size of a laptop
+        /// display. The stage's own windows cover every display above
+        /// everything else, so a capture never uses them.
+        private static func coveringWindow(model: CurfewAppModel) -> NSWindow {
+            let display = DisplayReveal()
+            display.isVisible = true
+            let scene = LockScene()
+            scene.settle(at: model.currentTime)
+            let window = NSWindow(
+                contentRect: CGRect(x: 0, y: 0, width: 1440, height: 900),
+                styleMask: [.borderless], backing: .buffered, defer: false
+            )
+            window.isReleasedWhenClosed = false
+            window.contentView = NSHostingView(
+                rootView: RestScreenView(model: model, display: display, scene: scene)
+                    .curfewTheme(model)
+            )
+            return window
+        }
+
+        /// The warning in its real panel, at an ordinary window's level.
+        private static func noticeWindow(model: CurfewAppModel) -> NSWindow {
+            let state = WarningNoticeState()
+            state.apply(model.warningNoticeRequest)
+            let window = DuskNoticeLayer.makeWindow(frame: .zero, screen: nil, state: state)
+            window.level = .normal
+            let height = window.contentView?.fittingSize.height ?? DuskNoticeLayer.size.height
+            window.setContentSize(CGSize(width: DuskNoticeLayer.size.width, height: height))
+            return window
+        }
+
+        /// Sizes and orders the window without activating Curfew.
+        private static func place(
+            _ window: NSWindow, surface: Surface, session: CollateralSession
+        ) {
+            let name = session.environment["HYPERTEXT_COLLATERAL_WINDOW"]
+            if let size = session.windowSize ?? surface.size(named: name) {
+                window.setContentSize(size)
+            }
+            if surface != .notice {
+                window.appearance = NSAppearance(
+                    named: session.appearance.isDark ? .darkAqua : .aqua
+                )
+            }
+            window.center()
+            window.hidesOnDeactivate = false
+            window.collectionBehavior.remove(.canJoinAllSpaces)
+            window.collectionBehavior.insert(.moveToActiveSpace)
+            window.orderFrontRegardless()
+            window.displayIfNeeded()
+        }
+
+        /// Setup's screens arrive with their sky, and its welcome first plays
+        /// a day. A still waits for them; a story records them.
+        private static func settleSeconds(
+            for surface: Surface, model: CurfewAppModel, session: CollateralSession
+        ) -> Double {
+            guard surface == .setup, !session.mode.isStory else { return 1 }
+            let isWelcome = model.loadSetupFlow().currentStep == .welcome
+            return isWelcome ? SetupSky.Intro.duration + 2.5 : 2.5
+        }
+
+        // MARK: Moments and stories
+
+        static let firstSetupStory = "first-setup"
+        static let overrideStory = "override-wait"
+
+        private static func registry(
+            model: CurfewAppModel, session: CollateralSession
+        ) -> CollateralRegistry {
+            let registry = CollateralRegistry()
+            // The scenario has already prepared the model, so every still in
+            // the matrix is ready as soon as its window is.
+            if case .moment(let id, _) = session.mode {
+                registry.moment(id) { _ in }
+            }
+            registry.story(firstSetupStory) { _ in
+                await SetupCaptureCue.shared.play()
+            }
+            registry.story(overrideStory) { active in
+                await playOverride(model: model, session: active)
+            }
+            return registry
+        }
+
+        /// At night, asking for more time: the reason, then the wait.
+        private static func playOverride(
+            model: CurfewAppModel, session: CollateralSession
+        ) async {
+            let started = Date()
+            let ticking = Task {
+                while !Task.isCancelled {
+                    model.currentTime = session.clock
+                        .addingTimeInterval(Date().timeIntervalSince(started))
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+            }
+            defer { ticking.cancel() }
+            await session.pause(2.5)
+            session.beat("locked")
+            withAnimation(.easeInOut(duration: 0.3)) { model.beginOverrideRequest() }
+            await session.pause(1.4)
+            session.beat("asked-why")
+            await session.type(DemoFixture.overrideReason, charactersPerSecond: 20) {
+                model.overrideReasonDraft = $0
+            }
+            await session.pause(1)
+            session.beat("reason-given")
+            await session.pause(4)
+            session.beat("waiting")
+        }
+    }
+
+    /// Lines setup's walkthrough up with the recorder: it starts once the
+    /// recorder is running, marks each screen, and the recording ends with it.
+    @MainActor
+    final class SetupCaptureCue {
+        static let shared = SetupCaptureCue()
+
+        private var isPlaying = false
+        private var isFinished = false
+
+        func play() async {
+            isPlaying = true
+            while !isFinished, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+
+        /// Returns at once when setup is not being recorded for collateral.
+        func waitForRecorder() async {
+            guard CurfewCollateralHost.session?.mode.isStory == true else { return }
+            while !isPlaying, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+
+        func beat(_ id: String) {
+            CurfewCollateralHost.session?.beat(id)
+        }
+
+        func finish() {
+            isFinished = true
+        }
+    }
+#endif
+
+extension CurfewAppModel {
+    /// Whether Curfew's surfaces speak as though it is on. A collateral
+    /// capture shows the working state while enforcement itself stays off;
+    /// everywhere else this is ``isEnforcementRunning``.
+    var presentsEnforcement: Bool {
+        #if DEBUG
+            isEnforcementRunning || (isDemoSession && CurfewCollateralHost.session != nil)
+        #else
+            isEnforcementRunning
+        #endif
+    }
+}

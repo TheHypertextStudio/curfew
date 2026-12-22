@@ -34,7 +34,7 @@ extension CurfewAppModel {
 
     /// Menu bar status: the curfew, the minutes left, or the unlock.
     var menuBarHeaderLine: String {
-        guard isEnforcementRunning else { return voice.menuCurfewOff }
+        guard presentsEnforcement else { return voice.menuCurfewOff }
         if settings.hasCompletedInitialSetup,
            !automaticScheduleEnabled, state.phase != .locked {
             return "Automatic schedule off"
@@ -45,7 +45,7 @@ extension CurfewAppModel {
     /// The menu bar item's spoken name: the app, then the time left.
     var menuBarAccessibilityLabel: String {
         let name = "Curfew\(CurfewFlavor.current.displaySuffix)"
-        if isEnforcementRunning, let curfew = upcomingCurfew {
+        if presentsEnforcement, let curfew = upcomingCurfew {
             let left = VoicePack.spokenDuration(curfew.timeIntervalSince(currentTime))
             return "\(name), \(left) left"
         }
@@ -58,7 +58,7 @@ extension CurfewAppModel {
         HorizonMenuBarGlyph.State.resolve(
             isLocked: state.phase == .locked,
             isSunrise: beat.isSunrise,
-            minutesToCurfew: isEnforcementRunning
+            minutesToCurfew: presentsEnforcement
                 ? upcomingCurfew.map { $0.timeIntervalSince(currentTime) / 60 } : nil
         )
     }
@@ -119,7 +119,7 @@ extension CurfewAppModel {
     var todaySituation: TodaySituation {
         TodaySituation(
             setupComplete: settings.hasCompletedInitialSetup,
-            enforcing: isEnforcementRunning,
+            enforcing: presentsEnforcement,
             phase: state.phase,
             warningStage: state.warningStage,
             minutesRemaining: state.minutesRemaining,
@@ -129,7 +129,7 @@ extension CurfewAppModel {
             canRequestExtension: state.canRequestExtension,
             extensionsRemaining: extensionsRemaining,
             extensionDurationMinutes: settings.extensionDurationMinutes,
-            canCallItADay: canCallItADay
+            canCallItADay: isCallItADayAvailable(enforcing: presentsEnforcement)
         )
     }
 

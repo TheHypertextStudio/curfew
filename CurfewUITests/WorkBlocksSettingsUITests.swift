@@ -18,7 +18,7 @@ extension CurfewUITests {
         add(capture)
 
         XCTAssertTrue(
-            app.staticTexts["Complete LVBT social strategy"].waitForExistence(timeout: 5)
+            app.staticTexts["Draft the spring fundraiser posts"].waitForExistence(timeout: 5)
         )
         XCTAssertTrue(app.staticTexts["Docket task · until you finish the task"].exists)
         XCTAssertTrue(app.buttons["Add profile"].exists)

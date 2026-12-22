@@ -9,16 +9,16 @@
         // Applies visual values to an isolated, disarmed demo model only.
         // Exhaustive fixture mapping intentionally keeps each synthetic state visible.
         // swiftlint:disable:next cyclomatic_complexity function_body_length
-        func applyDemoReviewState(_ review: DemoReviewState) {
+        func applyDemoReviewState(_ review: DemoReviewState, clock: Date? = nil) {
             guard isDemoSession else { return }
             settingsDestination = review.settingsSection
             switch review {
             case .normal: break
             case .restHold:
-                applyDemoRestState(review)
+                applyDemoRestState(review, clock: clock)
                 applyDemoReviewState(.overrideReady)
             case .restContinuity, .restNight, .restMorning, .restEvening:
-                applyDemoRestState(review)
+                applyDemoRestState(review, clock: clock)
             case .restDusk:
                 applyDemoDuskState()
             case .accountOffline, .accountSignInRequired, .accountHelperUnavailable,

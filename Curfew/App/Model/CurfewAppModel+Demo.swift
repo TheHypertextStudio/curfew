@@ -22,9 +22,10 @@ import CurfewKit
             backgroundEnforcement: Bool = false,
             review: DemoReviewState = .current,
             showsFirstRun: Bool = ProcessInfo.processInfo
-                .environment["CURFEW_DEMO_SCENARIO"] == "getting-started"
+                .environment["CURFEW_DEMO_SCENARIO"] == "getting-started",
+            clock: Date? = CurfewCollateralHost.clock
         ) -> CurfewAppModel {
-            let now = Date()
+            let now = clock ?? Date()
             let settingsStore = makeDemoSettingsStore(firstRun: showsFirstRun, review: review)
             configureBackgroundDemo(settingsStore, enabled: backgroundEnforcement)
             let workingTime = DemoFixture.referenceTime(for: .overview, now: now)
@@ -32,7 +33,7 @@ import CurfewKit
             let deadline = Bundle.main
                 .object(forInfoDictionaryKey: "CurfewAcceptanceDeadline") as? Date
                 ?? now.addingTimeInterval(5)
-            let journal = demoJournalSample(now: now)
+            let journal = demoJournalSample(now: now, includesToday: clock != nil)
             return CurfewAppModel(
                 settingsStore: settingsStore,
                 appRouter: SystemAppRouter(),
@@ -80,7 +81,13 @@ import CurfewKit
         /// in the synthetic evaluation, and opens the right surface. Called
         /// from `CurfewApp` once the run loop has spun so windows and screens
         /// are ready.
-        func applyDemoScenario(_ scenario: DemoScenario) {
+        ///
+        /// A collateral capture passes its `clock`: the demo then shows that
+        /// date and time, and stops before the stage's covering windows, which
+        /// ``CurfewCollateralHost`` replaces with ordinary ones.
+        func applyDemoScenario(
+            _ scenario: DemoScenario, clock: Date? = CurfewCollateralHost.clock
+        ) {
             if scenario == .backgroundEnforcement {
                 start()
                 recordBackgroundAcceptanceState()
@@ -95,13 +102,18 @@ import CurfewKit
                 NSApp.activate(ignoringOtherApps: true)
             }
 
-            currentTime = DemoFixture.referenceTime(for: scenario, now: Date())
+            currentTime = clock ?? DemoFixture.referenceTime(for: scenario, now: Date())
             state = DemoFixture.evaluation(for: scenario, now: currentTime)
             lockoutMessage = DemoFixture.lockoutMessage
-            applyDemoReviewState(DemoReviewState.current)
-            playDemoRestClock()
-            if reflectionState.demoRestClock != nil {
-                startEnforcementReassertionObservers()
+            if let clock, scenario == .lockout {
+                applyDemoRestState(.restNight, clock: clock)
+            }
+            applyDemoReviewState(DemoReviewState.current, clock: clock)
+            if clock == nil {
+                playDemoRestClock()
+                if reflectionState.demoRestClock != nil {
+                    startEnforcementReassertionObservers()
+                }
             }
 
             switch scenario {
@@ -113,12 +125,14 @@ import CurfewKit
                 openSettings()
             case .gettingStarted:
                 if ![DemoReviewState.setupReview, .setupReviewDenied].contains(.current) {
-                    settings.hasCompletedInitialSetup = false
+                    settings.hasCompletedInitialSetup = DemoFixture.setupStep
+                        .map(FirstRunStep.afterCommit.contains) ?? false
                 }
                 showGettingStarted()
             case .overview, .configuration, .thisWeek, .menuBar, .backgroundEnforcement:
                 break
             case .warning, .earlyWarning, .lockout, .reel:
+                guard clock == nil else { break }
                 // Defer one more run-loop turn so the overlay windows land
                 // above the just-created main window.
                 DispatchQueue.main.async { [weak self] in
@@ -167,7 +181,12 @@ import CurfewKit
             let store = CurfewSettingsStore(defaults: defaults)
             var settings = DemoFixture.demoSettings()
             if firstRun, ![.setupReview, .setupReviewDenied].contains(review) {
-                settings.hasCompletedInitialSetup = false
+                let step = DemoFixture.setupStep
+                settings.hasCompletedInitialSetup = step
+                    .map(FirstRunStep.afterCommit.contains) ?? false
+                if let step {
+                    SetupProgressStore(defaults: defaults).save(DemoFixture.setupProgress(at: step))
+                }
             }
             store.save(settings)
             // Consume the first-run flag so onboarding doesn't auto-open; the
@@ -179,10 +198,15 @@ import CurfewKit
         /// About eleven months of Journal history ending yesterday, so the
         /// Journal has days to draw. Only this Debug-only demo model reads it;
         /// it lands in the demo's temporary stores, never the user's.
-        private static func demoJournalSample(now: Date) -> JournalSampleData.Sample {
+        /// `includesToday` adds this morning's answers, once Sunrise has asked.
+        private static func demoJournalSample(
+            now: Date, includesToday: Bool
+        ) -> JournalSampleData.Sample {
             let calendar = Calendar.current
             let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now
-            return JournalSampleData.make(endingOn: yesterday, calendar: calendar)
+            let sample = JournalSampleData.make(endingOn: yesterday, calendar: calendar)
+            guard includesToday else { return sample }
+            return sample.addingMorning(of: now, calendar: calendar)
         }
 
         private static func makeDemoActivityRecorder(
@@ -199,8 +223,11 @@ import CurfewKit
                 let store = try ActivityStore(directory: directory)
                 // The Journal sample carries its own more time and overrides,
                 // so only the fixture's lockout days are kept beside it.
+                // A capture shows a chosen hour, so nothing after it has happened yet.
+                let latest = CurfewCollateralHost.clock ?? .distantFuture
                 let lockoutDays = DemoFixture.seededActivityEvents(now: now).filter {
                     $0.kind != .extensionGranted && $0.kind != .overrideGranted
+                        && $0.timestamp <= latest
                 }
                 for event in lockoutDays + journal.events {
                     try? store.append(event)
