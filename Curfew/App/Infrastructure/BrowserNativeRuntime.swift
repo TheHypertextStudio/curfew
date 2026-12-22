@@ -61,7 +61,7 @@ final class BrowserNativeRuntime {
             guard let self else { return }
             // Work blocks follow Docket even while Chrome enforcement is off,
             // because app blocking does not depend on the browser.
-            self.workBlocks.observeDocket(policy, at: Date())
+            self.workBlocks.observeDocket(policy, at: self.statusClock())
             guard !stopped, acceptsPolicyCallbacks else { return }
             do {
                 try publishPolicy(docket: policy, enabled: enforcementEnabled)
