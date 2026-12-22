@@ -15,9 +15,9 @@ struct BackgroundLifecycleTests {
         model.start()
         #expect(model.state.phase == .working)
         now = date(hour: 19, minute: 0)
-        // The loop ticks every second, but a busy machine can deliver a tick late.
-        let deadline = ContinuousClock.now + .seconds(15)
-        while model.state.phase != .locked, ContinuousClock.now < deadline {
+        // The loop ticks every second. This counts checks instead of elapsed time
+        // because a stalled main thread uses up a time limit without ticking.
+        for _ in 0 ..< 150 where model.state.phase != .locked {
             try await Task.sleep(for: .milliseconds(100))
         }
         #expect(model.state.phase == .locked)
