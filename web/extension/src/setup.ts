@@ -35,7 +35,7 @@ async function run(action: SetupAction): Promise<void> {
     await chromeAPI.management.uninstallSelf({ showConfirmDialog: true }).catch(() => undefined);
   } else if ((await chromeAPI.runtime.sendMessage({ type: 'open_settings' })) !== true) {
     statusMessage.textContent =
-      'Curfew did not answer. Open it from your Applications folder, then try again.';
+      'Couldn’t open Curfew. Open it from your Applications folder, then try again.';
   }
 }
 
@@ -66,8 +66,9 @@ function show(status: ExtensionStatus, isMac: boolean): void {
     secondary.textContent = label;
     secondary.onclick = () => void run(action);
   }
-  waiting.textContent = screen.waiting ?? '';
-  waiting.hidden = screen.waiting === undefined;
+  const note = screen.waiting ?? screen.privacy;
+  waiting.textContent = note ?? '';
+  waiting.hidden = note === undefined;
   statusMessage.textContent = '';
   card.hidden = false;
 }

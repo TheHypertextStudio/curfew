@@ -19,12 +19,13 @@ describe('setupScreen', () => {
   it('sends people without Curfew to the download and keeps looking for it', () => {
     const screen = setupScreen('missing', true);
     expect(screen.primary.action).toBe('download');
-    expect(screen.waiting).toContain('continues by itself');
+    expect(screen.waiting).toContain('next step');
   });
 
   it('explains what happens next only once Chrome is connected', () => {
     expect(setupScreen('connected', true).points).toHaveLength(3);
     expect(setupScreen('missing', true).points).toBeUndefined();
+    expect(setupScreen('connected', true).privacy).toContain('checked on this Mac');
   });
 
   it('offers only removal on a computer that cannot run Curfew', () => {
@@ -46,11 +47,11 @@ describe('popupView', () => {
 
   it('says a lost connection leaves the block in force', () => {
     const view = popupView({ ...block, connection: 'unanswered' });
-    expect(view.detail).toBe('The current block’s rules still apply.');
+    expect(view.detail).toBe('The current block’s website limits still apply.');
     expect(view.action.opens).toBe('setup');
   });
 
   it('says nothing is limited when Curfew is missing and no block runs', () => {
-    expect(popupView({ connection: 'missing', limits: null }).detail).toContain('aren’t limited');
+    expect(popupView({ connection: 'missing', limits: null }).detail).toContain('any website');
   });
 });

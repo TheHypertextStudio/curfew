@@ -52,7 +52,7 @@ async function load(): Promise<void> {
       window.close();
       return;
     }
-    statusMessage.textContent = 'Curfew did not answer. Open it from your Applications folder.';
+    statusMessage.textContent = 'Couldn’t open Curfew. Open it from your Applications folder.';
   };
   tick(status);
   setInterval(() => tick(status), 1000);
