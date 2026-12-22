@@ -278,6 +278,12 @@ extension reports focus changes with a random profile key, and
    profile.
 3. Before those 1.5 seconds pass, Curfew waits and checks again.
 
+Curfew skips this check in a build without a Chrome Web Store ID, unless the
+extension has connected on that Mac before. Nobody can add the extension to
+such a build, and every other browser is closed, so the check would leave no
+browser at all. Chrome is then open to every website during a block, and
+Settings hides its Chrome rows.
+
 A profile key never names the profile. A blur from one profile never revokes
 another profile's claim, because each extension only sees its own windows.
 

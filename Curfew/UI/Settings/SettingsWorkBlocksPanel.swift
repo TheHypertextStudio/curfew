@@ -74,7 +74,7 @@ struct SettingsWorkBlocksPanel: View {
                 title: "Apps",
                 detail: "Other apps close and wait until the block ends."
             ) { statusValue("Always limited") }
-            if CurfewFlavor.current != .development || model.isDemoSession {
+            if showsChromeWebsites {
                 TimelineView(.periodic(from: .now, by: 15)) { context in
                     ChromeWebsitesRow(
                         controller: model.taskBrowserEnforcement,
@@ -99,6 +99,13 @@ struct SettingsWorkBlocksPanel: View {
             }
             .accessibilityIdentifier("work-block-password-manager")
         }
+    }
+
+    private var showsChromeWebsites: Bool {
+        (CurfewFlavor.current != .development || model.isDemoSession)
+            && BrowserExtensionListing.showsChromeSettings(
+                setupIsComplete: model.taskBrowserEnforcement.settings.setupIsComplete
+            )
     }
 
     private func statusValue(_ text: String) -> some View {

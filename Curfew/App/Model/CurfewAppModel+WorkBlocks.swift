@@ -49,7 +49,10 @@ extension CurfewAppModel {
                 ) }
                 return WorkBlockAppPolicy(
                     block: workBlocks.currentPolicy(at: Date()),
-                    safety: workBlockSafetySet
+                    safety: workBlockSafetySet,
+                    requiresChromeExtension: BrowserExtensionListing.showsChromeSettings(
+                        setupIsComplete: taskBrowserEnforcement.settings.setupIsComplete
+                    )
                 )
             },
             auditLog: auditLog,
