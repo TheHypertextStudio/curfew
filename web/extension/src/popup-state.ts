@@ -13,16 +13,16 @@ function clock(date: string, locale?: string): string {
 export function popupView(status: ExtensionStatus, locale?: string): PopupView {
   const { connection, limits } = status;
   if (connection !== 'connected') {
-    const stillLimited = 'The current block’s rules still apply.';
+    const stillLimited = 'The current block’s website limits still apply.';
     const title =
       connection === 'outdated'
-        ? 'Curfew for Mac needs an update'
+        ? 'Update Curfew for Mac'
         : connection === 'missing'
           ? 'Curfew for Mac isn’t connected'
-          : 'Curfew for Mac isn’t answering';
+          : 'Can’t connect to Curfew for Mac';
     return {
       title,
-      detail: limits === null ? 'Websites aren’t limited until it connects.' : stillLimited,
+      detail: limits === null ? 'You can open any website until it’s connected.' : stillLimited,
       action: { label: 'Connect Curfew', opens: 'setup' },
     };
   }
@@ -37,7 +37,7 @@ export function popupView(status: ExtensionStatus, locale?: string): PopupView {
   if (limits.breakEndsAt !== undefined) {
     return {
       title: 'You’re on a break',
-      detail: `Website limits return at ${clock(limits.breakEndsAt, locale)}.`,
+      detail: `Your break ends at ${clock(limits.breakEndsAt, locale)}.`,
       action,
     };
   }

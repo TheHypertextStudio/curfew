@@ -15,18 +15,19 @@ item ID in the production package, and submit that replacement with deferred pub
 
 Use this detailed description:
 
-> Curfew Browser is the Chrome half of Curfew for Mac. When a work block starts, the websites
-> saved in that block's profile stay open. Curfew decides on your Mac whether any other site belongs
-> to the work. If it does not, Curfew replaces the page with one that says when the block ends, and
-> stops later visits before they load. A block can start by hand, from your calendar, from a script, or
-> from a Docket task.
+> Curfew Browser adds the website limits from Curfew for Mac to Chrome. During a work block, you can
+> open the websites you saved in that block's profile. Any other website is checked on your Mac. If it
+> doesn't fit the work, you see a page that says when the block ends. You can start a block by hand,
+> from your calendar, from a script, or from a Docket task.
 >
-> If you connect Docket, a site outside the task can be requested: you say what you will do there
-> and what you will produce, and Docket and Athena can open that site or path for up to 30 minutes.
+> To open a blocked website, type a reason or take the block's one 15-minute break. If you connect
+> Docket, you can ask to open a website outside your task: you say what you will do there and what you
+> will produce, and an approved request lasts up to 30 minutes. The website's address and your answer
+> are sent to Docket.
 >
-> The extension keeps its last rules when the Curfew app is unavailable, so a block stays in force.
-> Curfew Browser needs the Curfew app for Mac and does nothing without it. After you add the
-> extension, a setup page finds the app or helps you get it at https://thecurfew.app/download.
+> If you quit Curfew during a block, the website limits still apply until the block's planned end.
+> You need the Curfew app for Mac to use this extension. After you add it, you see a setup page with a
+> link to the app at https://thecurfew.app/download.
 
 ## Single purpose and permissions
 

@@ -192,7 +192,8 @@ openSettings.addEventListener('click', () => {
       delete statusMessage.dataset.tone;
       return;
     }
-    statusMessage.textContent = 'Curfew did not answer. Open Curfew, then Settings → Work blocks.';
+    statusMessage.textContent =
+      'Couldn’t open Curfew. Open it from your Applications folder, then go to Settings → Work blocks.';
     statusMessage.dataset.tone = 'blocked';
   });
 });
@@ -223,12 +224,12 @@ breakButton.addEventListener('click', () => {
         return;
       }
       breakButton.disabled = false;
-      statusMessage.textContent = 'Curfew did not answer. Try again.';
+      statusMessage.textContent = 'Couldn’t reach Curfew. Try again.';
       statusMessage.dataset.tone = 'blocked';
     })
     .catch(() => {
       breakButton.disabled = false;
-      statusMessage.textContent = 'Curfew did not answer. Try again.';
+      statusMessage.textContent = 'Couldn’t reach Curfew. Try again.';
       statusMessage.dataset.tone = 'blocked';
     });
 });
