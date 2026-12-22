@@ -7,15 +7,16 @@ the page layout and responsive composition live in `landing/public/curfew.css`.
 The legal text was moved intact into `landing/src/content/` so presentation can
 change without silently rewriting policy.
 
-The opening proposition is a chosen curfew that Curfew enforces so work leaves
-room for the rest of life. The page shows enforcement first, then weekly
+The opening says what happens: you choose your work hours, and your Mac locks when they end. The page shows enforcement first, then weekly
 schedules and flexibility, followed by Sync/MCP, FAQ, and a closing landscape.
 Curfew Plus is explicitly coming soon. State availability once per page: under the opening button,
 in the Plus section, and in the lede of Download. Buttons that lead to Download say Get Curfew until
 a public download exists.
-The Security page is written for people, not reviewers. It keeps each boundary (who holds the keys,
-what a recovery code and a Recovery Key each restore, how unlocks are approved) and leaves algorithm,
-library and protocol names to the source. The former standalone
+The Security page states each boundary in plain words and names the algorithms and protocols behind it
+(AES-256-GCM, HKDF-SHA256, P-256, HPKE, OAuth 2.1 with PKCE), because people use it to decide whether
+to trust Curfew. Check every claim against the source. It leaves out names that only describe our own
+code, such as AAL2, Better Auth and the coordinator. Support is organized by problem, with the first
+fix on the page and a link to the full guide. The former standalone
 MCP fixture has been removed because it was not a real assistant conversation;
 reintroduce an image only after an actual host interaction is captured.
 

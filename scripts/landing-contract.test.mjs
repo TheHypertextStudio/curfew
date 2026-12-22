@@ -62,15 +62,24 @@ test('account-era legal pages state the privacy, security, recovery, and purchas
   assert.match(terms, /Stripe handles payment details and receipts/i);
   assert.doesNotMatch(terms, /merchant of record/i);
   assert.match(security, /You sign in with a passkey/);
-  assert.match(security, /recovery code gets you back into your account/i);
-  assert.match(security, /Curfew Recovery Key unlocks your synced settings/i);
+  assert.match(security, /Use a recovery code to get back into your account/);
+  assert.match(security, /For those you need your Curfew Recovery Key/);
   assert.match(security, /can’t read your settings/);
+  for (const detail of [
+    /end-to-end encrypted/,
+    /random 256-bit account key/,
+    /AES-256-GCM/,
+    /HKDF-SHA256/,
+    /P-256 signing key/,
+    /HPKE/,
+    /OAuth 2\.1 with PKCE/,
+    /We can see your account email/,
+  ]) {
+    assert.match(security, detail);
+  }
   assert.match(security, /must ask you each time unless/i);
   assert.match(security, /lasts 5 to 60 minutes, and is recorded/i);
-  assert.doesNotMatch(
-    security,
-    /AAL2|Better Auth|namespace key|root key|AES-|coordinator|ciphertext|audience-bound|PKCE/i,
-  );
+  assert.doesNotMatch(security, /AAL2|Better Auth|namespace key|coordinator|audience-bound/i);
   assert.match(retention, /delete your Curfew account/i);
   assert.match(retention, /export/i);
 });

@@ -6,6 +6,8 @@ This note is for maintainers editing Curfew's visible text. Describe the observe
 
 Curfew is dry and firm: short, certain sentences, with the playfulness in the confidence. Nothing on screen reports the app doing its job. A control says what happens when pressed, and every state that needs attention offers a way forward.
 
+Say what the person does or what the software literally does. Curfew can lock, unlock, warn, ask and show. A curfew, a lock or a schedule doesn't hold, keep, help, protect, promise, want or give anything. Write “Your Mac locks at 6:00 PM”, not “Your curfew holds”. Use “hold” only for pressing a button.
+
 Use one word per thing, everywhere, including Settings, intents, notifications and the widget.
 
 | Thing                                | Say                          | Never say                                           |

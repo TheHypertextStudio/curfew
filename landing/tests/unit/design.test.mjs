@@ -10,7 +10,10 @@ test('landing uses the shared Curfew design and work-life balance story', async 
     'utf8',
   );
   assert.match(page, /Call it a day\./);
-  assert.match(content.replace(/\s+/g, ' '), /work leaves room for the rest of your life/);
+  assert.match(
+    content.replace(/\s+/g, ' '),
+    /your Mac locks when they end and unlocks when they start again/,
+  );
   assert.match(content, /Claude, ChatGPT, or Codex/);
   assert.doesNotMatch(content, /mcp-controls(?:-compact|-dark)?\.png|assistant-example/);
   assert.match(tokens, /--brand-orange/);

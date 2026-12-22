@@ -43,10 +43,7 @@ test('the FAQ data repeats exactly the questions the page shows', () => {
 });
 
 test('the serialized data cannot close its script element early', () => {
-  const content = home.replace(
-    'No. An account',
-    'No. </script><script>alert(1)</script> An account',
-  );
+  const content = home.replace('No. You only', 'No. </script><script>alert(1)</script> You only');
   const serialized = homeStructuredData({ siteOrigin, content });
   assert.doesNotMatch(serialized, /</);
   assert.match(JSON.parse(serialized)['@graph'][1].mainEntity[2].acceptedAnswer.text, /<\/script>/);

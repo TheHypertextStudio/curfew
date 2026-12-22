@@ -8,37 +8,58 @@
 
     <h2 class="privacy-section-title">Signing in</h2>
     <p class="privacy-prose">
-      You sign in with a passkey. If you use Apple or Google instead, Curfew also asks for a code
-      from your authenticator app or a recovery code. There are no Curfew passwords, and Curfew
-      never skips this step on a device it has seen before.
+      You sign in with a passkey. If you use Apple or Google instead, Curfew also asks for a
+      one-time code from your authenticator app (TOTP) or a recovery code. There are no Curfew
+      passwords, and Curfew never skips this step on a device it has seen before.
+    </p>
+    <p class="privacy-prose">
+      Sensitive actions, such as unlocking a device from the web or changing what it allows, need a
+      check from the last 10 minutes.
     </p>
 
     <h2 class="privacy-section-title">Synced settings</h2>
     <p class="privacy-prose">
-      Your devices hold the keys to your synced settings. Hypertext Studio stores the encrypted copy
-      and what it needs to deliver it, such as which device it’s for. We can’t read your settings.
+      Synced settings are end-to-end encrypted. Your Mac creates a random 256-bit account key and
+      stores it in the macOS Keychain. Curfew uses HKDF-SHA256 to derive separate keys from it for
+      each kind of data, and encrypts every record with AES-256-GCM.
+    </p>
+    <p class="privacy-prose">
+      Each device has its own P-256 signing key and signs every record it writes, so your other
+      devices can detect a change made by anyone else. When you add a device, the account key is
+      encrypted to that device’s public key with HPKE.
+    </p>
+    <p class="privacy-prose">
+      Hypertext Studio never receives the account key or your Recovery Key, so we can’t read your
+      settings. We can see your account email, each device’s public keys, and which device wrote a
+      record, when, and what kind of record it is.
     </p>
 
     <h2 class="privacy-section-title">Getting back in</h2>
     <p class="privacy-prose">
-      A recovery code gets you back into your account. Your Curfew Recovery Key unlocks your synced
-      settings. They’re separate, so keep both. If you lose every device and your Recovery Key,
-      nobody can restore those settings, including us.
+      Use a recovery code to get back into your account. It can’t decrypt your synced settings. For
+      those you need your Curfew Recovery Key, a separate random 256-bit key. Save both. If you lose
+      every device and your Recovery Key, nobody can restore those settings, including us.
     </p>
 
     <h2 class="privacy-section-title">Unlocking from somewhere else</h2>
     <p class="privacy-prose">
       Unlocking a device from the web needs a fresh sign-in check. Assistants must ask you each time
       unless you let a specific assistant unlock specific devices on its own. Every unlock has a
-      reason, lasts 5 to 60 minutes, and is recorded. You can take an assistant’s access away at any
-      time.
+      reason, lasts 5 to 60 minutes, and is recorded.
     </p>
 
-    <h2 class="privacy-section-title">What Curfew can’t stop</h2>
+    <h2 class="privacy-section-title">Connected assistants</h2>
     <p class="privacy-prose">
-      Curfew helps you keep a promise to yourself. It doesn’t manage or take over your Mac. You can
-      still turn the Mac off, force Curfew to quit, use another account on the Mac, start in macOS
-      Recovery, or uninstall Curfew.
+      Assistants connect through OAuth 2.1 with PKCE, so they never see how you sign in. Each one
+      gets only the permissions you approve, and its access works only with Curfew’s assistant
+      service. Access tokens expire after 15 minutes and are renewed while the assistant stays
+      connected. You can disconnect it at any time.
+    </p>
+
+    <h2 class="privacy-section-title">Limits</h2>
+    <p class="privacy-prose">
+      Curfew is not device management or malware protection. You can still turn the Mac off, force
+      Curfew to quit, use another account on the Mac, start in macOS Recovery, or uninstall Curfew.
     </p>
 
     <h2 class="privacy-section-title">Report a problem</h2>
