@@ -341,6 +341,12 @@ Include this in final handoff notes:
 5. Risks, mitigations, and rollback notes listed where relevant.
 6. Any remaining gaps/blockers clearly called out.
 
+## Pull requests
+
+A pull request exists to give other developers understanding. Write every description from
+[the Studio's template](https://github.com/TheHypertextStudio/.github/blob/main/.github/pull_request_template.md),
+which never appears in a clone, and match its depth to the size of the change.
+
 ## Agent Behavior Expectations
 
 - Prefer small, reviewable diffs with clear intent.
