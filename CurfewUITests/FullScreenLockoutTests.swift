@@ -43,7 +43,7 @@ final class FullScreenLockoutTests: XCTestCase {
         defer { curfew.terminate() }
         // Launching Curfew may leave the full-screen Space. Return to it, so the
         // lock has to arrive there.
-        editor.activate()
+        activateTextEdit()
 
         XCTAssertTrue(
             waitUntil(timeout: 25) { self.lockIsInFront() },
@@ -52,14 +52,19 @@ final class FullScreenLockoutTests: XCTestCase {
         attach("curfew-lock-over-full-screen")
 
         // Going back to the app during the lock must not uncover it for long.
-        // XCUIApplication.activate fails the test when the lock keeps the app
-        // behind it, so ask the way another app would.
-        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.TextEdit")
-            .forEach { $0.activate() }
+        activateTextEdit()
         XCTAssertTrue(waitUntil(timeout: 10) { self.lockIsInFront() })
         RunLoop.current.run(until: Date().addingTimeInterval(8))
         XCTAssertTrue(lockIsInFront(), "The lock was lost: \(onScreenWindows())")
         attach("curfew-lock-after-returning-to-app")
+    }
+
+    /// XCUIApplication.activate fails the test when the lock keeps the app
+    /// behind it, and a slow Mac can lock before the first return to TextEdit.
+    /// This asks the way another app would.
+    private func activateTextEdit() {
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.TextEdit")
+            .forEach { $0.activate() }
     }
 
     private func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {

@@ -179,6 +179,14 @@ struct DemoFixtureTests {
         #expect(block.title == "Draft the spring fundraiser posts")
     }
 
+    @Test("The demo's website limits stay locked while its Docket block runs")
+    func demoWebsiteLimitsAreLockedByItsBlock() {
+        let model = CurfewAppModel.demoModel()
+        model.taskBrowserEnforcement.refresh()
+        #expect(model.taskBrowserEnforcement.viewModel.isLockedByWorkBlock)
+        #expect(!model.taskBrowserEnforcement.viewModel.canToggleEnforcement)
+    }
+
     @Test("Demo model cannot arm enforcement even through a visible start action")
     func demoModelCannotArmEnforcement() {
         let model = CurfewAppModel.demoModel()
