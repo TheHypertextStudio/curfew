@@ -1,0 +1,68 @@
+/* The setup page shares the blocked page's card and landscape. Here the sun
+   comes up: it waits just over the hills until Chrome reaches Curfew. */
+@property --block-progress {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.72;
+}
+
+:root {
+  --block-progress: 0.72;
+  transition: --block-progress 1.2s var(--ease-standard);
+}
+
+:root[data-connection='connected'] {
+  --block-progress: 0.1;
+}
+
+.setup {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.setup__body,
+.setup__points,
+.setup__waiting {
+  max-width: var(--measure-copy);
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.setup__body {
+  font-size: var(--type-lead);
+  line-height: 1.5;
+}
+
+.setup__points {
+  display: grid;
+  gap: var(--space-3);
+  padding-left: 1.25rem;
+}
+
+.setup__points li::marker {
+  color: var(--primary);
+}
+
+.actions {
+  margin-top: var(--space-4);
+}
+
+/* A single action keeps its own width; two share the card's. */
+.actions:has(#secondary[hidden]) button {
+  flex: none;
+}
+
+.setup__waiting {
+  margin-top: var(--space-2);
+  color: var(--on-surface-variant);
+}
+
+#status:empty {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
+}

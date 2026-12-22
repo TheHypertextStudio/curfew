@@ -56,6 +56,15 @@ function scopeRegex(scope: BrowserDestinationScope): string {
   return `^${origin}${escapeRegex(scope.path)}(/|[?#]|$)`;
 }
 
+/**
+ * A block ends at its planned time even when Curfew is gone, so removing the
+ * app during a block never leaves Chrome limited for good.
+ */
+export function workBlockHasEnded(policy: BrowserPolicySnapshot, now: Date): boolean {
+  const endsAt = policy.workBlock?.endsAt;
+  return endsAt !== undefined && Date.parse(endsAt) <= now.getTime();
+}
+
 export function buildDynamicRules(
   policy: BrowserPolicySnapshot | null,
   now: Date,
@@ -68,7 +77,7 @@ export function buildDynamicRules(
   const onBreak =
     policy.breakEndsAt !== null && new Date(policy.breakEndsAt).getTime() > now.getTime();
   if (policy.workBlock !== undefined) {
-    if (onBreak) {
+    if (onBreak || workBlockHasEnded(policy, now)) {
       return [];
     }
   } else {

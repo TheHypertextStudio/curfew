@@ -87,6 +87,10 @@ export function buildManifest(flavor, identity = {}) {
       48: 'icons/icon-48.png',
       128: 'icons/icon-128.png',
     },
+    action: {
+      default_popup: 'popup.html',
+      default_title: 'Curfew',
+    },
     permissions: [
       'declarativeNetRequest',
       'storage',

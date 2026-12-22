@@ -5,6 +5,7 @@ import {
   blockerPrompt,
   buildReviewMessage,
   developmentBlockerFixture,
+  exampleBlock,
   invalidChallengeAnswerMessage,
   invalidJustificationMessage,
   workBlockAcceptsActions,
@@ -54,7 +55,9 @@ const remainingTime = document.querySelector<HTMLElement>('#remaining-time')!;
 const breakButton = document.querySelector<HTMLButtonElement>('#break')!;
 
 const requestID = new URL(location.href).searchParams.get('request');
-const demoContext = __CURFEW_BLOCKER_DEMO__ ? developmentBlockerFixture(location.href) : null;
+const demoContext =
+  exampleBlock(location.href) ??
+  (__CURFEW_BLOCKER_DEMO__ ? developmentBlockerFixture(location.href) : null);
 let challengeIsVisible = false;
 let workBlockMode = false;
 
@@ -180,7 +183,7 @@ justification.addEventListener('input', () => {
 
 openSettings.addEventListener('click', () => {
   if (demoContext !== null) {
-    statusMessage.textContent = 'Preview only.';
+    statusMessage.textContent = 'This is an example, so nothing changes.';
     return;
   }
   void chromeAPI.runtime.sendMessage({ type: 'open_settings' }).then((opened) => {
@@ -196,7 +199,7 @@ openSettings.addEventListener('click', () => {
 
 breakButton.addEventListener('click', () => {
   if (demoContext !== null) {
-    statusMessage.textContent = 'Preview only.';
+    statusMessage.textContent = 'This is an example, so nothing changes.';
     return;
   }
   if (requestID === null) {
@@ -233,7 +236,7 @@ breakButton.addEventListener('click', () => {
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   if (demoContext !== null) {
-    statusMessage.textContent = 'Preview only.';
+    statusMessage.textContent = 'This is an example, so nothing changes.';
     return;
   }
   if (requestID === null) {

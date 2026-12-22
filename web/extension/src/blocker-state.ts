@@ -129,6 +129,26 @@ export function blockerPrompt(context: BlockerPromptContext): {
   return { question: context.question, isChallenge: false };
 }
 
+/** The page setup offers, so people see a blocked site before a block stops one. */
+export function exampleBlock(href: string): BlockerDisplayContext | null {
+  if (new URL(href).searchParams.get('example') !== '1') {
+    return null;
+  }
+  const now = Date.now();
+  return {
+    taskTitle: 'Example',
+    hostname: 'example.com',
+    url: 'https://example.com/',
+    question: '',
+    workBlock: {
+      title: 'Example',
+      startedAt: new Date(now - 20 * 60_000).toISOString(),
+      endsAt: new Date(now + 25 * 60_000).toISOString(),
+      canTakeBreak: true,
+    },
+  };
+}
+
 export function developmentBlockerFixture(href: string): BlockerDisplayContext | null {
   const url = new URL(href);
   const demo = url.searchParams.get('curfew-demo');

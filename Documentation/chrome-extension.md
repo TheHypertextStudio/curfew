@@ -71,6 +71,34 @@ The exact dashboard copy and permission declarations live in
 `web/extension/store-listing.md`. The release engineer must use that file rather
 than rewriting the privacy claims during submission.
 
+## Setup and connection status
+
+Chrome cannot stop someone from installing the extension without Curfew for Mac,
+so installing it opens `setup.html`, which looks for the app and says what is
+missing. The page asks the worker for `get_status` every two seconds while it is
+in view and moves on by itself once Curfew answers. The worker tells the states
+apart by the error Chrome gives for the native host:
+
+| What Chrome reports                     | What the page says    |
+| --------------------------------------- | --------------------- |
+| The host is not found or does not start | Get Curfew for Mac    |
+| The host refuses this extension's ID    | Update Curfew for Mac |
+| The host stops or answers with an error | Open Curfew           |
+| A policy, or `policy_unavailable`       | Chrome is connected   |
+
+On a computer that is not a Mac, the page offers only to remove the extension.
+The download button opens `/download` on the Curfew site, so the Mac download
+must be public before the extension is.
+
+The toolbar popup shows the running block and its time left, a break, or that
+nothing is limited. While Chrome cannot reach Curfew the toolbar icon carries a
+"!" badge and the popup links to setup. `blocker.html?example=1` is the sample
+blocked page that setup offers. Its actions do nothing.
+
+A block's rules end at its planned time even when Curfew never says so.
+Otherwise removing the app during a block would leave Chrome limited until the
+extension was removed too.
+
 ## Permissions and rule lifetime
 
 The extension requests `declarativeNetRequest`, `storage`, `tabs`,
