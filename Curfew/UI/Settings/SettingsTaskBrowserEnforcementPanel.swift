@@ -117,7 +117,8 @@ private struct DocketDetail: View {
 }
 
 /// "Chrome websites" under "While a block runs": the switch, held on with a
-/// lock until the running block ends.
+/// lock until the running block ends. Until the extension connects, the row
+/// offers to add it instead.
 struct ChromeWebsitesRow: View {
     let controller: TaskBrowserEnforcementController
     /// When the running block ends, or `nil` for a block that lasts until its
@@ -125,6 +126,21 @@ struct ChromeWebsitesRow: View {
     let lockedUntil: Date?
 
     var body: some View {
+        if !controller.settings.setupIsComplete, let listing = BrowserExtensionListing.url {
+            SettingsActionRow(
+                title: "Chrome websites",
+                detail: "Add the Curfew Browser extension to limit websites in Chrome.",
+                actionTitle: "Add to Chrome\u{2026}",
+                identifier: "add-browser-extension"
+            ) {
+                BrowserExtensionListing.open(listing)
+            }
+        } else {
+            toggle
+        }
+    }
+
+    private var toggle: some View {
         SettingsToggleRow(
             title: "Chrome websites",
             detail: detail,

@@ -60,6 +60,9 @@ final class TaskBrowserEnforcementController {
            !settings.chromeConnectedOnce {
             settings.recordChromeConnection()
             settingsStore.save(settings)
+            // Adding the extension is how people ask for website limits, so
+            // they start on. Turning them off later is a choice this keeps.
+            _ = setEnforcementEnabled(true, at: date)
         }
         let nextViewModel = Self.makeViewModel(
             runtime: runtime,
