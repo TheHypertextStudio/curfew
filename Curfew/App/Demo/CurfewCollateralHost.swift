@@ -64,6 +64,7 @@ import CurfewKit
                     return
                 }
                 place(window, surface: surface, session: session)
+                await holdSize(of: window, surface: surface, session: session)
                 await session.pause(settleSeconds(for: surface, model: model, session: session))
                 do {
                     try await registry(model: model, session: session)
@@ -184,8 +185,7 @@ import CurfewKit
         private static func place(
             _ window: NSWindow, surface: Surface, session: CollateralSession
         ) {
-            let name = session.environment["HYPERTEXT_COLLATERAL_WINDOW"]
-            if let size = session.windowSize ?? surface.size(named: name) {
+            if let size = contentSize(for: surface, session: session) {
                 window.setContentSize(size)
             }
             if surface != .notice {
@@ -199,6 +199,28 @@ import CurfewKit
             window.collectionBehavior.insert(.moveToActiveSpace)
             window.orderFrontRegardless()
             window.displayIfNeeded()
+        }
+
+        private static func contentSize(
+            for surface: Surface, session: CollateralSession
+        ) -> CGSize? {
+            let name = session.environment["HYPERTEXT_COLLATERAL_WINDOW"]
+            return session.windowSize ?? surface.size(named: name)
+        }
+
+        /// SwiftUI gives a scene's window its default size shortly after the
+        /// window first appears, which undoes the size a capture asked for.
+        private static func holdSize(
+            of window: NSWindow, surface: Surface, session: CollateralSession
+        ) async {
+            guard let size = contentSize(for: surface, session: session) else { return }
+            for _ in 0 ..< 10 {
+                await session.pause(0.1)
+                if window.contentRect(forFrameRect: window.frame).size != size {
+                    window.setContentSize(size)
+                    window.center()
+                }
+            }
         }
 
         /// Setup's screens arrive with their sky, and its welcome first plays

@@ -212,7 +212,8 @@ struct CurfewApp: App {
     }
 
     private static let presentation = CurfewLaunchBehavior.presentation(
-        hostsUnitTests: RuntimeEnvironment.hostsUnitTests
+        hostsUnitTests: RuntimeEnvironment.hostsUnitTests,
+        staysBehind: RuntimeEnvironment.staysBehindForCapture
     )
 
     private static var suppressesOrdinaryWindows: Bool {
