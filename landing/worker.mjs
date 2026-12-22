@@ -1,5 +1,6 @@
 import deployment from '../deployment/generated/environments.mjs';
 import { legacyDomainResponse } from './domain-routing.mjs';
+import { MAC_DOWNLOAD_PATH, macDownloadResponse } from './src/lib/mac-download.mjs';
 
 function stagingAccountPath(path) {
   return (
@@ -121,6 +122,7 @@ const site = {
         headers: { location: env.ACCOUNT_PORTAL, 'cache-control': 'no-store' },
       });
     }
+    if (url.pathname === MAC_DOWNLOAD_PATH) return macDownloadResponse(request, env);
     let target;
     try {
       target = docsTarget(url, env);

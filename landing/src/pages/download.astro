@@ -1,14 +1,6 @@
 ---
 import Experience from '../layouts/Experience.astro';
-import source from '../content/download.html?raw';
-import { macDownloadUrl } from '../lib/mac-download.mjs';
-import { releases } from '../lib/release-notes';
-
-// Promotion refuses a release without notes, and it publishes the installer before this site.
-// The newest notes therefore name the version people can download.
-const [latest] = releases;
-if (!latest) throw new Error('The download page needs at least one file in release-notes/.');
-const content = source.replace('{{MAC_DOWNLOAD_URL}}', macDownloadUrl(latest.version));
+import content from '../content/download.html?raw';
 ---
 
 <Experience
