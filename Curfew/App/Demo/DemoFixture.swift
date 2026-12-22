@@ -7,8 +7,8 @@ import CurfewKit
     ///
     /// Selected at launch via the `CURFEW_DEMO_SCENARIO` environment variable
     /// (see ``CurfewApp``). Raw values are the stable tokens shared with the
-    /// capture harness — `MarketingCaptureTests` and `scripts/capture-*.sh`
-    /// pass these exact strings, so renaming a case is a wire-format change.
+    /// UI tests and `collateral/matrix.json`, which pass these exact strings,
+    /// so renaming a case is a wire-format change.
     ///
     /// Demo mode is compiled only into Debug builds: Release builds neither
     /// ship the fixture nor expose the launch flag, so a notarised app can
@@ -73,7 +73,7 @@ import CurfewKit
     enum DemoFixture {
         /// Believable override justification shown in the seeded activity log.
         static let overrideReason =
-            "Finishing the launch retrospective deck — investors review it first thing tomorrow."
+            "The fundraiser opens tomorrow morning and the posts will not upload."
 
         /// Encouragement line shown on the demo lockout overlay. Fixed (rather
         /// than rotated) so captures are reproducible.
@@ -85,6 +85,9 @@ import CurfewKit
         /// demo process never binds the control sockets.
         static func demoSettings() -> CurfewSettings {
             var settings = CurfewSettings.default
+            // The scenarios' lock and warning times assume a 6 PM curfew,
+            // which the default schedule does not have.
+            settings.schedule = .standardNineToFive
             settings.hasCompletedInitialSetup = true
             settings.autoShutdownEnabled = false
             settings.mcpEnabled = false
@@ -92,10 +95,32 @@ import CurfewKit
             return settings
         }
 
+        /// The setup screen a launch opens on, from `CURFEW_DEMO_SETUP_STEP`.
+        static var setupStep: FirstRunStep? {
+            setupStep(named: ProcessInfo.processInfo.environment["CURFEW_DEMO_SETUP_STEP"])
+        }
+
+        static func setupStep(named name: String?) -> FirstRunStep? {
+            FirstRunStep.order.first { name == "\($0)" }
+        }
+
+        /// Setup progress saved on `step`, as a person who chose the weekly
+        /// schedule would have left it.
+        static func setupProgress(at step: FirstRunStep) -> InitialSetupProgress {
+            let order = FirstRunStep.order
+            let hasChosen = (order.firstIndex(of: step) ?? 0)
+                > (order.firstIndex(of: .schedule) ?? 0)
+            return InitialSetupProgress(
+                step: step.rawValue,
+                usesWeeklySchedule: hasChosen ? true : nil,
+                offersOptional: FirstRunStep.afterCommit.contains(step) ? true : nil
+            )
+        }
+
         static func browserIntegrationSettings() -> BrowserIntegrationSettings {
             guard let mapping = try? WorkDestinationMapping.validated(
                 id: "demo-instagram",
-                selector: .task("lvbt-social-strategy"),
+                selector: .task("spring-fundraiser-posts"),
                 destination: "https://instagram.com",
                 scopeKind: .origin
             ) else {
@@ -115,15 +140,17 @@ import CurfewKit
                 tracking: .paused,
                 recordID: "demo-work-session",
                 task: DocketActiveWorkTask(
-                    id: "lvbt-social-strategy",
-                    organizationID: "lvbt",
-                    title: "Complete LVBT social strategy",
-                    description: "Prepare the next social campaign.",
+                    id: "spring-fundraiser-posts",
+                    organizationID: "harbor-street-library",
+                    title: "Draft the spring fundraiser posts",
+                    description: "Write the posts that open the spring fundraiser.",
                     stateType: "started",
-                    workspace: .init(id: "lvbt-workspace", name: "LVBT"),
+                    workspace: .init(
+                        id: "harbor-street-library-workspace", name: "Harbor Street Library"
+                    ),
                     project: .init(
-                        id: "lvbt-outreach",
-                        name: "Public outreach",
+                        id: "spring-fundraiser",
+                        name: "Spring fundraiser",
                         summary: nil
                     ),
                     labels: [.init(id: "social", name: "Social")],

@@ -49,7 +49,7 @@ struct JournalView: View {
     }
 
     var body: some View {
-        let today = today ?? Date()
+        let today = today ?? (model.isDemoSession ? model.currentTime : Date())
         let period = JournalPeriod.containing(anchor ?? today, range: range, calendar: calendar)
         let screen = JournalScreen(
             records: records,

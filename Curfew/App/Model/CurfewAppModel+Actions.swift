@@ -213,8 +213,12 @@ extension CurfewAppModel {
     /// window is open with a future curfew and a known unlock, and no override
     /// is holding the lock open.
     var canCallItADay: Bool {
+        isCallItADayAvailable(enforcing: isEnforcementRunning)
+    }
+
+    func isCallItADayAvailable(enforcing: Bool) -> Bool {
         CallItADayGate.isAvailable(CallItADayGate.Situation(
-            enforcing: isEnforcementRunning,
+            enforcing: enforcing,
             setupComplete: settings.hasCompletedInitialSetup,
             phase: state.phase,
             now: currentTime,

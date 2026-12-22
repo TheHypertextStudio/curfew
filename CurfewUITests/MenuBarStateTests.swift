@@ -2,7 +2,7 @@ import XCTest
 
 /// Opens the real status-item menu; never substitutes a workspace or desktop image.
 @MainActor
-private enum MenuBarCapture {
+private enum MenuBarProbe {
     /// Clicks the status item and returns the status card at the top of the
     /// menu, after checking the native items under it.
     static func open(_ app: XCUIApplication) -> XCUIElement {
@@ -53,31 +53,31 @@ private enum MenuBarCapture {
 extension CurfewUITests {
     func testMenuBarPopoverOpensActualView() {
         let app = launchFixture("menu-bar", state: "ready")
-        let popover = MenuBarCapture.open(app)
+        let popover = MenuBarProbe.open(app)
         XCTAssertFalse(popover.buttons["Finish Setup"].exists)
     }
 
     func testOffMenuDoesNotOfferAnExtensionDuringScheduledWarning() {
         let app = launchFixture("menu-bar", state: "menu-off-warning")
-        let popover = MenuBarCapture.open(app)
-        MenuBarCapture.assertOffWithoutMoreTime(popover)
+        let popover = MenuBarProbe.open(app)
+        MenuBarProbe.assertOffWithoutMoreTime(popover)
         XCTAssertFalse(popover.buttons["Call it a day"].exists)
     }
 }
 
 @MainActor
-extension MarketingCaptureTests {
-    func testCaptureMenuBar() {
+extension StateReviewTests {
+    func testMenuBar() {
         for appearance in ["light", "dark"] {
             for state in [
                 "ready", "accessibility-denied", "tap-down", "helper-unauthorized",
                 "menu-off-warning"
             ] {
                 let app = launch("menu-bar", state: state, appearance: appearance)
-                let popover = MenuBarCapture.open(app)
+                let popover = MenuBarProbe.open(app)
                 switch state {
                 case "menu-off-warning":
-                    MenuBarCapture.assertOffWithoutMoreTime(popover)
+                    MenuBarProbe.assertOffWithoutMoreTime(popover)
                 case "accessibility-denied":
                     XCTAssertTrue(popover.staticTexts[
                         "Accessibility access needed to block shortcuts during lockout."
@@ -99,8 +99,8 @@ extension MarketingCaptureTests {
                 default:
                     XCTAssertFalse(popover.buttons["Restore blocking"].exists)
                 }
-                attach(
-                    MenuBarCapture.menu(around: popover, in: app),
+                assertUnclipped(
+                    MenuBarProbe.menu(around: popover, in: app),
                     name: "menu-bar-\(state)-\(appearance)"
                 )
                 app.terminate()

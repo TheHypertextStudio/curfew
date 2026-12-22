@@ -1,14 +1,15 @@
 import XCTest
 
-/// Captures only an asserted fixture window or an asserted full-screen overlay.
-/// No missing-window fallback: a desktop capture is never a passing result.
-final class MarketingCaptureTests: XCTestCase {
+/// Opens every demo state in the real app and checks what it says, what it
+/// offers and that it fits. It keeps no images: release stills and stories come
+/// from `collateral/matrix.json`.
+final class StateReviewTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
 
     @MainActor
-    func testCaptureCriticalStateMatrix() {
+    func testCriticalStateMatrix() {
         for appearance in ["light", "dark"] {
             for size in ["default", "minimum"] {
                 for state in [
@@ -28,7 +29,7 @@ final class MarketingCaptureTests: XCTestCase {
                                 .waitForExistence(timeout: 3)
                         )
                     }
-                    attach(window, name: "critical-\(state)-\(appearance)-\(size)")
+                    assertUnclipped(window, name: "critical-\(state)-\(appearance)-\(size)")
                     app.terminate()
                 }
                 let app = launch("settings", appearance: appearance, size: size)
@@ -40,7 +41,6 @@ final class MarketingCaptureTests: XCTestCase {
                 XCTAssertTrue(alert.buttons["Uninstall"].exists)
                 XCTAssertTrue(alert.buttons["Cancel"].exists)
                 XCTAssertGreaterThan(alert.frame.width, 220)
-                attach(alert.screenshot(), name: "uninstall-confirm-\(appearance)-\(size)")
                 alert.buttons["Cancel"].click()
                 app.terminate()
             }
@@ -48,7 +48,7 @@ final class MarketingCaptureTests: XCTestCase {
     }
 
     @MainActor
-    func testCaptureWorkspaceMatrix() {
+    func testWorkspaceMatrix() {
         for appearance in ["light", "dark"] {
             for size in ["default", "minimum"] {
                 for scenario in ["overview", "configuration", "this-week", "getting-started"] {
@@ -60,17 +60,17 @@ final class MarketingCaptureTests: XCTestCase {
                         prefix
                     )).firstMatch
                     XCTAssertTrue(window.waitForExistence(timeout: 8))
-                    attach(window, name: "\(scenario)-\(appearance)-\(size)")
+                    assertUnclipped(window, name: "\(scenario)-\(appearance)-\(size)")
                     if ["configuration", "this-week"].contains(scenario) {
                         scrollToBottom(window)
-                        attach(window, name: "\(scenario)-bottom-\(appearance)-\(size)")
+                        assertUnclipped(window, name: "\(scenario)-bottom-\(appearance)-\(size)")
                     }
                     if scenario == "getting-started" {
                         SetupWalkthrough.toQuestion(in: app)
                         XCTAssertTrue(app.buttons["No schedule yet"].isHittable)
-                        attach(window, name: "setup-question-\(appearance)-\(size)")
+                        assertUnclipped(window, name: "setup-question-\(appearance)-\(size)")
                         SetupWalkthrough.toPermission(in: app)
-                        attach(window, name: "setup-permission-\(appearance)-\(size)")
+                        assertUnclipped(window, name: "setup-permission-\(appearance)-\(size)")
                     }
                     if scenario == "this-week" {
                         app.buttons["journal-edit-prompts"].firstMatch.click()
@@ -78,9 +78,9 @@ final class MarketingCaptureTests: XCTestCase {
                             app.descendants(matching: .any)["Ask at Sunrise"].firstMatch
                                 .waitForExistence(timeout: 3)
                         )
-                        attach(window, name: "prompts-\(appearance)-\(size)")
+                        assertUnclipped(window, name: "prompts-\(appearance)-\(size)")
                         scrollToBottom(window)
-                        attach(window, name: "prompts-bottom-\(appearance)-\(size)")
+                        assertUnclipped(window, name: "prompts-bottom-\(appearance)-\(size)")
                     }
                     app.terminate()
                 }
@@ -89,7 +89,7 @@ final class MarketingCaptureTests: XCTestCase {
     }
 
     @MainActor
-    func testCaptureDistinctSettingsStates() {
+    func testDistinctSettingsStates() {
         let states = [
             "ready",
             "accessibility-denied",
@@ -123,11 +123,11 @@ final class MarketingCaptureTests: XCTestCase {
             let window = app.windows["com_apple_SwiftUI_Settings_window"]
             XCTAssertTrue(window.waitForExistence(timeout: 8))
             assertSettingsState(state, in: app)
-            attach(window, name: "state-\(state)")
+            assertUnclipped(window, name: "state-\(state)")
             if state.hasPrefix("assistant-") || state.hasPrefix("claude-")
                 || state.hasPrefix("cloud-") || state.hasPrefix("calendar-") {
                 scrollToBottom(window)
-                attach(window, name: "state-\(state)-details")
+                assertUnclipped(window, name: "state-\(state)-details")
             }
             if state == "assistant-pending" {
                 app.buttons["review-ai-request"].click()
@@ -135,14 +135,14 @@ final class MarketingCaptureTests: XCTestCase {
                 XCTAssertTrue(app.buttons["Deny"].exists)
                 let sheet = app.sheets.firstMatch
                 XCTAssertTrue(sheet.waitForExistence(timeout: 3))
-                attach(sheet, name: "pending-ai-request")
+                assertUnclipped(sheet, name: "pending-ai-request")
             }
             app.terminate()
         }
     }
 
     @MainActor
-    func testCaptureDistinctWorkspaceStates() {
+    func testDistinctWorkspaceStates() {
         for (scenario, states) in [
             ("configuration", ["schedule-pending", "schedule-applied", "schedule-overnight"]),
             // A day off reads "No curfew today." only while Curfew enforces,
@@ -167,7 +167,7 @@ final class MarketingCaptureTests: XCTestCase {
                     let overlay = app.descendants(matching: .any)["lockout-screen"]
                     XCTAssertTrue(overlay.waitForExistence(timeout: 8))
                     assertWorkspaceState(state, in: app)
-                    attach(overlay, name: "state-\(state)")
+                    assertUnclipped(overlay, name: "state-\(state)")
                 } else {
                     let window = app.windows.matching(NSPredicate(
                         format: "identifier BEGINSWITH %@",
@@ -178,10 +178,10 @@ final class MarketingCaptureTests: XCTestCase {
                         app.buttons["journal-edit-prompts"].firstMatch.click()
                     }
                     assertWorkspaceState(state, in: app)
-                    attach(window, name: "state-\(state)")
+                    assertUnclipped(window, name: "state-\(state)")
                     if state == "journal-populated" {
                         scrollToBottom(window)
-                        attach(window, name: "state-journal-populated-bottom")
+                        assertUnclipped(window, name: "state-journal-populated-bottom")
                     }
                 }
                 app.terminate()
@@ -190,12 +190,12 @@ final class MarketingCaptureTests: XCTestCase {
     }
 
     @MainActor
-    func testCaptureOverlays() {
+    func testOverlays() {
         for appearance in ["light", "dark"] {
             var app = launch("early-warning", appearance: appearance)
             let notice = app.descendants(matching: .any)["early-warning-notice"]
             XCTAssertTrue(notice.waitForExistence(timeout: 8))
-            attach(notice, name: "early-warning-\(appearance)")
+            assertUnclipped(notice, name: "early-warning-\(appearance)")
             app.terminate()
             app = launch("warning", appearance: appearance)
             XCTAssertTrue(app.staticTexts["warning-countdown"].waitForExistence(timeout: 8))
@@ -209,35 +209,33 @@ final class MarketingCaptureTests: XCTestCase {
             XCTAssertTrue(warning.waitForExistence(timeout: 3))
             XCTAssertGreaterThan(warning.frame.width, 80)
             XCTAssertLessThan(warning.frame.height, 140)
-            attach(warning.screenshot(), name: "warning-\(appearance)")
             app.terminate()
             app = launch("lockout", appearance: appearance)
             let overlay = app.descendants(matching: .any)["lockout-screen"]
             XCTAssertTrue(overlay.waitForExistence(timeout: 8))
-            attach(overlay, name: "lockout-transition-\(appearance)")
+            assertUnclipped(overlay, name: "lockout-transition-\(appearance)")
             Thread.sleep(forTimeInterval: 3.2)
-            attach(overlay, name: "lockout-\(appearance)")
+            assertUnclipped(overlay, name: "lockout-\(appearance)")
             app.terminate()
         }
     }
 }
 
-extension MarketingCaptureTests {
-    @MainActor
-    func testCaptureOverrideContrast() {
+@MainActor
+extension StateReviewTests {
+    func testOverrideContrast() {
         for appearance in ["light", "dark"] {
             for state in ["override-invalid", "override-ready"] {
                 let app = launch("lockout", state: state, appearance: appearance)
                 let overlay = app.descendants(matching: .any)["lockout-screen"]
                 XCTAssertTrue(overlay.waitForExistence(timeout: 8))
                 assertWorkspaceState(state, in: app)
-                attach(overlay, name: "override-\(state)-\(appearance)")
+                assertUnclipped(overlay, name: "override-\(state)-\(appearance)")
                 app.terminate()
             }
         }
     }
 
-    @MainActor
     func launch(
         _ scenario: String,
         state: String = "default",
@@ -262,17 +260,16 @@ extension MarketingCaptureTests {
         return app
     }
 
-    @MainActor
     func scrollToBottom(_ window: XCUIElement) {
         let detail = window.scrollViews["settings-detail"]
         guard let pane = detail.exists ? detail : window.scrollViews.allElementsBoundByIndex
             .max(by: {
                 $0.frame.width < $1.frame.width
             }) else {
-            XCTFail("A bottom capture requires a content pane")
+            XCTFail("Checking the lower part requires a content pane")
             return
         }
-        XCTAssertTrue(pane.exists, "A bottom capture requires a scrollable content pane")
+        XCTAssertTrue(pane.exists, "Checking the lower part requires a scrollable content pane")
         pane.scroll(byDeltaX: 0, deltaY: 10000)
         func bottomOfContent() -> CGFloat {
             let content = pane.staticTexts.allElementsBoundByIndex
@@ -295,42 +292,46 @@ extension MarketingCaptureTests {
             XCTAssertNotNil(value, "The vertical scroll position must be readable")
             XCTAssertTrue(
                 (value ?? 0) >= 0.99 || contentFits,
-                "Capture must reach the bottom or show all lower content"
+                "The pane must reach the bottom or show all lower content"
             )
         } else {
             XCTAssertTrue(contentFits, "Without a scroll bar, all lower content must fit")
         }
     }
 
-    @MainActor
-    func attach(_ element: XCUIElement, name: String) {
-        XCTAssertTrue(element.exists)
-        XCTAssertGreaterThan(element.frame.width, 300)
-        XCTAssertGreaterThanOrEqual(element.frame.height, 100)
+    /// Fails when the surface runs off the display, which a screenshot shows as
+    /// a different scale on each axis. `name` says which state failed.
+    func assertUnclipped(_ element: XCUIElement, name: String) {
+        XCTAssertTrue(element.exists, name)
+        XCTAssertGreaterThan(element.frame.width, 300, name)
+        XCTAssertGreaterThanOrEqual(element.frame.height, 100, name)
         let screenshot = element.screenshot()
         let horizontalScale = screenshot.image.size.width / element.frame.width
         let verticalScale = screenshot.image.size.height / element.frame.height
-        XCTAssertGreaterThanOrEqual(horizontalScale, 1)
+        XCTAssertGreaterThanOrEqual(horizontalScale, 1, name)
         XCTAssertEqual(
-            horizontalScale,
-            verticalScale,
-            accuracy: 0.03,
-            "Window capture must keep the same scale on both axes"
+            horizontalScale, verticalScale, accuracy: 0.03,
+            "\(name) must keep the same scale on both axes"
         )
-        attach(screenshot, name: name)
-    }
-
-    private func attach(_ screenshot: XCUIScreenshot, name: String) {
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = "curfew-\(name)"
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }
 
 @MainActor
-extension MarketingCaptureTests {
-    func testCaptureSettingsMatrix() {
+extension StateReviewTests {
+    /// Text that shows each Settings page is the one that opened.
+    private static let settingsTitles = [
+        "general": "Shortcut blocking",
+        "enforcement": "More time and overrides",
+        "presence": "Presence",
+        "shutdown": "Shut down after curfew",
+        "protectedWork": "Protected work",
+        "account": "Curfew Account",
+        "integrations": "AI assistants",
+        "advanced": "Remove Curfew",
+        "about": "Curfew Plus"
+    ]
+
+    func testSettingsMatrix() {
         for appearance in ["light", "dark"] {
             for size in ["default", "minimum"] {
                 let app = launch("settings", state: "ready", appearance: appearance, size: size)
@@ -352,18 +353,7 @@ extension MarketingCaptureTests {
                         app.scrollViews["settings-page-\(section)"]
                             .waitForExistence(timeout: 3)
                     )
-                    let titles = [
-                        "general": "Shortcut blocking",
-                        "enforcement": "More time and overrides",
-                        "presence": "Presence",
-                        "shutdown": "Shut down after curfew",
-                        "protectedWork": "Protected work",
-                        "account": "Curfew Account",
-                        "integrations": "AI assistants",
-                        "advanced": "Remove Curfew",
-                        "about": "Curfew Plus"
-                    ]
-                    assertText(titles[section] ?? section, in: app)
+                    assertText(Self.settingsTitles[section] ?? section, in: app)
                     if section == "integrations" {
                         XCTAssertTrue(app.buttons["install-command-line-tool"].exists)
                         assertText("Command line", in: app)
@@ -372,9 +362,12 @@ extension MarketingCaptureTests {
                         assertText("Curfew Account", in: app)
                         XCTAssertTrue(window.staticTexts["Curfew Account"].exists)
                     }
-                    attach(window, name: "settings-\(section)-\(appearance)-\(size)")
+                    assertUnclipped(window, name: "settings-\(section)-\(appearance)-\(size)")
                     scrollToBottom(window)
-                    attach(window, name: "settings-\(section)-bottom-\(appearance)-\(size)")
+                    assertUnclipped(
+                        window,
+                        name: "settings-\(section)-bottom-\(appearance)-\(size)"
+                    )
                 }
                 app.terminate()
             }

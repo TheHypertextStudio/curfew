@@ -1,7 +1,7 @@
 import XCTest
 
 @MainActor
-extension MarketingCaptureTests {
+extension StateReviewTests {
     // Exhaustive visual assertions correspond to distinct fixture states.
     // swiftlint:disable:next cyclomatic_complexity
     func assertWorkspaceState(_ state: String, in app: XCUIApplication) {

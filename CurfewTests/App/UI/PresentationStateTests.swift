@@ -46,9 +46,9 @@ struct PresentationStateTests {
         #expect(!copy.contains("Check its helper"))
     }
 
-    @Test("Capture validation rejects cropped window images")
+    @Test("State review rejects windows that run off the display")
     func uncroppedCapture() throws {
-        let capture = try source("CurfewUITests/MarketingCaptureTests.swift")
+        let capture = try source("CurfewUITests/StateReviewTests.swift")
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
         #expect(capture.contains("screenshot.image.size.width / element.frame.width"))
         #expect(capture.contains("screenshot.image.size.height / element.frame.height"))
@@ -80,9 +80,9 @@ struct PresentationStateTests {
         #expect(consent.contains("extensionsRemaining: extensionsRemaining"))
         let fixture = try source("Curfew/App/Model/CurfewAppModel+DemoReview.swift")
         #expect(fixture.contains("case .assistantExhausted:"))
-        let capture = try source("CurfewUITests/StateConsistencyCaptureTests.swift")
+        let capture = try source("CurfewUITests/StateReviewTests+Consistency.swift")
         #expect(capture.contains("No extensions left this week."))
-        #expect(capture.contains("testCaptureAStateConsistencyExhaustedRequest"))
+        #expect(capture.contains("testConsistencyExhaustedRequest"))
     }
 
     @Test("Unavailable shutdown explains the supported version without build jargon")

@@ -1,48 +1,56 @@
-# UI review captures
+# UI review and collateral
 
-Run `just capture` on a dedicated macOS GUI session. XCUITest controls the desktop.
-The extractor exports successful attachments for diagnosis but returns failure if
-any capture assertion fails. A missing window never falls back to the desktop.
+## Release collateral
 
-The captures run from their own `CurfewCaptures` test plan, and the
-`CurfewUITests` acceptance plan skips `MarketingCaptureTests`. Each capture
-needs a display at least as large as its 1080-point window to record native
-pixels, and the hosted CI Mac has a 1024 by 768 display. A demo-fixture launch
-never starts Sparkle, so the first-launch "Check for updates automatically?"
-window cannot cover a fixture on a Mac that never answered it.
-
-The preserved pre-redesign app is local at `build/baseline/Curfew.app`; original
-screenshots are in `build/baseline/screenshots/`. Do not overwrite that directory.
-New screenshots are extracted to `build/screenshots/` with stable names containing
-surface, state, appearance, and size where applicable.
-
-## Focused Settings capture
-
-When repairing only the Settings state capture assertion, run the existing CI
-workflow with `capture_scope=settings` against the reviewed branch. It runs
-`testCaptureDistinctSettingsStates` on the isolated macOS runner and retains its
-screenshots and diagnostics under a separate Settings capture name. The selector
-is inherited from the capture job; the capture command retains its explicit
-unsigned-build settings and existing release-policy check. Normal push,
-pull request, and manual `full` runs retain the complete checks.
-
-The equivalent dedicated-runner command is:
+`collateral/matrix.json` lists every release still and story, and the shared
+`hypertext collateral` command from `TheHypertextStudio/product-standards` is
+the only thing that captures them:
 
 ```sh
-just capture testCaptureDistinctSettingsStates
+just collateral 0.1.0                       # capture and verify the whole set
+just collateral 0.1.0 --moment today        # one still again
+just collateral 0.1.0 --story first-setup   # one story again
 ```
 
-`just capture` accepts any test `MarketingCaptureTests` declares, such as
-`testCaptureOverlays` or `testCaptureWorkspaceMatrix`. CI passes the same name
-through `CURFEW_CAPTURE_TEST`; an argument takes precedence over it.
+It builds an unsigned Debug app, launches the demo fixture once per image and
+records only that window, so nothing on the Mac is brought forward or changed.
+It needs Screen Recording permission. The set lands in `~/Collateral/curfew`,
+outside the repository. Look at every image at full size before using it.
 
-Native stepper values may be numeric rather than strings. Zero-budget assertions
-compare their numeric value and report the original value on failure.
+To add a screen, add a moment to the matrix. `env` picks the surface with the
+same switches a launch by hand uses, listed below, and `clock` sets the date and
+time it shows when that is not 9:41 AM on the matrix's day. No Swift change is
+needed unless the fixture lacks the state.
 
-This is evidence for that state family only. Reuse prior passing checks only
-when the source and configuration they cover remain unchanged; a focused run is
-not full CI acceptance. Invalid selectors fail before compilation. Do not run it
-on the operator's desktop or use it to replace checks affected by product changes.
+`CurfewCollateralHost` in `Curfew/App/Demo/` is the app's side. During a
+capture:
+
+- The demo's clock is the matrix's clock. The Journal ends the day before, that
+  morning's one thing is answered, and nothing later has happened yet.
+- Today, the warning and the menu speak as though Curfew is on, because that is
+  what a person sees. Enforcement itself stays off, as in every demo.
+- The lock, the close-out, the override and Sunrise are the real scene in one
+  1440 by 900 window, and the warning is its real panel at an ordinary window
+  level. The stage's covering windows are never opened.
+- Setup opens on the screen `CURFEW_DEMO_SETUP_STEP` names, such as `schedule`
+  or `ready`, and waits for its sky to settle.
+
+The menu bar menu is not in the set: it is not a window the capture command can
+record.
+
+## State review
+
+`just review-states` opens every demo state in the real app and checks its
+words, its controls and that its window fits. XCUITest controls the desktop, so
+run it on a spare Mac with a display of at least 1280 by 900. It runs from the
+`CurfewStateReview` test plan, which the `CurfewUITests` acceptance plan skips,
+and keeps no images. A demo-fixture launch never starts Sparkle, so the
+first-launch "Check for updates automatically?" window cannot cover a fixture.
+
+Run one family with `-only-testing`, for example
+`CurfewUITests/StateReviewTests/testDistinctSettingsStates`. Native stepper
+values may be numeric rather than strings, so zero-budget assertions compare
+their numeric value and report the original value on failure.
 
 ## Isolated launches
 
@@ -74,7 +82,7 @@ Settings uses 860×620 content at default and 760×520 at minimum. The main work
 uses 1080×720 and 980×660. Setup has a content-sized minimum of 640×470. Full-screen
 overlays match the display and do not have a separate minimum window size.
 
-## Recording first-run setup
+## Playing first-run setup
 
 The unsigned Debug fixture can walk through setup by itself, so the whole first
 run can be recorded without a pointer and without taking the keyboard away.
@@ -82,16 +90,16 @@ Both switches are Debug-only and need the demo fixture; a signed build ignores
 them.
 
 ```bash
-open -g -n "build/capture/Build/Products/Debug/Curfew Dev.app" \
+open -g -n "build/Build/Products/Debug/Curfew Dev.app" \
   --env CURFEW_DEMO_FIXTURE=1 --env CURFEW_DEMO_SCENARIO=getting-started \
   --env CURFEW_DEMO_SETUP_WALKTHROUGH=1 --env CURFEW_DEMO_STAY_BEHIND=1
 ```
 
 `CURFEW_DEMO_SETUP_WALKTHROUGH=1` plays the welcome and then presses through
 every screen on a timer (about 46 seconds), nudging both times on the way.
-`CURFEW_DEMO_STAY_BEHIND=1` stops the fixture bringing itself forward. Record
-the "Set up Curfew" window with a window capture (ScreenCaptureKit captures it
-while it sits behind other windows); this needs Screen Recording permission.
+`CURFEW_DEMO_STAY_BEHIND=1` stops the fixture bringing itself forward. The
+`first-setup` story records the same walkthrough, starting it when the recorder
+is ready and marking each screen as it settles.
 The fixture trusts Accessibility already, so the recording shows "Allowed"
 without the System Settings drag.
 
@@ -175,9 +183,9 @@ user authorizes foreground verification again.
 
 ## Background-only integration review
 
-The user has stopped local screen-affecting verification. Do not run `just capture`,
-UI tests, app-hosted unit tests, fixture app launches, hero capture, or video capture
-on this Mac. Background format/lint, hostless packages, and `xcodebuild build` /
+The user has stopped local screen-affecting verification. Do not run
+`just collateral`, `just review-states`, UI tests, app-hosted unit tests or fixture app
+launches on this Mac. Background format/lint, hostless packages, and `xcodebuild build` /
 `build-for-testing` are permitted. Do not change permissions or register helpers.
 
 Remote GitHub macOS runners are authorized for full hosted unit tests, interactive
@@ -224,14 +232,12 @@ Account consistency captures add `account-offline`, `account-sign-in-required`, 
 
 Additional account cases `account-update-failed` and `account-helper-hidden` verify that local failures do not claim removed access, and unavailable features do not direct users to hidden controls. Both appearances and window sizes are captured remotely.
 
-Menu-bar captures use `testCaptureMenuBar` on the isolated runner. They click the
+Menu bar checks use `testMenuBar` on a spare Mac. They click the
 accessible native status item (`curfew-status-item`), require the hosted status
 card `curfew-menu-status` and the native menu items “Open Curfew” and
-“Settings…”, and check the card's 336-point width (`MenuStatusCard.menuWidth`)
-before attachment. The attachment is the whole system menu, card and native rows
-together. The status item's accessibility value is the same live status shown
-in the card. Never substitute a desktop
-capture or a separately hosted copy of the view. The shared scrim change is
+“Settings…”, and check the card's 336-point width (`MenuStatusCard.menuWidth`).
+The status item's accessibility value is the same live status shown in the card.
+Never substitute a desktop capture or a separately hosted copy of the view. The shared scrim change is
 presentation-only and can be reverted without changing stored settings or services.
 
 An explicit off-plus-warning fixture keeps the scheduled extension flag true while
@@ -265,7 +271,7 @@ The preflight uses ten independent XCTest methods, one per state family. A failu
 in one state does not prevent the other families from being exercised; each still
 asserts its own screen and state before attaching an image.
 
-The state preflight includes `testCaptureAStateConsistencyExhaustedRequest`:
+The state preflight includes `testConsistencyExhaustedRequest`:
 `assistant-exhausted` must show the actual pending consent sheet, an exhausted
 weekly allowance, disabled Approve, and enabled Deny. Run it only on the isolated
 runner under the current no-local-UI restriction. The four captures use both
