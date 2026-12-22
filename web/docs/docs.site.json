@@ -22,11 +22,11 @@
       },
       {
         "group": "Connections",
-        "pages": ["accounts", "mcp-guide", "cli"]
+        "pages": ["accounts", "mcp-guide", "mcp-tools", "cli"]
       },
       {
         "group": "Help",
-        "pages": ["troubleshooting", "privacy", "uninstall"]
+        "pages": ["troubleshooting", "activity-log", "privacy", "uninstall"]
       }
     ]
   },
