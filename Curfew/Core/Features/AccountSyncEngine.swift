@@ -13,6 +13,7 @@ protocol AccountSyncTransporting: AnyObject {
         _ schedule: WeeklySchedule,
         enrollment: AccountDeviceEnrollment
     )
+    func publishReflections(_ reflections: [Reflection], enrollment: AccountDeviceEnrollment)
     func disconnect()
     func disconnectAndWaitForPendingOperations() async
 }
@@ -22,6 +23,8 @@ extension AccountSyncTransporting {
         _: WeeklySchedule,
         enrollment _: AccountDeviceEnrollment
     ) {}
+
+    func publishReflections(_: [Reflection], enrollment _: AccountDeviceEnrollment) {}
 
     func disconnectAndWaitForPendingOperations() async {
         disconnect()
@@ -37,6 +40,8 @@ struct AccountSyncTransportCallbacks {
     let onFailure: (String) -> Void
     /// A verified, decrypted, and validated account schedule.
     var onRemoteSchedule: (WeeklySchedule) -> Void = { _ in }
+    /// The checkpoint entries the account holds, reported after every read.
+    var onCheckpointSnapshot: (AccountCheckpointSnapshot) -> Void = { _ in }
     /// Every account settings record was read and accepted.
     var onEncryptedSettingsRead: (Date) -> Void = { _ in }
     /// All queued local account settings records were accepted by the coordinator.
@@ -67,6 +72,7 @@ final class AccountSyncEngine {
     @ObservationIgnored var onRemoteOverrideReceived: ((AccountRemoteOverride?) -> Void)?
     @ObservationIgnored var onRemoteCommandResultReceived: ((RemoteCommandResult) -> Void)?
     @ObservationIgnored var onRemoteScheduleReceived: ((WeeklySchedule) -> Void)?
+    @ObservationIgnored var onCheckpointSnapshotReceived: ((AccountCheckpointSnapshot) -> Void)?
     @ObservationIgnored var onWorkBlockProviderEventReceived: ((WorkBlockProviderEvent) -> Void)?
 
     private let transport: any AccountSyncTransporting
@@ -151,6 +157,9 @@ final class AccountSyncEngine {
                 guard let self, lifecycleGeneration == generation else { return }
                 receiveAuthenticatedRemoteSchedule(schedule)
             },
+            onCheckpointSnapshot: { [weak self] snapshot in
+                self?.receiveCheckpointSnapshot(snapshot, generation: generation)
+            },
             onEncryptedSettingsRead: { [weak self] date in
                 guard let self, lifecycleGeneration == generation else { return }
                 markEncryptedSettingsRead(at: date)
@@ -164,6 +173,13 @@ final class AccountSyncEngine {
                 receiveWorkBlockProviderEvent(event)
             }
         )
+    }
+
+    private func receiveCheckpointSnapshot(
+        _ snapshot: AccountCheckpointSnapshot, generation: Int
+    ) {
+        guard lifecycleGeneration == generation, isActive else { return }
+        onCheckpointSnapshotReceived?(snapshot)
     }
 
     func stop() {
@@ -219,6 +235,12 @@ final class AccountSyncEngine {
         hasPendingEncryptedChanges = true
         syncStatus = .pendingEncryption
         transport.publishLocalSchedule(schedule, enrollment: enrollment)
+    }
+
+    /// Seals and queues reflections the account does not hold yet.
+    func publishReflections(_ reflections: [Reflection], enrollment: AccountDeviceEnrollment) {
+        guard isActive, !reflections.isEmpty else { return }
+        transport.publishReflections(reflections, enrollment: enrollment)
     }
 
     func receiveAuthenticatedWakeStatus(_ update: AccountWakeStatusUpdate) {

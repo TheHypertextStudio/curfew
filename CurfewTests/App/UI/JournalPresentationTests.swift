@@ -80,8 +80,6 @@ struct JournalPresentationTests {
         )
     }
 
-    // MARK: - Formatting
-
     @Test("Durations read as hours and minutes without a leading zero hour")
     func durations() {
         #expect(format.duration(45) == "45m")
@@ -264,4 +262,40 @@ struct JournalPresentationTests {
         #expect(screen.tiles[2].qualifier == "")
         #expect(screen.tiles.allSatisfy { $0.comparison == nil })
     }
+}
+
+extension JournalPresentationTests {
+    @Test("Phone answers open under their working day, even on a day without a record")
+    func phoneAnswers() {
+        func entry(_ day: Date, hour: Int) -> SyncedCheckpointEntry {
+            SyncedCheckpointEntry(
+                id: UUID(), checkpointName: "Check", askedAt: day.addingTimeInterval(
+                    TimeInterval(hour) * 3600
+                ),
+                answers: [.init(prompt: "Energy?", text: "3 of 5")]
+            )
+        }
+        let recorded = day(2026, 11, 11)
+        let phoneOnly = day(2026, 11, 13)
+        let screen = JournalScreen(
+            records: [JournalDayRecord(day: recorded)],
+            checkpoints: [
+                entry(day(2026, 11, 12), hour: 1), entry(phoneOnly, hour: 15),
+                entry(day(2026, 10, 1), hour: 15)
+            ],
+            period: .containing(recorded, range: .week, calendar: calendar),
+            today: day(2026, 11, 14),
+            workingWeekdays: weekdays,
+            format: format
+        )
+
+        #expect(screen.rows.map(\.day) == [phoneOnly, recorded])
+        #expect(screen.rows.allSatisfy { row in
+            row.details.contains(JournalDetail(term: "Energy?", value: "3 of 5"))
+                && row.details.contains { $0.term == "Check" && $0.value.hasPrefix("Asked at ") }
+        })
+        #expect(screen.summary.days == 1)
+    }
+
+    // MARK: - Formatting
 }

@@ -46,6 +46,7 @@ struct JournalScreen {
     init(
         records allRecords: [JournalDayRecord],
         reflections: [Reflection] = [],
+        checkpoints: [SyncedCheckpointEntry] = [],
         period: JournalPeriod,
         today: Date,
         workingWeekdays: Set<Weekday>,
@@ -144,10 +145,10 @@ struct JournalScreen {
         )
         self.words = JournalWords(records: periodRecords, format: format)
 
-        let extras = JournalRow.morningExtras(reflections, calendar: calendar)
-        self.rows = periodRecords.reversed().map { record in
-            JournalRow(record: record, morningExtras: extras[record.day] ?? [], format: format)
-        }
+        self.rows = JournalRow.rows(
+            records: periodRecords, reflections: reflections, checkpoints: checkpoints,
+            period: period, format: format
+        )
         if period.range == .year, rows.count > 12 {
             self.collapsedRowLimit = 12
             self.showAllTitle = "Show all \(rows.count) days"

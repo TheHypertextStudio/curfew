@@ -55,6 +55,7 @@ Curfew.app
 │   ├── LicenseKey                Codable payload: email, product, orderID, issuedAt
 │   ├── CalendarMonitor           EventKit — today's events, Pro + flag gated
 │   ├── CloudKitSyncEngine        CKRecord last-write-wins sync (Pro, flag gated)
+│   ├── CheckpointSyncRecord      Reflections to and from encrypted checkpoint entries (see curfew-sync.md)
 │   ├── DocketBrowserPolicyClient Separate OAuth, MCP polling, and destination-review client
 │   └── WorkTimeAggregator        Per-day work-minute aggregation from ActivityStore
 │

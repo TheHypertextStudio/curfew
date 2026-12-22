@@ -190,7 +190,12 @@ struct JournalRow: Identifiable, Equatable {
         day
     }
 
-    init(record: JournalDayRecord, morningExtras: [ReflectionAnswer], format: JournalFormat) {
+    init(
+        record: JournalDayRecord,
+        morningExtras: [ReflectionAnswer],
+        checkpoints: [SyncedCheckpointEntry] = [],
+        format: JournalFormat
+    ) {
         self.day = record.day
         self.dayLabel = format.shortDay(record.day)
         self.thing = record.oneThing
@@ -223,6 +228,13 @@ struct JournalRow: Identifiable, Equatable {
                 value: Self.answerText(answer.value)
             ))
         }
+        for entry in checkpoints {
+            details.append(JournalDetail(
+                term: entry.checkpointName,
+                value: "Asked at \(format.clock(entry.askedAt))"
+            ))
+            details += entry.answers.map { JournalDetail(term: $0.prompt, value: $0.text) }
+        }
         self.details = details
         self.accessibilityLabel = JournalDayWords.sentence(
             day: record.day,
@@ -235,6 +247,36 @@ struct JournalRow: Identifiable, Equatable {
         switch value {
         case .rating(let value, let scale): "\(value) of \(scale)"
         default: reflectionValueText(value)
+        }
+    }
+
+    /// The table's rows, newest first. A day that has only answers from another
+    /// device gets an empty record, so the person can still open it.
+    static func rows(
+        records: [JournalDayRecord],
+        reflections: [Reflection],
+        checkpoints: [SyncedCheckpointEntry],
+        period: JournalPeriod,
+        format: JournalFormat
+    ) -> [JournalRow] {
+        let calendar = format.calendar
+        let extras = morningExtras(reflections, calendar: calendar)
+        let journal = JournalCalendar(calendar: calendar)
+        let checkpointsByDay = Dictionary(grouping: checkpoints) {
+            journal.workingDay(forEvening: $0.askedAt)
+        }
+        let recorded = Set(records.map(\.day))
+        let answeredOnly = checkpointsByDay.keys
+            .filter { period.interval.start <= $0 && $0 < period.interval.end }
+            .filter { !recorded.contains($0) }
+            .map { JournalDayRecord(day: $0) }
+        return (records + answeredOnly).sorted { $0.day > $1.day }.map { record in
+            JournalRow(
+                record: record,
+                morningExtras: extras[record.day] ?? [],
+                checkpoints: checkpointsByDay[calendar.startOfDay(for: record.day)] ?? [],
+                format: format
+            )
         }
     }
 

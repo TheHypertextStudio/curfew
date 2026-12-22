@@ -104,6 +104,23 @@ and acknowledges each only after the coordinator returns that exact record.
 [Time-goal commitments](commitments.md) describes the flow, which stays hidden
 behind a feature flag until commitments enforce.
 
+Checkpoint answers travel as encrypted `checkpoint_entries` records. The Mac's
+morning and evening reflections are two built-in checkpoints with fixed ids, so
+every Mac recognizes them. Each account read reports the entries the account
+holds. The Mac then does three things:
+
+1. It adds a reflection made on another Mac to its own reflection store.
+2. It saves an entry from a phone checkpoint in `synced-checkpoints.json`, and
+   the Journal shows the answers under that day.
+3. It uploads each of its own reflections that the account lacks, at most 50 at
+   a time so schedule records keep room in the outbox.
+
+A new reflection also uploads as soon as the person saves it. The Mac compares
+state instead of relying on the queue, so reflections from before sign-in sync
+too. Received entries follow the same 400-day retention as local reflections.
+The Mac does not upload its question lists, because no other platform has a
+matching start-of-day or bedtime trigger.
+
 **Anti-bypass asymmetry (applied to sync):** schedule and budget deltas from the coordinator pass through the same `SchedulePolicyEngine` classification that already gates local edits.
 
 - _Strengthening_ deltas (earlier lock, fewer overrides, more day-on days) apply immediately on each device.

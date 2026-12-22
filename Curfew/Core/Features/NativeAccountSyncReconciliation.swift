@@ -184,22 +184,18 @@ extension NativeAccountSyncTransport {
             from: data
         )
         let records = allRecords.filter { $0.namespace == .accountSettings }
-        guard !records.isEmpty || hasCheckpointRecords(allRecords) else {
+        guard allRecords.contains(where: {
+            $0.namespace == .accountSettings || $0.namespace == .checkpointEntries
+        }) else {
+            reportCheckpointEntries(
+                in: [], peers: [], accountRootKey: credentials.keys.accountRootKey
+            )
             onEncryptedSettingsRead?(now())
             return
         }
-        guard let peerData = try await authorizedHTTP.get(
-            path: "/sync/devices",
-            deviceID: deviceID,
-            accessToken: credentials.accessToken,
-            signingPrivateKey: credentials.keys.signingPrivateKey
-        ), isCurrentConnection(generation) else { throw NativeAccountSyncError.invalidResponse }
-        let peers = try JSONDecoder().decode(
-            [CurfewProtocols.AccountDeviceEnrollment].self,
-            from: peerData
-        )
-        applyCheckpointRecords(
-            allRecords,
+        let peers = try await enrolledDevices(deviceID: deviceID, generation: generation)
+        reportCheckpointEntries(
+            in: allRecords,
             peers: peers,
             accountRootKey: credentials.keys.accountRootKey
         )
