@@ -36,7 +36,7 @@ export function homeStructuredData({ siteOrigin, content }) {
         '@type': 'SoftwareApplication',
         name: 'Curfew',
         description:
-          'A curfew for your Mac. Set your finish time and let Curfew hold you to it, so work leaves room for the rest of your life.',
+          'A curfew for your Mac. Choose your work hours, and your Mac locks when they end and unlocks when they start again.',
         applicationCategory: 'ProductivityApplication',
         operatingSystem: 'macOS 26',
         url: `${siteOrigin}/`,

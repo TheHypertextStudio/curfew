@@ -198,3 +198,24 @@ body:has(.footer-compact) {
 .reading .policy-header .legal-notice {
   margin-block-end: 0;
 }
+
+/* Support answers sit side by side, so the page uses the full content width. */
+.reading:has(> .support-topics) {
+  max-width: var(--content-width);
+}
+.support-topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-7) var(--layout-gap);
+}
+.support-topics h2 {
+  margin-block: 0;
+  font-size: 1.5rem;
+}
+.support-topics p {
+  margin-block: var(--space-3) 0;
+  max-width: var(--measure-copy);
+}
+.support-contact {
+  max-width: var(--reading-width);
+}
