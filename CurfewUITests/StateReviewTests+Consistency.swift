@@ -1,53 +1,53 @@
 import XCTest
 
 @MainActor
-extension MarketingCaptureTests {
-    func testCaptureAStateConsistencyOffLocked() {
-        captureStateConsistency("overview", state: "today-off-locked")
+extension StateReviewTests {
+    func testConsistencyOffLocked() {
+        checkConsistency("overview", state: "today-off-locked")
     }
 
-    func testCaptureAStateConsistencySetupReview() {
-        captureStateConsistency("getting-started", state: "setup-review")
+    func testConsistencySetupReview() {
+        checkConsistency("getting-started", state: "setup-review")
     }
 
-    func testCaptureAStateConsistencySetupPermission() {
-        captureStateConsistency("getting-started", state: "setup-review-denied")
+    func testConsistencySetupPermission() {
+        checkConsistency("getting-started", state: "setup-review-denied")
     }
 
-    func testCaptureAStateConsistencyExhaustedRequest() {
-        captureStateConsistency("settings", state: "assistant-exhausted")
+    func testConsistencyExhaustedRequest() {
+        checkConsistency("settings", state: "assistant-exhausted")
     }
 
-    func testCaptureAStateConsistencyMalformedRequest() {
-        captureStateConsistency("settings", state: "assistant-malformed")
+    func testConsistencyMalformedRequest() {
+        checkConsistency("settings", state: "assistant-malformed")
     }
 
-    func testCaptureAStateConsistencyAccountOffline() {
-        captureStateConsistency("settings", state: "account-offline")
+    func testConsistencyAccountOffline() {
+        checkConsistency("settings", state: "account-offline")
     }
 
-    func testCaptureAStateConsistencyAccountSignIn() {
-        captureStateConsistency("settings", state: "account-sign-in-required")
+    func testConsistencyAccountSignIn() {
+        checkConsistency("settings", state: "account-sign-in-required")
     }
 
-    func testCaptureAStateConsistencyAccountHelper() {
-        captureStateConsistency("settings", state: "account-helper-unavailable")
+    func testConsistencyAccountHelper() {
+        checkConsistency("settings", state: "account-helper-unavailable")
     }
 
-    func testCaptureAStateConsistencyAccountUpdate() {
-        captureStateConsistency("settings", state: "account-update-failed")
+    func testConsistencyAccountUpdate() {
+        checkConsistency("settings", state: "account-update-failed")
     }
 
-    func testCaptureAStateConsistencyAccountUnavailable() {
-        captureStateConsistency("settings", state: "account-helper-hidden")
+    func testConsistencyAccountUnavailable() {
+        checkConsistency("settings", state: "account-helper-hidden")
     }
 
-    private func captureStateConsistency(_ scenario: String, state: String) {
+    private func checkConsistency(_ scenario: String, state: String) {
         for appearance in ["light", "dark"] {
             for size in ["default", "minimum"] {
                 let app = launch(scenario, state: state, appearance: appearance, size: size)
                 if state.hasPrefix("account-") {
-                    captureAccountState(app, state: state, appearance: appearance, size: size)
+                    checkAccountState(app, state: state, appearance: appearance, size: size)
                 } else if state == "assistant-malformed" || state == "assistant-exhausted" {
                     let review = app.buttons["review-ai-request"]
                     XCTAssertTrue(review.waitForExistence(timeout: 5))
@@ -62,9 +62,9 @@ extension MarketingCaptureTests {
                     }
                     let sheet = app.sheets.firstMatch
                     XCTAssertTrue(sheet.waitForExistence(timeout: 3))
-                    attach(sheet, name: "\(state)-\(appearance)-\(size)")
+                    assertUnclipped(sheet, name: "\(state)-\(appearance)-\(size)")
                 } else {
-                    captureSetupState(
+                    checkSetupState(
                         app, scenario: scenario, state: state, appearance: appearance,
                         size: size
                     )
@@ -74,7 +74,7 @@ extension MarketingCaptureTests {
         }
     }
 
-    private func captureAccountState(
+    private func checkAccountState(
         _ app: XCUIApplication, state: String, appearance: String, size: String
     ) {
         let window = app.windows["com_apple_SwiftUI_Settings_window"]
@@ -108,10 +108,10 @@ extension MarketingCaptureTests {
             XCTAssertTrue(app.buttons["Check the Curfew helper"].exists, app.debugDescription)
         }
         XCTAssertFalse(app.buttons["Set up the Curfew helper…"].exists, app.debugDescription)
-        attach(window, name: "\(state)-\(appearance)-\(size)")
+        assertUnclipped(window, name: "\(state)-\(appearance)-\(size)")
     }
 
-    private func captureSetupState(
+    private func checkSetupState(
         _ app: XCUIApplication, scenario: String, state: String, appearance: String, size: String
     ) {
         let prefix = scenario == "getting-started"
@@ -145,6 +145,6 @@ extension MarketingCaptureTests {
             XCTAssertFalse(app.buttons["Back"].exists, app.debugDescription)
             XCTAssertFalse(app.buttons["Continue"].exists, app.debugDescription)
         }
-        attach(window, name: "\(state)-\(appearance)-\(size)")
+        assertUnclipped(window, name: "\(state)-\(appearance)-\(size)")
     }
 }

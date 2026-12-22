@@ -5,10 +5,10 @@
     import SwiftUI
     import XCTest
 
-    /// Headless snapshot tier for the marketing / debug capture system.
+    /// Headless snapshot tier for reviewing UI changes.
     ///
     /// Renders each main-window destination straight to a PNG with SwiftUI's
-    /// `ImageRenderer`, driven by the demo fixture. Unlike `MarketingCaptureTests`
+    /// `ImageRenderer`, driven by the demo fixture. Unlike `StateReviewTests`
     /// (the XCUITest tier), this needs no UI-test-runner authorization and no
     /// Screen Recording permission, never takes over the desktop, and runs on a
     /// headless CI machine — so it's the low-friction way to *see* a UX change.

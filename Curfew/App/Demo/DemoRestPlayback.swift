@@ -11,16 +11,26 @@
     extension CurfewAppModel {
         /// Isolated rest scenes. This never runs the enforcement tick, requests
         /// system permissions, or changes physical display power.
-        func applyDemoRestState(_ review: DemoReviewState) {
+        ///
+        /// With a `clock`, the scene shows that moment of the night the demo's
+        /// own schedule sets around it, instead of a fixed one.
+        func applyDemoRestState(_ review: DemoReviewState, clock: Date? = nil) {
             guard isDemoSession else { return }
             let calendar = Calendar.current
             let midnight = calendar.startOfDay(for: currentTime)
-            let lock = midnight.addingTimeInterval(22 * 3600)
-            let unlock = lock.addingTimeInterval(9 * 3600)
             let isMorning = review == .restMorning
             let isAfterUnlock = isMorning || review == .restEvening
-            currentTime = isAfterUnlock ? unlock.addingTimeInterval(60)
-                : midnight.addingTimeInterval(24 * 3600 - 2)
+            var lock = midnight.addingTimeInterval(22 * 3600)
+            var unlock = lock.addingTimeInterval(9 * 3600)
+            if let clock, let night = Self.demoNight(
+                around: clock, in: settings.schedule, calendar: calendar
+            ) {
+                (lock, unlock) = night
+                currentTime = clock
+            } else {
+                currentTime = isAfterUnlock ? unlock.addingTimeInterval(60)
+                    : midnight.addingTimeInterval(24 * 3600 - 2)
+            }
             reflectionState.demoRestClock = DemoRestClock(
                 wallStart: Date(),
                 sceneStart: currentTime
@@ -47,12 +57,26 @@
                 text: "What would you like to leave here for tomorrow?",
                 kind: .text
             )
-            reflectionState.eveningDraft = ReflectionDraft(prompts: [prompt])
+            reflectionState.eveningDraft = ReflectionDraft(
+                prompts: clock == nil ? [prompt] : reflectionConfiguration.eveningPrompts
+            )
             // Last night's close-out only carries past the unlock once
             // something was written in it.
             if review == .restEvening {
                 reflectionState.eveningDraft.values[prompt.id] = .text("Finish the release notes")
             }
+        }
+
+        /// The latest scheduled night that began at or before `date`.
+        static func demoNight(
+            around date: Date, in schedule: WeeklySchedule, calendar: Calendar
+        ) -> (lock: Date, unlock: Date)? {
+            (1 ... 7).lazy.compactMap { days -> (lock: Date, unlock: Date)? in
+                guard let start = calendar.date(byAdding: .day, value: -days, to: date),
+                      let night = nextCurfew(in: schedule, after: start, calendar: calendar),
+                      night.lock <= date else { return nil }
+                return night
+            }.first
         }
 
         /// The last minutes before curfew: the dim deepening and the notice up.

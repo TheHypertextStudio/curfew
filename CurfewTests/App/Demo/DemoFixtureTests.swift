@@ -69,6 +69,7 @@ struct DemoFixtureTests {
     @Test("Demo settings complete onboarding and disable shutdown + MCP")
     func demoSettingsAreSafe() {
         let settings = DemoFixture.demoSettings()
+        #expect(settings.schedule == .standardNineToFive)
         #expect(settings.hasCompletedInitialSetup)
         // Auto-shutdown MUST be off so a capture run can never power off the
         // machine — this is the headline safety guarantee of demo mode.
@@ -162,10 +163,10 @@ struct DemoFixtureTests {
         #expect(settings.setupIsComplete)
         #expect(settings.enforcementEnabled)
         #expect(settings.mappings.count == 1)
-        #expect(settings.mappings[0].selector == .task("lvbt-social-strategy"))
+        #expect(settings.mappings[0].selector == .task("spring-fundraiser-posts"))
         #expect(settings.mappings[0].scope.origin == "https://instagram.com")
         #expect(work.tracking == .paused)
-        #expect(work.task?.title == "Complete LVBT social strategy")
+        #expect(work.task?.title == "Draft the spring fundraiser posts")
     }
 
     @Test("The demo Docket task shows as a running work block")
@@ -175,7 +176,7 @@ struct DemoFixtureTests {
             model.browserNativeRuntime.workBlocks.currentPolicy(at: Date())?.blocks.first
         )
         #expect(block.source == .docket)
-        #expect(block.title == "Complete LVBT social strategy")
+        #expect(block.title == "Draft the spring fundraiser posts")
     }
 
     @Test("Demo model cannot arm enforcement even through a visible start action")

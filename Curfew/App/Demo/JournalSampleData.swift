@@ -15,7 +15,27 @@ import CurfewKit
             let events: [ActivityEvent]
             let reflections: [Reflection]
             let records: [JournalDayRecord]
+
+            /// The sample with a morning answered on `now`'s day, unless `now`
+            /// is still before it.
+            func addingMorning(of now: Date, calendar: Calendar) -> Sample {
+                guard let morning = calendar.date(
+                    bySettingHour: 8, minute: 5, second: 0, of: now
+                ), morning <= now else { return self }
+                let reflections = reflections + [JournalSampleData.morning(
+                    at: morning, thing: JournalSampleData.todaysThing, ready: 4
+                )]
+                return Sample(
+                    events: events, reflections: reflections,
+                    records: JournalDayBuilder.records(
+                        events: events, reflections: reflections, calendar: calendar
+                    )
+                )
+            }
         }
+
+        /// The one thing on the captured day.
+        static let todaysThing = "Draft the spring fundraiser posts"
 
         /// Curfew 6:00 PM, unlock 8:00 AM, weekdays only, ending on
         /// `lastDay` and starting about eleven months earlier.
@@ -43,18 +63,7 @@ import CurfewKit
                 else { continue }
                 let plan = DayPlan(weekday: weekday, random: &random, reasonIndex: &reasonIndex)
                 events += plan.events(curfew: curfew)
-                reflections.append(Reflection(timestamp: morning, gate: .morning, answers: [
-                    answer(
-                        JournalPromptIDs.oneThing,
-                        "What's the one thing that matters most today?",
-                        .text(plan.thing)
-                    ),
-                    answer(
-                        JournalPromptIDs.readiness,
-                        "How prepared do you feel to start work?",
-                        .rating(value: plan.ready, scale: 5)
-                    )
-                ]))
+                reflections.append(Self.morning(at: morning, thing: plan.thing, ready: plan.ready))
                 reflections.append(Reflection(timestamp: curfew, gate: .evening, answers: [
                     answer(eveningFinished, "What did you finish today?", .text(plan.finished)),
                     answer(
@@ -73,6 +82,21 @@ import CurfewKit
                 events: events, reflections: reflections, calendar: calendar
             )
             return Sample(events: events, reflections: reflections, records: records)
+        }
+
+        private static func morning(at date: Date, thing: String, ready: Int) -> Reflection {
+            Reflection(timestamp: date, gate: .morning, answers: [
+                answer(
+                    JournalPromptIDs.oneThing,
+                    "What's the one thing that matters most today?",
+                    .text(thing)
+                ),
+                answer(
+                    JournalPromptIDs.readiness,
+                    "How prepared do you feel to start work?",
+                    .rating(value: ready, scale: 5)
+                )
+            ])
         }
 
         private static let eveningFinished =
@@ -175,38 +199,58 @@ import CurfewKit
         }
 
         static let things = [
-            "Ship the billing migration", "Finish the onboarding spec", "Review the Q4 roadmap",
-            "Fix the flaky sync test", "Write the launch post", "Close out expense reports",
-            "Prototype the week view", "Answer the support backlog", "Cut the 1.2 release",
-            "Plan the offsite agenda", "Refactor the schedule engine", "Draft the pricing page",
-            "Record the demo video", "Triage crash reports", "Prepare the investor update",
-            "Pair on the widget redesign", "Clean up the settings screen",
-            "Interview two candidates",
-            "Run the usability sessions", "Finish the privacy review", "Write the migration guide",
-            "Set up the staging database", "Tune the lockout animation", "Send the beta invites"
+            "Plan the spring fundraiser",
+            "Finish the volunteer schedule",
+            "Book the reading room",
+            "Fix the event sign-up form",
+            "Write the donor letter",
+            "Close out expense reports",
+            "Pick dates for story time",
+            "Answer the event emails",
+            "Send the March newsletter",
+            "Plan the author evening",
+            "Sort the donated books",
+            "Draft the fundraiser page",
+            "Record the welcome tour",
+            "Call the print shop",
+            "Prepare the board update",
+            "Meet the new volunteers",
+            "Tidy the community calendar",
+            "Interview two volunteers",
+            "Run the book club",
+            "Finish the grant report",
+            "Write the opening checklist",
+            "Set up the winter display",
+            "Choose the fundraiser photos",
+            "Send the author invitations"
         ]
 
         static let finishedLines = [
-            "Got the main path working and wrote the tests.",
+            "Finished the schedule and sent it to everyone.",
             "Finished the draft and sent it for review.",
-            "Cleared the queue down to three.", "Closed two blockers; one is still open.",
-            "Shipped it before lunch, then follow-ups.", "About half. The meeting ran long."
+            "Cleared the inbox down to three.",
+            "Two rooms booked; one is still open.",
+            "Sent it before lunch, then phone calls.",
+            "About half. The meeting ran long."
         ]
 
         static let carriedLines = [
-            "Pick it up at the retry test.", "Start with the feedback from review.",
-            "The last three tickets.", "Read the logs from the overnight run first.",
-            "Finish the empty states.", "Call the vendor back before ten."
+            "Pick it up at the second page.",
+            "Start with the feedback from review.",
+            "The last three emails.",
+            "Check the overnight sign-ups first.",
+            "Choose the last two photos.",
+            "Call the print shop back before ten."
         ]
 
         static let reasons = [
-            "The staging deploy broke the demo and the client sees it at nine tomorrow.",
-            "Payroll export failed and it has to go in tonight or people are paid late.",
-            "Production is down for EU customers and I am the only one on call.",
-            "The contract needs my signature before midnight to hold the price.",
-            "The release branch will not build and the store review slot is tomorrow morning.",
-            "A customer cannot log in before their board meeting and support is asleep.",
-            "The data import is half done and stopping now leaves the table corrupt.",
+            "The sign-up form broke and the fundraiser opens at nine tomorrow.",
+            "The payroll file has to go in tonight or people are paid late.",
+            "The event page is down and I am the only one who can fix it.",
+            "The room contract needs my signature before midnight.",
+            "The posts will not upload and the fundraiser opens tomorrow morning.",
+            "A speaker cannot open their tickets and travels before breakfast.",
+            "The donor list is half imported and stopping now loses the rest.",
             "I promised the draft tonight and it needs one more read before it goes."
         ]
     }
