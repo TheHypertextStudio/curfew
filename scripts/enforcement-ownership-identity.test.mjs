@@ -27,6 +27,7 @@ test(
           'CurfewKit',
           source('CurfewKit/Sources/CurfewKit/Settings/CurfewFlavor.swift'),
           source('CurfewKit/Sources/CurfewKit/Settings/SharedPaths.swift'),
+          source('CurfewKit/Sources/CurfewKit/Settings/TestRuntime.swift'),
           source('CurfewKit/Sources/CurfewKit/Domain/EnforcementOwner.swift'),
           source('CurfewKit/Sources/CurfewKit/Storage/BoundedRegularFileReader.swift'),
           '-o',
