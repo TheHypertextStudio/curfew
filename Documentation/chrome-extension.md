@@ -217,7 +217,7 @@ The page offers two actions, the same two the Mac offers for a blocked app:
   `breakEndsAt`, so the extension reopens the original URL.
 
 Under the actions, a hint names what to add to the block's profile so the site
-is open in every block, and **Open Work blocks settings** sends `open_settings`.
+is open in every block, and **Open Curfew for Mac** sends `open_settings`.
 That request carries no session or site. The native host queues it like a
 review, and the app brings Curfew forward with Settings on Work blocks and
 answers `grant`. When Curfew does not answer, the page says to open Settings by

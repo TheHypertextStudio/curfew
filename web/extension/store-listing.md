@@ -15,9 +15,10 @@ item ID in the production package, and submit that replacement with deferred pub
 
 Use this detailed description:
 
-> Curfew Browser is the Chrome half of Curfew for Mac. When a work block starts, Chrome opens only
-> the websites saved in that block's profile. Any other site is stopped before it loads, and the
-> page says when the block ends. A block can start by hand, from your calendar, from a script, or
+> Curfew Browser is the Chrome half of Curfew for Mac. When a work block starts, the websites
+> saved in that block's profile stay open. Curfew decides on your Mac whether any other site belongs
+> to the work. If it does not, Curfew replaces the page with one that says when the block ends, and
+> stops later visits before they load. A block can start by hand, from your calendar, from a script, or
 > from a Docket task.
 >
 > If you connect Docket, a site outside the task can be requested: you say what you will do there
