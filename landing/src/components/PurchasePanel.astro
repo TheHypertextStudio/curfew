@@ -26,7 +26,7 @@ const { issuer, scheme } = purchaseProfile(process.env.CURFEW_DEPLOYMENT_MODE ||
       <div id="manual-key" hidden>
         <pre><code id="license-key" /></pre>
         <button type="button" class="button secondary" id="copy-btn">
-          Copy License Key
+          Copy license key
         </button>
         <p>
           In Curfew, open <strong>Settings → About → Curfew Plus</strong>, enter your key, and
@@ -35,8 +35,8 @@ const { issuer, scheme } = purchaseProfile(process.env.CURFEW_DEPLOYMENT_MODE ||
       </div>
     </details>
     <p class="purchase-help">
-      Stripe emails your payment receipt. <a href="/restore">Restore a purchase</a> ·{' '}
-      <a href="https://curfew.mintlify.site/docs/licensing">Activation help</a>
+      Stripe emails your payment receipt.{' '}
+      <a href="https://curfew.mintlify.site/docs/licensing">Get help activating</a>.
     </p>
   </div>
   <form id="restore-form" hidden>
@@ -51,13 +51,13 @@ const { issuer, scheme } = purchaseProfile(process.env.CURFEW_DEPLOYMENT_MODE ||
       maxlength="254"
     />
     <button type="submit" class="button primary">
-      Send Restore Link
+      Send restore link
     </button>
   </form>
   <div id="state-error" hidden>
     <p id="error-detail" role="alert"></p>
     <button type="button" class="button secondary" id="retry-btn">
-      Try Again
+      Try again
     </button>
     <p>
       <a href="/restore">Restore a purchase</a> or{' '}

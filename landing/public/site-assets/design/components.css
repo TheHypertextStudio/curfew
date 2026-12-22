@@ -339,14 +339,12 @@ button:disabled,
   .site-header {
     min-height: 80px;
     flex-wrap: wrap;
+    column-gap: var(--space-3);
     padding-block: var(--space-4);
   }
   .site-header nav {
     gap: var(--space-3);
     font-size: var(--type-small);
-  }
-  .site-header .nav-secondary {
-    display: none;
   }
   .footer-directory {
     grid-template-columns: 1fr 1fr;
@@ -359,6 +357,11 @@ button:disabled,
   }
   .footer-bottom {
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 359px) {
+  .site-header .nav-secondary {
+    display: none;
   }
 }
 @media (max-width: 380px) {

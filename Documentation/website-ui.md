@@ -10,7 +10,12 @@ change without silently rewriting policy.
 The opening proposition is a chosen curfew that Curfew enforces so work leaves
 room for the rest of life. The page shows enforcement first, then weekly
 schedules and flexibility, followed by Sync/MCP, FAQ, and a closing landscape.
-Curfew Plus cross-platform sync is explicitly coming soon. The former standalone
+Curfew Plus is explicitly coming soon. State availability once per page: under the opening button,
+in the Plus section, and in the lede of Download. Buttons that lead to Download say Get Curfew until
+a public download exists.
+The Security page is written for people, not reviewers. It keeps each boundary (who holds the keys,
+what a recovery code and a Recovery Key each restore, how unlocks are approved) and leaves algorithm,
+library and protocol names to the source. The former standalone
 MCP fixture has been removed because it was not a real assistant conversation;
 reintroduce an image only after an actual host interaction is captured.
 
@@ -37,9 +42,9 @@ The browser acceptance suite checks both deployment modes. Node test and
 configuration files retain their existing module format.
 
 The marketing and Support guide links now open the published Mintlify project
-at `curfew.mintlify.site/docs`. This avoids dead first-party deep links while
-the `/docs` proxy is still disabled; the old HTML guide remains at `/docs`
-for existing bookmarks. Mintlify navigation includes installation, scheduling,
+at `curfew.mintlify.site/docs`. Staging and production serve
+the published guides at `/docs`. `docs.html` and `mcp.html` only send visitors there. The old HTML
+guide and its separate stylesheet are gone, so the guides have one source. Mintlify navigation includes installation, scheduling,
 exceptions, accounts, and MCP setup. The account guide follows the live
 email-first recovery flow and introduces recovery codes only after a user
 selects that available method. Roll back this routing change with the previous

@@ -17,7 +17,6 @@ test('retained routes and HTML aliases survive direct visits and refresh', async
     'security',
     'retention',
     'refund',
-    'docs',
     'success',
     'download',
     'support',
@@ -38,7 +37,7 @@ test('the landing communicates the curfew and retains the shared design', async 
     'href',
     '/account',
   );
-  await expect(page.getByText(/Cross-platform sync is coming soon/)).toBeVisible();
+  await expect(page.getByText('One schedule across your devices. Coming soon.')).toBeVisible();
   expect(await page.locator('h1').evaluate((node) => getComputedStyle(node).fontFamily)).toContain(
     'Calistoga',
   );
@@ -51,7 +50,7 @@ test('the landing communicates the curfew and retains the shared design', async 
 
 test('homepage download links use the installer availability page', async ({ page }) => {
   await page.goto('/');
-  const links = page.getByRole('link', { name: 'Download for Mac', exact: true });
+  const links = page.getByRole('link', { name: 'Get Curfew', exact: true });
   expect(await links.count()).toBeGreaterThanOrEqual(2);
   for (const link of await links.all()) {
     await expect(link).toHaveAttribute('href', '/download');
@@ -127,24 +126,23 @@ test('every version in release-notes has its own page, newest first', async ({ p
   await expect(page).toHaveURL(new RegExp(`/releases/${escaped(previous)}$`));
 });
 
-test('published guides are linked and the retained HTML guide keeps its anchors', async ({
+test('guides are linked and old guide addresses lead to the published guides', async ({
   page,
+  request,
 }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Guides', exact: true }).first()).toHaveAttribute(
     'href',
     'https://curfew.mintlify.site/docs',
   );
-  await page.goto('/docs');
-  await expect(page.locator('#claude-desktop')).toBeVisible();
-  await page.locator('.docs-sidebar a[href="#command-line"]').click();
-  await expect(page).toHaveURL(/#command-line$/);
-  await page.goBack();
-  await expect(page).toHaveURL(/\/docs(?:\.html)?$/);
-  await page.goBack();
-  await expect(page).toHaveURL(/\/$/);
-  await page.goForward();
-  await expect(page.locator('#overview')).toBeVisible();
+  for (const [path, guide] of [
+    ['/docs', 'https://curfew.mintlify.site/docs'],
+    ['/mcp', 'https://curfew.mintlify.site/docs/mcp-guide'],
+  ]) {
+    const response = await request.get(path);
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toContain(`content="0; url=${guide}"`);
+  }
 });
 
 test('an invalid purchase link fails without contacting the licensing backend', async ({
@@ -187,7 +185,7 @@ test('activation and restoration keep the modern site navigation and typography'
     await page.getByRole('textbox', { name: 'Purchase email', exact: true }).focus();
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
     await expect(
-      page.getByRole('button', { name: 'Send Restore Link', exact: true }),
+      page.getByRole('button', { name: 'Send restore link', exact: true }),
     ).toBeFocused();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
@@ -241,7 +239,7 @@ test('service failure offers retry without claiming the purchase is processing',
   );
   await page.goto('/success?session_id=cs_test_purchase');
   await expect(page.locator('#state-error')).toBeVisible();
-  await expect(page.locator('#error-detail')).toContainText("Couldn't reach the purchase service");
+  await expect(page.locator('#error-detail')).toContainText('Couldn’t reach the purchase service');
   await expect(
     page.getByRole('link', { name: 'Activate in Curfew', exact: true }),
   ).not.toBeVisible();
@@ -256,7 +254,7 @@ test('restore requests proof at the purchase inbox and keeps its link out of ser
   });
   await page.goto('/restore');
   await page.getByLabel('Purchase email').fill('buyer@example.com');
-  await page.getByRole('button', { name: 'Send Restore Link', exact: true }).click();
+  await page.getByRole('button', { name: 'Send restore link', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Check buyer@example.com');
   const token = 'c'.repeat(43);
   await page.goto(`/restore#token=${token}`);
@@ -265,6 +263,21 @@ test('restore requests proof at the purchase inbox and keeps its link out of ser
     `${purchase.scheme}://activate?token=${token}`,
   );
   await expect(page).not.toHaveURL(/token=/);
+});
+
+test('phones keep every header link on one row', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const links = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link');
+  await expect(links).toHaveText(['Guides', 'Support', 'Account']);
+  const logo = await page.locator('.site-header .wordmark').boundingBox();
+  for (const link of await links.all()) {
+    await expect(link).toBeVisible();
+    const box = await link.boundingBox();
+    expect(box.y).toBeLessThan(logo.y + logo.height);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+  }
 });
 
 test('keyboard access and reduced motion use the same real links', async ({
@@ -279,7 +292,7 @@ test('keyboard access and reduced motion use the same real links', async ({
   await account.focus();
   await expect(account).toBeFocused();
   await page.keyboard.press(nextLink);
-  await expect(page.getByRole('link', { name: 'Get Curfew', exact: true })).toBeFocused();
+  await expect(page.locator('.hero').getByRole('link', { name: 'Get Curfew' })).toBeFocused();
 });
 
 test('the app Plus link reaches visible availability information', async ({ page }) => {
@@ -294,7 +307,7 @@ test('the app Plus link reaches visible availability information', async ({ page
       }),
     )
     .toBe(true);
-  await expect(page.locator('#plus')).toContainText('Plus is not available for purchase yet.');
+  await expect(page.locator('#plus')).toContainText('Coming soon.');
 });
 
 test('Plus deep links stay visible when fonts arrive after navigation', async ({ page }) => {
@@ -324,7 +337,7 @@ test('unknown URLs remain 404', async ({ request }) => {
     expect(response.status()).toBe(404);
     const html = await response.text();
     expect(html).toContain('<title>404: Page not found — Curfew</title>');
-    expect(html).toContain('<a href="/" rel="home">Home</a>');
+    expect(html).toMatch(/<a href="\/" rel="home">\s*Home\s*<\/a>/);
   }
 });
 

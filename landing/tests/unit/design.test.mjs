@@ -10,7 +10,7 @@ test('landing uses the shared Curfew design and work-life balance story', async 
     'utf8',
   );
   assert.match(page, /Call it a day\./);
-  assert.match(content, /work leaves room for the rest of your life/);
+  assert.match(content.replace(/\s+/g, ' '), /work leaves room for the rest of your life/);
   assert.match(content, /Claude, ChatGPT, or Codex/);
   assert.doesNotMatch(content, /mcp-controls(?:-compact|-dark)?\.png|assistant-example/);
   assert.match(tokens, /--brand-orange/);
@@ -42,7 +42,7 @@ test('download entry explains availability before sending visitors to GitHub', a
     'utf8',
   );
   assert.match(home, /href="\/download"/);
-  assert.match(download, /public Mac download is coming soon/i);
+  assert.match(download, /Mac app is coming soon/i);
   for (const source of [home, download]) {
     assert.doesNotMatch(
       source,
@@ -54,7 +54,7 @@ test('download entry explains availability before sending visitors to GitHub', a
 test('the app pricing link has a visible Plus availability destination', async () => {
   const home = await readFile(new URL('../../src/content/home.html', import.meta.url), 'utf8');
   assert.match(home, /<article id="plus">/);
-  assert.match(home, /Plus is not available for purchase yet/);
+  assert.match(home, /One schedule across your devices\. Coming soon\./);
 });
 
 test('guide links point to published Mintlify pages', async () => {
