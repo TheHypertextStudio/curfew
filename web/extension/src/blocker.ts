@@ -184,11 +184,13 @@ openSettings.addEventListener('click', () => {
     return;
   }
   void chromeAPI.runtime.sendMessage({ type: 'open_settings' }).then((opened) => {
-    if (opened !== true) {
-      statusMessage.textContent =
-        'Curfew did not answer. Open Curfew, then Settings → Work blocks.';
-      statusMessage.dataset.tone = 'blocked';
+    if (opened === true) {
+      statusMessage.textContent = '';
+      delete statusMessage.dataset.tone;
+      return;
     }
+    statusMessage.textContent = 'Curfew did not answer. Open Curfew, then Settings → Work blocks.';
+    statusMessage.dataset.tone = 'blocked';
   });
 });
 
