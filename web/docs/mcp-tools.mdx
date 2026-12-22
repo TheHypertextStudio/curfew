@@ -1,0 +1,172 @@
+---
+title: Assistant tools
+description: See what each Curfew tool lets an assistant read or request, what it needs, and what it returns.
+---
+
+An assistant connected to Curfew on this Mac can use the tools below. Follow
+[assistant setup](/mcp-guide) first. You can ask in plain words, and the
+assistant chooses the tool.
+
+Tools are available while **Allow assistants on this Mac** is on in
+**Settings → Integrations**. When it is off, the assistant sees no Curfew tools
+and gets no answers from them.
+
+## What each tool does
+
+| Tool                        | What it does                                     | Asks you first?                  |
+| --------------------------- | ------------------------------------------------ | -------------------------------- |
+| `curfew_status`             | Reads what Curfew is doing now                   | No                               |
+| `curfew_get_time_remaining` | Reads the time left before lockout               | No                               |
+| `curfew_schedule`           | Reads your weekly schedule                       | No                               |
+| `curfew_budget`             | Reads the extensions and overrides you have left | No                               |
+| `curfew_activity`           | Reads recent events                              | No                               |
+| `curfew_get_weekly_summary` | Reads this week's totals                         | No                               |
+| `curfew_get_reflections`    | Reads your reflection answers                    | No                               |
+| `curfew_request_extension`  | Asks for an extension                            | Follows your **Changes** setting |
+| `curfew_set_schedule`       | Asks to change one day of your schedule          | Follows your **Changes** setting |
+| `curfew_request_status`     | Checks whether a request was approved            | No                               |
+| `curfew_declare_work`       | Delays shutdown while work finishes              | No                               |
+| `curfew_release_work`       | Ends that delay                                  | No                               |
+| `curfew_start_work_block`   | Starts or extends a work block                   | No                               |
+
+No tool can end a lockout. [Emergency overrides](/exceptions) happen on the
+lockout screen.
+
+## Read your status and schedule
+
+### `curfew_status`
+
+Returns the current phase, which is `working`, `warning`, `locked`, or
+`day_off`. Before lockout it also returns the minutes left, the lockout time,
+and any active warning. During lockout it returns the time access resumes.
+
+It also says whether an extension is available and lists any work that is
+delaying shutdown.
+
+The phase is `unknown` when Curfew is closed or has not reported for a minute.
+
+### `curfew_get_time_remaining`
+
+Returns the same phase and minutes in a short form for assistants, with whether
+the day uses a stopping time, an hours limit, or both, and which one comes next.
+The minutes are left out when Curfew has no current countdown.
+
+### `curfew_schedule`
+
+Returns your saved times for each day, whether the weekly schedule is on, and
+the date any [pending change](/schedules#when-changes-take-effect) takes effect.
+
+### `curfew_budget`
+
+Returns the extensions and overrides you have left this week, the length of
+each, and the day your budgets reset.
+
+<Note>
+  This tool counts from the first day of the calendar week on your Mac. If **Resets on** is set to
+  another day, check your remaining budget in Curfew.
+</Note>
+
+## Read your history
+
+### `curfew_activity`
+
+Returns events from your [activity log](/activity-log), newest first. Set
+`period` to `today` or `week`. The default is `week`. The reasons you type for
+overrides are left out.
+
+### `curfew_get_weekly_summary`
+
+Returns this week's totals:
+
+- Days that reached lockout, and how many of those days were in a row.
+- Extensions and overrides used, with their minutes.
+- The name of this Mac, and overrides counted by device name.
+
+### `curfew_get_reflections`
+
+Returns the questions and your answers from your [reflections](/reflections).
+Set `period` to `today` or `week`, and set `gate` to `morning` or `evening` to
+read only one kind. The default is every reflection this week. An assistant
+cannot add or edit reflections.
+
+<Warning>
+  These tools give the assistant your own words and history. The assistant can send them to its
+  provider. See [privacy and permissions](/privacy).
+</Warning>
+
+## Request a change
+
+The **Changes** setting in **Settings → Integrations** decides what happens to
+these requests. Curfew can ask you, allow them automatically, or refuse them.
+See [what the assistant may change](/mcp-guide#decide-what-the-assistant-may-change).
+
+Curfew must be running to process a request. A request that waits for more than
+an hour is denied.
+
+### `curfew_request_extension`
+
+Asks for one extension. The assistant gives a `reason`, and Curfew shows it to
+you. The length comes from your settings, and the extension uses your weekly
+budget.
+
+Curfew can grant an extension only between the 30-minute warning and the
+5-minute warning. These times move if you change them in **Settings → Lockout →
+Change warning times**.
+
+### `curfew_set_schedule`
+
+Asks to change one day of your schedule.
+
+| Detail        | Required? | Value                                                       |
+| ------------- | --------- | ----------------------------------------------------------- |
+| `weekday`     | Yes       | A day from `monday` to `sunday`                             |
+| `lock_time`   | Yes       | When work ends, in 24-hour time such as `18:00`             |
+| `unlock_time` | No        | When work resumes. The day's current time stays by default. |
+| `is_day_off`  | No        | `true` to make it a day off                                 |
+
+Approved changes follow the same [waiting periods](/schedules#when-changes-take-effect)
+as changes you make yourself. If the day uses an hours limit, the change
+switches it to a fixed stopping time.
+
+### `curfew_request_status`
+
+Returns `pending`, `approved`, or `denied` for a request, with the reason if it
+was denied. The assistant gives the `request_id` it received when it made the
+request.
+
+## Delay shutdown for unfinished work
+
+An assistant can tell Curfew that a task is still running, so Curfew waits
+before it closes apps and shuts down the Mac. The screen still locks on time,
+and your schedule stays the same.
+
+Turn this on or off with **Let AI assistants declare work in progress** in
+**Settings → Protected work**. **Maximum delay** on the same page limits the
+total wait.
+
+### `curfew_declare_work`
+
+Starts a delay. The assistant gives a `label` that describes the work. It can
+also set `minutes`, up to 30. The default is 10. To keep the delay going, the
+assistant repeats the request with the `claim_id` it received.
+
+### `curfew_release_work`
+
+Ends a delay early. The assistant gives its `claim_id`. Shutdown can still wait
+for other work that is running.
+
+## Start a work block
+
+### `curfew_start_work_block`
+
+Starts a [work block](/work-blocks), or extends the one already running for the
+same profile. The assistant gives the `profile` name and the end time as `until`,
+written in UTC such as `2027-01-15T08:00:00Z`. A block started this way can last
+up to 12 hours.
+
+<Warning>
+  A work block starts without asking you, whatever you chose for **Changes**. An assistant cannot
+  shorten or end it.
+</Warning>
+
+If Curfew is closed, the block starts the next time Curfew runs.

@@ -1,0 +1,78 @@
+---
+title: Activity log
+description: See which events Curfew records on your Mac, how long it keeps them, and how to read or export them.
+---
+
+Curfew keeps a dated list of what happened each day, such as when lockout began
+and when you used extra time. The Journal and your assistant's activity answers
+come from this list. It is stored on this Mac.
+
+## What Curfew records
+
+Each event has a date and time and a name. Some also have a number of minutes or
+a short note.
+
+| Event                 | When Curfew records it                             | What else it holds                                                        |
+| --------------------- | -------------------------------------------------- | ------------------------------------------------------------------------- |
+| `session_ended`       | Your working time ends because lockout begins      | Nothing else                                                              |
+| `lockout_started`     | Lockout begins                                     | Nothing else                                                              |
+| `lockout_ended`       | Access resumes, on schedule or through an override | Nothing else                                                              |
+| `extension_granted`   | You get an extension                               | The minutes added                                                         |
+| `override_granted`    | You complete an emergency override                 | The minutes granted and the reason you typed                              |
+| `reflection_recorded` | You save a morning or evening reflection           | Whether it was morning or evening                                         |
+| `day_ended`           | You call it a day, or lockout ends the day         | Which one happened, and the minutes before or after your scheduled curfew |
+| `one_thing_answered`  | You mark the day's one thing as done or not done   | Your answer                                                               |
+
+In `day_ended`, a negative number means you stopped before your scheduled
+curfew. Curfew records one `day_ended` event for each working day. If you change
+your answer about the one thing, the log keeps both events and the latest counts.
+
+<Warning>
+  Curfew saves the full reason you type for an emergency override. Remove it from an export before
+  you share the file if it is private.
+</Warning>
+
+## What it leaves out
+
+The log does not hold your reflection answers. Curfew stores those separately.
+See [reflections](/reflections) to read or export them.
+
+Schedule changes, warnings, and requests from assistants are not in this log.
+The [command line](/cli) can show a separate audit log of what Curfew did.
+
+## How long it is kept
+
+Curfew keeps events for 400 days. While it is running, it removes older events
+when a new day begins. To keep them longer, export them first.
+
+[Uninstalling Curfew](/uninstall) deletes the log.
+
+## Read or export it
+
+In Curfew, open **Journal** and choose a week, month, or year. Then open the
+**Export** menu and choose **Activity as CSV…**. The file opens in any
+spreadsheet app and holds the events for the period you chose.
+
+You can also read the log from the [command line](/cli):
+
+```bash
+curfew-ctl activity
+curfew-ctl activity --today
+curfew-ctl activity --days 30 --json
+```
+
+The first command shows this week. The `--json` output includes your override
+reasons.
+
+A connected assistant can read this week's events and totals through the
+`curfew_activity` and `curfew_get_weekly_summary` [tools](/mcp-tools). Neither
+tool returns your override reasons.
+
+## Where the file is
+
+```text
+~/Library/Application Support/Curfew/activity.sqlite3
+```
+
+Use an export to work with your events. Changing this file can damage your
+history.
