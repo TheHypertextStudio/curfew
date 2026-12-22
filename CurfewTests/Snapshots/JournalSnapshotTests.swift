@@ -294,7 +294,7 @@
             )
         }
 
-        private func renderJournalPage(
+        func renderJournalPage(
             _ screen: JournalScreen,
             named name: String,
             height: CGFloat

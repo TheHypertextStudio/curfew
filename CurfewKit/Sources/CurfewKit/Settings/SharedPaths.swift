@@ -173,6 +173,11 @@ public nonisolated enum SharedPaths {
         applicationSupport.appendingPathComponent("reflections.sqlite3")
     }
 
+    /// Answers to checkpoints that other devices on the account asked.
+    public static var syncedCheckpoints: URL {
+        applicationSupport.appendingPathComponent("synced-checkpoints.json")
+    }
+
     /// JSON queue file for pending MCP write-tool requests.
     ///
     /// `curfew-mcp` appends new `MCPPendingRequest` entries here.

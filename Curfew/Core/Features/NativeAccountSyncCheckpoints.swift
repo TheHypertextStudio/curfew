@@ -1,0 +1,91 @@
+import CurfewKit
+import CurfewProtocols
+import Foundation
+import OSLog
+
+private let checkpointSyncLogger = Logger(
+    subsystem: "studio.hypertext.curfew", category: "checkpoint-sync"
+)
+
+/// One read of the account's checkpoint entries.
+struct AccountCheckpointSnapshot {
+    /// Entries that verified against an enrolled device and decrypted.
+    let entries: [CheckpointEntryV1]
+    /// Every entry the account holds, including ones this Mac could not open.
+    let recordIDs: Set<UUID>
+}
+
+@MainActor
+extension NativeAccountSyncTransport {
+    func enrolledDevices(
+        deviceID: UUID, generation: Int
+    ) async throws -> [CurfewProtocols.AccountDeviceEnrollment] {
+        let credentials = try currentCredentials(deviceID: deviceID)
+        guard let data = try await authorizedHTTP.get(
+            path: "/sync/devices",
+            deviceID: deviceID,
+            accessToken: credentials.accessToken,
+            signingPrivateKey: credentials.keys.signingPrivateKey
+        ), isCurrentConnection(generation) else { throw NativeAccountSyncError.invalidResponse }
+        return try JSONDecoder().decode(
+            [CurfewProtocols.AccountDeviceEnrollment].self,
+            from: data
+        )
+    }
+
+    /// Reports what the account holds after every read, even when it holds nothing,
+    /// because that is when this Mac learns which reflections are still missing there.
+    func reportCheckpointEntries(
+        in allRecords: [CurfewProtocols.EncryptedRecord],
+        peers: [CurfewProtocols.AccountDeviceEnrollment],
+        accountRootKey: Data
+    ) {
+        let records = allRecords.filter { $0.namespace == .checkpointEntries }
+        onCheckpointSnapshot?(AccountCheckpointSnapshot(
+            entries: records.compactMap {
+                checkpointEntry(from: $0, peers: peers, accountRootKey: accountRootKey)
+            },
+            recordIDs: Set(records.compactMap { UUID(uuidString: $0.recordID) })
+        ))
+    }
+
+    private func checkpointEntry(
+        from record: CurfewProtocols.EncryptedRecord,
+        peers: [CurfewProtocols.AccountDeviceEnrollment],
+        accountRootKey: Data
+    ) -> CheckpointEntryV1? {
+        guard let writer = peers.first(where: {
+                  $0.deviceID == record.writerDeviceID && $0.keyEpoch == record.keyEpoch
+              }),
+              let decoded = try? AccountEncryptedRecord.fromWire(record),
+              let plaintext = try? AccountRecordCrypto().openPlaintext(
+                  decoded,
+                  accountRootKey: accountRootKey,
+                  signingPublicKey: AccountPublicKeyJWK(
+                      xCoordinate: writer.signingPublicKeyJwk.x,
+                      yCoordinate: writer.signingPublicKeyJwk.y
+                  )
+              ),
+              let entry = try? CheckpointSyncCodec.decodeEntry(plaintext),
+              entry.id.caseInsensitiveCompare(record.recordID) == .orderedSame
+        else { return nil }
+        return entry
+    }
+
+    func publishReflections(
+        _ reflections: [Reflection],
+        enrollment: CurfewKit.AccountDeviceEnrollment
+    ) {
+        do {
+            guard try checkpointPublisher.enqueue(reflections, enrollment: enrollment)
+            else { return }
+        } catch {
+            // The next account read finds the same reflections missing and tries again.
+            checkpointSyncLogger.error(
+                "Could not queue reflections: \(String(describing: error), privacy: .public)"
+            )
+        }
+        reconciliation.invalidate(at: elapsed)
+        launchDueReconciliations(deviceID: enrollment.deviceID, generation: connectionGeneration)
+    }
+}

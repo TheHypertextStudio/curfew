@@ -54,7 +54,7 @@ extension CurfewAppModel {
             promptTextSnapshot: prompt?.text ?? voice.gateQuestion,
             value: .text(trimmed)
         )
-        reflectionState.recorder.record(
+        recordAndPublish(
             Reflection(timestamp: currentTime, gate: .morning, answers: [answer])
         )
         activityRecorder.recordReflectionRecorded(gate: .morning, at: currentTime)

@@ -100,6 +100,44 @@ enum CheckpointSyncCodec {
         return payload
     }
 
+    /// The Mac reflection behind an entry, or `nil` when the entry came from a
+    /// checkpoint this Mac does not ask, such as one made on a phone.
+    static func reflection(from entry: CheckpointEntryV1) -> Reflection? {
+        guard entry.status == .answered,
+              let id = UUID(uuidString: entry.id),
+              let checkpointID = UUID(uuidString: entry.checkpointID),
+              let gate = ReflectionGate.allCases
+                  .first(where: { builtInCheckpointID(for: $0) == checkpointID }),
+              let timestamp = parseInstant(entry.askedAt)
+        else { return nil }
+        return Reflection(
+            id: id, timestamp: timestamp, gate: gate,
+            answers: entry.answers.compactMap(reflectionAnswer(from:))
+        )
+    }
+
+    static func parseInstant(_ text: String) -> Date? {
+        ISO8601DateFormatter.curfewFractional.date(from: text)
+            ?? ISO8601DateFormatter.curfew.date(from: text)
+    }
+
+    private static func reflectionAnswer(from answer: CheckpointAnswerV1) -> ReflectionAnswer? {
+        guard let promptID = UUID(uuidString: answer.questionID) else { return nil }
+        let value: ReflectionValue
+        switch (answer.kind, answer.value) {
+        case (.text, .string(let text)): value = .text(text)
+        case (.rating, .integer(let rating)):
+            value = .rating(value: rating, scale: answer.scaleMax ?? 5)
+        case (.choice, .string(let label)):
+            guard let mood = ReflectionMood(rawValue: label) else { return nil }
+            value = .mood(mood)
+        default: return nil
+        }
+        return ReflectionAnswer(
+            promptID: promptID, promptTextSnapshot: answer.prompt, value: value
+        )
+    }
+
     private static func questionPayload(from prompt: ReflectionPrompt) -> CheckpointQuestionV1 {
         let id = prompt.id.uuidString.lowercased()
         switch prompt.kind {
@@ -177,10 +215,11 @@ enum CheckpointSyncCodec {
     }
 }
 
-/// Seals checkpoint definitions and completed reflection entries into the ordered
-/// encrypted-record outbox for delivery to `/sync/records`.
+/// Seals completed reflections into the ordered encrypted-record outbox for
+/// delivery to `/sync/records`.
 @MainActor
 final class CheckpointSyncPublisher {
+    private static let maximumQueued = 50
     private let keyStore: AccountDeviceKeyStore
     private let outboxURL: URL
     private let now: () -> Date
@@ -196,35 +235,28 @@ final class CheckpointSyncPublisher {
         self.now = now
     }
 
-    func enqueueDefinition(
-        _ definition: CheckpointDefinitionV1,
+    /// Queues each reflection the outbox has never held. A finished reflection does
+    /// not change, so one record per reflection is enough. Returns whether it queued any.
+    func enqueue(
+        _ reflections: [Reflection],
         enrollment: CurfewKit.AccountDeviceEnrollment
-    ) throws {
-        guard let keys = try keyStore.load(deviceID: enrollment.deviceID),
-              let recordID = UUID(uuidString: definition.id),
-              enrollment.keyEpoch > 0
-        else { throw NativeAccountSyncError.missingCredentials }
+    ) throws -> Bool {
         let outbox = EncryptedRecordOutbox(url: outboxURL, writerDeviceID: enrollment.deviceID)
-        _ = try outbox.enqueueVersioned(
-            recordID: recordID,
-            reusePending: false
-        ) { counter, version in
-            let record = try AccountRecordCrypto().seal(
-                definition,
-                namespace: .checkpoints,
-                recordID: recordID,
-                version: version,
-                writerCounter: counter,
-                writerDeviceID: enrollment.deviceID,
-                keyEpoch: enrollment.keyEpoch,
-                updatedAt: now(),
-                keys: keys
+        // Leaves outbox room for schedule and commitment records during a long first upload.
+        var room = try Self.maximumQueued - (outbox.pending().count)
+        var queuedAny = false
+        for reflection in reflections where room > 0 {
+            guard try !outbox.hasVersionedRecord(reflection.id) else { continue }
+            try enqueueEntry(
+                CheckpointSyncCodec.entryPayload(from: reflection), enrollment: enrollment
             )
-            return try record.wireRecord().jsonData()
+            room -= 1
+            queuedAny = true
         }
+        return queuedAny
     }
 
-    func enqueueEntry(
+    private func enqueueEntry(
         _ entry: CheckpointEntryV1,
         enrollment: CurfewKit.AccountDeviceEnrollment
     ) throws {
@@ -235,7 +267,7 @@ final class CheckpointSyncPublisher {
         let outbox = EncryptedRecordOutbox(url: outboxURL, writerDeviceID: enrollment.deviceID)
         _ = try outbox.enqueueVersioned(
             recordID: recordID,
-            reusePending: false
+            newRecordOnly: true
         ) { counter, version in
             let record = try AccountRecordCrypto().seal(
                 entry,
@@ -250,54 +282,5 @@ final class CheckpointSyncPublisher {
             )
             return try record.wireRecord().jsonData()
         }
-    }
-}
-
-@MainActor
-extension NativeAccountSyncTransport {
-    func hasCheckpointRecords(_ records: [CurfewProtocols.EncryptedRecord]) -> Bool {
-        records.contains { $0.namespace == .checkpoints || $0.namespace == .checkpointEntries }
-    }
-
-    func applyCheckpointRecords(
-        _ allRecords: [CurfewProtocols.EncryptedRecord],
-        peers: [CurfewProtocols.AccountDeviceEnrollment],
-        accountRootKey: Data
-    ) {
-        let records = allRecords.filter {
-            $0.namespace == .checkpoints || $0.namespace == .checkpointEntries
-        }
-        guard !records.isEmpty else { return }
-        var definitions: [CheckpointDefinitionV1] = []
-        var entries: [CheckpointEntryV1] = []
-        for record in records {
-            guard let writer = peers.first(where: {
-                      $0.deviceID == record.writerDeviceID && $0.keyEpoch == record.keyEpoch
-                  }),
-                  let decoded = try? AccountEncryptedRecord.fromWire(record),
-                  let plaintext = try? AccountRecordCrypto().openPlaintext(
-                      decoded,
-                      accountRootKey: accountRootKey,
-                      signingPublicKey: AccountPublicKeyJWK(
-                          xCoordinate: writer.signingPublicKeyJwk.x,
-                          yCoordinate: writer.signingPublicKeyJwk.y
-                      )
-                  )
-            else { continue }
-            if record.namespace == .checkpoints,
-               let definition = try? CheckpointSyncCodec.decodeDefinition(plaintext) {
-                definitions.append(definition)
-            } else if record.namespace == .checkpointEntries,
-                      let entry = try? CheckpointSyncCodec.decodeEntry(plaintext) {
-                entries.append(entry)
-            }
-        }
-        if !definitions.isEmpty || !entries.isEmpty {
-            onRemoteCheckpointSync?(definitions, entries)
-        }
-    }
-
-    func makeCheckpointSyncPublisher() -> CheckpointSyncPublisher {
-        CheckpointSyncPublisher(keyStore: keyStore, now: now)
     }
 }

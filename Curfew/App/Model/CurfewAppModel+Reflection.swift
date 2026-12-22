@@ -19,6 +19,8 @@ import Foundation
 ///   neither re-prompts; reset on day rollover and seeded at init.
 struct ReflectionRuntimeState {
     var recorder: any ReflectionRecording = NullReflectionRecording()
+    /// Answers to checkpoints that other devices on the account asked.
+    var syncedCheckpoints = SyncedCheckpointStore(url: nil)
     var configuration: ReflectionConfiguration = .default
     var isEveningReflectionPending = false
     var isDaybreakPresented = false
@@ -197,7 +199,7 @@ extension CurfewAppModel {
             gate: gate,
             answers: answers
         )
-        reflectionState.recorder.record(reflection)
+        recordAndPublish(reflection)
         activityRecorder.recordReflectionRecorded(gate: gate, at: currentTime)
         resolveReflectionGate(gate)
     }

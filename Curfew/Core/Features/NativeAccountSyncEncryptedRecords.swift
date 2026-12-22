@@ -147,7 +147,7 @@ extension NativeAccountSyncTransport {
             path: "/sync/records", deviceID: deviceID,
             accessToken: credentials.accessToken,
             signingPrivateKey: credentials.keys.signingPrivateKey
-        ), data.count <= 2_097_152 else { throw NativeAccountSyncError.invalidResponse }
+        ), data.count <= 16_777_216 else { throw NativeAccountSyncError.invalidResponse }
         let records = try JSONDecoder().decode([CurfewProtocols.EncryptedRecord].self, from: data)
         guard isCurrentConnection(generation) else { throw CancellationError() }
         return try records.contains {

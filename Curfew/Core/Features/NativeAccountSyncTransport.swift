@@ -8,12 +8,6 @@ extension AccountSyncEngine {
     }
 }
 
-enum NativeAccountSyncError: Error {
-    case missingCredentials
-    case invalidResponse
-    case rejected(Int)
-}
-
 enum AccountHealthChannel: Hashable {
     case accountState
     case deviceStatus
@@ -68,6 +62,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     lazy var accountSettingsPublisher = AccountSettingsPublisher(
         secretStore: secretStore, keyStore: keyStore, now: now
     )
+    lazy var checkpointPublisher = CheckpointSyncPublisher(keyStore: keyStore, now: now)
     nonisolated(unsafe) var resultPublicationTask: Task<Void, Error>?
     var resultPublicationGeneration = 0
     var publishedResults: [(
@@ -83,7 +78,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     var onRemoteSchedule: ((WeeklySchedule) -> Void)?
     var onEncryptedSettingsRead: ((Date) -> Void)?
     var onEncryptedSettingsPublished: ((Date) -> Void)?
-    var onRemoteCheckpointSync: (([CheckpointDefinitionV1], [CheckpointEntryV1]) -> Void)?
+    var onCheckpointSnapshot: ((AccountCheckpointSnapshot) -> Void)?
     var onRemoteCommandResult: ((CurfewKit.RemoteCommandResult) -> Void)?
     var onWorkBlockProviderEvent: ((CurfewKit.WorkBlockProviderEvent) -> Void)?
     var onFailure: ((String) -> Void)?
@@ -169,6 +164,7 @@ extension NativeAccountSyncTransport {
         onWakeStatus = callbacks.onWakeStatus
         onRemoteOverride = callbacks.onRemoteOverride
         onRemoteSchedule = callbacks.onRemoteSchedule
+        onCheckpointSnapshot = callbacks.onCheckpointSnapshot
         onEncryptedSettingsRead = callbacks.onEncryptedSettingsRead
         onEncryptedSettingsPublished = callbacks.onEncryptedSettingsPublished
         onRemoteCommandResult = callbacks.onRemoteCommandResult
@@ -239,6 +235,7 @@ extension NativeAccountSyncTransport {
         onWakeStatus = nil
         onRemoteOverride = nil
         onRemoteSchedule = nil
+        onCheckpointSnapshot = nil
         onEncryptedSettingsRead = nil
         onEncryptedSettingsPublished = nil
         onRemoteCommandResult = nil
@@ -323,24 +320,6 @@ extension NativeAccountSyncTransport {
             return false
         }
         return isCurrentConnection(generation)
-    }
-
-    private static func isUnauthorized(_ error: Error) -> Bool {
-        if case NativeAccountSyncError.rejected(401) = error {
-            return true
-        }
-        return false
-    }
-
-    private static func isTerminalSyncError(_ error: Error) -> Bool {
-        switch error {
-        case NativeAccountSyncError.missingCredentials,
-             AccountOAuthTokenRefreshError.missingCredentials,
-             AccountOAuthTokenRefreshError.rejected,
-             NativeAccountSyncError.rejected(401),
-             NativeAccountSyncError.rejected(403): true
-        default: false
-        }
     }
 
     func launchDueReconciliations(deviceID: UUID, generation: Int) {

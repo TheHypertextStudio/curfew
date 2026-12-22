@@ -112,6 +112,9 @@ extension CurfewAppModel {
             defer { isApplyingRemoteSchedule = false }
             queueScheduleUpdate(schedule, requestedBy: .app)
         }
+        accountSyncEngine.onCheckpointSnapshotReceived = { [weak self] snapshot in
+            self?.reconcileCheckpoints(with: snapshot)
+        }
         accountSyncEngine.onWorkBlockProviderEventReceived = { [weak self] event in
             _ = self?.workBlocks.applyProviderEvent(event)
         }

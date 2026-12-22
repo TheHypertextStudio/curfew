@@ -57,7 +57,10 @@ extension CurfewAppModel {
             featureFlags: featureFlags ?? .default,
             activityRecorder: Self.defaultActivityRecording(),
             reflectionState: ReflectionRuntimeState(
-                recorder: Self.defaultReflectionRecording()
+                recorder: Self.defaultReflectionRecording(),
+                syncedCheckpoints: SyncedCheckpointStore(
+                    url: RuntimeEnvironment.isUnitTestHost ? nil : SharedPaths.syncedCheckpoints
+                )
             ),
             respawnGuard: respawnGuard ?? NoOpRespawnGuard(),
             accessibilityAuthorization: accessibilityAuthorization
