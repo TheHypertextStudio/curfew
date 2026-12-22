@@ -92,6 +92,55 @@ body {
   font-size: var(--type-lead);
 }
 
+.domain:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.domain__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-radius: var(--space-1);
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--outline);
+  text-underline-offset: 0.2em;
+}
+
+.domain__link:hover {
+  color: var(--on-surface);
+  text-decoration-color: currentColor;
+}
+
+.domain__link:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--space-1);
+}
+
+.domain__icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.domain:not([data-copied]) .domain__icon--done,
+.domain[data-copied] .domain__icon--copy {
+  display: none;
+}
+
+.domain__copied {
+  font-size: var(--type-small);
+}
+
 .context {
   display: flex;
   align-items: center;

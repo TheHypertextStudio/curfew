@@ -346,6 +346,14 @@ function isOnOrigin(url: string, origin: string): boolean {
   }
 }
 
+/** The blocked address without a sign-in name or password, which nobody means to share. */
+function linkToCopy(originalURL: string): string {
+  const url = new URL(originalURL);
+  url.username = '';
+  url.password = '';
+  return url.href;
+}
+
 export class BrowserPolicyController {
   private policyOperations: Promise<void> = Promise.resolve();
   private navigationOwners = new Map<number, NavigationOwnership>();
@@ -858,6 +866,7 @@ export class BrowserPolicyController {
   async getBlockerContext(requestID: string): Promise<{
     taskTitle: string;
     hostname: string;
+    url: string;
     siteName?: string;
     question: string;
     challengeQuestion?: string;
@@ -875,6 +884,7 @@ export class BrowserPolicyController {
       return {
         taskTitle: request.workBlock.title,
         hostname,
+        url: linkToCopy(request.originalURL),
         ...named,
         question: '',
         workBlock: request.workBlock,
@@ -884,6 +894,7 @@ export class BrowserPolicyController {
     return {
       taskTitle: request.task.title,
       hostname,
+      url: linkToCopy(request.originalURL),
       ...named,
       question: `What will you do on ${siteName ?? hostname}, and what will you produce for ${request.task.title}?`,
       ...(request.challengeQuestion === undefined

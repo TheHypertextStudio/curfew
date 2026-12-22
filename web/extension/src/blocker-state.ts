@@ -13,6 +13,8 @@ export interface BlockerWorkBlock {
 export interface BlockerDisplayContext extends BlockerPromptContext {
   taskTitle: string;
   hostname: string;
+  /** The full address the person tried to open, which the page's link copies. */
+  url: string;
   /** The name the site gives itself, such as "YouTube", when it gives one. */
   siteName?: string;
   workBlock?: BlockerWorkBlock;
@@ -29,6 +31,14 @@ export function blockedSite(context: BlockerDisplayContext): {
   return context.siteName === undefined
     ? { name: context.hostname, domain: null }
     : { name: context.siteName, domain: context.hostname };
+}
+
+/** The link under the headline: its words, and what a screen reader calls it. */
+export function blockedLink(context: BlockerDisplayContext): { text: string; label: string } {
+  const { domain } = blockedSite(context);
+  return domain === null
+    ? { text: 'Copy link', label: `Copy link to ${context.hostname}` }
+    : { text: domain, label: `${domain}, copy link` };
 }
 
 /** The line above the headline that says what the person is working on. */
@@ -127,6 +137,7 @@ export function developmentBlockerFixture(href: string): BlockerDisplayContext |
     return {
       taskTitle: 'Write the launch plan',
       hostname: 'youtube.com',
+      url: 'https://youtube.com/',
       siteName: 'YouTube',
       question: '',
       workBlock: {
@@ -143,6 +154,7 @@ export function developmentBlockerFixture(href: string): BlockerDisplayContext |
   return {
     taskTitle: 'Complete LVBT social strategy',
     hostname: 'instagram.com',
+    url: 'https://instagram.com/',
     siteName: 'Instagram',
     question:
       'What will you do on Instagram, and what will you produce for Complete LVBT social strategy?',

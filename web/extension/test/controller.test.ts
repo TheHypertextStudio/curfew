@@ -934,6 +934,7 @@ describe('BrowserPolicyController', () => {
     await expect(testHarness.controller.getBlockerContext('request-1')).resolves.toEqual({
       taskTitle: 'Ship the Chrome gate',
       hostname: 'research.example',
+      url: 'https://research.example/notes?q=secret#fragment',
       question:
         'What will you do on research.example, and what will you produce for Ship the Chrome gate?',
     });
@@ -953,6 +954,7 @@ describe('BrowserPolicyController', () => {
     await expect(testHarness.controller.getBlockerContext('request-1')).resolves.toEqual({
       taskTitle: 'Snorkel',
       hostname: 'research.example',
+      url: blockedResearch.url,
       question: '',
       workBlock,
     });
@@ -1381,6 +1383,7 @@ describe('BrowserPolicyController', () => {
     await expect(reloadedHarness.controller.getBlockerContext('request-1')).resolves.toEqual({
       taskTitle: 'Ship the Chrome gate',
       hostname: 'research.example',
+      url: 'https://research.example/notes?q=secret#fragment',
       question:
         'What will you do on research.example, and what will you produce for Ship the Chrome gate?',
       challengeQuestion: question,
