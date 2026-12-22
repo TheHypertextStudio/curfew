@@ -33,8 +33,8 @@ struct AccountOnboardingControlsView: View {
         case .finishDeviceConnection:
             SettingsActionRow(
                 title: "Almost connected",
-                detail: enrollmentRetryDetail ?? "You’re signed in. Curfew still needs "
-                    + "to connect this Mac. No new sign-in is needed.",
+                detail: enrollmentRetryDetail ?? "You’re signed in, but this Mac isn’t "
+                    + "connected yet.",
                 tone: .warning,
                 actionTitle: "Finish connecting this Mac"
             ) {
@@ -44,9 +44,8 @@ struct AccountOnboardingControlsView: View {
             SettingsActionRow(
                 title: "Almost connected",
                 detail: enrollmentRetryDetail ?? (accountEnrollment.requiresReauthorization
-                    ? "Curfew needs a fresh sign-in to finish connecting this same Mac."
-                    : "You’re signed in. Curfew still needs to finish connecting this Mac. "
-                    + "No new sign-in is needed."),
+                    ? "Sign in again with the same account to connect this Mac."
+                    : "You’re signed in, but this Mac isn’t connected yet."),
                 tone: .warning,
                 actionTitle: accountEnrollment.requiresReauthorization
                     ? "Sign in again to finish connecting"
@@ -71,8 +70,8 @@ struct AccountOnboardingControlsView: View {
                 detail: enrollmentRetryDetail ?? (accountEnrollment.requiresReauthorization
                     ? "This Mac is registered. Sign in again with the same account to "
                     + "finish recovery setup."
-                    : "You’re signed in and this Mac is registered. Curfew still needs to "
-                    + "finish recovery setup before remote control can turn on."),
+                    : "You’re signed in and this Mac is registered. Finish "
+                    + "recovery setup before you turn on remote control."),
                 tone: .warning,
                 actionTitle: accountEnrollment.requiresReauthorization
                     ? "Sign in again to finish recovery setup"

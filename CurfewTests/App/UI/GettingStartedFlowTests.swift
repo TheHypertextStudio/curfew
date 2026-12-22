@@ -40,7 +40,7 @@ struct GettingStartedFlowTests {
         #expect(FirstRunStep.schedule.title == "When should your day end?")
         #expect(FirstRunStep.reflection.title == "At curfew, a few questions.")
         #expect(FirstRunStep.sunrise.title == "When should your day start?")
-        #expect(FirstRunStep.permissions.title == "Let Curfew hold the lock.")
+        #expect(FirstRunStep.permissions.title == "Let Curfew lock this Mac.")
         #expect(FirstRunStep.warnings.title == "When should warnings start?")
         #expect(FirstRunStep.integrations.title == "Start work blocks from your tools")
         #expect(FirstRunStep.background.title == "Keep Curfew running")

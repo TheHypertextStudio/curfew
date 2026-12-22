@@ -32,7 +32,7 @@ extension MarketingCaptureTests {
         app.buttons["Continue"].click()
         walk(app, window, title: "When should your day start?", name: "setup-08-sunrise")
         app.buttons["Continue"].click()
-        walk(app, window, title: "Let Curfew hold the lock.", name: "setup-09-permission")
+        walk(app, window, title: "Let Curfew lock this Mac.", name: "setup-09-permission")
         app.buttons["Continue"].click()
 
         walk(app, window, title: "When should warnings start?", name: "setup-10-warnings")

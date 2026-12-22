@@ -132,7 +132,7 @@ extension MarketingCaptureTests {
             if state == "setup-review-denied" {
                 let open = app.buttons["Open System Settings"]
                 XCTAssertTrue(open.waitForExistence(timeout: 5), app.debugDescription)
-                assertText("Let Curfew hold the lock.", in: app)
+                assertText("Let Curfew lock this Mac.", in: app)
                 XCTAssertFalse(app.buttons["Done"].exists, app.debugDescription)
             } else {
                 XCTAssertTrue(

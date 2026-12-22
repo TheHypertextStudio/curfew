@@ -4,7 +4,7 @@ import Foundation
 
 /// The screens setup can rest on. Each has its own hour of the sky.
 enum SetupScene: Equatable, CaseIterable, Sendable {
-    /// Sign in, this Mac only, or a licence key. Before the welcome's day.
+    /// Sign in, this Mac only, or a license key. Before the welcome's day.
     case account
     /// The welcome, once its day has played.
     case welcome

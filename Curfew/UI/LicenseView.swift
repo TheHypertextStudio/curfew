@@ -19,7 +19,7 @@ struct LicenseView: View {
     }
 
     /// Panel that swaps between an activation form and the activated
-    /// licence summary depending on `LicenseGate.isPlusUnlocked`. Every row
+    /// license summary depending on `LicenseGate.isPlusUnlocked`. Every row
     /// carries its own help and status under its label; the group footer says
     /// what Plus adds.
     var body: some View {

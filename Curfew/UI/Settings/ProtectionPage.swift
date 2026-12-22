@@ -73,7 +73,7 @@ struct ProtectionPage: Equatable {
     private static func verdict(problems: [Item], inputs: Inputs) -> Verdict {
         if problems.contains(.setup) {
             return Verdict(
-                title: "Curfew isn't keeping your schedule yet",
+                title: "Your schedule isn't on yet",
                 detail: "Finish setup and it starts tonight.",
                 isSettled: false
             )
@@ -81,22 +81,22 @@ struct ProtectionPage: Equatable {
         switch problems.count {
         case 0:
             return Verdict(
-                title: "Curfew will hold tonight",
+                title: "This Mac is ready for curfew",
                 detail: inputs.helper == .working
                     ? "The Curfew helper is still starting."
-                    : "Nothing here needs you. Enjoy your evening.",
+                    : "Nothing to do here. Enjoy your evening.",
                 isSettled: true
             )
         case 1:
             return Verdict(
-                title: "Curfew needs one thing from you",
-                detail: "Fix it below so curfew holds tonight.",
+                title: "One thing to fix",
+                detail: "Fix it below before tonight's curfew.",
                 isSettled: false
             )
         default:
             return Verdict(
-                title: "Curfew needs two things from you",
-                detail: "Fix them below so curfew holds tonight.",
+                title: "Two things to fix",
+                detail: "Fix them below before tonight's curfew.",
                 isSettled: false
             )
         }

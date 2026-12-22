@@ -15,7 +15,7 @@ struct PlusGate<Content: View>: View {
     let feature: String
     /// One-sentence explainer for the upsell copy.
     let description: String
-    /// The Plus-gated content, rendered verbatim when a valid licence is
+    /// The Plus-gated content, rendered verbatim when a valid license is
     /// active and swapped for `PurchasePromptView` otherwise.
     @ViewBuilder let content: Content
 
@@ -30,7 +30,7 @@ struct PlusGate<Content: View>: View {
 }
 
 /// Inline upsell panel that replaces a Plus-gated feature when the
-/// current build has no active licence. Surfaces a single Upgrade link
+/// current build has no active license. Surfaces a single Upgrade link
 /// to the landing pricing section (one-time + subscription); no in-app
 /// purchase surface.
 struct PurchasePromptView: View {

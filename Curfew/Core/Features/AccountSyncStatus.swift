@@ -17,7 +17,7 @@ enum AccountSyncStatus: Equatable {
 }
 
 enum AccountSyncRejectionReason {
-    static let signInRequired = "Curfew needs you to sign in again."
+    static let signInRequired = "Sign in again to sync this Mac."
     static let localDeviceIdentityMissing = "Curfew cannot find this Mac’s local device identity."
     static let localDeviceIdentityInvalid = "Curfew cannot read this Mac’s saved device identity."
     static let accessDenied = "Curfew Account access was rejected."

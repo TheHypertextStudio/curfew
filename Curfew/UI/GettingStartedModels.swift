@@ -33,16 +33,16 @@ enum GettingStartedCopy {
     static let notificationsTitle = "Notifications"
     static let notificationsReason = "So you hear about curfew 30, 15, 5 and 1 minute ahead."
     static let helperTitle = "Curfew helper"
-    static let helperReason = "So the lock holds even if Curfew is quit."
+    static let helperReason = "So this Mac stays locked if Curfew is quit."
     static let accessibilityTitle = "Accessibility"
-    static let accessibilityReason = "So the lock holds when shortcuts try to get past it."
+    static let accessibilityReason = "So shortcuts can't dismiss the lock."
     /// The one line under the permission screen's heading.
-    static let accessibilityLine = "It needs Accessibility, so shortcuts can't get past it."
+    static let accessibilityLine = "Allow Accessibility, so shortcuts can't dismiss the lock."
     static let waitingForAccess = "Waiting for System Settings"
     static let allowed = "Allowed"
     /// The two optional asks, as the rows that offer them.
     static let notificationsAsk = "Warnings before curfew"
-    static let helperAsk = "Keep the lock if Curfew is quit"
+    static let helperAsk = "Stay locked if Curfew is quit"
     static let openSystemSettings = "Open System Settings"
     static let dragInstruction = "Drag Curfew into the list"
 
@@ -67,16 +67,16 @@ enum GettingStartedCopy {
     static let accountSignedIn = "Signed in. Your settings are on their way."
     static let useLocally = "Use on this Mac only"
     static let useLocallyHint = "Everything works on this Mac. Sync and phone controls need an account."
-    static let haveLicenceKey = "I have a licence key"
-    static let licenceKeyPlaceholder = "Paste your licence key"
-    static let licenceActive = "Curfew Plus is active"
+    static let haveLicenseKey = "I have a license key"
+    static let licenseKeyPlaceholder = "Paste your license key"
+    static let licenseActive = "Curfew Plus is active"
 
     static let pitchTitle = "What Curfew does"
     /// The pitch: three lines, each with its symbol.
     static let pitchLines: [(symbol: String, text: String)] = [
         ("moon.stars", "Locks this Mac at bedtime."),
         ("sunrise", "Opens it in the morning with one question."),
-        ("square.stack.3d.up", "Keeps work time to the apps you need.")
+        ("square.stack.3d.up", "Hides other apps while you work.")
     ]
 
     static let weeknightsLabel = "Sunday to Thursday"
@@ -107,7 +107,7 @@ enum GettingStartedCopy {
 
     static let backgroundTitle = "Keep Curfew running"
     static let openAtLogin = "Open at login"
-    static let openAtLoginLine = "So the lock holds after a restart."
+    static let openAtLoginLine = "So this Mac still locks after a restart."
     static let menuBarIcon = "Show in the menu bar"
     static let menuBarIconLine = "See the time left at a glance."
 
@@ -187,7 +187,7 @@ enum FirstRunStep: Int, CaseIterable, Identifiable {
     case welcome
     /// Notifications and the Curfew helper, both optional.
     case optional
-    /// Sign in, use this Mac only, or enter a licence key. Always first.
+    /// Sign in, use this Mac only, or enter a license key. Always first.
     case account
     /// What Curfew does, in three lines.
     case pitch
@@ -231,7 +231,7 @@ enum FirstRunStep: Int, CaseIterable, Identifiable {
         case .schedule: GettingStartedCopy.scheduleTitle
         case .reflection: GettingStartedCopy.reflectionTitle
         case .sunrise: GettingStartedCopy.sunriseTitle
-        case .permissions: "Let Curfew hold the lock."
+        case .permissions: "Let Curfew lock this Mac."
         case .warnings: GettingStartedCopy.warningsTitle
         case .optional: GettingStartedCopy.optionalTitle(count: 2)
         case .integrations: GettingStartedCopy.integrationsTitle

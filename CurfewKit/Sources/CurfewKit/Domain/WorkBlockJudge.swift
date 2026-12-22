@@ -91,7 +91,7 @@ public actor WorkBlockJudge {
             return tabFastPath(change, input: input)
         }
         if safety.contains(change.bundleID) {
-            return allow("Curfew always keeps this open.", .app, .safetySet)
+            return allow("This stays open in every work block.", .app, .safetySet)
         }
         if WorkBlockBrowsers.isOtherBrowser(bundleID) {
             return WorkBlockVerdict(

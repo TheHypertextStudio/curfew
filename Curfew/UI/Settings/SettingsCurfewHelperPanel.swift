@@ -6,7 +6,7 @@ import SwiftUI
 /// What the Curfew helper row says and offers. The helper is presented as one
 /// thing even though it is three registrations underneath (the restart
 /// service, the privileged helper and the login item): the person only needs
-/// to know whether curfew will hold if Curfew quits, and what to press if not.
+/// to know whether this Mac stays locked if Curfew quits, and what to press if not.
 struct CurfewHelperStatus: Equatable {
     enum Tone: Equatable {
         case ready
@@ -92,7 +92,7 @@ struct CurfewHelperStatus: Equatable {
         if restartMissing || helperMissing {
             return Self(
                 .attention,
-                "The Curfew helper isn't set up, so curfew only holds while Curfew is open.",
+                "The Curfew helper isn't set up, so this Mac only locks while Curfew is open.",
                 .setUp
             )
         }

@@ -112,7 +112,7 @@ extension NativeAccountSyncTransportTests {
                 onRemoteOverride: { _ in },
                 onRemoteCommandResult: { _ in },
                 onFailure: { reason in
-                    XCTAssertEqual(reason, "Curfew needs you to sign in again.")
+                    XCTAssertEqual(reason, "Sign in again to sync this Mac.")
                     rejected.fulfill()
                 }
             )

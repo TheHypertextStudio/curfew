@@ -131,7 +131,7 @@ struct SettingsWorkBlocksPanel: View {
             SettingsGroup(
                 "Local web address",
                 footer: "While Curfew runs it listens on 127.0.0.1 and writes the address to "
-                    + "WorkBlocks/endpoint.json. Requests need the token Curfew keeps in your "
+                    + "WorkBlocks/endpoint.json. Requests need the token saved in your "
                     + "login keychain."
             ) {
                 commandRow("POST /v1/work-blocks")
