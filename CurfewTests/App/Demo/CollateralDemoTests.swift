@@ -55,6 +55,28 @@ struct CollateralDemoTests {
             .hasPrefix("Curfew locks tonight at"))
     }
 
+    @Test("Work blocks show Docket answering, and an allow list for its task")
+    func workBlocksAreHealthyInACapture() throws {
+        let clock = try date(day: 6, hour: 9, minute: 41)
+        let model = CurfewAppModel.demoModel(clock: clock)
+        model.taskBrowserEnforcement.refresh()
+        #expect(model.taskBrowserEnforcement.viewModel.connectionSummary
+            == "Connected · Draft the spring fundraiser posts")
+        let workBlocks = model.browserNativeRuntime.workBlocks
+        let policy = try #require(workBlocks.currentPolicy(at: Date()))
+        #expect(policy.state == .active)
+        #expect(policy.allowList.applicationBundleIDs.count == 3)
+        #expect(policy.allowList.webScopes.count == 2)
+        #expect(workBlocks.profiles.map(\.name) == ["Fundraiser", "Story time", "Everyday work"])
+    }
+
+    @Test("The theme preview unlocks when the schedule does")
+    func themePreviewFollowsTheSchedule() throws {
+        let clock = try date(day: 6, hour: 9, minute: 41)
+        let model = CurfewAppModel.demoModel(clock: clock)
+        #expect(model.previewUnlockMinutes == 8 * 60)
+    }
+
     @Test("Before the morning questions, the day has no one thing yet")
     func earlyCaptureHasNoAnswer() throws {
         let clock = try date(day: 6, hour: 7, minute: 30)

@@ -125,7 +125,8 @@
           "env": {
             "CURFEW_DEMO_SCENARIO": "getting-started",
             "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
-            "CURFEW_DEMO_SETUP_STEP": "ready"
+            "CURFEW_DEMO_SETUP_STEP": "ready",
+            "CURFEW_DEMO_STATE": "ready"
           }
         },
         {

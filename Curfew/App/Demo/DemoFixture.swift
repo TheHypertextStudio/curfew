@@ -134,6 +134,43 @@ import CurfewKit
             )
         }
 
+        /// Allow lists saved by the library's outreach lead. The demo Docket
+        /// task names the fundraiser, so its block uses that profile.
+        static func workBlockProfiles() -> [WorkBlockProfile] {
+            func profile(
+                _ name: String, apps: Set<String>, sites: [String], isDefault: Bool = false
+            ) -> WorkBlockProfile {
+                WorkBlockProfile(
+                    name: name,
+                    allowList: WorkBlockAllowList(
+                        applicationBundleIDs: apps,
+                        webScopes: Set(sites.compactMap {
+                            try? BrowserDestinationScope.validatedOrigin($0)
+                        })
+                    ),
+                    isDefault: isDefault
+                )
+            }
+            return [
+                profile(
+                    "Fundraiser",
+                    apps: ["com.apple.iWork.Pages", "com.apple.Photos", "com.apple.mail"],
+                    sites: ["https://instagram.com", "https://harborstreetlibrary.example"]
+                ),
+                profile(
+                    "Story time",
+                    apps: ["com.apple.Notes", "com.apple.Music"],
+                    sites: ["https://harborstreetlibrary.example"]
+                ),
+                profile(
+                    "Everyday work",
+                    apps: ["com.apple.mail", "com.apple.iCal", "com.apple.Notes"],
+                    sites: ["https://harborstreetlibrary.example"],
+                    isDefault: true
+                )
+            ]
+        }
+
         static func browserActiveWork(at date: Date) -> DocketActiveWork {
             DocketActiveWork(
                 observedAt: date,

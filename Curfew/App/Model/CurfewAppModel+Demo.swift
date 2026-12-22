@@ -296,12 +296,24 @@ import CurfewKit
             let runtime = BrowserNativeRuntime(
                 store: nativeStore,
                 coordinator: coordinator,
+                workBlocks: makeDemoWorkBlocks(),
+                statusClock: { now },
                 startupIsAllowed: { false }
             )
             coordinator.seedDemo(DemoFixture.browserActiveWork(at: now), at: now)
             BrowserIntegrationSettingsStore(defaults: defaults)
                 .save(DemoFixture.browserIntegrationSettings())
             return runtime
+        }
+
+        private static func makeDemoWorkBlocks() -> WorkBlockCoordinator {
+            let workBlocks = WorkBlockCoordinator(store: WorkBlockStore(
+                directory: FileManager.default.temporaryDirectory.appendingPathComponent(
+                    "curfew-demo-work-blocks-\(UUID().uuidString)", isDirectory: true
+                )
+            ))
+            DemoFixture.workBlockProfiles().forEach(workBlocks.saveProfile)
+            return workBlocks
         }
     }
 

@@ -1039,6 +1039,7 @@ final class DocketBrowserPolicyCoordinator {
         func seedDemo(_ work: DocketActiveWork, at date: Date) {
             reducer.observe(work, receivedAt: date)
             lastSuccessfulPoll = date
+            lastPollIsHealthy = true
             hasConfirmedPolicyObservation = work.task != nil
             onPolicyChanged?(reducer.policy(at: date))
         }
