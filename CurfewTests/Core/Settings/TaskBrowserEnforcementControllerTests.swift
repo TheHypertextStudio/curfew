@@ -44,6 +44,12 @@ struct TaskBrowserEnforcementControllerTests {
         controller.refresh(at: now)
         #expect(controller.settings.chromeConnectedOnce)
         #expect(controller.viewModel.canToggleEnforcement)
+        #expect(controller.viewModel.enforcementEnabled)
+        #expect(settingsStore.load().enforcementEnabled)
+
+        #expect(controller.setEnforcementEnabled(false, at: now))
+        controller.refresh(at: now)
+        #expect(!controller.viewModel.enforcementEnabled)
         #expect(controller.setEnforcementEnabled(true, at: now))
         #expect(try nativeStore.readPolicy()?.policy != nil)
 

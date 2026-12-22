@@ -53,8 +53,10 @@ block's profile, so a profile widens the browser policy and never narrows it.
 ## Websites during a block
 
 Website limits never depend on Docket. Setup needs only the Curfew Browser
-extension to answer once; the "Chrome websites" switch then turns on without
-a Docket account. While a block runs with no Docket task, the native host
+extension to answer once. The first answer turns the "Chrome websites" switch
+on, and turning it off later sticks. Before that the row offers "Add to
+Chrome…", which opens the Chrome Web Store listing in builds that carry the
+extension's ID. None of this needs a Docket account. While a block runs with no Docket task, the native host
 publishes a `browser-policy/1` snapshot built from the block alone: the
 profile's sites as scopes, no grants, the block's break as `breakEndsAt`, and a
 `workBlock` object with the block's title and planned end. The work block tick
