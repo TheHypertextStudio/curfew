@@ -2,6 +2,7 @@ import {
   BrowserPolicyController,
   type NavigationCommitted,
   type NavigationError,
+  type OpenTab,
 } from './controller';
 import { nativeHostName } from './config';
 import { PolicyChangeWatcher } from './policy-watch';
@@ -11,6 +12,8 @@ import { createSiteNameLookup } from './site-name';
 
 const expiryAlarmName = 'curfew-policy-expiry';
 const refreshAlarmName = 'curfew-policy-refresh';
+
+type ChromeTab = Omit<OpenTab, 'id'> & { id?: number };
 
 interface ChromeAPI {
   storage: {
@@ -29,7 +32,19 @@ interface ChromeAPI {
     updateDynamicRules(update: { removeRuleIds: number[]; addRules: DynamicRule[] }): Promise<void>;
   };
   tabs: {
-    update(tabId: number, update: { url: string }): Promise<unknown>;
+    update(tabId: number, update: { url?: string; active?: boolean }): Promise<unknown>;
+    get(tabId: number): Promise<ChromeTab>;
+    query(query: { active: boolean }): Promise<ChromeTab[]>;
+    create(tab: {
+      url: string;
+      windowId: number;
+      index: number;
+      active: boolean;
+    }): Promise<ChromeTab>;
+    remove(tabId: number): Promise<void>;
+    onActivated: {
+      addListener(listener: (activeInfo: { tabId: number }) => void): void;
+    };
     onUpdated: {
       addListener(listener: (tabId: number, changeInfo: { url?: string }) => void): void;
     };
@@ -81,6 +96,11 @@ interface ChromeAPI {
 }
 
 const chromeAPI = chrome as ChromeAPI;
+
+function hasID(tab: ChromeTab): tab is OpenTab {
+  return tab.id !== undefined;
+}
+
 const profileFocus = new ProfileFocusReporter({
   storage: chromeAPI.storage.local,
   send: (request) => chromeAPI.runtime.sendNativeMessage(nativeHostName, request),
@@ -112,6 +132,31 @@ const controller = new BrowserPolicyController({
     update: async (tabId, update) => {
       await chromeAPI.tabs.update(tabId, update);
     },
+    get: async (tabId) => {
+      try {
+        const tab = await chromeAPI.tabs.get(tabId);
+        return hasID(tab) ? tab : null;
+      } catch {
+        return null;
+      }
+    },
+    active: async () => (await chromeAPI.tabs.query({ active: true })).filter(hasID),
+    openAfter: async (tab, url) => {
+      const opened = await chromeAPI.tabs.create({
+        url,
+        windowId: tab.windowId,
+        index: tab.index + 1,
+        active: true,
+      });
+      if (opened.id === undefined) {
+        throw new Error('Chrome did not open the blocked page.');
+      }
+      return opened.id;
+    },
+    activate: async (tabId) => {
+      await chromeAPI.tabs.update(tabId, { active: true });
+    },
+    close: (tabId) => chromeAPI.tabs.remove(tabId),
   },
   native: {
     send: (hostName, request) => chromeAPI.runtime.sendNativeMessage(hostName, request),
@@ -139,7 +184,11 @@ const controller = new BrowserPolicyController({
   nativeHostName,
   siteName,
 });
-const policyWatcher = new PolicyChangeWatcher(() => controller.waitForPolicyChange());
+const policyWatcher = new PolicyChangeWatcher(async () => {
+  const changed = await controller.waitForPolicyChange();
+  void controller.checkActiveTabs();
+  return changed;
+});
 
 chromeAPI.windows.onFocusChanged.addListener((windowId) => {
   void profileFocus.report(windowId !== chromeAPI.windows.WINDOW_ID_NONE);
@@ -151,6 +200,10 @@ chromeAPI.webNavigation.onCommitted.addListener((details) => {
 
 chromeAPI.webNavigation.onErrorOccurred.addListener((details) => {
   void controller.handleNavigationError(details);
+});
+
+chromeAPI.tabs.onActivated.addListener(({ tabId }) => {
+  void controller.checkOpenTab(tabId);
 });
 
 chromeAPI.tabs.onRemoved.addListener((tabId) => {
@@ -165,9 +218,12 @@ chromeAPI.tabs.onUpdated.addListener((tabId, changeInfo) => {
 
 chromeAPI.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === expiryAlarmName) {
-    void controller.rebuildForExpiry();
+    void controller.rebuildForExpiry().then(() => controller.checkActiveTabs());
   } else if (alarm.name === refreshAlarmName) {
-    void controller.refreshPolicy().then(() => policyWatcher.start());
+    void controller.refreshPolicy().then(() => {
+      policyWatcher.start();
+      return controller.checkActiveTabs();
+    });
   }
 });
 
@@ -206,4 +262,7 @@ chromeAPI.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   return false;
 });
 
-void controller.initialize().then(() => policyWatcher.start());
+void controller.initialize().then(() => {
+  policyWatcher.start();
+  return controller.checkActiveTabs();
+});

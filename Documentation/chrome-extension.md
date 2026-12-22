@@ -174,6 +174,16 @@ old-session requests before any tab can reopen.
 
 ### Work blocks without Docket
 
+During a work block the worker also checks pages that were already loaded. It
+checks the tab in front of each window when the policy changes, when a break or
+grant expires and on each refresh, and it checks any other tab when the person
+switches to it. The page may hold unsaved work, so the worker never navigates
+its tab. It opens the blocked page in a tab beside it, and brings that same
+blocked page forward if the person switches back. When a reason or a break lets
+the site through, the worker returns to the original tab and closes the blocked
+page. A tab behind another tab is left alone, so sound that was playing in it
+keeps playing. Docket tasks do not check pages that were already loaded.
+
 A policy that carries `workBlock` comes from a Curfew work block, not a Docket
 task. `workBlock` holds the block's `title` and, when known, `endsAt`,
 `startedAt` and `canTakeBreak`. The worker rejects a stored policy whose
