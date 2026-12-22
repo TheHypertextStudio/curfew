@@ -136,6 +136,10 @@ struct ThemeAndVoiceTests {
         #expect(preview.unlock == date(7, 0, day: 17))
         #expect(preview.frame.elevation < 0)
         #expect(preview.frame.moonWeight > 0)
+        let later = RestScreenPreview.tonight(
+            .lock, near: date(10, 15), unlockMinutes: 8 * 60 + 30
+        )
+        #expect(later.unlock == date(8, 30, day: 17))
     }
 
     @Test("VoiceOver hears what the preview shows: the screen, the sky and the words")

@@ -65,22 +65,13 @@ struct RestAppearancePreview: View {
     let subject: RestAppearancePreviewSubject
     var warningStage: WarningStage = .fifteenMinutes
 
-    static let canvas = CGSize(width: 1440, height: 900)
-    static let scale: CGFloat = 0.42
-
     @State private var display = Self.visibleDisplay()
     @State private var scene = LockScene()
     @State private var notice = WarningNoticeState()
 
     var body: some View {
         screen
-            .frame(width: Self.canvas.width, height: Self.canvas.height)
-            .scaleEffect(Self.scale, anchor: .topLeading)
-            .frame(
-                width: Self.canvas.width * Self.scale,
-                height: Self.canvas.height * Self.scale,
-                alignment: .topLeading
-            )
+            .fittedDisplayPreview()
             .clipShape(RoundedRectangle(cornerRadius: CurfewRadius.control, style: .continuous))
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
@@ -93,7 +84,8 @@ struct RestAppearancePreview: View {
 
     private var night: RestScreenPreview {
         RestScreenPreview.tonight(
-            subject == .screenSaver ? .screenSaver : .lock, near: model.currentTime
+            subject == .screenSaver ? .screenSaver : .lock, near: model.currentTime,
+            unlockMinutes: model.previewUnlockMinutes
         )
     }
 
@@ -187,5 +179,32 @@ enum RestAppearancePreviewDescription {
         case .sunrise:
             return "Preview of Sunrise: \(voice.gateHeadline) \(voice.gateQuestion)"
         }
+    }
+}
+
+extension View {
+    /// Draws a full-screen scene at a laptop display's size, scaled to the
+    /// width of its pane. A fixed scale was wider than Settings at its default
+    /// size, which pushed the sidebar and the pane off both window edges.
+    func fittedDisplayPreview() -> some View {
+        modifier(FittedDisplayPreview())
+    }
+}
+
+private struct FittedDisplayPreview: ViewModifier {
+    private static let canvas = CGSize(width: 1440, height: 900)
+    private static let maximumWidth: CGFloat = 605
+
+    func body(content: Content) -> some View {
+        Color.clear
+            .aspectRatio(Self.canvas.width / Self.canvas.height, contentMode: .fit)
+            .frame(maxWidth: Self.maximumWidth)
+            .overlay {
+                GeometryReader { pane in
+                    content
+                        .frame(width: Self.canvas.width, height: Self.canvas.height)
+                        .scaleEffect(pane.size.width / Self.canvas.width, anchor: .topLeading)
+                }
+            }
     }
 }
