@@ -1,6 +1,7 @@
 @testable import Curfew
 @testable import CurfewKit
 import Foundation
+import HypertextCollateral
 import Testing
 
 /// What a collateral capture shows, without launching one.

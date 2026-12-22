@@ -23,8 +23,11 @@ import CurfewKit
             review: DemoReviewState = .current,
             showsFirstRun: Bool = ProcessInfo.processInfo
                 .environment["CURFEW_DEMO_SCENARIO"] == "getting-started",
-            clock: Date? = CurfewCollateralHost.clock
+            clock: Date? = nil
         ) -> CurfewAppModel {
+            // Default arguments are evaluated off the main actor, where the
+            // capture host cannot be read.
+            let clock = clock ?? CurfewCollateralHost.clock
             let now = clock ?? Date()
             let settingsStore = makeDemoSettingsStore(firstRun: showsFirstRun, review: review)
             configureBackgroundDemo(settingsStore, enabled: backgroundEnforcement)
@@ -86,8 +89,9 @@ import CurfewKit
         /// date and time, and stops before the stage's covering windows, which
         /// ``CurfewCollateralHost`` replaces with ordinary ones.
         func applyDemoScenario(
-            _ scenario: DemoScenario, clock: Date? = CurfewCollateralHost.clock
+            _ scenario: DemoScenario, clock: Date? = nil
         ) {
+            let clock = clock ?? CurfewCollateralHost.clock
             if scenario == .backgroundEnforcement {
                 start()
                 recordBackgroundAcceptanceState()

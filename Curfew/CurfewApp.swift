@@ -179,7 +179,7 @@ struct CurfewApp: App {
             guard CurfewLaunchBehavior.demoScenario(environment: env) != nil else {
                 return nil
             }
-            let isDark = CurfewCollateralHost.session?.appearance.isDark
+            let isDark = CurfewCollateralHost.isDark
                 ?? (env["CURFEW_DEMO_APPEARANCE"] == "dark")
             return isDark ? .dark : .light
         #else

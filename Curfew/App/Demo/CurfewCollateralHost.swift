@@ -27,6 +27,11 @@ import CurfewKit
             session?.clock
         }
 
+        /// Whether the capture is dark, or `nil` outside a capture.
+        static var isDark: Bool? {
+            session?.appearance.isDark
+        }
+
         /// The capture clock, or the wall clock outside a capture.
         static var now: Date {
             clock ?? Date()
