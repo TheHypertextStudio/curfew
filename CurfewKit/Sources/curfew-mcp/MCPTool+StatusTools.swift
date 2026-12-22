@@ -122,36 +122,48 @@ extension MCPTool {
     }
 }
 
-let budgetTool = MCPTool(
-    name: "curfew_budget",
-    description: """
-    Returns this week's extension and override budget: weekly limits, how many \
-    have been used so far, remaining slots, and duration per slot. Useful for \
-    deciding whether to request an extension or escalate to an override.
-    """,
-    inputSchema: emptySchema(),
-    call: { _ in
-        let settings = loadSharedSettings()
-        let now = Date()
-        let weekStart = Calendar.current.startOfWeek(for: now)
-        let store = openSharedActivityStore()
-        let events = (try? store?.events(in: weekStart ... now)) ?? []
+let budgetTool = MCPTool.makeBudget()
 
-        let extsUsed = events.count(where: { $0.kind == .extensionGranted })
-        let ovsUsed = events.count(where: { $0.kind == .overrideGranted })
-        let extsRemaining = max(0, settings.extensionWeeklyLimit - extsUsed)
-        let ovsRemaining = max(0, settings.overrideWeeklyLimit - ovsUsed)
+extension MCPTool {
+    static func makeBudget(
+        loadSettings: @escaping () -> CurfewSettings = loadSharedSettings,
+        openStore: @escaping () -> ActivityStore? = openSharedActivityStore,
+        now: @escaping () -> Date = Date.init,
+        calendar: Calendar = .current
+    ) -> MCPTool {
+        MCPTool(
+            name: "curfew_budget",
+            description: """
+            Returns this week's extension and override budget: weekly limits, how many \
+            have been used so far, remaining slots, and duration per slot. Useful for \
+            deciding whether to request an extension or escalate to an override.
+            """,
+            inputSchema: emptySchema(),
+            call: { _ in
+                let settings = loadSettings()
+                let now = now()
+                let weekStart = calendar
+                    .startOfMostRecent(settings.resetWeekday, onOrBefore: now)
+                    ?? calendar.startOfWeek(for: now)
+                let events = (try? openStore()?.events(in: weekStart ... now)) ?? []
 
-        let lines: [String] = [
-            "Extensions: \(extsRemaining)/\(settings.extensionWeeklyLimit) remaining " +
-                "(\(settings.extensionDurationMinutes) min each)",
-            "Overrides:  \(ovsRemaining)/\(settings.overrideWeeklyLimit) remaining " +
-                "(\(settings.overrideDurationMinutes) min each)",
-            "Resets:     \(settings.resetWeekday.shortName)"
-        ]
-        return [textContent(lines.joined(separator: "\n"))]
+                let extsUsed = events.count(where: { $0.kind == .extensionGranted })
+                let ovsUsed = events.count(where: { $0.kind == .overrideGranted })
+                let extsRemaining = max(0, settings.extensionWeeklyLimit - extsUsed)
+                let ovsRemaining = max(0, settings.overrideWeeklyLimit - ovsUsed)
+
+                let lines: [String] = [
+                    "Extensions: \(extsRemaining)/\(settings.extensionWeeklyLimit) remaining " +
+                        "(\(settings.extensionDurationMinutes) min each)",
+                    "Overrides:  \(ovsRemaining)/\(settings.overrideWeeklyLimit) remaining " +
+                        "(\(settings.overrideDurationMinutes) min each)",
+                    "Resets:     \(settings.resetWeekday.shortName)"
+                ]
+                return [textContent(lines.joined(separator: "\n"))]
+            }
+        )
     }
-)
+}
 
 /// Compact structured equivalent of `curfew_status` for clients that want
 /// just the clock. Returns `{ minutes, mode, trigger }` so an AI assistant

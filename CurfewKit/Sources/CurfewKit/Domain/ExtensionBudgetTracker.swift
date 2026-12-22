@@ -77,11 +77,12 @@ public final class ExtensionBudgetTracker: @unchecked Sendable {
     /// Resets `remaining` to `weeklyLimit` when a new reset boundary has
     /// passed since the last recorded boundary. Called once per tick so the
     /// budget always resets at the start of the configured weekday even if no
-    /// requests are made. A nil boundary from
-    /// ``mostRecentResetBoundary(for:)`` is a no-op so pathological calendar
-    /// arithmetic can't surprise-reset the budget mid-week.
+    /// requests are made. A nil boundary is a
+    /// no-op so pathological calendar arithmetic can't surprise-reset the
+    /// budget mid-week.
     public func resetIfNeeded(at date: Date) {
-        guard let currentBoundary = mostRecentResetBoundary(for: date) else {
+        guard let currentBoundary = calendar.startOfMostRecent(resetWeekday, onOrBefore: date)
+        else {
             return
         }
         if let lastResetBoundary {
@@ -92,29 +93,5 @@ public final class ExtensionBudgetTracker: @unchecked Sendable {
         } else {
             lastResetBoundary = currentBoundary
         }
-    }
-
-    /// Walks back through the last seven days looking for the configured
-    /// reset weekday. Returns `nil` when calendar arithmetic fails for the
-    /// entire week — extremely unlikely with a valid Gregorian calendar,
-    /// but treating "couldn't find a boundary" as a no-op (rather than
-    /// falling back to today) prevents the mid-week budget-restore bug
-    /// the M3 fallback used to allow.
-    private func mostRecentResetBoundary(for date: Date) -> Date? {
-        let startOfToday = calendar.startOfDay(for: date)
-        let targetWeekday = resetWeekday.rawValue
-
-        for dayOffset in 0 ... 6 {
-            guard let candidate = calendar
-                .date(byAdding: .day, value: -dayOffset, to: startOfToday)
-            else {
-                continue
-            }
-            if calendar.component(.weekday, from: candidate) == targetWeekday {
-                return candidate
-            }
-        }
-
-        return nil
     }
 }
