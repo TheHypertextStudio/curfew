@@ -125,17 +125,6 @@
   padding-top: 0;
   gap: var(--feature-group-gap) var(--layout-gap);
 }
-.steps article {
-  padding-inline: var(--space-6);
-  border-left: var(--stroke) solid var(--divider-color);
-}
-.steps article:first-child {
-  border: 0;
-  padding-left: 0;
-}
-.steps article:last-child {
-  padding-right: 0;
-}
 .steps p {
   margin-top: var(--feature-copy-gap);
   max-width: var(--measure-copy);
@@ -207,16 +196,6 @@
     grid-template-columns: 1fr;
     margin-top: 0;
     padding-top: 0;
-  }
-  .steps article,
-  .steps article:first-child,
-  .steps article:last-child {
-    border: 0;
-    padding: 0;
-  }
-  .steps article:last-child {
-    border: 0;
-    padding-bottom: 0;
   }
   .steps p {
     max-width: 100%;

@@ -306,7 +306,6 @@ test('CLI guidance no longer labels the released command line beta', async () =>
   for (const path of [
     'README.md',
     'web/docs/cli.mdx',
-    'landing/src/pages/docs.astro',
     'Documentation/cli.md',
     'Documentation/cli-installation.md',
   ]) {
@@ -315,6 +314,22 @@ test('CLI guidance no longer labels the released command line beta', async () =>
       /CLI[^\n]*\b[Bb]eta\b|\b[Bb]eta\b[^\n]*CLI|curfew-ctl[^\n]*\b[Bb]eta\b|command line \(beta\)/,
       `${path} must not label the CLI beta`,
     );
+  }
+});
+
+test('old guide pages only send visitors to a published guide', async () => {
+  const published = JSON.parse(await read('web/docs/docs.json')).navigation.groups.flatMap(
+    (group) => group.pages,
+  );
+  for (const [page, slug] of [
+    ['docs', ''],
+    ['mcp', 'mcp-guide'],
+  ]) {
+    const source = await read(`landing/src/pages/${page}.astro`);
+    const guide = source.match(/https:\/\/curfew\.mintlify\.site\/docs\/?([^']*)'/);
+    assert.equal(guide?.[1], slug);
+    if (slug) assert.ok(published.includes(slug), `missing guide: ${slug}`);
+    assert.doesNotMatch(source, /<h2|curfew-ctl|mcpServers/);
   }
 });
 
@@ -332,12 +347,6 @@ test('CLI install and upgrade use the public Homebrew tap and retain schedule ed
       /brew tap thehypertextstudio\/curfew|\/Applications\/Curfew\.app\/Contents\/Resources\/curfew-ctl/,
     );
   }
-  const website = await read('landing/src/pages/docs.astro');
-  assert.match(website, /brew install --cask thehypertextstudio\/tap\/curfew/);
-  assert.doesNotMatch(
-    website,
-    /make your own alias|\/Applications\/Curfew\.app\/Contents\/Resources\/curfew-ctl/,
-  );
 });
 
 test('setup help explains macOS permission prompts and verifies protection', async () => {

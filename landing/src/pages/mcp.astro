@@ -1,13 +1,15 @@
 ---
 import Page from '../layouts/Page.astro';
+
+const guide = 'https://curfew.mintlify.site/docs/mcp-guide';
 ---
 
-<Page title="Curfew documentation" stylesheet="" viewport={false}>
+<Page title="Curfew guides">
   <Fragment slot="head">
-    <meta http-equiv="refresh" content="0; url=/docs" />
-    <link rel="canonical" href={new URL('/docs', Astro.site).href} />
+    <meta http-equiv="refresh" content={`0; url=${guide}`} />
+    <link rel="canonical" href={guide} />
   </Fragment>
   <p>
-    <a href="/docs">Open Curfew documentation</a>.
+    <a href={guide}>Connect an assistant to Curfew</a>
   </p>
 </Page>

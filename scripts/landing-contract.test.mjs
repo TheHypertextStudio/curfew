@@ -37,8 +37,8 @@ test('every public page header offers the same account entry point', async () =>
 
 test('the product story describes current Mac support and future cross-platform sync', async () => {
   const source = await readFile(path.join(landing, 'src/content/home.html'), 'utf8');
-  assert.match(source, /available for Mac only/);
-  assert.match(source, /Cross-platform functionality is coming/);
+  assert.match(source, /Curfew runs on Macs with macOS 26 or later/);
+  assert.match(source, /One schedule across your devices\. Coming soon\./);
   assert.doesNotMatch(source, /download[^<]*Android/i);
 });
 
@@ -61,9 +61,16 @@ test('account-era legal pages state the privacy, security, recovery, and purchas
   assert.match(terms, /lifetime license or subscription/i);
   assert.match(terms, /Stripe handles payment details and receipts/i);
   assert.doesNotMatch(terms, /merchant of record/i);
-  assert.match(security, /backup codes recover sign-in only/i);
-  assert.match(security, /Curfew Recovery Key/i);
-  assert.match(security, /fresh two-factor authentication/i);
+  assert.match(security, /You sign in with a passkey/);
+  assert.match(security, /recovery code gets you back into your account/i);
+  assert.match(security, /Curfew Recovery Key unlocks your synced settings/i);
+  assert.match(security, /can’t read your settings/);
+  assert.match(security, /must ask you each time unless/i);
+  assert.match(security, /lasts 5 to 60 minutes, and is recorded/i);
+  assert.doesNotMatch(
+    security,
+    /AAL2|Better Auth|namespace key|root key|AES-|coordinator|ciphertext|audience-bound|PKCE/i,
+  );
   assert.match(retention, /delete your Curfew account/i);
   assert.match(retention, /export/i);
 });

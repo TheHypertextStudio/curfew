@@ -22,7 +22,7 @@ test('the home page describes Curfew as a free macOS app on its own site', () =>
   assert.equal(app.publisher.name, 'Hypertext Studio');
   assert.ok(app.screenshot.startsWith(`${siteOrigin}/`));
   assert.deepEqual(app.offers, [{ '@type': 'Offer', price: '0', priceCurrency: 'USD' }]);
-  assert.match(home, /Curfew Plus is not available for\s+purchase yet/);
+  assert.match(home, /One schedule across your devices\. Coming soon\./);
 });
 
 test('the FAQ data repeats exactly the questions the page shows', () => {
@@ -39,13 +39,13 @@ test('the FAQ data repeats exactly the questions the page shows', () => {
     assert.doesNotMatch(entry.acceptedAnswer.text, /[<>]|&amp;|\s{2}/);
   }
   const install = faq.find((entry) => entry.name === 'How do I install it?');
-  assert.match(install.acceptedAnswer.text, /Check the download page for availability/);
+  assert.match(install.acceptedAnswer.text, /find it on the download page/);
 });
 
 test('the serialized data cannot close its script element early', () => {
   const content = home.replace(
-    'No. You can set',
-    'No. </script><script>alert(1)</script> You can set',
+    'No. An account',
+    'No. </script><script>alert(1)</script> An account',
   );
   const serialized = homeStructuredData({ siteOrigin, content });
   assert.doesNotMatch(serialized, /</);

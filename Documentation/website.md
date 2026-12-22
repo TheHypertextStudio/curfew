@@ -5,11 +5,11 @@
 The production and legacy marketing origins come from the generated deployment
 configuration in `deployment/generated/environments.mjs`. Preserve the declared
 legacy redirects. Astro source lives
-in `landing/src/`; public assets, headers, redirects and the 404 page live in
+in `landing/src/`; public assets, headers and redirects live in
 `landing/public/`. Astro builds `landing/dist/`.
 
 Workers Static Assets uses `404-page` missing-route handling so unknown URLs
-retain the existing `public/404.html` design and a real HTTP 404 status. Keep
+show `src/pages/404.astro` in the site design with a real HTTP 404 status. Keep
 `runWorkerFirst` enabled so the Mintlify proxy still handles documentation
 before the static fallback.
 
@@ -45,7 +45,7 @@ pnpm check
 Root scripts forward to the frontend package. `preview:worker` uses the staging
 mode of `landing/hosting/cloudflare.config.ts` through native `cf dev` on port 4325. Build-only assets configuration lives in `hosting/wrangler.config.ts`;
 preview and deployment share the same Worker identity and docs bindings.
-To inspect the retained HTML guide,
+To run without the Mintlify proxy,
 select the local fixture mode explicitly:
 
 ```sh
@@ -61,7 +61,7 @@ The shared Studio pipeline checks the `website` component in `landing` on every
 pull request and push to `main`. It runs ESLint and Prettier with the shared
 configuration and then `turbo run typecheck test build`, and its scheduled health
 lane probes `https://thecurfew.app/`. The browser suite runs against the
-HTML-guide fixture and retains its route, history, keyboard, legal, download,
+fixture without the proxy and retains its route, history, keyboard, legal, download,
 error and 404 assertions. Worker unit tests cover both docs modes, including
 upstream request handling and credential isolation. The shared pipeline does not
 yet run the three-browser Playwright acceptance suite or `pnpm docs:check`, so
@@ -110,8 +110,8 @@ match the configured roles on both the provider and first-party routes.
 
 Staging and production select `DOCS_MODE=mintlify` and the explicit upstream
 `https://curfew.mintlify.site`. Production changes require release-owner
-authorization. Local fixture mode retains `html-guide`; its HTML guide also
-remains available as a static compatibility asset.
+authorization. Local fixture mode uses `html-guide`, where `docs.html` and
+`mcp.html` only send visitors to the published guides.
 
 The Worker delegates `/docs`, `/docs/*`, `/_mintlify/*`, `/mintlify-assets/*`
 and `/api/request`. Mintlify reserves `/mcp`, so the source guide is

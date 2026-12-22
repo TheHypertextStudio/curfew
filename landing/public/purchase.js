@@ -30,7 +30,7 @@ async function post(path, body) {
 
 function ready(token, key) {
   if (!tokenPattern.test(token) || (key !== undefined && typeof key !== 'string')) {
-    error('Your activation link could not be prepared. Try again.');
+    error('Your activation link didn’t work. Try again.');
     return;
   }
   ticket = token;
@@ -59,14 +59,14 @@ async function loadPurchase() {
         return;
       }
       if (response.status !== 404) {
-        error("Couldn't reach the purchase service. Check your connection and try again.");
+        error('Couldn’t reach the purchase service. Check your connection and try again.');
         return;
       }
       if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
     }
     error('Your purchase is still processing. Try again in a minute or restore your purchase.');
   } catch {
-    error("Couldn't reach the purchase service. Check your connection and try again.");
+    error('Couldn’t reach the purchase service. Check your connection and try again.');
   }
 }
 
@@ -86,10 +86,17 @@ document.getElementById('manual-entry').addEventListener('toggle', async (event)
   }
 });
 
+let copyReset;
 document.getElementById('copy-btn').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
   try {
     await navigator.clipboard.writeText(savedKey);
-    event.target.textContent = 'Copied';
+    button.style.minWidth = `${button.offsetWidth}px`;
+    button.textContent = 'Copied ✓';
+    clearTimeout(copyReset);
+    copyReset = setTimeout(() => {
+      button.textContent = 'Copy license key';
+    }, 3000);
   } catch {
     const range = document.createRange();
     range.selectNodeContents(document.getElementById('license-key'));
@@ -112,13 +119,13 @@ document.getElementById('restore-form').addEventListener('submit', async (event)
       status.textContent =
         response.status === 429
           ? 'Please wait a minute before requesting another link.'
-          : "Couldn't send your restore link. Try again shortly or contact support.";
+          : 'Couldn’t send your restore link. Try again shortly or contact support.';
       return;
     }
     status.textContent = `Check ${email} for your restore link.`;
   } catch {
     status.textContent =
-      "Couldn't reach the purchase service. Check your connection and try again.";
+      'Couldn’t reach the purchase service. Check your connection and try again.';
   } finally {
     button.disabled = false;
   }
