@@ -4,6 +4,7 @@ import {
   BrowserPolicyController,
   type BrowserControllerDependencies,
   type BrowserReviewOutcome,
+  type OpenTab,
 } from '../src/controller';
 import type { BrowserPolicySnapshot, BrowserWorkBlock, NativeResponse } from '../src/protocol';
 import type { DynamicRule } from '../src/rules';
@@ -51,6 +52,7 @@ function harness(
     regexSupport?: (regex: string) => Promise<boolean>;
     storageSet?: (items: Record<string, unknown>, call: number) => Promise<void>;
     siteName?: (origin: string) => Promise<string | null>;
+    openTabs?: OpenTab[];
   } = {},
 ) {
   const data: Record<string, unknown> = { ...options.stored };
@@ -60,6 +62,12 @@ function harness(
   const ruleUpdates: Array<{ removeRuleIds: number[]; addRules: unknown[] }> = [];
   const ruleEvents: string[] = [];
   const regexChecks: string[] = [];
+  const openTabs = new Map((options.openTabs ?? []).map((tab) => [tab.id, tab]));
+  const activate = (tabId: number) => {
+    for (const tab of openTabs.values()) {
+      tab.active = tab.id === tabId;
+    }
+  };
   const tabUpdates: Array<{ tabId: number; url: string }> = [];
   const scheduledExpirations: Array<Date | null> = [];
   const scheduledRefreshes: number[] = [];
@@ -120,6 +128,29 @@ function harness(
       async update(tabId, update) {
         calls.push('tab');
         tabUpdates.push({ tabId, url: update.url });
+        const tab = openTabs.get(tabId);
+        if (tab !== undefined) {
+          tab.url = update.url;
+        }
+      },
+      async get(tabId) {
+        const tab = openTabs.get(tabId);
+        return tab === undefined ? null : { ...tab };
+      },
+      async active() {
+        return [...openTabs.values()].filter((tab) => tab.active);
+      },
+      async openAfter(tab, url) {
+        const id = 900 + openTabs.size;
+        openTabs.set(id, { ...tab, id, index: tab.index + 1, url });
+        activate(id);
+        return id;
+      },
+      async activate(tabId) {
+        activate(tabId);
+      },
+      async close(tabId) {
+        openTabs.delete(tabId);
       },
     },
     native: {
@@ -163,6 +194,8 @@ function harness(
     storageWrites,
     scheduledExpirations,
     tabUpdates,
+    openTabs,
+    activate,
     policyEvents,
   };
 }
@@ -1074,6 +1107,68 @@ describe('BrowserPolicyController', () => {
       expect(testHarness.tabUpdates).toHaveLength(blocks ? 1 : 0);
     },
   );
+
+  describe('a tab that was open before the block', () => {
+    const openPage = { id: 7, windowId: 1, index: 0, active: true, url: blockedResearch.url };
+
+    async function blockOpenPage(tab: OpenTab = openPage) {
+      const testHarness = harness({
+        openTabs: [{ ...tab }],
+        native: async (request) =>
+          request.type === 'take_break'
+            ? response(request, {
+                result: { decision: 'grant', reason: 'Break.' },
+                policy: {
+                  ...workBlockPolicy({ title: 'Snorkel' }),
+                  breakEndsAt: new Date(now.getTime() + 900_000).toISOString(),
+                },
+              })
+            : response(request, { result: { decision: 'deny', reason: 'Off task.' } }),
+      });
+      await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel' }));
+      await testHarness.controller.checkActiveTabs();
+      return testHarness;
+    }
+
+    it('gets the blocked page in a tab beside it and is never navigated', async () => {
+      const { openTabs, tabUpdates } = await blockOpenPage();
+
+      expect(openTabs.get(7)).toMatchObject({ url: blockedResearch.url, active: false });
+      expect([...openTabs.values()].find((tab) => tab.active)).toMatchObject({
+        index: 1,
+        url: expect.stringContaining('blocker.html'),
+      });
+      expect(tabUpdates).toEqual([]);
+    });
+
+    it('is blocked again by the same blocked page when it is brought back', async () => {
+      const { controller, openTabs, activate, nativeRequests } = await blockOpenPage();
+      activate(7);
+      await controller.checkOpenTab(7);
+
+      expect(openTabs.size).toBe(2);
+      expect(openTabs.get(7)?.active).toBe(false);
+      expect(nativeRequests.filter((r) => r.type === 'judge_destination')).toHaveLength(1);
+    });
+
+    it('comes back as it was, and the blocked page closes, once a break starts', async () => {
+      const { controller, openTabs, tabUpdates } = await blockOpenPage();
+      const page = [...openTabs.values()].find((tab) => tab.active)!;
+      const requestID = new URL(page.url!).searchParams.get('request')!;
+
+      expect(await controller.takeBreak(requestID)).toEqual({ status: 'grant' });
+      expect([...openTabs.values()]).toEqual([openPage]);
+      expect(tabUpdates).toEqual([]);
+    });
+
+    it('is left alone when it is behind another tab or still loading', async () => {
+      const behind = await blockOpenPage({ ...openPage, active: false });
+      const loading = await blockOpenPage({ ...openPage, pendingUrl: 'https://docket.example/' });
+
+      expect(behind.openTabs.size).toBe(1);
+      expect(loading.openTabs.size).toBe(1);
+    });
+  });
 
   it('closes the tab without caching a deny rule when the judge cannot answer', async () => {
     const testHarness = harness();

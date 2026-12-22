@@ -13,6 +13,8 @@ const policyRevisionKey = 'browserPolicyRevision';
 const policyTransitionKey = 'browserPolicyTransition';
 const workBlockDeniedScopesKey = 'workBlockDeniedScopes';
 const requestKeyPrefix = 'browserRequest:';
+/** Remembers which blocked page stands in for a tab that was left open. */
+const blockerTabKeyPrefix = 'blockerTab:';
 const requestLifetimeMilliseconds = 2 * 60 * 1_000;
 const answerLimitBytes = 8_192;
 const maximumAnswerCharacters = 1_000;
@@ -23,6 +25,8 @@ const textEncoder = new TextEncoder();
 interface StoredBrowserRequest {
   id: string;
   tabId: number;
+  /** The tab that holds the page, when it was left open and `tabId` shows the blocked page. */
+  keptTabId?: number;
   originalURL: string;
   destination: NormalizedDestination;
   sessionID: string;
@@ -60,6 +64,14 @@ export interface BrowserControllerDependencies {
   };
   tabs: {
     update(tabId: number, update: { url: string }): Promise<void>;
+    /** Resolves to null once the tab is closed. */
+    get(tabId: number): Promise<OpenTab | null>;
+    /** The tab in front in each window. */
+    active(): Promise<OpenTab[]>;
+    /** Opens a page in front, right after the given tab. */
+    openAfter(tab: OpenTab, url: string): Promise<number>;
+    activate(tabId: number): Promise<void>;
+    close(tabId: number): Promise<void>;
   };
   native: {
     send(hostName: string, request: Record<string, unknown>): Promise<unknown>;
@@ -78,6 +90,16 @@ export interface BrowserControllerDependencies {
   nativeHostName: string;
   /** The name a site gives itself, so the blocked page can say "YouTube" for youtube.com. */
   siteName?(origin: string): Promise<string | null>;
+}
+
+export interface OpenTab {
+  id: number;
+  windowId: number;
+  index: number;
+  active: boolean;
+  url?: string;
+  /** Set while the tab is on its way to another page. */
+  pendingUrl?: string;
 }
 
 export interface NavigationError {
@@ -225,6 +247,7 @@ function isStoredRequest(value: unknown): value is StoredBrowserRequest {
     !isRecord(value) ||
     typeof value.id !== 'string' ||
     !Number.isInteger(value.tabId) ||
+    (value.keptTabId !== undefined && !Number.isInteger(value.keptTabId)) ||
     typeof value.originalURL !== 'string' ||
     !isRecord(value.destination) ||
     typeof value.destination.origin !== 'string' ||
@@ -357,6 +380,7 @@ function linkToCopy(originalURL: string): string {
 export class BrowserPolicyController {
   private policyOperations: Promise<void> = Promise.resolve();
   private navigationOwners = new Map<number, NavigationOwnership>();
+  private openTabChecks = new Set<number>();
   private policyGeneration = 0;
   private policyUpdatesInFlight = 0;
 
@@ -650,33 +674,11 @@ export class BrowserPolicyController {
       if (policyAllows(policy, destination, createdAt)) {
         return;
       }
-      let judgeReason: string | undefined;
-      const cached = await this.findWorkBlockDenial(policy.sessionID, destination);
-      if (!isCurrent()) {
+      const denial = await this.findOrJudgeDenial(policy, destination, isCurrent);
+      if (denial === null || !isCurrent()) {
         return;
       }
-      if (cached !== null) {
-        judgeReason = cached.reason;
-      } else {
-        const verdict = await this.judgeDestination(policy, destination);
-        if (!isCurrent()) {
-          return;
-        }
-        if (verdict.decision === 'grant') {
-          return;
-        }
-        judgeReason = verdict.reason;
-        if (verdict.cacheable) {
-          await this.recordWorkBlockDenial(
-            policy.sessionID,
-            { kind: 'origin', origin: destination.origin },
-            verdict.reason,
-          );
-          if (!isCurrent()) {
-            return;
-          }
-        }
-      }
+      const judgeReason = denial.reason;
       await this.discardStoredRequestsForTab(details.tabId, undefined, owner);
       if (!isCurrent()) {
         return;
@@ -723,6 +725,196 @@ export class BrowserPolicyController {
         delete owner.requestID;
       }
     }
+  }
+
+  /** Checks the tab in front of each window, for a block that starts or a break that ends. */
+  async checkActiveTabs(): Promise<void> {
+    const policy = await this.readPolicy();
+    if (policy?.workBlock === undefined) {
+      return;
+    }
+    const tabs = await this.dependencies.tabs.active();
+    await Promise.all(tabs.map((tab) => this.checkOpenTab(tab.id)));
+  }
+
+  /**
+   * Judges a page that was already loaded, so a site opened before a work block
+   * is blocked as soon as it is in front. The page may hold unsaved work, such
+   * as a half-written form, so its tab is never navigated: the blocked page
+   * opens in a tab beside it instead.
+   */
+  async checkOpenTab(tabId: number): Promise<void> {
+    if (this.openTabChecks.has(tabId)) {
+      return;
+    }
+    this.openTabChecks.add(tabId);
+    try {
+      const tab = await this.dependencies.tabs.get(tabId);
+      const policy = await this.readPolicy();
+      if (tab === null || !tab.active || tab.url === undefined || policy?.workBlock === undefined) {
+        return;
+      }
+      // A page that is still loading is judged when it commits.
+      if (
+        tab.pendingUrl !== undefined ||
+        this.navigationOwners.get(tabId)?.judgedOrigin !== undefined
+      ) {
+        return;
+      }
+      let destination: NormalizedDestination;
+      try {
+        destination = normalizeDestination(tab.url);
+      } catch {
+        return;
+      }
+      if (policyAllows(policy, destination, this.dependencies.now())) {
+        return;
+      }
+      const denial = await this.findOrJudgeDenial(
+        policy,
+        destination,
+        () => this.navigationOwners.get(tabId)?.judgedOrigin === undefined,
+      );
+      if (denial === null) {
+        return;
+      }
+      const current = await this.dependencies.tabs.get(tabId);
+      const currentPolicy = await this.readPolicy();
+      if (
+        current === null ||
+        !current.active ||
+        current.url === undefined ||
+        current.pendingUrl !== undefined ||
+        !isOnOrigin(current.url, destination.origin) ||
+        this.navigationOwners.get(tabId)?.judgedOrigin !== undefined ||
+        currentPolicy?.workBlock === undefined ||
+        currentPolicy.sessionID !== policy.sessionID ||
+        policyAllows(currentPolicy, destination, this.dependencies.now())
+      ) {
+        return;
+      }
+      await this.blockBesideOpenTab(
+        current,
+        current.url,
+        destination,
+        currentPolicy,
+        denial.reason,
+      );
+    } finally {
+      this.openTabChecks.delete(tabId);
+    }
+  }
+
+  private async blockBesideOpenTab(
+    tab: OpenTab,
+    url: string,
+    destination: NormalizedDestination,
+    policy: BrowserPolicySnapshot,
+    judgeReason: string | undefined,
+  ): Promise<void> {
+    const createdAt = this.dependencies.now();
+    const blockerTab = await this.openBlockerTab(tab.id);
+    if (blockerTab?.url !== undefined) {
+      const shown = await this.readStoredRequest(
+        new URL(blockerTab.url).searchParams.get('request') ?? '',
+      );
+      if (
+        shown?.keptTabId === tab.id &&
+        shown.sessionID === policy.sessionID &&
+        shown.destination.origin === destination.origin
+      ) {
+        await this.dependencies.tabs.activate(blockerTab.id);
+        return;
+      }
+    }
+    const id = this.dependencies.randomID();
+    const key = `${requestKeyPrefix}${id}`;
+    const request: StoredBrowserRequest = {
+      id,
+      // The blocked page asks for its request as soon as it loads, so the
+      // request is stored before Chrome has given the new tab an ID.
+      tabId: -1,
+      keptTabId: tab.id,
+      originalURL: url,
+      destination,
+      sessionID: policy.sessionID,
+      task: policy.task,
+      ...(policy.workBlock === undefined ? {} : { workBlock: policy.workBlock }),
+      ...(judgeReason === undefined ? {} : { judgeReason }),
+      challengeIssued: false,
+      createdAt: createdAt.toISOString(),
+      expiresAt: new Date(createdAt.getTime() + requestLifetimeMilliseconds).toISOString(),
+    };
+    await this.dependencies.storage.set({ [key]: request });
+    try {
+      let blockerTabId: number;
+      if (blockerTab === null) {
+        blockerTabId = await this.dependencies.tabs.openAfter(tab, this.blockerURL(id));
+      } else {
+        blockerTabId = blockerTab.id;
+        await this.dependencies.tabs.update(blockerTabId, { url: this.blockerURL(id) });
+        await this.dependencies.tabs.activate(blockerTabId);
+      }
+      await this.dependencies.storage.set({
+        [key]: { ...request, tabId: blockerTabId },
+        [`${blockerTabKeyPrefix}${tab.id}`]: blockerTabId,
+      });
+    } catch {
+      await this.dependencies.storage.remove(key);
+      return;
+    }
+    await this.scheduleNextExpiry(policy, createdAt);
+  }
+
+  /**
+   * The blocked page already standing beside a kept tab. Requests expire after
+   * two minutes, so this outlives them and stops blocked pages from piling up.
+   */
+  private async openBlockerTab(keptTabId: number): Promise<OpenTab | null> {
+    const key = `${blockerTabKeyPrefix}${keptTabId}`;
+    const blockerTabId = (await this.dependencies.storage.get(key))[key];
+    if (typeof blockerTabId !== 'number') {
+      return null;
+    }
+    const tab = await this.dependencies.tabs.get(blockerTabId);
+    return tab?.url?.startsWith(this.dependencies.extensionURL('blocker.html')) ? tab : null;
+  }
+
+  /** Returns to the page a request blocked, keeping whatever is in a tab that stayed open. */
+  private async reopen(request: StoredBrowserRequest): Promise<void> {
+    if (request.keptTabId !== undefined) {
+      const kept = await this.dependencies.tabs.get(request.keptTabId);
+      if (kept?.url !== undefined && isOnOrigin(kept.url, request.destination.origin)) {
+        await this.dependencies.tabs.activate(request.keptTabId);
+        await this.dependencies.tabs.close(request.tabId);
+        return;
+      }
+    }
+    await this.dependencies.tabs.update(request.tabId, { url: request.originalURL });
+  }
+
+  /** Why a work block denies a site, or null when it allows it or the caller moved on. */
+  private async findOrJudgeDenial(
+    policy: BrowserPolicySnapshot,
+    destination: NormalizedDestination,
+    isCurrent: () => boolean,
+  ): Promise<{ reason?: string } | null> {
+    const cached = await this.findWorkBlockDenial(policy.sessionID, destination);
+    if (cached !== null || !isCurrent()) {
+      return cached;
+    }
+    const verdict = await this.judgeDestination(policy, destination);
+    if (verdict.decision === 'grant' || !isCurrent()) {
+      return null;
+    }
+    if (verdict.cacheable) {
+      await this.recordWorkBlockDenial(
+        policy.sessionID,
+        { kind: 'origin', origin: destination.origin },
+        verdict.reason,
+      );
+    }
+    return { reason: verdict.reason };
   }
 
   private async readStoredWorkBlockDenials(): Promise<StoredWorkBlockDenials | null> {
@@ -838,6 +1030,7 @@ export class BrowserPolicyController {
     const owner: NavigationOwnership = {};
     this.navigationOwners.set(tabId, owner);
     try {
+      await this.dependencies.storage.remove(`${blockerTabKeyPrefix}${tabId}`);
       await this.discardStoredRequestsForTab(tabId, undefined, owner);
       await this.scheduleNextExpiry(await this.readPolicy(), this.dependencies.now());
     } finally {
@@ -1046,7 +1239,7 @@ export class BrowserPolicyController {
     }
 
     await this.removeStoredRequest(requestID, response.policy);
-    await this.dependencies.tabs.update(storedRequest.tabId, { url: storedRequest.originalURL });
+    await this.reopen(storedRequest);
     return { status: 'grant' };
   }
 
@@ -1137,7 +1330,7 @@ export class BrowserPolicyController {
         return { status: 'host_failure' } as const;
       }
       await this.removeStoredRequest(requestID, response.policy);
-      await this.dependencies.tabs.update(stored.tabId, { url: stored.originalURL });
+      await this.reopen(stored);
       return { status: 'grant' } as const;
     });
   }

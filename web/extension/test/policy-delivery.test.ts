@@ -81,6 +81,11 @@ function harness() {
       update: async (tabId, update) => {
         tabUpdates.push({ tabId, url: update.url });
       },
+      get: async () => null,
+      active: async () => [],
+      openAfter: async () => 0,
+      activate: async () => {},
+      close: async () => {},
     },
     native: {
       send: async () => {
