@@ -41,16 +41,7 @@ struct TaskBrowserEnforcementControllerTests {
         #expect(controller.settings.docketConnectedOnce)
         #expect(!controller.settings.chromeConnectedOnce)
         try nativeStore.recordHeartbeat(at: now)
-        controller.refresh(at: now)
-        #expect(controller.settings.chromeConnectedOnce)
-        #expect(controller.viewModel.canToggleEnforcement)
-        #expect(controller.viewModel.enforcementEnabled)
-        #expect(settingsStore.load().enforcementEnabled)
-
-        #expect(controller.setEnforcementEnabled(false, at: now))
-        controller.refresh(at: now)
-        #expect(!controller.viewModel.enforcementEnabled)
-        #expect(controller.setEnforcementEnabled(true, at: now))
+        testFirstChromeConnection(controller: controller, settingsStore: settingsStore)
         #expect(try nativeStore.readPolicy()?.policy != nil)
 
         try testMappingActions(controller: controller, settingsStore: settingsStore)
@@ -152,6 +143,24 @@ struct TaskBrowserEnforcementControllerTests {
         for _ in 0 ..< 1000 where !condition() {
             await Task.yield()
         }
+    }
+
+    /// The first connection turns website limits on, and turning them off
+    /// survives the next refresh.
+    private func testFirstChromeConnection(
+        controller: TaskBrowserEnforcementController,
+        settingsStore: BrowserIntegrationSettingsStore
+    ) {
+        controller.refresh(at: now)
+        #expect(controller.settings.chromeConnectedOnce)
+        #expect(controller.viewModel.canToggleEnforcement)
+        #expect(controller.viewModel.enforcementEnabled)
+        #expect(settingsStore.load().enforcementEnabled)
+
+        #expect(controller.setEnforcementEnabled(false, at: now))
+        controller.refresh(at: now)
+        #expect(!controller.viewModel.enforcementEnabled)
+        #expect(controller.setEnforcementEnabled(true, at: now))
     }
 
     private func testMappingActions(
