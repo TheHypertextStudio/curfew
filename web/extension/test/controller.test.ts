@@ -1108,6 +1108,17 @@ describe('BrowserPolicyController', () => {
     },
   );
 
+  it('lifts the limits at the planned end even when Curfew is gone', async () => {
+    const testHarness = harness();
+    const ended = new Date(now.getTime() - 1000).toISOString();
+    await testHarness.controller.cachePolicy(workBlockPolicy({ title: 'Snorkel', endsAt: ended }));
+    await testHarness.controller.handleNavigationCommitted({ ...blockedResearch, frameId: 0 });
+
+    expect(testHarness.ruleUpdates.at(-1)?.addRules).toEqual([]);
+    expect(testHarness.tabUpdates).toEqual([]);
+    expect((await testHarness.controller.getStatus()).limits).toBeNull();
+  });
+
   describe('a tab that was open before the block', () => {
     const openPage = { id: 7, windowId: 1, index: 0, active: true, url: blockedResearch.url };
 

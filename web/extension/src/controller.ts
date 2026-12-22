@@ -6,7 +6,13 @@ import type {
   NativeResponse,
   NormalizedDestination,
 } from './protocol';
-import { buildDynamicRules, buildFailClosedRules, type DynamicRule } from './rules';
+import { connectionFromError, type AppConnection, type ExtensionStatus } from './connection';
+import {
+  buildDynamicRules,
+  buildFailClosedRules,
+  type DynamicRule,
+  workBlockHasEnded,
+} from './rules';
 
 const policyKey = 'browserPolicy';
 const policyRevisionKey = 'browserPolicyRevision';
@@ -292,6 +298,9 @@ function policyAllows(
   destination: NormalizedDestination,
   now: Date,
 ): boolean {
+  if (workBlockHasEnded(policy, now)) {
+    return true;
+  }
   if (policy.breakEndsAt !== null && Date.parse(policy.breakEndsAt) > now.getTime()) {
     return true;
   }
@@ -307,8 +316,12 @@ function nextExpiry(policy: BrowserPolicySnapshot | null, now: Date): Date | nul
   if (policy === null) {
     return null;
   }
-  const candidates = [policy.breakEndsAt, ...policy.grants.map((grant) => grant.expiresAt)]
-    .filter((value): value is string => value !== null)
+  const candidates = [
+    policy.breakEndsAt,
+    policy.workBlock?.endsAt,
+    ...policy.grants.map((grant) => grant.expiresAt),
+  ]
+    .filter((value): value is string => typeof value === 'string')
     .map((value) => Date.parse(value))
     .filter((value) => value > now.getTime());
   return candidates.length === 0 ? null : new Date(Math.min(...candidates));
@@ -380,6 +393,7 @@ function linkToCopy(originalURL: string): string {
 export class BrowserPolicyController {
   private policyOperations: Promise<void> = Promise.resolve();
   private navigationOwners = new Map<number, NavigationOwnership>();
+  private connection: AppConnection = 'unanswered';
   private openTabChecks = new Set<number>();
   private policyGeneration = 0;
   private policyUpdatesInFlight = 0;
@@ -428,6 +442,11 @@ export class BrowserPolicyController {
           requestID,
           'get_policy',
         );
+        // Curfew that has not published rules yet still answers, so it is connected.
+        this.connection =
+          response.error === undefined || response.error === 'policy_unavailable'
+            ? 'connected'
+            : 'unanswered';
         if (response.error !== undefined) {
           return;
         }
@@ -437,10 +456,36 @@ export class BrowserPolicyController {
           response.policyRevision,
         );
         await this.sendHeartbeat();
-      } catch {
+      } catch (error) {
+        this.connection = connectionFromError(error);
         // The cached dynamic rules remain authoritative while Curfew is unavailable.
       }
     });
+  }
+
+  /** Asks Curfew again, then says whether it answered and what is limited now. */
+  async getStatus(): Promise<ExtensionStatus> {
+    await this.refreshPolicy();
+    const policy = await this.readPolicy();
+    const now = this.dependencies.now();
+    if (policy === null || workBlockHasEnded(policy, now)) {
+      return { connection: this.connection, limits: null };
+    }
+    const { workBlock, breakEndsAt } = policy;
+    return {
+      connection: this.connection,
+      limits: {
+        title: workBlock?.title ?? policy.task.title,
+        kind: workBlock === undefined ? 'task' : 'block',
+        ...(workBlock?.startedAt === undefined ? {} : { startedAt: workBlock.startedAt }),
+        ...(workBlock?.endsAt === undefined ? {} : { endsAt: workBlock.endsAt }),
+        ...(breakEndsAt !== null && Date.parse(breakEndsAt) > now.getTime() ? { breakEndsAt } : {}),
+      },
+    };
+  }
+
+  get isConnected(): boolean {
+    return this.connection === 'connected';
   }
 
   async cachePolicy(

@@ -25,7 +25,8 @@ Use this detailed description:
 > and what you will produce, and Docket and Athena can open that site or path for up to 30 minutes.
 >
 > The extension keeps its last rules when the Curfew app is unavailable, so a block stays in force.
-> It needs the Curfew app for Mac, which you can download at https://thecurfew.app.
+> Curfew Browser needs the Curfew app for Mac and does nothing without it. After you add the
+> extension, a setup page finds the app or helps you get it at https://thecurfew.app/download.
 
 ## Single purpose and permissions
 

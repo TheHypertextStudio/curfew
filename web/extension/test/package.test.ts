@@ -62,6 +62,12 @@ describe('production upload package', () => {
       'icons/icon-32.png',
       'icons/icon-48.png',
       'manifest.json',
+      'popup.css',
+      'popup.html',
+      'popup.js',
+      'setup.css',
+      'setup.html',
+      'setup.js',
       'theme-init.js',
       'tokens.css',
     ]);

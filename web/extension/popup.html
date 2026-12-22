@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Curfew</title>
+    <script src="theme-init.js"></script>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="blocker.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="sky">
+      <div class="wordmark" aria-label="Curfew">
+        <svg class="brand-mark" viewBox="0 0 48 36" aria-hidden="true">
+          <path d="M7 23a17 17 0 0 1 34 0Z" fill="var(--brand-orange)" />
+          <path d="M2 29h44v5H2z" fill="currentColor" />
+        </svg>
+        <span>Curfew</span>
+      </div>
+      <p class="sky__time" id="time-left" hidden></p>
+    </header>
+    <main class="popup">
+      <h1 class="popup__title" id="title">Checking Curfew…</h1>
+      <p class="popup__detail" id="detail"></p>
+      <button type="button" id="action" hidden></button>
+      <p id="status" role="status"></p>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
