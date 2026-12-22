@@ -46,6 +46,14 @@ struct AppNamespaceTests {
         }
     }
 
+    @Test("Package tests keep their files out of an installed Curfew's data")
+    func packageTestsUseATemporaryHome() {
+        let temporary = FileManager.default.temporaryDirectory.path
+        #expect(SharedPaths.applicationSupport.path.hasPrefix(temporary))
+        #expect(SharedPaths.widgetSharedSupport.path.hasPrefix(temporary))
+        #expect(AuditLogPaths.userDirectory.path.hasPrefix(temporary))
+    }
+
     @Test(
         "Activity history migration reads the historical group rather than the widget destination"
     )
