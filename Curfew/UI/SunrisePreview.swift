@@ -63,11 +63,19 @@ extension CurfewAppModel {
         }
         let calendar = Calendar.current
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: currentTime) ?? currentTime
-        let rule = settings.schedule.rule(for: tomorrow, calendar: calendar)
-        let minutes = rule.isDayOff ? 7 * 60 : rule.unlockMinutes % (24 * 60)
+        let minutes = previewUnlockMinutes
         return calendar.date(
             bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: tomorrow
         ) ?? tomorrow
+    }
+
+    /// When tomorrow unlocks, in minutes after midnight, for the still
+    /// previews. A day off previews 7 AM.
+    var previewUnlockMinutes: Int {
+        let calendar = Calendar.current
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: currentTime) ?? currentTime
+        let rule = settings.schedule.rule(for: tomorrow, calendar: calendar)
+        return rule.isDayOff ? 7 * 60 : rule.unlockMinutes % (24 * 60)
     }
 }
 

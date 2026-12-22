@@ -20,9 +20,11 @@ struct RestScreenPreview: Equatable {
     var curfew: Date
     var unlock: Date
 
-    /// 9:41 PM tonight, after a 6:00 PM curfew, unlocking at 7:00 AM.
+    /// 9:41 PM tonight, after a 6:00 PM curfew, unlocking tomorrow at
+    /// `unlockMinutes` after midnight.
     static func tonight(
-        _ subject: Subject, near reference: Date, calendar: Calendar = .current
+        _ subject: Subject, near reference: Date, unlockMinutes: Int = 7 * 60,
+        calendar: Calendar = .current
     ) -> RestScreenPreview {
         let day = calendar.startOfDay(for: reference)
         func at(_ hour: Int, _ minute: Int, days: Int = 0) -> Date {
@@ -31,7 +33,8 @@ struct RestScreenPreview: Equatable {
                 ?? base
         }
         return RestScreenPreview(
-            subject: subject, now: at(21, 41), curfew: at(18, 0), unlock: at(7, 0, days: 1)
+            subject: subject, now: at(21, 41), curfew: at(18, 0),
+            unlock: at(unlockMinutes / 60, unlockMinutes % 60, days: 1)
         )
     }
 

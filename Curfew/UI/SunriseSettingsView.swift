@@ -30,9 +30,7 @@ struct SunriseSettingsView: View {
     private var previewSection: some View {
         Section {
             SunrisePreviewScene()
-                .frame(width: 1440, height: 900)
-                .scaleEffect(0.42, anchor: .topLeading)
-                .frame(width: 1440 * 0.42, height: 900 * 0.42, alignment: .topLeading)
+                .fittedDisplayPreview()
                 .clipShape(RoundedRectangle(cornerRadius: CurfewRadius.control, style: .continuous))
                 .opacity(model.isSunriseEnabled ? 1 : 0.45)
                 .frame(maxWidth: .infinity)
