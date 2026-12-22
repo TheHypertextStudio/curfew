@@ -1,0 +1,440 @@
+{
+  "$schema": "https://raw.githubusercontent.com/TheHypertextStudio/product-standards/main/schemas/collateral-matrix.schema.json",
+  "schema_version": 2,
+  "product": "curfew",
+  "default_locale": "en-US",
+  "clock": "2026-01-06T09:41:00",
+  "timezone": "America/Los_Angeles",
+  "targets": [
+    {
+      "platform": "macos",
+      "stack": "mac-app",
+      "scheme": "Curfew",
+      "configuration": "Debug",
+      "settle_seconds": 0.6,
+      "demo": { "env": { "CURFEW_DEMO_FIXTURE": "1", "CURFEW_DEMO_STAY_BEHIND": "1" } },
+      "form_factors": { "default": { "window": "default" }, "minimum": { "window": "minimum" } },
+      "appearances": ["light", "dark"],
+      "locales": ["en-US"],
+      "moments": [
+        { "id": "today", "kind": "home", "env": { "CURFEW_DEMO_SCENARIO": "overview" } },
+        {
+          "id": "schedule",
+          "kind": "core",
+          "env": { "CURFEW_DEMO_SCENARIO": "configuration" }
+        },
+        {
+          "id": "journal",
+          "kind": "core",
+          "clock": "2026-01-27T09:41:00",
+          "env": { "CURFEW_DEMO_SCENARIO": "this-week" }
+        },
+        {
+          "id": "setup-account",
+          "kind": "sign-in",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "getting-started",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_SETUP_STEP": "account"
+          }
+        },
+        {
+          "id": "setup-welcome",
+          "kind": "onboarding",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "getting-started",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_SETUP_STEP": "welcome"
+          }
+        },
+        {
+          "id": "setup-pitch",
+          "kind": "onboarding",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "getting-started",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_SETUP_STEP": "pitch"
+          }
+        },
+        {
+          "id": "setup-schedule",
+          "kind": "onboarding",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "getting-started",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_SETUP_STEP": "schedule"
+          }
+        },
+        {
+          "id": "setup-reflection",
+          "kind": "onboarding",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "getting-started",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_SETUP_STEP": "reflection"
+          }
+        },
+        {
+          "id": "setup-sunrise",
+          "kind": "onboarding",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "getting-started",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_SETUP_STEP": "sunrise"
+          }
+        },
+        {
+          "id": "setup-permissions",
+          "kind": "onboarding",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "getting-started",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_SETUP_STEP": "permissions"
+          }
+        },
+        {
+          "id": "setup-warnings",
+          "kind": "onboarding",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "getting-started",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_SETUP_STEP": "warnings"
+          }
+        },
+        {
+          "id": "setup-integrations",
+          "kind": "onboarding",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "getting-started",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_SETUP_STEP": "integrations"
+          }
+        },
+        {
+          "id": "setup-background",
+          "kind": "onboarding",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "getting-started",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_SETUP_STEP": "background"
+          }
+        },
+        {
+          "id": "setup-ready",
+          "kind": "onboarding",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "getting-started",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_SETUP_STEP": "ready"
+          }
+        },
+        {
+          "id": "warning-early",
+          "kind": "component",
+          "clock": "2026-01-06T17:30:00",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "early-warning",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1"
+          }
+        },
+        {
+          "id": "warning-last",
+          "kind": "component",
+          "clock": "2026-01-06T17:58:00",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "warning",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1"
+          }
+        },
+        {
+          "id": "close-out",
+          "kind": "takeover",
+          "clock": "2026-01-06T18:04:00",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "lockout",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_STATE": "rest-continuity"
+          }
+        },
+        {
+          "id": "lock",
+          "kind": "takeover",
+          "clock": "2026-01-06T21:41:00",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "lockout",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_STATE": "rest-night"
+          }
+        },
+        {
+          "id": "override-wait",
+          "kind": "takeover",
+          "clock": "2026-01-06T21:41:00",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "lockout",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_STATE": "override-cooldown"
+          }
+        },
+        {
+          "id": "override-ready",
+          "kind": "takeover",
+          "clock": "2026-01-06T21:46:00",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "lockout",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_STATE": "override-ready"
+          }
+        },
+        {
+          "id": "sunrise",
+          "kind": "takeover",
+          "clock": "2026-01-06T08:01:00",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "lockout",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_STATE": "rest-morning"
+          }
+        },
+        {
+          "id": "settings-general",
+          "kind": "settings",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "settings",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_STATE": "ready",
+            "CURFEW_DEMO_SETTINGS_SECTION": "general"
+          }
+        },
+        {
+          "id": "settings-enforcement",
+          "kind": "settings",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "settings",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_STATE": "ready",
+            "CURFEW_DEMO_SETTINGS_SECTION": "enforcement"
+          }
+        },
+        {
+          "id": "settings-rest-screen",
+          "kind": "settings",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "settings",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_STATE": "ready",
+            "CURFEW_DEMO_SETTINGS_SECTION": "restScreen"
+          }
+        },
+        {
+          "id": "settings-sunrise",
+          "kind": "settings",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "settings",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_STATE": "ready",
+            "CURFEW_DEMO_SETTINGS_SECTION": "sunrise"
+          }
+        },
+        {
+          "id": "settings-work-blocks",
+          "kind": "settings",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "settings",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_STATE": "ready",
+            "CURFEW_DEMO_SETTINGS_SECTION": "workBlocks"
+          }
+        },
+        {
+          "id": "settings-integrations",
+          "kind": "settings",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "settings",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_STATE": "ready",
+            "CURFEW_DEMO_SETTINGS_SECTION": "integrations"
+          }
+        }
+      ],
+      "stories": [
+        {
+          "id": "first-setup",
+          "kind": "onboarding",
+          "fps": 60,
+          "min_fps": 30,
+          "max_duration_s": 90,
+          "formats": ["mp4"],
+          "extract_beats": true,
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "getting-started",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_SETUP_WALKTHROUGH": "1"
+          }
+        },
+        {
+          "id": "override-wait",
+          "kind": "takeover",
+          "fps": 60,
+          "min_fps": 30,
+          "max_duration_s": 30,
+          "formats": ["mp4"],
+          "extract_beats": true,
+          "clock": "2026-01-06T21:41:00",
+          "env": {
+            "CURFEW_DEMO_SCENARIO": "lockout",
+            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
+            "CURFEW_DEMO_STATE": "rest-night"
+          }
+        }
+      ],
+      "exclude": [
+        {
+          "moment": "setup-account",
+          "appearance": "light",
+          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
+        },
+        {
+          "moment": "setup-welcome",
+          "appearance": "light",
+          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
+        },
+        {
+          "moment": "setup-pitch",
+          "appearance": "light",
+          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
+        },
+        {
+          "moment": "setup-schedule",
+          "appearance": "light",
+          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
+        },
+        {
+          "moment": "setup-reflection",
+          "appearance": "light",
+          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
+        },
+        {
+          "moment": "setup-sunrise",
+          "appearance": "light",
+          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
+        },
+        {
+          "moment": "setup-permissions",
+          "appearance": "light",
+          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
+        },
+        {
+          "moment": "setup-warnings",
+          "appearance": "light",
+          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
+        },
+        {
+          "moment": "setup-integrations",
+          "appearance": "light",
+          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
+        },
+        {
+          "moment": "setup-background",
+          "appearance": "light",
+          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
+        },
+        {
+          "moment": "setup-ready",
+          "appearance": "light",
+          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
+        },
+        {
+          "moment": "warning-early",
+          "appearance": "light",
+          "reason": "Drawn over its own night or sunrise sky, which is the same in light and dark"
+        },
+        {
+          "moment": "warning-early",
+          "form_factor": "minimum",
+          "reason": "Drawn at a display's size, or at the notice's one size, so the window size does not change it"
+        },
+        {
+          "moment": "warning-last",
+          "appearance": "light",
+          "reason": "Drawn over its own night or sunrise sky, which is the same in light and dark"
+        },
+        {
+          "moment": "warning-last",
+          "form_factor": "minimum",
+          "reason": "Drawn at a display's size, or at the notice's one size, so the window size does not change it"
+        },
+        {
+          "moment": "close-out",
+          "appearance": "light",
+          "reason": "Drawn over its own night or sunrise sky, which is the same in light and dark"
+        },
+        {
+          "moment": "close-out",
+          "form_factor": "minimum",
+          "reason": "Drawn at a display's size, or at the notice's one size, so the window size does not change it"
+        },
+        {
+          "moment": "lock",
+          "appearance": "light",
+          "reason": "Drawn over its own night or sunrise sky, which is the same in light and dark"
+        },
+        {
+          "moment": "lock",
+          "form_factor": "minimum",
+          "reason": "Drawn at a display's size, or at the notice's one size, so the window size does not change it"
+        },
+        {
+          "moment": "override-wait",
+          "appearance": "light",
+          "reason": "Drawn over its own night or sunrise sky, which is the same in light and dark"
+        },
+        {
+          "moment": "override-wait",
+          "form_factor": "minimum",
+          "reason": "Drawn at a display's size, or at the notice's one size, so the window size does not change it"
+        },
+        {
+          "moment": "override-ready",
+          "appearance": "light",
+          "reason": "Drawn over its own night or sunrise sky, which is the same in light and dark"
+        },
+        {
+          "moment": "override-ready",
+          "form_factor": "minimum",
+          "reason": "Drawn at a display's size, or at the notice's one size, so the window size does not change it"
+        },
+        {
+          "moment": "sunrise",
+          "appearance": "light",
+          "reason": "Drawn over its own night or sunrise sky, which is the same in light and dark"
+        },
+        {
+          "moment": "sunrise",
+          "form_factor": "minimum",
+          "reason": "Drawn at a display's size, or at the notice's one size, so the window size does not change it"
+        },
+        {
+          "story": "first-setup",
+          "appearance": "light",
+          "reason": "Drawn over its own night or sunrise sky, which is the same in light and dark"
+        },
+        {
+          "story": "first-setup",
+          "form_factor": "minimum",
+          "reason": "One recording at the default size shows the whole story"
+        },
+        {
+          "story": "override-wait",
+          "appearance": "light",
+          "reason": "Drawn over its own night or sunrise sky, which is the same in light and dark"
+        },
+        {
+          "story": "override-wait",
+          "form_factor": "minimum",
+          "reason": "One recording at the default size shows the whole story"
+        }
+      ]
+    }
+  ]
+}

@@ -68,7 +68,7 @@ extension CurfewAppModel {
     /// They hold still while locked, on a day off and while Curfew is off.
     var isHorizonDayRunning: Bool {
         (state.phase == .working || state.phase == .warning)
-            && isEnforcementRunning && !isEnforcingLockout
+            && presentsEnforcement && !isEnforcingLockout
     }
 
     var restPresentation: RestPresentationSnapshot {

@@ -10,6 +10,14 @@
       }
     },
     {
+      "identity" : "release-engineering",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/TheHypertextStudio/release-engineering",
+      "state" : {
+        "revision" : "0501f9e1e6e4efb338ce29395445a038d8497795"
+      }
+    },
+    {
       "identity" : "sparkle",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sparkle-project/Sparkle",

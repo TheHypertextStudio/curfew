@@ -172,13 +172,26 @@ struct CurfewApp: App {
     /// `NSApplication.appearance` assignment doesn't reliably re-render). Only
     /// active in Debug demo launches; the shipping app always returns `nil` and
     /// follows Light/Dark Mode.
+    /// A collateral capture sets it from the matrix instead.
     private static var demoColorScheme: ColorScheme? {
         #if DEBUG
             let env = ProcessInfo.processInfo.environment
             guard CurfewLaunchBehavior.demoScenario(environment: env) != nil else {
                 return nil
             }
-            return env["CURFEW_DEMO_APPEARANCE"] == "dark" ? .dark : .light
+            let isDark = CurfewCollateralHost.isDark
+                ?? (env["CURFEW_DEMO_APPEARANCE"] == "dark")
+            return isDark ? .dark : .light
+        #else
+            nil
+        #endif
+    }
+
+    /// The date and time a collateral capture shows, or `nil` to follow the
+    /// wall clock, as every other launch does.
+    private static var captureClock: Date? {
+        #if DEBUG
+            CurfewCollateralHost.clock
         #else
             nil
         #endif
@@ -209,7 +222,8 @@ struct CurfewApp: App {
     }
 
     private static let presentation = CurfewLaunchBehavior.presentation(
-        hostsUnitTests: RuntimeEnvironment.hostsUnitTests
+        hostsUnitTests: RuntimeEnvironment.hostsUnitTests,
+        staysBehind: RuntimeEnvironment.staysBehindForCapture
     )
 
     private static var suppressesOrdinaryWindows: Bool {
@@ -234,9 +248,7 @@ struct CurfewApp: App {
                 _model = State(wrappedValue: model)
                 let delegate = appDelegate
                 let demoAppearance: NSAppearance.Name =
-                    ProcessInfo.processInfo.environment["CURFEW_DEMO_APPEARANCE"] == "dark"
-                        ? .darkAqua
-                        : .aqua
+                    Self.demoColorScheme == .dark ? .darkAqua : .aqua
                 DispatchQueue.main.async {
                     delegate.model = model
                     // Demo/capture builds only: pin a deterministic appearance so
@@ -247,6 +259,7 @@ struct CurfewApp: App {
                     NSApplication.shared.appearance = NSAppearance(named: demoAppearance)
                     model.applyDemoScenario(scenario)
                     Self.installStatusMenu(model: model)
+                    CurfewCollateralHost.run(model: model, scenario: scenario)
                 }
                 return
             }
@@ -335,59 +348,20 @@ struct CurfewApp: App {
         // Suppressed at launch; setup is opened on request through any available
         // scene, and can dismiss itself without a main workspace window.
         Window(GettingStartedCopy.windowTitle, id: CurfewAppModel.gettingStartedWindowID) {
-            GettingStartedView(makeAccount: { accountEnrollment.controller })
-                .environment(model)
-                .environment(\.areDisplaysAsleep, displayActivityState.areDisplaysAsleep)
-                .curfewTheme(model)
-                .appWindowRouting(using: model.appRouter)
-                .preferredColorScheme(Self.demoColorScheme)
+            GettingStartedView(
+                makeAccount: { accountEnrollment.controller },
+                now: { [clock = Self.captureClock] in clock ?? Date() }
+            )
+            .environment(model)
+            .environment(\.areDisplaysAsleep, displayActivityState.areDisplaysAsleep)
+            .curfewTheme(model)
+            .appWindowRouting(using: model.appRouter)
+            .preferredColorScheme(Self.demoColorScheme)
         }
         .defaultSize(GettingStartedLayout.windowSize)
         // Setup's sky runs to every edge of the window, under the title bar.
         .windowStyle(.hiddenTitleBar)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(Self.backgroundLaunch ? .disabled : .automatic)
-    }
-}
-
-private struct MainWorkspaceCommands: Commands {
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismissWindow) private var dismissWindow
-    @Environment(\.openSettings) private var openSettings
-    @FocusedBinding(\.workspaceSection) private var focusedSection
-    let delegate: AppDelegate
-    let model: CurfewAppModel
-
-    var body: some Commands {
-        delegate.openMainWindow = { openWindow(id: MainWorkspaceSection.windowID) }
-        // The app's commands exist from launch even when no window ever opens,
-        // so they, not a window, hand the router SwiftUI's scene actions. The
-        // AppKit menu bar menu routes through it.
-        model.appRouter.registerWindowActions(
-            open: { openWindow(id: $0) }, dismiss: { dismissWindow(id: $0) }
-        )
-        model.appRouter.registerSettingsOpener { openSettings() }
-        return Group {
-            CommandGroup(after: .windowArrangement) {
-                Button("Open Curfew") { openWindow(id: MainWorkspaceSection.windowID) }
-            }
-            CommandGroup(before: .sidebar) {
-                ForEach(MainWorkspaceSection.allCases) { section in
-                    Button(section.title) { show(section) }
-                        .keyboardShortcut(section.shortcut, modifiers: .command)
-                }
-                Divider()
-            }
-        }
-    }
-
-    /// Selects `section` in the open window, or opens the window on it.
-    private func show(_ section: MainWorkspaceSection) {
-        if focusedSection != nil {
-            focusedSection = section
-        } else {
-            model.requestedWorkspaceSection = section
-            openWindow(id: MainWorkspaceSection.windowID)
-        }
     }
 }

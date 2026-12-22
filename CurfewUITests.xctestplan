@@ -15,7 +15,7 @@
         "name" : "CurfewUITests"
       },
       "skippedTests" : [
-        "MarketingCaptureTests"
+        "StateReviewTests"
       ]
     }
   ],

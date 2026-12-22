@@ -53,12 +53,16 @@ test('There are two runtime flavors, with explicit storage compatibility indepen
   );
 });
 
-test('Capture entrypoints build isolated unsigned fixtures and never stop installed Curfew', () => {
-  for (const name of ['scripts/capture-marketing.sh', 'scripts/capture-video.sh']) {
-    const script = read(name);
-    assert.match(script, /CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO/);
-    assert.match(script, /derivedDataPath build\/capture/);
-    assert.doesNotMatch(script, /pkill/);
+test('Collateral shows only the demo fixture and never brings it forward', () => {
+  const { targets } = JSON.parse(read('collateral/matrix.json'));
+  for (const target of targets) {
+    assert.equal(target.configuration, 'Debug');
+    assert.equal(target.demo.env.CURFEW_DEMO_FIXTURE, '1');
+    assert.equal(target.demo.env.CURFEW_DEMO_STAY_BEHIND, '1');
+    for (const item of [...target.moments, ...target.stories]) {
+      assert.ok(item.env.CURFEW_DEMO_SCENARIO, `${item.id} names its scenario`);
+      assert.notEqual(item.env.CURFEW_DEMO_SCENARIO, 'background-enforcement');
+    }
   }
 });
 

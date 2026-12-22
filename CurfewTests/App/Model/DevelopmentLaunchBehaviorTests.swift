@@ -53,6 +53,14 @@ struct DevelopmentLaunchBehaviorTests {
         #expect(ordinary.opensWindowsOnLaunch)
     }
 
+    @Test("A capture that stays behind opens its windows but can never take the keyboard")
+    func captureCannotActivate() {
+        let capture = CurfewLaunchBehavior.presentation(hostsUnitTests: false, staysBehind: true)
+        #expect(capture.activationPolicy == .prohibited)
+        #expect(!capture.showsMenuBarItem)
+        #expect(capture.opensWindowsOnLaunch)
+    }
+
     @Test("Only a Debug build takes the test configuration variable as proof of a test host")
     func hostPresentationNeedsDebugOrLoadedRuntime() {
         let injected = ["XCTestConfigurationFilePath": "/tmp/run.xctestconfiguration"]
