@@ -144,6 +144,17 @@ body {
   font-size: var(--type-small);
 }
 
+/* The checkmark says it to everyone who can see it, so the words are only for
+   screen readers. A failed copy has no icon and keeps its words. */
+.domain[data-copied] .domain__copied {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .context {
   display: flex;
   align-items: center;
