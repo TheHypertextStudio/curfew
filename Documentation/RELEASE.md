@@ -74,9 +74,13 @@ against `commit_scopes` in `studio.yaml`. The scopes are `app`, `ci`, `docs`,
 Each release has one notes file, `release-notes/<version>.md`. The candidate job
 copies it into the candidate, and promotion refuses a version without it. The
 GitHub Release shows the file as written, and the website renders the same file
-at `/releases/<version>` and lists every version at `/releases`. Write the notes
-in plain language with lines such as "Fixed ..." and "... now ...", and add the
-file in the change that bumps the version.
+at `/releases/<version>` and lists every version at `/releases`. The download
+button takes its version from the newest notes file, so it needs no edit for a
+release. If you publish the website by itself, use a commit whose newest notes
+are for a public release, or the button will point to a missing file.
+
+Write the notes in plain language with lines such as "Fixed ..." and
+"... now ...", and add the file in the change that bumps the version.
 
 ### Candidate, beta and promotion
 

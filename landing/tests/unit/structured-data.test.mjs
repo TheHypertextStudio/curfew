@@ -39,7 +39,7 @@ test('the FAQ data repeats exactly the questions the page shows', () => {
     assert.doesNotMatch(entry.acceptedAnswer.text, /[<>]|&amp;|\s{2}/);
   }
   const install = faq.find((entry) => entry.name === 'How do I install it?');
-  assert.match(install.acceptedAnswer.text, /find it on the download page/);
+  assert.match(install.acceptedAnswer.text, /Get it from the download page/);
 });
 
 test('the serialized data cannot close its script element early', () => {
