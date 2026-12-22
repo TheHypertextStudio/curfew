@@ -40,7 +40,7 @@ extension CurfewUITests {
         )
         XCTAssertTrue(app.staticTexts["Needs attention"].exists, file: file, line: line)
         XCTAssertTrue(app.staticTexts[
-            "The Curfew helper isn't set up, so curfew only holds while Curfew is open."
+            "The Curfew helper isn't set up, so this Mac only locks while Curfew is open."
         ].exists, file: file, line: line)
         XCTAssertTrue(app.buttons["Set up the Curfew helper"].exists, file: file, line: line)
     }

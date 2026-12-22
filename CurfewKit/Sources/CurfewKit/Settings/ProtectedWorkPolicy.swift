@@ -292,7 +292,7 @@ public extension ProtectedWorkPolicy {
 
     /// Reads the mirror, falling back to ``default`` for a missing or
     /// malformed file. Failing to `default` rather than to "protect nothing"
-    /// is deliberate: a corrupt mirror must not turn into a licence to kill
+    /// is deliberate: a corrupt mirror must not turn into a license to kill
     /// the user's terminals.
     static func loadMirror(
         from url: URL = SharedPaths.protectedWorkPolicySnapshot

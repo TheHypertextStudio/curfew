@@ -169,14 +169,14 @@ struct GettingStartedCopyTests {
     @Test("The permission screen asks for Accessibility alone, with one line saying why")
     func permissionLine() {
         #expect(GettingStartedCopy.accessibilityLine
-            == "It needs Accessibility, so shortcuts can't get past it.")
+            == "Allow Accessibility, so shortcuts can't dismiss the lock.")
     }
 
-    @Test("The account screen offers this Mac only and a licence key")
+    @Test("The account screen offers this Mac only and a license key")
     func account() {
         #expect(GettingStartedCopy.signIn == "Sign in")
         #expect(GettingStartedCopy.useLocally == "Use on this Mac only")
-        #expect(GettingStartedCopy.haveLicenceKey == "I have a licence key")
+        #expect(GettingStartedCopy.haveLicenseKey == "I have a license key")
     }
 
     @Test("The account screen lists what signing in adds without overpromising phone controls")

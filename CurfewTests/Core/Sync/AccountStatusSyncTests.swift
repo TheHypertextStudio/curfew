@@ -268,9 +268,9 @@ final class AccountStatusSyncTests: XCTestCase {
         ))
 
         engine.noteLocalSettingsChanged()
-        transport.sendRejected("Curfew needs you to sign in again.")
+        transport.sendRejected("Sign in again to sync this Mac.")
         transport.sendSuccessfulPoll(at: Date(timeIntervalSince1970: 1_800_000_123))
-        XCTAssertEqual(engine.syncStatus, .rejected("Curfew needs you to sign in again."))
+        XCTAssertEqual(engine.syncStatus, .rejected("Sign in again to sync this Mac."))
 
         await engine.reconnectAfterAuthentication(enrollment: AccountDeviceEnrollment(
             deviceID: deviceID,

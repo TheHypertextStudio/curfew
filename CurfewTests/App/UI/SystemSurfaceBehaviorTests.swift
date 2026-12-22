@@ -187,12 +187,12 @@ struct AccountConnectionPresentationTests {
 
     @Test("Rejected account status explains the same-account repair")
     func rejectedAccountStatusOffersRepair() {
-        #expect(AccountSyncStatus.rejected("Curfew needs you to sign in again.")
+        #expect(AccountSyncStatus.rejected("Sign in again to sync this Mac.")
             .requiresSameAccountSignIn)
         #expect(!AccountSyncStatus.rejected("Curfew Account access was rejected.")
             .requiresSameAccountSignIn)
         #expect(AccountConnectionPresentation
-            .resolve(.rejected("Curfew needs you to sign in again.")) == .init(
+            .resolve(.rejected("Sign in again to sync this Mac.")) == .init(
                 title: "Reconnect this Mac to Curfew",
                 detail: "Curfew cannot authenticate this Mac right now. "
                     + "Sign in again with the same account to restore remote control. "

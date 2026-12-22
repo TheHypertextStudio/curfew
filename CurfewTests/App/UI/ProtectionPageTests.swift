@@ -9,7 +9,7 @@ struct ProtectionPageTests {
         let page = ProtectionPage(Inputs(setupFinished: true, helper: .ready, shortcuts: .active))
         #expect(page.order == [.helper, .shortcuts])
         #expect(page.offersReview)
-        #expect(page.verdict.title == "Curfew will hold tonight")
+        #expect(page.verdict.title == "This Mac is ready for curfew")
         #expect(page.verdict.isSettled)
         #expect(page.prominent == nil)
     }
@@ -22,7 +22,7 @@ struct ProtectionPageTests {
         #expect(page.order == [.setup, .helper, .shortcuts])
         #expect(page.prominent == .setup)
         #expect(!page.offersReview)
-        #expect(page.verdict.title == "Curfew isn't keeping your schedule yet")
+        #expect(page.verdict.title == "Your schedule isn't on yet")
         #expect(!page.verdict.isSettled)
     }
 
@@ -38,11 +38,11 @@ struct ProtectionPageTests {
         let one = ProtectionPage(Inputs(
             setupFinished: true, helper: .attention, shortcuts: .active
         ))
-        #expect(one.verdict.title == "Curfew needs one thing from you")
+        #expect(one.verdict.title == "One thing to fix")
         let two = ProtectionPage(Inputs(
             setupFinished: true, helper: .attention, shortcuts: .needsFix
         ))
-        #expect(two.verdict.title == "Curfew needs two things from you")
+        #expect(two.verdict.title == "Two things to fix")
         #expect(two.prominent == .helper)
     }
 
@@ -67,7 +67,7 @@ struct ProtectionPageTests {
     @Test("A helper that is still starting is not a problem but is not settled")
     func startingHelper() {
         let page = ProtectionPage(Inputs(setupFinished: true, helper: .working, shortcuts: .active))
-        #expect(page.verdict.title == "Curfew will hold tonight")
+        #expect(page.verdict.title == "This Mac is ready for curfew")
         #expect(page.verdict.detail == "The Curfew helper is still starting.")
         #expect(page.prominent == nil)
     }
@@ -76,7 +76,7 @@ struct ProtectionPageTests {
     func pausedShortcuts() {
         let page = ProtectionPage(Inputs(setupFinished: true, helper: .ready, shortcuts: .paused))
         #expect(page.order == [.shortcuts, .helper])
-        #expect(page.verdict.title == "Curfew needs one thing from you")
+        #expect(page.verdict.title == "One thing to fix")
         #expect(page.prominent == nil)
     }
 }

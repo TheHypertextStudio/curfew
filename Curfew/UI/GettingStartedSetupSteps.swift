@@ -5,7 +5,7 @@ import SwiftUI
 // MARK: Account
 
 /// The first screen: what an account carries, the sign-in's live state, and
-/// a licence key that unlocks Curfew Plus as soon as it is pasted.
+/// a license key that unlocks Curfew Plus as soon as it is pasted.
 /// The buttons (Sign in, Use on this Mac only) are the scaffold's.
 struct GettingStartedAccountContent: View {
     @Environment(CurfewAppModel.self) private var model
@@ -56,7 +56,7 @@ struct GettingStartedAccountContent: View {
                     }
                     .transition(.opacity)
                 } else if model.licenseGate.isPlusUnlocked {
-                    GettingStartedStatus(text: GettingStartedCopy.licenceActive, done: true)
+                    GettingStartedStatus(text: GettingStartedCopy.licenseActive, done: true)
                         .transition(.opacity.combined(with: .scale(scale: 0.92)))
                 } else if showsKey {
                     keyField.transition(.opacity)
@@ -65,7 +65,7 @@ struct GettingStartedAccountContent: View {
                         withAnimation(.snappy(duration: 0.25)) { showsKey = true }
                         keyFocused = true
                     } label: {
-                        Label(GettingStartedCopy.haveLicenceKey, systemImage: "key")
+                        Label(GettingStartedCopy.haveLicenseKey, systemImage: "key")
                     }
                     .buttonStyle(.plain)
                     .sundownFont(.body, size: metrics.small)
@@ -101,7 +101,7 @@ struct GettingStartedAccountContent: View {
 
     private var keyField: some View {
         VStack(spacing: GettingStartedLayout.spacing4) {
-            TextField(GettingStartedCopy.licenceKeyPlaceholder, text: $key)
+            TextField(GettingStartedCopy.licenseKeyPlaceholder, text: $key)
                 .textFieldStyle(.plain)
                 .sundownFont(.body, size: metrics.small)
                 .multilineTextAlignment(.center)
@@ -120,7 +120,7 @@ struct GettingStartedAccountContent: View {
                         activate(showingErrors: false)
                     }
                 }
-                .accessibilityLabel(GettingStartedCopy.licenceKeyPlaceholder)
+                .accessibilityLabel(GettingStartedCopy.licenseKeyPlaceholder)
             Text(model.licenseActivation.error ?? " ")
                 .sundownFont(.body, size: metrics.small)
                 .opacity(model.licenseActivation.error == nil ? 0 : 1)

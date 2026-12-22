@@ -95,7 +95,7 @@ struct SunriseWakeStatusCopyTests {
         #expect(SunriseWakeStatusCopy.shutdownWarning(autoShutdownEnabled: true, wakeEnabled: true)
             ==
             "Auto-shutdown is on. A Mac that has shut down can't wake, "
-            + "so Sunrise waits until you turn it on.")
+            + "so Sunrise starts when you turn it on.")
         #expect(SunriseWakeStatusCopy.shutdownWarning(
             autoShutdownEnabled: false,
             wakeEnabled: true

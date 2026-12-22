@@ -5,7 +5,7 @@ import SwiftUI
 /// First-run setup, hosted by the `getting-started` window.
 ///
 /// One sky and one thing per screen, in ``FirstRunStep/order``:
-/// sign in (or this Mac only, or a licence key); the welcome, whose sky plays
+/// sign in (or this Mac only, or a license key); the welcome, whose sky plays
 /// one day; what Curfew does; bedtime; the questions at curfew; Sunrise; the
 /// Accessibility grant, which commits setup; the warnings; notifications and
 /// the Curfew helper; tools that start work blocks; open at login and the menu

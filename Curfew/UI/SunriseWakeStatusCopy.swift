@@ -74,7 +74,7 @@ nonisolated struct SunriseWakeStatusCopy: Equatable {
     static func shutdownWarning(autoShutdownEnabled: Bool, wakeEnabled: Bool) -> String? {
         guard autoShutdownEnabled, wakeEnabled else { return nil }
         return "Auto-shutdown is on. A Mac that has shut down can't wake, "
-            + "so Sunrise waits until you turn it on."
+            + "so Sunrise starts when you turn it on."
     }
 
     /// "6:30 AM today", "6:30 AM tomorrow" or "6:30 AM on Thursday", in the

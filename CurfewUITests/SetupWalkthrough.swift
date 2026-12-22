@@ -51,7 +51,7 @@ enum SetupWalkthrough {
         )
         press(
             app.buttons["Continue"],
-            until: app.staticTexts["Let Curfew hold the lock."],
+            until: app.staticTexts["Let Curfew lock this Mac."],
             timeout: timeout
         )
     }

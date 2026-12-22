@@ -21,7 +21,7 @@ enum LicenseActivationError: LocalizedError {
     /// mismatched against the signer.
     case invalidSignature
     /// Signature is valid but the payload's `product` field names a
-    /// different Curfew SKU — e.g. a Team licence presented to a Pro build.
+    /// different Curfew SKU — e.g. a Team license presented to a Pro build.
     case wrongProduct
     case expired
     /// The app was built with the placeholder public key still in place.
@@ -93,7 +93,7 @@ final class LicenseGate {
     /// the former `licenseGate.$activatedKey` Combine subscription.
     @ObservationIgnored var onActivationChange: (() -> Void)?
 
-    /// Convenience: `true` when a verified licence is stored. The whole
+    /// Convenience: `true` when a verified license is stored. The whole
     /// Pro gate flows through this one flag so the rest of the code
     /// never touches the crypto types.
     var isProUnlocked: Bool {
@@ -131,7 +131,7 @@ final class LicenseGate {
         }
     #endif
 
-    /// Re-verifies any persisted licence string on app launch. Failures
+    /// Re-verifies any persisted license string on app launch. Failures
     /// are silent — a malformed stored key simply leaves `activatedKey`
     /// nil so the user re-enters when visiting Settings → License.
     func loadStoredKey() {
@@ -139,7 +139,7 @@ final class LicenseGate {
         activatedKey = try? verified(stored)
     }
 
-    /// Re-runs verification against the persisted licence so a UserDefaults
+    /// Re-runs verification against the persisted license so a UserDefaults
     /// tamper or a clock-rollback can't keep Pro alive indefinitely. Called
     /// from day-rollover bookkeeping. Live expiry reevaluation runs separately
     /// on the display clock and return from sleep. Safe to call at any time;
@@ -179,7 +179,7 @@ final class LicenseGate {
         return true
     }
 
-    /// Verifies and (on success) persists the given licence string.
+    /// Verifies and (on success) persists the given license string.
     /// Failure surfaces via `activationError` for the UI to display.
     ///
     /// User-facing entry point — called from the Activate button, where a
@@ -232,7 +232,7 @@ final class LicenseGate {
         return key
     }
 
-    /// Clears the in-memory licence and removes the persisted string.
+    /// Clears the in-memory license and removes the persisted string.
     /// Plus features immediately lock down via the `isPlusUnlocked` flip.
     func deactivate() {
         activatedKey = nil
@@ -286,7 +286,7 @@ final class LicenseGate {
 private extension Data {
     /// Decodes a base64url-encoded string (URL-safe alphabet, optional
     /// missing `=` padding). Used by `LicenseGate.verified` to split
-    /// the two halves of the licence key format.
+    /// the two halves of the license key format.
     init?(base64URLEncoded string: String) {
         var normalized = string
             .replacingOccurrences(of: "-", with: "+")

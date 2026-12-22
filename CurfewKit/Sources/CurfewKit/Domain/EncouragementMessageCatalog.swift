@@ -103,7 +103,7 @@ public struct VoicePack: Equatable, Sendable, Identifiable {
         presenceBody: "You're at this Mac but haven't touched it in a while. "
             + "Pick it back up, or take a proper break.",
         lockedHeadline: "That's enough for today.",
-        overrideQuestion: "What needs you tonight?",
+        overrideQuestion: "What do you need to finish?",
         released: "Curfew's over. Good to see you.",
         closeOutTitle: "Before you go",
         closeOutSubtitle: "A few minutes now make tomorrow easier.",

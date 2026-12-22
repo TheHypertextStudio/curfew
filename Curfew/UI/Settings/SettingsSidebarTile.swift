@@ -64,7 +64,7 @@ struct SettingsTile: View {
 }
 
 /// The line at the top of Protection: one tile and one sentence that say
-/// whether curfew will hold tonight. A night sky when it will, dusk when the
+/// whether this Mac is ready for curfew. A night sky when it is, dusk when the
 /// person still has something to do.
 struct ProtectionVerdictCard: View {
     let verdict: ProtectionPage.Verdict
