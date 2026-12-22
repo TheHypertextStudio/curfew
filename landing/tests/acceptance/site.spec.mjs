@@ -97,6 +97,9 @@ async function newestReleases() {
   });
 }
 
+// The site turns straight quotes in the notes into curly ones.
+const straightQuotes = (text) => text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
+
 const escaped = (version) => version.replaceAll('.', '\\.');
 
 test('every version in release-notes has its own page, newest first', async ({ page }) => {
@@ -115,7 +118,9 @@ test('every version in release-notes has its own page, newest first', async ({ p
     .click();
   await expect(page).toHaveURL(new RegExp(`/releases/${escaped(latest)}$`));
   await expect(page.getByRole('heading', { level: 1, name: `Curfew ${latest}` })).toBeVisible();
-  await expect(page.getByText(firstChange)).toBeVisible();
+  await expect
+    .poll(async () => straightQuotes(await page.getByRole('main').innerText()))
+    .toContain(straightQuotes(firstChange));
   const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
   await expect(trail.getByRole('link', { name: 'Release notes' })).toHaveAttribute(
     'href',
