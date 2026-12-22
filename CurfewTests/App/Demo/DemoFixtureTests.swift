@@ -69,6 +69,7 @@ struct DemoFixtureTests {
     @Test("Demo settings complete onboarding and disable shutdown + MCP")
     func demoSettingsAreSafe() {
         let settings = DemoFixture.demoSettings()
+        #expect(settings.schedule == .standardNineToFive)
         #expect(settings.hasCompletedInitialSetup)
         // Auto-shutdown MUST be off so a capture run can never power off the
         // machine — this is the headline safety guarantee of demo mode.

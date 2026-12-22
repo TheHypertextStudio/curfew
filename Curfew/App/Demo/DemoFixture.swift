@@ -85,6 +85,9 @@ import CurfewKit
         /// demo process never binds the control sockets.
         static func demoSettings() -> CurfewSettings {
             var settings = CurfewSettings.default
+            // The scenarios' lock and warning times assume a 6 PM curfew,
+            // which the default schedule does not have.
+            settings.schedule = .standardNineToFive
             settings.hasCompletedInitialSetup = true
             settings.autoShutdownEnabled = false
             settings.mcpEnabled = false
