@@ -100,7 +100,8 @@ final class WorkBlockAppEnforcer {
         }
         audit(front.bundleID, decision, at: date)
         guard decision == .block else {
-            if WorkBlockBrowsers.isWorkBrowser(front.bundleID), policy.isEnforcing {
+            if WorkBlockBrowsers.isWorkBrowser(front.bundleID), policy.isEnforcing,
+               policy.requiresChromeExtension {
                 checkChromeProfile(front, at: date)
                 return
             }

@@ -16,6 +16,12 @@ nonisolated enum BrowserExtensionListing {
         return URL(string: "https://chromewebstore.google.com/detail/\(extensionID)")
     }
 
+    /// Chrome settings appear once people can add the extension, or for anyone
+    /// who already has it. Before that, they would ask for something nobody can do.
+    static func showsChromeSettings(setupIsComplete: Bool, listing: URL? = url) -> Bool {
+        setupIsComplete || listing != nil
+    }
+
     /// Only Chrome can add the extension, so the listing opens there even when
     /// another browser is the default.
     @MainActor

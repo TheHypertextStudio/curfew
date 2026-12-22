@@ -37,10 +37,19 @@ public nonisolated struct WorkBlockAppPolicy: Equatable, Sendable {
 
     public let block: WorkBlockPolicy?
     public let safety: WorkBlockSafetySet
+    /// Whether Chrome windows must come from a profile with the extension.
+    /// False while nobody can add it, because every other browser is closed
+    /// during a block and Chrome is the only one left.
+    public let requiresChromeExtension: Bool
 
-    public init(block: WorkBlockPolicy?, safety: WorkBlockSafetySet) {
+    public init(
+        block: WorkBlockPolicy?,
+        safety: WorkBlockSafetySet,
+        requiresChromeExtension: Bool = true
+    ) {
         self.block = block
         self.safety = safety
+        self.requiresChromeExtension = requiresChromeExtension
     }
 
     /// Whether a block is running and not on a break.

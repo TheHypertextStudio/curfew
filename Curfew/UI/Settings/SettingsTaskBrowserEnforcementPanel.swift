@@ -74,29 +74,39 @@ private struct DocketDetail: View {
                 }
             }
         }
-        SettingsGroup {
-            SettingsActionRow(
-                title: "Chrome break",
-                detail: controller.viewModel.breakEndsAt.map {
-                    "Ends at \($0.formatted(date: .omitted, time: .shortened))"
-                } ?? "Chrome opens up for 15 minutes.",
-                actionTitle: TaskBrowserPanelCopy.breakAction,
-                identifier: "task-browser-break-button"
-            ) {
-                controller.beginBreak()
+        if showsChromeSettings {
+            SettingsGroup {
+                SettingsActionRow(
+                    title: "Chrome break",
+                    detail: controller.viewModel.breakEndsAt.map {
+                        "Ends at \($0.formatted(date: .omitted, time: .shortened))"
+                    } ?? "Chrome opens up for 15 minutes.",
+                    actionTitle: TaskBrowserPanelCopy.breakAction,
+                    identifier: "task-browser-break-button"
+                ) {
+                    controller.beginBreak()
+                }
+                .disabled(!controller.viewModel.canBeginBreak)
             }
-            .disabled(!controller.viewModel.canBeginBreak)
         }
         SettingsGroup("Status") {
             statusRow("Docket sign-in", status: controller.viewModel.docketAuthorization)
             statusRow("Last answer from Docket", status: controller.viewModel.docketPoll)
-            statusRow("Chrome extension", status: controller.viewModel.extensionHeartbeat)
-            statusRow("Chrome connection", status: controller.viewModel.nativeHost)
-            statusRow("Website limits", status: controller.viewModel.enforcementReadiness)
+            if showsChromeSettings {
+                statusRow("Chrome extension", status: controller.viewModel.extensionHeartbeat)
+                statusRow("Chrome connection", status: controller.viewModel.nativeHost)
+                statusRow("Website limits", status: controller.viewModel.enforcementReadiness)
+            }
         }
         if SettingsDeveloperDetail.isVisible {
             DocketDestinationRules(controller: controller)
         }
+    }
+
+    private var showsChromeSettings: Bool {
+        BrowserExtensionListing.showsChromeSettings(
+            setupIsComplete: controller.settings.setupIsComplete
+        )
     }
 
     private func statusRow(_ title: String, status: TaskBrowserIntegrationStatus) -> some View {

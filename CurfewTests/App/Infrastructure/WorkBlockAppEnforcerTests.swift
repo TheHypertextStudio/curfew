@@ -47,7 +47,10 @@ private final class FakeWorkspace {
 struct WorkBlockAppEnforcerTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private func policy(running: Bool = true) -> WorkBlockAppPolicy {
+    private func policy(
+        running: Bool = true,
+        requiresChromeExtension: Bool = true
+    ) -> WorkBlockAppPolicy {
         var engine = WorkBlockEngine()
         if running {
             engine.submit(WorkBlockObservation(
@@ -57,7 +60,8 @@ struct WorkBlockAppEnforcerTests {
         }
         return WorkBlockAppPolicy(
             block: engine.policy(at: now),
-            safety: .init(ownBundleID: "studio.hypertext.apps.curfew")
+            safety: .init(ownBundleID: "studio.hypertext.apps.curfew"),
+            requiresChromeExtension: requiresChromeExtension
         )
     }
 
@@ -131,6 +135,25 @@ struct WorkBlockAppEnforcerTests {
         #expect(workspace.minimized == [40])
         #expect(workspace.hidden.isEmpty)
         #expect(workspace.blockedKinds == [.chromeProfile])
+    }
+
+    @Test func chromeStaysOpenWhileNobodyCanAddTheExtension() {
+        let workspace = FakeWorkspace()
+        let enforcer = WorkBlockAppEnforcer(
+            system: workspace.system(),
+            policy: { policy(requiresChromeExtension: false) }
+        )
+        workspace.frontmost = ("com.google.Chrome", 40)
+        enforcer.check(at: now)
+        enforcer.check(at: now.addingTimeInterval(ChromeProfileCheck.grace + 1))
+        #expect(workspace.minimized.isEmpty)
+        #expect(workspace.hidden.isEmpty)
+        #expect(workspace.blockedPanels.isEmpty)
+
+        workspace.frontmost = ("com.apple.Safari", 50)
+        enforcer.check(at: now.addingTimeInterval(10))
+        #expect(workspace.hidden == [50])
+        #expect(workspace.blockedKinds == [.otherBrowser])
     }
 
     @Test func theWorkChromeProfileStaysUsable() {

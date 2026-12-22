@@ -19,4 +19,17 @@ struct BrowserExtensionListingTests {
     func hidesMissingListing(id: String) {
         #expect(BrowserExtensionListing.url(extensionID: id) == nil)
     }
+
+    @Test("Chrome settings stay hidden until people can add the extension")
+    func hidesChromeSettingsWithoutListing() throws {
+        let listing = try #require(
+            BrowserExtensionListing.url(extensionID: String(repeating: "abcdefgp", count: 4))
+        )
+        #expect(!BrowserExtensionListing.showsChromeSettings(setupIsComplete: false, listing: nil))
+        #expect(BrowserExtensionListing.showsChromeSettings(
+            setupIsComplete: false,
+            listing: listing
+        ))
+        #expect(BrowserExtensionListing.showsChromeSettings(setupIsComplete: true, listing: nil))
+    }
 }
