@@ -6,6 +6,13 @@
 
     @MainActor
     extension CurfewAppModel {
+        /// Setup's recording installs the helper on screen, as a person would.
+        /// Without it the last screen warns that the lock can be ended early.
+        func installDemoHelper() {
+            guard isDemoSession else { return }
+            privilegedHelperManager.seedDemoStatus(daemon: .enabled, connection: .ready)
+        }
+
         // Applies visual values to an isolated, disarmed demo model only.
         // Exhaustive fixture mapping intentionally keeps each synthetic state visible.
         // swiftlint:disable:next cyclomatic_complexity function_body_length
