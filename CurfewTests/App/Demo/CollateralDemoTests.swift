@@ -2,6 +2,7 @@
 @testable import CurfewKit
 import Foundation
 import HypertextCollateral
+import ServiceManagement
 import Testing
 
 /// What a collateral capture shows, without launching one.
@@ -53,6 +54,15 @@ struct CollateralDemoTests {
         #expect(Calendar.current.isDate(curfew, inSameDayAs: clock))
         #expect(GettingStartedCopy.readyLine(curfew: curfew, now: clock)
             .hasPrefix("Curfew locks tonight at"))
+    }
+
+    @Test("The setup recording ends with the helper installed, so nothing is left to warn about")
+    func setupRecordingEndsFinished() {
+        let model = CurfewAppModel.demoModel(showsFirstRun: true)
+        model.installDemoHelper()
+        #expect(model.privilegedHelperManager.daemonStatus == .enabled)
+        #expect(model.privilegedHelperManager.connectionState == .ready)
+        #expect(model.helperAbsenceNote == nil)
     }
 
     @Test("Work blocks show Docket answering, and an allow list for its task")

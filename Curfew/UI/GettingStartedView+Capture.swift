@@ -88,6 +88,8 @@ import SwiftUI
             await pause(2.4)
             notificationStatus = .allowed
             await pause(1.4)
+            model.installDemoHelper()
+            await pause(1.4)
             mark()
             change { flow.advance() }
             await pause(3.4)

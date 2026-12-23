@@ -96,12 +96,14 @@ open -g -n "build/Build/Products/Debug/Curfew Dev.app" \
 ```
 
 `CURFEW_DEMO_SETUP_WALKTHROUGH=1` plays the welcome and then presses through
-every screen on a timer (about 46 seconds), nudging both times on the way.
+every screen on a timer (about 48 seconds), nudging both times on the way.
 `CURFEW_DEMO_STAY_BEHIND=1` stops the fixture bringing itself forward. The
 `first-setup` story records the same walkthrough, starting it when the recorder
 is ready and marking each screen as it settles.
 The fixture trusts Accessibility already, so the recording shows "Allowed"
 without the System Settings drag.
+On the optional screen it allows notifications and installs the helper, so the
+last screen shows finished setup with no warning about a missing helper.
 
 ## Acceptance
 
