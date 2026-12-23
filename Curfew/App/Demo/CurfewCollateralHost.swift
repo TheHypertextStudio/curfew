@@ -288,9 +288,11 @@ import CurfewKit
             let isWelcome = model.loadSetupFlow().currentStep == .welcome
             return isWelcome ? SetupSky.Intro.duration + 2.5 : 2.5
         }
+    }
 
-        // MARK: Moments and stories
+    // MARK: Moments and stories
 
+    extension CurfewCollateralHost {
         static let firstSetupStory = "first-setup"
         static let overrideStory = "override-wait"
 
