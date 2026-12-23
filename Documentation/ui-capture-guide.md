@@ -34,6 +34,8 @@ capture:
   level. The stage's covering windows are never opened.
 - Setup opens on the screen `CURFEW_DEMO_SETUP_STEP` names, such as `schedule`
   or `ready`, and waits for its sky to settle.
+- Windows open on the display with the most pixels per point, so a Mac with an
+  ordinary external monitor still records at Retina scale on its own screen.
 
 The menu bar menu is not in the set: it is not a window the capture command can
 record.
