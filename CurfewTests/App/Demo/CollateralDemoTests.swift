@@ -132,6 +132,15 @@ struct CollateralDemoTests {
         #expect(flow.currentStep == step)
     }
 
+    @Test("A capture uses the sharpest display, and the main one when they match")
+    func capturesOnTheSharpestDisplay() {
+        let scales: [CGFloat] = [1, 2]
+        #expect(CurfewCollateralHost.sharpest(of: scales, scale: { $0 }) == 2)
+        let matching = [("main", CGFloat(2)), ("second", CGFloat(2))]
+        #expect(CurfewCollateralHost.sharpest(of: matching, scale: \.1)?.0 == "main")
+        #expect(CurfewCollateralHost.sharpest(of: [CGFloat](), scale: { $0 }) == nil)
+    }
+
     @Test("An unknown setup screen is ignored")
     func unknownSetupStep() {
         #expect(DemoFixture.setupStep(named: "nowhere") == nil)

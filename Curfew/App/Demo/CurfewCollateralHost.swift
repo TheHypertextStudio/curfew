@@ -183,6 +183,27 @@ import CurfewKit
             return window
         }
 
+        /// The display with the most pixels per point, the first one on a tie.
+        /// A window records at its display's scale, and the main display can be
+        /// an ordinary monitor beside a Retina one.
+        static func sharpest<Display>(
+            of displays: [Display], scale: (Display) -> CGFloat
+        ) -> Display? {
+            displays.max { scale($0) < scale($1) }
+        }
+
+        private static func center(_ window: NSWindow) {
+            guard let screen = sharpest(of: NSScreen.screens, scale: \.backingScaleFactor) else {
+                window.center()
+                return
+            }
+            let area = screen.visibleFrame
+            window.setFrameOrigin(NSPoint(
+                x: (area.midX - window.frame.width / 2).rounded(),
+                y: (area.midY - window.frame.height / 2).rounded()
+            ))
+        }
+
         /// Sizes and orders the window without activating Curfew.
         private static func place(
             _ window: NSWindow, surface: Surface, session: CollateralSession
@@ -195,7 +216,7 @@ import CurfewKit
                     named: session.appearance.isDark ? .darkAqua : .aqua
                 )
             }
-            window.center()
+            center(window)
             window.hidesOnDeactivate = false
             // A pointer resting over the window must not open hover details.
             window.ignoresMouseEvents = true
@@ -241,7 +262,7 @@ import CurfewKit
                 await session.pause(0.1)
                 if window.contentRect(forFrameRect: window.frame).size != size {
                     window.setContentSize(size)
-                    window.center()
+                    center(window)
                 }
             }
         }
