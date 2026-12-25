@@ -5,19 +5,6 @@ import XCTest
 /// live WindowServer decides which Spaces a window reaches, so unit tests
 /// cannot prove this. Runs on the isolated CI Mac; it takes over the screen.
 final class FullScreenLockoutTests: XCTestCase {
-    private struct ScreenWindow {
-        let owner: String
-        let bounds: CGRect
-        let layer: Int
-        let alpha: Double
-    }
-
-    private static let ignoredOwners: Set<String> = [
-        "Window Server",
-        "WindowServer",
-        "AutomationModeUI"
-    ]
-
     @MainActor
     func testLockCoversAnotherAppsFullScreenSpace() {
         let editor = XCUIApplication(bundleIdentifier: "com.apple.TextEdit")
@@ -27,13 +14,13 @@ final class FullScreenLockoutTests: XCTestCase {
         XCTAssertTrue(editor.windows.firstMatch.waitForExistence(timeout: 10))
         editor.typeKey("f", modifierFlags: [.command, .control])
         XCTAssertTrue(
-            waitUntil(timeout: 15) { self.frontLargeWindow()?.owner == "TextEdit" },
+            waitUntil(timeout: 15) { ScreenWindow.frontLarge()?.owner == "TextEdit" },
             "TextEdit never filled the display"
         )
         // The window reaches full size before its Space is ready. Starting the
         // lock during that animation would test the desktop instead.
         RunLoop.current.run(until: Date().addingTimeInterval(3))
-        XCTAssertEqual(frontLargeWindow()?.owner, "TextEdit", "TextEdit left full screen")
+        XCTAssertEqual(ScreenWindow.frontLarge()?.owner, "TextEdit", "TextEdit left full screen")
 
         let curfew = XCUIApplication()
         curfew.launchArguments = ["--background"]
@@ -46,16 +33,19 @@ final class FullScreenLockoutTests: XCTestCase {
         activateTextEdit()
 
         XCTAssertTrue(
-            waitUntil(timeout: 25) { self.lockIsInFront() },
-            "The lock did not cover the full-screen app: \(onScreenWindows())"
+            waitUntil(timeout: 25) { ScreenWindow.curfewCoversDisplay() },
+            "The lock did not cover the full-screen app: \(ScreenWindow.onScreen())"
         )
         attach("curfew-lock-over-full-screen")
 
         // Going back to the app during the lock must not uncover it for long.
         activateTextEdit()
-        XCTAssertTrue(waitUntil(timeout: 10) { self.lockIsInFront() })
+        XCTAssertTrue(waitUntil(timeout: 10) { ScreenWindow.curfewCoversDisplay() })
         RunLoop.current.run(until: Date().addingTimeInterval(8))
-        XCTAssertTrue(lockIsInFront(), "The lock was lost: \(onScreenWindows())")
+        XCTAssertTrue(
+            ScreenWindow.curfewCoversDisplay(),
+            "The lock was lost: \(ScreenWindow.onScreen())"
+        )
         attach("curfew-lock-after-returning-to-app")
     }
 
@@ -76,38 +66,6 @@ final class FullScreenLockoutTests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))
         }
         return condition()
-    }
-
-    private func lockIsInFront() -> Bool {
-        guard let window = frontLargeWindow() else { return false }
-        // Debug builds are named "Curfew Dev".
-        return window.owner.hasPrefix("Curfew")
-            && window.layer > Int(CGWindowLevelForKey(.screenSaverWindow))
-    }
-
-    /// The front window that covers the whole main display.
-    private func frontLargeWindow() -> ScreenWindow? {
-        let display = CGDisplayBounds(CGMainDisplayID())
-        return onScreenWindows().first { window in
-            window.layer >= 0 && window.alpha >= 0.1
-                && !Self.ignoredOwners.contains(window.owner)
-                && window.bounds.contains(display)
-        }
-    }
-
-    private func onScreenWindows() -> [ScreenWindow] {
-        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID)
-            as? [[String: Any]] ?? []
-        return list.compactMap { entry in
-            guard let bounds = entry[kCGWindowBounds as String] as? NSDictionary,
-                  let frame = CGRect(dictionaryRepresentation: bounds) else { return nil }
-            return ScreenWindow(
-                owner: entry[kCGWindowOwnerName as String] as? String ?? "",
-                bounds: frame,
-                layer: (entry[kCGWindowLayer as String] as? NSNumber)?.intValue ?? 0,
-                alpha: (entry[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1
-            )
-        }
     }
 
     @MainActor

@@ -243,7 +243,8 @@ struct CurfewApp: App {
                 environment: Self.demoEnvironment
             ) {
                 let model = CurfewAppModel.demoModel(
-                    backgroundEnforcement: scenario == .backgroundEnforcement
+                    backgroundEnforcement: scenario.runsLiveEnforcement,
+                    locksAtDeadline: scenario != .backgroundSunrise
                 )
                 _model = State(wrappedValue: model)
                 let delegate = appDelegate

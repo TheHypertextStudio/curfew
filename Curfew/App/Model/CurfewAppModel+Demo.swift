@@ -20,6 +20,7 @@ import CurfewKit
         /// ``applyDemoScenario(_:)`` once the scene is on screen.
         static func demoModel(
             backgroundEnforcement: Bool = false,
+            locksAtDeadline: Bool = true,
             review: DemoReviewState = .current,
             showsFirstRun: Bool = ProcessInfo.processInfo
                 .environment["CURFEW_DEMO_SCENARIO"] == "getting-started",
@@ -67,7 +68,8 @@ import CurfewKit
                 ),
                 runtimeNow: backgroundEnforcement ? workingTime : now,
                 enforcementClock: backgroundEnforcement
-                    ? { Date() >= deadline ? lockedTime : workingTime } : Date.init,
+                    ? { locksAtDeadline && Date() >= deadline ? lockedTime : workingTime } : Date
+                    .init,
                 backgroundAcceptance: backgroundEnforcement
             )
         }
@@ -101,6 +103,10 @@ import CurfewKit
             if scenario == .backgroundEnforcement {
                 start()
                 recordBackgroundAcceptanceState()
+                return
+            }
+            if scenario == .backgroundSunrise {
+                scheduleAcceptanceSunrise()
                 return
             }
             // Force the app to the foreground. Demo launches (especially the
@@ -147,7 +153,8 @@ import CurfewKit
                         .map(FirstRunStep.afterCommit.contains) ?? false
                 }
                 showGettingStarted()
-            case .overview, .configuration, .thisWeek, .menuBar, .backgroundEnforcement:
+            case .overview, .configuration, .thisWeek, .menuBar, .backgroundEnforcement,
+                 .backgroundSunrise:
                 break
             case .warning, .earlyWarning, .lockout, .reel:
                 guard !isCapture else { break }

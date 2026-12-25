@@ -52,6 +52,25 @@ struct DemoFixtureTests {
             .hasPrefix(FileManager.default.temporaryDirectory.path))
     }
 
+    @Test("The Sunrise fixture asks for words, then a rating, with the keyboard held")
+    func sunriseFixtureOpensTheRealGate() throws {
+        let model = CurfewAppModel.demoModel(backgroundEnforcement: true, locksAtDeadline: false)
+        #expect(!model.reflectionState.isDaybreakPresented)
+        model.openAcceptanceSunrise()
+        #expect(model.reflectionState.isDaybreakPresented)
+        #expect(model.beat.isSunrise)
+        #expect(CoveringLayer.focusHold(
+            for: model.beat, isDemo: model.isDemoSession,
+            isAcceptance: model.isBackgroundAcceptanceSession
+        ) == .gate)
+
+        let words = try #require(model.currentSunrisePage)
+        #expect(words.prompt?.kind == .text)
+        #expect(words.isRequired)
+        #expect(model.sunriseRuntime.pages.map(\.prompt?.kind) == [.text, .rating])
+        #expect(model.sunriseRuntime.pages.last?.isRequired == false)
+    }
+
     @Test("Background acceptance cannot terminate apps or shut down even after settings edits")
     func backgroundFixtureCannotShutDown() {
         let model = CurfewAppModel.demoModel(backgroundEnforcement: true)

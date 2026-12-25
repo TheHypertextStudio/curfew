@@ -93,7 +93,8 @@ import CurfewKit
 
             init(scenario: DemoScenario) {
                 self = switch scenario {
-                case .overview, .configuration, .thisWeek, .menuBar, .backgroundEnforcement:
+                case .overview, .configuration, .thisWeek, .menuBar, .backgroundEnforcement,
+                     .backgroundSunrise:
                     .workspace
                 case .settings: .settings
                 case .gettingStarted: .setup
