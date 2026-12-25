@@ -121,6 +121,22 @@ too. Received entries follow the same 400-day retention as local reflections.
 The Mac does not upload its question lists, because no other platform has a
 matching start-of-day or bedtime trigger.
 
+**One morning unlock opens every device.** When a person answers the Mac's
+Sunrise gate, or leaves it, the Mac seals a wake outcome as an encrypted
+`campaigns` record and sends it at once. Curfew for Android writes and reads the
+same record. A device that receives one closes its own morning gate or stops its
+alarm, and does not send it on.
+
+The coordinator names the changed namespace in its socket notification, so the
+Mac reads `campaigns` changes straight away instead of waiting out the usual ten
+seconds. A Mac that was asleep or offline catches up on its next account read. An
+unlock made offline waits in the outbox.
+
+A release counts on the Mac only when an enrolled device signed it, it is from
+the current day, it is not more than two minutes ahead of the Mac's clock, and
+it was made after the last scheduled night began. It opens the morning only: the
+night lock keeps its own end, and the gate then stays away.
+
 **Anti-bypass asymmetry (applied to sync):** schedule and budget deltas from the coordinator pass through the same `SchedulePolicyEngine` classification that already gates local edits.
 
 - _Strengthening_ deltas (earlier lock, fewer overrides, more day-on days) apply immediately on each device.

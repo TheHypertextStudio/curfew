@@ -19,7 +19,10 @@ have a 60-second lost-hint fallback, within the five-minute delivery TTL. Wake,
 peers and overrides have five-minute fallbacks. Local pending-result checks run
 every 15 seconds and do not send requests when empty. Per-channel in-flight work
 coalesces hints into one trailing reconciliation with ten-second minimum spacing;
-failures use bounded exponential backoff which hints cannot bypass.
+failures use bounded exponential backoff which hints cannot bypass. A morning
+unlock is the exception to the spacing: publishing one runs the outbox at once,
+and a hint naming `campaigns` runs the settings read at once. Both keep the
+failure backoff.
 
 Unchanged enforcement reports coalesce while in flight and after acknowledgement.
 Failed reports retry, and semantic changes retain the exact local eligibility

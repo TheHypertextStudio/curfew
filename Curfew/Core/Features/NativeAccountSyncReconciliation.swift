@@ -185,7 +185,7 @@ extension NativeAccountSyncTransport {
         )
         let records = allRecords.filter { $0.namespace == .accountSettings }
         guard allRecords.contains(where: {
-            $0.namespace == .accountSettings || $0.namespace == .checkpointEntries
+            [.accountSettings, .checkpointEntries, .campaigns].contains($0.namespace)
         }) else {
             reportCheckpointEntries(
                 in: [], peers: [], accountRootKey: credentials.keys.accountRootKey
@@ -194,6 +194,11 @@ extension NativeAccountSyncTransport {
             return
         }
         let peers = try await enrolledDevices(deviceID: deviceID, generation: generation)
+        // A settings record this Mac rejects must not keep the morning locked.
+        reportMorningReleases(
+            in: allRecords, peers: peers, deviceID: deviceID,
+            accountRootKey: credentials.keys.accountRootKey
+        )
         reportCheckpointEntries(
             in: allRecords,
             peers: peers,

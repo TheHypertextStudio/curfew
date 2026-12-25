@@ -303,8 +303,21 @@ extension CurfewAppModel {
     /// the Journal read the one thing), releases the Mac, then starts the
     /// picked Shortcut without waiting for it.
     private func completeSunrise() {
+        let answers = typedSunriseAnswers()
+        saveReflection(gate: .morning, answers: answers)
+        let oneThing = answers.first { $0.promptID == JournalPromptIDs.oneThing }
+            .flatMap { answer -> String? in
+                if case .text(let text) = answer.value {
+                    return text
+                }
+                return nil
+            }
+        runSunriseShortcut(oneThing: oneThing ?? "")
+    }
+
+    func typedSunriseAnswers() -> [ReflectionAnswer] {
         let values = reflectionState.morningDraft.values
-        let answers = sunriseRuntime.pages.compactMap { page -> ReflectionAnswer? in
+        return sunriseRuntime.pages.compactMap { page -> ReflectionAnswer? in
             guard let prompt = page.prompt,
                   !sunriseRuntime.skippedPromptIDs.contains(prompt.id),
                   let value = values[prompt.id].map(Self.trimmed), Self.isMeaningful(value)
@@ -315,15 +328,6 @@ extension CurfewAppModel {
                 value: value
             )
         }
-        saveReflection(gate: .morning, answers: answers)
-        let oneThing = answers.first { $0.promptID == JournalPromptIDs.oneThing }
-            .flatMap { answer -> String? in
-                if case .text(let text) = answer.value {
-                    return text
-                }
-                return nil
-            }
-        runSunriseShortcut(oneThing: oneThing ?? "")
     }
 
     private static func trimmed(_ value: ReflectionValue) -> ReflectionValue {

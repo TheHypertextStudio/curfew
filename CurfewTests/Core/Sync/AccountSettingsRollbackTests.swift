@@ -99,7 +99,7 @@ extension NativeAccountSyncTransportTests {
         XCTAssertTrue(failed, "A relaunch must not forget the accepted settings version")
     }
 
-    private func generatedKey(
+    func generatedKey(
         _ key: Curfew.AccountPublicKeyJWK
     ) -> CurfewProtocols.AccountPublicKeyJWK {
         CurfewProtocols.AccountPublicKeyJWK(crv: .p256, kty: .ec, x: key.x, y: key.y)
