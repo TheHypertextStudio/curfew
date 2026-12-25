@@ -82,6 +82,7 @@ import CurfewKit
             try renderRest(withNote, named: "sunrise-gate-note")
             // A 13-inch display and a large external display.
             try renderRest(withNote, named: "sunrise-gate-note-13in", width: 1280, height: 800)
+            try renderRest(withNote, named: "sunrise-gate-note-24in", width: 1920, height: 1200)
             try renderRest(withNote, named: "sunrise-gate-note-large", width: 2560, height: 1440)
 
             withNote.reflectionState.morningDraft.values[JournalPromptIDs.oneThing] =

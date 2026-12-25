@@ -5,12 +5,60 @@ import AppKit
 /// never clamps them below the menu bar or display notch.
 @MainActor
 final class OverlayPanel: NSPanel {
+    /// Whether this window's text field should have the keyboard.
+    let input = CoveringInput()
+    /// Leaves the morning screen while Escape is held; nil on other windows.
+    var escapeHold: EscapeHold?
+    /// Counts what this window receives while a gate shows.
+    var inputLog: CoveringInputLog?
+
     override var canBecomeKey: Bool {
         true
     }
 
     override var canBecomeMain: Bool {
         true
+    }
+
+    /// Escape is read here, ahead of SwiftUI, so leaving never depends on a
+    /// view that may have stopped responding.
+    override func sendEvent(_ event: NSEvent) {
+        logInput(event)
+        // Escape first cancels text an input method is still composing.
+        let isComposing = (firstResponder as? NSTextView)?.hasMarkedText() ?? false
+        if !isComposing, escapeHold?.handle(event) == true {
+            return
+        }
+        super.sendEvent(event)
+    }
+
+    /// AppKit selects a field's whole text when it takes focus, so after the
+    /// keyboard returns the next key would erase a half-typed answer. The
+    /// cursor goes to the end instead.
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        let accepted = super.makeFirstResponder(responder)
+        if accepted, let editor = (responder as? NSTextField)?.currentEditor() {
+            editor.selectedRange = NSRange(location: (editor.string as NSString).length, length: 0)
+        }
+        return accepted
+    }
+
+    private func logInput(_ event: NSEvent) {
+        guard let inputLog, let contentView else { return }
+        if event.type == .keyDown, !event.isARepeat {
+            inputLog.keyPressed()
+        } else if event.type == .leftMouseDown {
+            var point = contentView.convert(event.locationInWindow, from: nil)
+            if !contentView.isFlipped {
+                point.y = contentView.bounds.height - point.y
+            }
+            inputLog.clicked(onControl: input.hasControl(at: point))
+        }
+    }
+
+    override func resignKey() {
+        escapeHold?.cancel()
+        super.resignKey()
     }
 
     /// AppKit clamps ordinary borderless windows below the menu bar and notch;

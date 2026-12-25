@@ -48,11 +48,11 @@ enum OverlayWindowReconciler {
     /// Builds one display's covering scene, which draws the stage's beat.
     static func makeRestContentView(
         model: CurfewAppModel, display: DisplayReveal, scene: LockScene,
-        presentation: StagePresentation
+        presentation: StagePresentation, input: CoveringInput? = nil
     ) -> NSView {
         makeRestHostingView(rootView: CurfewStageView(layer: .scene(
             model: model, display: display, scene: scene, presentation: presentation
-        )))
+        )).environment(\.coveringInput, input))
     }
 
     /// Hosts `rootView` under the rest screen's accessibility name.

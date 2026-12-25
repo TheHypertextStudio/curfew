@@ -74,6 +74,11 @@ final class CurfewStage {
         covering.stagePresentation
     }
 
+    /// Each display's covering window on the Space the person is on.
+    var coveringWindows: [CGDirectDisplayID: NSWindow] {
+        covering.currentWindows
+    }
+
     private weak var model: CurfewAppModel?
     private(set) var renderedBeat: CurfewBeat = .offstage
     /// Recovery attempts since the stage last matched its beat.
@@ -131,6 +136,9 @@ final class CurfewStage {
     /// Puts `beat` on screen and checks the result. Rendering the beat that
     /// is already on stage only refreshes it.
     func render(_ beat: CurfewBeat) {
+        if beat.logName != renderedBeat.logName {
+            stageLogger.notice("Stage shows \(beat.logName, privacy: .public)")
+        }
         renderedBeat = beat
         guard environment.presentsWindows, model != nil else { return }
         apply(beat)
@@ -211,6 +219,8 @@ final class CurfewStage {
     /// and a covering beat without the keyboard takes it back.
     func check() {
         guard environment.presentsWindows, model != nil else { return }
+        covering.logInput()
+        covering.restoreTyping()
         let expected = expectedReport
         let repairs = report.repairs(toward: expected)
         guard !repairs.isEmpty else {

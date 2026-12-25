@@ -26,10 +26,23 @@ final class CoveringLayer {
     /// windows fade, so the scene leaves as itself.
     let stagePresentation = StagePresentation()
     private weak var model: CurfewAppModel?
-    private lazy var visibilityObserver = RestWindowVisibilityObserver { [weak self] in
-        self?.reconcileVisibility()
-        self?.coverage.environmentChanged()
-    }
+    private lazy var visibilityObserver = RestWindowVisibilityObserver(
+        reconcile: { [weak self] in
+            self?.reconcileVisibility()
+            self?.coverage.environmentChanged()
+        },
+        becameKey: { [weak self] in
+            self?.focusField(in: $0)
+            self?.gateLog?.becameKey()
+        },
+        resignedKey: { [weak self] in self?.gateLog?.resignedKey() }
+    )
+    private lazy var inputLog = CoveringInputLog(
+        state: { [weak self] in self?.inputState ?? CoveringInputLog.State() },
+        otherWindows: environment.otherWindows, write: environment.logInput
+    )
+    /// The window whose field was last given the keyboard.
+    private weak var typingWindow: NSWindow?
 
     private lazy var focus = LockoutFocusController(
         center: environment.focusCenter,
@@ -89,16 +102,25 @@ final class CoveringLayer {
         for id in displayStates.keys where !connected.contains(id) {
             displayStates.removeValue(forKey: id)
         }
+        // A window made while another is being typed in waits its turn.
+        let keyboardIsTaken = hasKeyWindow
         windows.reconcile(displays: displays) { display in
             let window = OverlayWindowReconciler.makeDaybreakWindow(
                 frame: display.frame,
                 screen: nil
             )
             window.delegate = visibilityObserver
+            (window as? OverlayPanel)?.escapeHold = EscapeHold(
+                isAvailable: { [weak self] in self?.focus.hold == .gate },
+                onHeld: { [weak self] in self?.leaveGate() }
+            )
+            if keyboardIsTaken {
+                (window as? OverlayPanel)?.input.yieldKeyboard()
+            }
             CurfewStage.apply(configuration: CurfewStage.lockoutWindowConfiguration, to: window)
             window.contentView = OverlayWindowReconciler.makeRestContentView(
                 model: model, display: presentation(for: display.id), scene: scene,
-                presentation: stagePresentation
+                presentation: stagePresentation, input: (window as? OverlayPanel)?.input
             )
             return window
         }
@@ -107,6 +129,7 @@ final class CoveringLayer {
         }
         engageInput(for: beat, model: model)
         reconcileVisibility()
+        logInput()
     }
 
     /// Release fades the scene to the desktop before the windows go, in a
@@ -116,6 +139,7 @@ final class CoveringLayer {
         coverage.release()
         model = nil
         beat = .offstage
+        logInput()
         if let scene, !windows.windows.isEmpty {
             let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             scene.release(at: Date(), reduceMotion: reduceMotion)
@@ -141,7 +165,49 @@ final class CoveringLayer {
         let first = environment.displays().first.flatMap { windows.windows[$0.id] }
         if let window = first ?? windows.windows.values.first {
             environment.makeKey(window)
+            focusField(in: window)
         }
+    }
+
+    /// Names `window` as the one covering window that takes typing, and
+    /// focuses its field unless one is already being typed in.
+    private func focusField(in window: NSWindow) {
+        guard !beat.isAmbient, windows.allWindows.contains(where: { $0 === window }) else { return }
+        for other in windows.allWindows where other !== window {
+            (other as? OverlayPanel)?.input.yieldKeyboard()
+        }
+        typingWindow = window
+        (window as? OverlayPanel)?.input.takeKeyboard(
+            isTyping: window.firstResponder is NSTextView
+        )
+    }
+
+    /// Another Curfew window, or SwiftUI itself, can take the field's focus
+    /// while the covering window keeps the keyboard, and then nothing reports
+    /// a change. The regular check gives the focus back. A control reached
+    /// with Tab or VoiceOver has the focus itself and is left alone.
+    func restoreTyping() {
+        guard focus.hold == .gate, canHoldKeyboard, asksForWords,
+              let key = windows.windows.values.first(where: environment.isKey),
+              key.firstResponder == nil || key.firstResponder === key else { return }
+        focusField(in: key)
+    }
+
+    /// Whether the gate now shows a question answered by typing.
+    private var asksForWords: Bool {
+        guard let model else { return false }
+        if beat.isSunrise {
+            return model.currentSunrisePage?.prompt?.kind == .text
+        }
+        return beat.isEvening
+            && model.reflectionState.eveningDraft.prompts.contains { $0.kind == .text }
+    }
+
+    /// Escape was held on a gate. The night has its own way out, the override.
+    private func leaveGate() {
+        guard focus.hold == .gate, let model else { return }
+        stageLogger.notice("Escape held; leaving the gate")
+        model.leaveGate()
     }
 
     /// Activates Curfew and makes the covering window key while a beat
@@ -155,8 +221,13 @@ final class CoveringLayer {
         )
         if let hold {
             focus.engage(hold)
-            if canHoldKeyboard, !hasKeyWindow {
-                takeKeyboard()
+            if canHoldKeyboard {
+                if !hasKeyWindow {
+                    takeKeyboard()
+                } else if let key = windows.windows.values.first(where: environment.isKey),
+                          key !== typingWindow {
+                    focusField(in: key)
+                }
             }
         } else {
             focus.release()
@@ -253,6 +324,41 @@ extension CoveringLayer {
 
     func environmentChanged() {
         coverage.environmentChanged()
+    }
+}
+
+extension CoveringLayer {
+    /// The log while a gate shows. The night and the screen saver are not
+    /// logged: nobody answers a question there.
+    private var gateLog: CoveringInputLog? {
+        beat.isSunrise || beat.isEvening ? inputLog : nil
+    }
+
+    /// Records what the gate's windows received since the last look.
+    func logInput() {
+        let log = gateLog
+        for window in windows.allWindows {
+            (window as? OverlayPanel)?.inputLog = log
+        }
+        if let log {
+            log.update()
+        } else {
+            inputLog.reset()
+        }
+    }
+
+    private var inputState: CoveringInputLog.State {
+        let key = windows.windows.first { environment.isKey($0.value) }
+        let responder: CoveringInputLog.Responder = switch key?.value.firstResponder {
+        case nil: .none
+        case is NSTextView: .textField
+        case let responder where responder === key?.value: .none
+        default: .other
+        }
+        return CoveringInputLog.State(
+            isActive: environment.isAppActive(), keyDisplay: key?.key, responder: responder,
+            frontmostApp: environment.frontmostApp()
+        )
     }
 }
 

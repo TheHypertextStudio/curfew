@@ -214,6 +214,15 @@ struct RestScreenView: View {
                 if showsMorning {
                     morning(in: geometry.size)
                 }
+                if preview == nil, beat.isSunrise || beat.isEvening {
+                    Text("Hold Esc to leave")
+                        .font(.system(size: 13))
+                        .foregroundStyle(SundownPalette.supportingText)
+                        .padding(.bottom, CurfewSpacing.large)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        .allowsHitTesting(false)
+                        .accessibilityIdentifier("gate-leave-hint")
+                }
                 Color.black.opacity(display.isVisible ? coverOpacity : 1)
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
