@@ -32,8 +32,21 @@ keeps no images.
 
 The scenario tokens match `DemoScenario` raw values in
 `Curfew/App/Demo/DemoFixture.swift`. Demo mode is Debug-only, seeds throwaway
-stores (it never touches real settings or history), and never arms enforcement,
-so auto-shutdown can never fire.
+stores (it never touches real settings or history), and turns auto-shutdown off. Only
+the two `background-` scenarios arm enforcement.
+
+### `SunriseInputTests.swift`
+
+Answers the real Sunrise screen with keys and clicks while a system alert,
+another app or Curfew's own main window competes for the keyboard, and leaves
+it by holding Escape. It uses `CURFEW_DEMO_SCENARIO=background-sunrise`, which
+keeps Sunrise's live hold on the keyboard; the other demo scenarios turn that
+hold off. `CURFEW_SUNRISE_DELAY` sets how many seconds pass before Sunrise
+opens. Curfew closes itself four minutes later in case the test cannot.
+
+Each step keeps a screenshot, the windows on screen and the app in front, and
+each test keeps Curfew's own input log. Holding a key needs permission to post
+events, so those tests skip on a Mac that does not grant it to the test runner.
 
 ## Images
 
