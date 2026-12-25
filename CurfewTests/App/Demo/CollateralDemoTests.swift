@@ -164,6 +164,16 @@ struct CollateralDemoTests {
         #expect(editor.writingToolsBehavior == .none)
     }
 
+    @Test("A captured window can open over another app's full-screen Space")
+    func capturedWindowJoinsEverySpace() {
+        let window = NSWindow()
+        window.isReleasedWhenClosed = false
+        // What SwiftUI gives the setup window.
+        window.collectionBehavior = [.fullScreenNone, .fullScreenAuxiliary]
+        CurfewCollateralHost.keepInView(window)
+        #expect(window.collectionBehavior == [.canJoinAllSpaces, .fullScreenAuxiliary])
+    }
+
     @Test("An unknown setup screen is ignored")
     func unknownSetupStep() {
         #expect(DemoFixture.setupStep(named: "nowhere") == nil)

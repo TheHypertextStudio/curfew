@@ -22,5 +22,22 @@ import AppKit
             }
             method_setImplementation(getter, imp_implementationWithBlock(isOff))
         }
+
+        /// macOS stops animating a window nobody can see, so a recording of one
+        /// freezes. SwiftUI bars its windows from another app's full-screen
+        /// Space, and a click on another app can cover them.
+        static func keepInView(_ window: NSWindow) {
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            // The capture tool finds only windows at the normal level, so the
+            // window cannot float above the others instead.
+            Task {
+                let changes = NotificationCenter.default.notifications(
+                    named: NSWindow.didChangeOcclusionStateNotification, object: window
+                )
+                for await _ in changes where !window.occlusionState.contains(.visible) {
+                    window.orderFrontRegardless()
+                }
+            }
+        }
     }
 #endif

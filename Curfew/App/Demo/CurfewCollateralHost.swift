@@ -222,8 +222,7 @@ import CurfewKit
             window.hidesOnDeactivate = false
             // A pointer resting over the window must not open hover details.
             window.ignoresMouseEvents = true
-            window.collectionBehavior.remove(.canJoinAllSpaces)
-            window.collectionBehavior.insert(.moveToActiveSpace)
+            keepInView(window)
             window.orderFrontRegardless()
             for name in [NSWindow.didBecomeMainNotification, NSWindow.didBecomeKeyNotification] {
                 NotificationCenter.default.post(name: name, object: window)

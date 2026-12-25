@@ -34,6 +34,9 @@ capture:
   level. The stage's covering windows are never opened.
 - Setup opens on the screen `CURFEW_DEMO_SETUP_STEP` names, such as `schedule`
   or `ready`, and waits for its sky to settle.
+- A capture works while another app is full screen, and its window comes back to
+  the front when something covers it. macOS stops animating a window nobody can
+  see, so the recording would freeze.
 - macOS adds nothing of its own to the picture. It covers the close, minimize
   and zoom buttons of a window being recorded with a purple sharing badge, so a
   story hides them; a still keeps them. The Writing Tools button is off.
