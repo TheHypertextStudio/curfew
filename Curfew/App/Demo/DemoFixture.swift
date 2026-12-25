@@ -34,7 +34,15 @@ import CurfewKit
         case lockout
         /// Walkthrough scenario used by the video harness.
         case reel
+        /// The real night lock, enforced from the background.
         case backgroundEnforcement = "background-enforcement"
+        /// The real Sunrise screen, holding the keyboard as it does each morning.
+        case backgroundSunrise = "background-sunrise"
+
+        /// Whether this scenario runs live enforcement against throwaway stores.
+        var runsLiveEnforcement: Bool {
+            self == .backgroundEnforcement || self == .backgroundSunrise
+        }
 
         /// The main-window sidebar section this scenario should open on, or
         /// `nil` when the scenario doesn't pin a section.
@@ -46,7 +54,7 @@ import CurfewKit
                 .journal
             case .overview, .gettingStarted, .menuBar, .warning, .earlyWarning, .lockout, .reel,
                  .settings,
-                 .backgroundEnforcement:
+                 .backgroundEnforcement, .backgroundSunrise:
                 .today
             }
         }
@@ -58,7 +66,7 @@ import CurfewKit
             case .warning, .earlyWarning, .lockout, .reel:
                 true
             case .overview, .configuration, .settings, .gettingStarted, .thisWeek, .menuBar,
-                 .backgroundEnforcement:
+                 .backgroundEnforcement, .backgroundSunrise:
                 false
             }
         }
@@ -274,7 +282,7 @@ import CurfewKit
             case .earlyWarning:
                 (hour, minute) = (17, 30)
             case .overview, .configuration, .settings, .gettingStarted, .thisWeek, .menuBar,
-                 .backgroundEnforcement:
+                 .backgroundEnforcement, .backgroundSunrise:
                 (hour, minute) = (14, 30)
             }
             return dateToday(at: hour, minute: minute, now: now, calendar: calendar) ?? now
@@ -324,7 +332,7 @@ import CurfewKit
                 )
 
             case .overview, .configuration, .settings, .gettingStarted, .thisWeek, .menuBar,
-                 .backgroundEnforcement:
+                 .backgroundEnforcement, .backgroundSunrise:
                 let lock = dateToday(at: 18, minute: 0, now: now, calendar: calendar)
                     ?? now.addingTimeInterval(3 * 3600)
                 let minutesRemaining = max(1, Int(ceil(lock.timeIntervalSince(now) / 60)))
