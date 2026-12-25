@@ -54,6 +54,7 @@ import CurfewKit
             guard let session, !hasStarted else { return }
             hasStarted = true
             drawWindowsAsActive()
+            turnOffWritingTools()
             activity = ProcessInfo.processInfo.beginActivity(
                 options: [.userInitiated, .latencyCritical], reason: "Hypertext collateral capture"
             )
@@ -68,6 +69,7 @@ import CurfewKit
                 await holdSize(of: window, surface: surface, session: session)
                 await session.pause(settleSeconds(for: surface, model: model, session: session))
                 await clearFocus(in: window, surface: surface, session: session)
+                if session.mode.isStory { hideButtons(of: window) }
                 do {
                     try await registry(model: model, session: session)
                         .execute(session: session) { window.windowNumber }
@@ -287,6 +289,31 @@ import CurfewKit
             guard surface == .setup, !session.mode.isStory else { return 1 }
             let isWelcome = model.loadSetupFlow().currentStep == .welcome
             return isWelcome ? SetupSky.Intro.duration + 2.5 : 2.5
+        }
+    }
+
+    // MARK: System marks
+
+    extension CurfewCollateralHost {
+        /// macOS covers the buttons of a window being recorded with its purple
+        /// sharing badge, and draws no badge when they are hidden.
+        static func hideButtons(of window: NSWindow) {
+            for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+                window.standardWindowButton(kind)?.isHidden = true
+            }
+        }
+
+        /// An empty answer gets a Writing Tools button in a window of its own,
+        /// which a capture includes. It opens with the text field and stays, so
+        /// this has to run before any window does.
+        static func turnOffWritingTools() {
+            guard let getter = class_getInstanceMethod(
+                NSTextView.self, #selector(getter: NSTextView.writingToolsBehavior)
+            ) else { return }
+            let isOff: @convention(block) (AnyObject) -> Int = { _ in
+                NSWritingToolsBehavior.none.rawValue
+            }
+            method_setImplementation(getter, imp_implementationWithBlock(isOff))
         }
     }
 

@@ -1,3 +1,4 @@
+import AppKit
 @testable import Curfew
 @testable import CurfewKit
 import Foundation
@@ -139,6 +140,28 @@ struct CollateralDemoTests {
         let matching = [("main", CGFloat(2)), ("second", CGFloat(2))]
         #expect(CurfewCollateralHost.sharpest(of: matching, scale: \.1)?.0 == "main")
         #expect(CurfewCollateralHost.sharpest(of: [CGFloat](), scale: { $0 }) == nil)
+    }
+
+    @Test("A recorded window has no buttons for macOS to cover with its sharing badge")
+    func recordedWindowHidesItsButtons() throws {
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 400, height: 300),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered, defer: true
+        )
+        window.isReleasedWhenClosed = false
+        CurfewCollateralHost.hideButtons(of: window)
+        for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            #expect(try #require(window.standardWindowButton(kind)).isHidden)
+        }
+    }
+
+    @Test("A capture's text fields offer no Writing Tools button")
+    func writingToolsAreOff() {
+        CurfewCollateralHost.turnOffWritingTools()
+        let editor = NSTextView()
+        editor.writingToolsBehavior = .complete
+        #expect(editor.writingToolsBehavior == .none)
     }
 
     @Test("An unknown setup screen is ignored")

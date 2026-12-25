@@ -34,6 +34,9 @@ capture:
   level. The stage's covering windows are never opened.
 - Setup opens on the screen `CURFEW_DEMO_SETUP_STEP` names, such as `schedule`
   or `ready`, and waits for its sky to settle.
+- macOS adds nothing of its own to the picture. It covers the close, minimize
+  and zoom buttons of a window being recorded with a purple sharing badge, so a
+  story hides them; a still keeps them. The Writing Tools button is off.
 - Windows open on the display with the most pixels per point, so a Mac with an
   ordinary external monitor still records at Retina scale on its own screen.
 
