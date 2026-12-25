@@ -1,4 +1,5 @@
 #if DEBUG
+    import AppKit
     import CurfewKit
     import Foundation
 
@@ -12,16 +13,35 @@
 
         /// Waits `CURFEW_SUNRISE_DELAY` seconds, so a test can first use the
         /// main window or open something the screen then covers.
+        ///
+        /// `CURFEW_SUNRISE_ALERT` opens one of Curfew's own alerts `before`
+        /// Sunrise or `during` it. Everything here runs on timers, because an
+        /// alert opened from the main queue holds up whatever else waits there.
         func scheduleAcceptanceSunrise() {
-            let delay = ProcessInfo.processInfo.environment["CURFEW_SUNRISE_DELAY"]
-                .flatMap(TimeInterval.init) ?? 5
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                self?.openAcceptanceSunrise()
+            let environment = ProcessInfo.processInfo.environment
+            let delay = environment["CURFEW_SUNRISE_DELAY"].flatMap(TimeInterval.init) ?? 5
+            after(delay) { [weak self] in self?.openAcceptanceSunrise() }
+            after(delay + Self.longestAcceptanceSunrise) { exit(EXIT_FAILURE) }
+            switch environment["CURFEW_SUNRISE_ALERT"] {
+            case "before": after(max(0, delay - 3)) { Self.openOwnAlert() }
+            case "during": after(delay + 2) { Self.openOwnAlert() }
+            default: break
             }
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + delay + Self.longestAcceptanceSunrise
-            ) {
-                exit(EXIT_FAILURE)
+        }
+
+        private func after(_ delay: TimeInterval, _ run: @escaping @MainActor () -> Void) {
+            let timer = Timer(timeInterval: delay, repeats: false) { _ in
+                MainActor.assumeIsolated { run() }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+        }
+
+        /// The alert the updater shows, opened from the main queue as it does.
+        private static func openOwnAlert() {
+            DispatchQueue.main.async {
+                let alert = NSAlert()
+                alert.messageText = "You're up to date!"
+                alert.runModal()
             }
         }
 

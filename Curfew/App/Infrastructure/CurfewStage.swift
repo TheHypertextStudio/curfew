@@ -83,7 +83,7 @@ final class CurfewStage {
     private(set) var renderedBeat: CurfewBeat = .offstage
     /// Recovery attempts since the stage last matched its beat.
     private(set) var repairAttempts = 0
-    private var checkTask: Task<Void, Never>?
+    private var checkTimer: Timer?
     private lazy var spaces = ActiveSpaceObserver { [weak self] in
         self?.spaceChanged()
     }
@@ -219,6 +219,7 @@ final class CurfewStage {
     /// and a covering beat without the keyboard takes it back.
     func check() {
         guard environment.presentsWindows, model != nil else { return }
+        covering.closeOwnDialogs()
         covering.logInput()
         covering.restoreTyping()
         let expected = expectedReport
@@ -252,14 +253,16 @@ final class CurfewStage {
     /// failed to take the keyboard or stayed black keeps recovering even if
     /// no tick runs.
     private func scheduleCheck() {
-        checkTask?.cancel()
-        checkTask = nil
+        checkTimer?.invalidate()
+        checkTimer = nil
         guard environment.observesSystem, renderedBeat != .offstage else { return }
-        checkTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled else { return }
-            self?.check()
+        // A timer, because a task waits on the main queue, and that queue
+        // stands still while an alert that was opened from it is up.
+        let timer = Timer(timeInterval: 1, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.check() }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        checkTimer = timer
     }
 
     private func observeSpaces(_ beat: CurfewBeat) {
