@@ -210,6 +210,15 @@ extension CurfewAppModel {
         resolveReflectionGate(gate)
     }
 
+    /// Closes whichever gate is up, unanswered, for the rest of the day.
+    func leaveGate() {
+        if beat.isSunrise {
+            skipReflection(gate: .morning)
+        } else if beat.isEvening {
+            skipReflection(gate: .evening)
+        }
+    }
+
     /// Marks `gate` handled for today and clears whichever surface presented
     /// it. Shared by the save and skip paths.
     private func resolveReflectionGate(_ gate: ReflectionGate) {

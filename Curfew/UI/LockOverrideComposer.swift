@@ -34,6 +34,7 @@ struct OverrideComposer: View {
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @FocusState private var editorFocused: Bool
+    @Environment(\.coveringInput) private var coveringInput
 
     private var voice: VoicePack {
         model.voice
@@ -111,6 +112,11 @@ struct OverrideComposer: View {
         .padding(CurfewSpacing.xLarge)
         .frame(maxWidth: 520, alignment: .leading)
         .nightPanel()
-        .onAppear { editorFocused = true }
+        .onAppear { editorFocused = coveringInput?.takesKeyboard ?? true }
+        .onKeyboardReturn {
+            editorFocused = false
+            await Task.yield()
+            editorFocused = true
+        }
     }
 }

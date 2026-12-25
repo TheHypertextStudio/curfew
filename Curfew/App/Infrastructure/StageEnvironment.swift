@@ -1,5 +1,6 @@
 import AppKit
 import CurfewKit
+import os
 
 /// Every AppKit effect ``CurfewStage`` performs, injected so tests drive the
 /// real stage against windows that never reach the screen.
@@ -25,6 +26,11 @@ struct StageEnvironment {
     var focusCenter: NotificationCenter
     var coverage: LockoutCoverageMonitor.System
     var workspaceCenter: NotificationCenter
+    var isAppActive: () -> Bool = { false }
+    var frontmostApp: () -> String? = { nil }
+    /// Other apps' windows that could hide a gate or wait behind it.
+    var otherWindows: () -> [CoveringInputLog.OtherWindow] = { [] }
+    var logInput: (String) -> Void = { _ in }
 
     static var live: StageEnvironment {
         StageEnvironment(
@@ -42,7 +48,15 @@ struct StageEnvironment {
             focus: .live,
             focusCenter: .default,
             coverage: .live,
-            workspaceCenter: NSWorkspace.shared.notificationCenter
+            workspaceCenter: NSWorkspace.shared.notificationCenter,
+            isAppActive: { NSApp.isActive },
+            frontmostApp: { NSWorkspace.shared.frontmostApplication?.bundleIdentifier },
+            otherWindows: {
+                CoveringInputLog.otherWindows(
+                    atOrAbove: CurfewStage.lockoutWindowConfiguration.level.rawValue
+                )
+            },
+            logInput: { stageLogger.notice("\($0, privacy: .public)") }
         )
     }
 }

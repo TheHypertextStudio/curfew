@@ -82,4 +82,18 @@ struct OverlayPanelTests {
         let screenSaverLevel = Int(CGWindowLevelForKey(.screenSaverWindow))
         #expect(CurfewStage.lockoutWindowLevel.rawValue == screenSaverLevel + 1)
     }
+
+    @Test("Focusing a half-typed answer puts the cursor at its end")
+    func focusKeepsTheAnswer() throws {
+        let panel = OverlayPanel.make(
+            frame: NSRect(x: -40000, y: -40000, width: 400, height: 200),
+            configuration: CurfewStage.lockoutWindowConfiguration
+        )
+        let field = NSTextField(string: "ship")
+        field.frame = NSRect(x: 0, y: 0, width: 200, height: 24)
+        panel.contentView?.addSubview(field)
+        #expect(panel.makeFirstResponder(field))
+        let editor = try #require(field.currentEditor())
+        #expect(editor.selectedRange == NSRange(location: 4, length: 0))
+    }
 }

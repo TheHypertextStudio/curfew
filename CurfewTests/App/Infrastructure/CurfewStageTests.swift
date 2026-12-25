@@ -27,6 +27,9 @@ final class StageRig {
     var options: NSApplication.PresentationOptions = []
     let focusCenter = NotificationCenter()
 
+    /// What the stage wrote about the input its gates received.
+    var inputLines: [String] = []
+
     var environment: StageEnvironment {
         StageEnvironment(
             presentsWindows: true, observesSystem: false,
@@ -63,7 +66,8 @@ final class StageRig {
             ),
             focusCenter: focusCenter,
             coverage: .inert,
-            workspaceCenter: NotificationCenter()
+            workspaceCenter: NotificationCenter(),
+            logInput: { [unowned self] in inputLines.append($0) }
         )
     }
 

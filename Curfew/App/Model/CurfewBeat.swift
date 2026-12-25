@@ -67,6 +67,19 @@ enum CurfewBeat: Equatable {
         return false
     }
 
+    /// What the log calls this beat. It names the scene and the gate's page,
+    /// never a question or an answer.
+    var logName: String {
+        switch self {
+        case .offstage: "nothing"
+        case .dusk: "dusk"
+        case .curfew: "curfew"
+        case .sunrise(let sunrise): "sunrise page \(sunrise.pageIndex + 1) of \(sunrise.pageCount)"
+        case .evening: "evening carry-over"
+        case .ambient: "screen saver"
+        }
+    }
+
     /// Whether the beat covers every display and takes the person's input.
     var isCovering: Bool {
         windowMode == .covering

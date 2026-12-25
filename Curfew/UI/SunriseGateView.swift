@@ -20,6 +20,7 @@ struct SunriseGateView: View {
 
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.coveringInput) private var coveringInput
     @FocusState private var fieldFocused: Bool
     @State private var previewDraft = ReflectionDraft(prompts: [])
 
@@ -87,6 +88,7 @@ struct SunriseGateView: View {
         .allowsHitTesting(preview == nil)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Sunrise")
+        .accessibilityAction(.escape) { model.leaveGate() }
         .accessibilityIdentifier("sunrise-gate")
     }
 
@@ -113,11 +115,14 @@ struct SunriseGateView: View {
                         .foregroundStyle(SundownPalette.warmWhite)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(alignment: .center, spacing: CurfewSpacing.large) {
-                        if prompt.kind == .rating {
-                            SunriseRatingPicker(prompt: prompt, draft: draft)
-                        } else {
-                            SunriseMoodPicker(prompt: prompt, draft: draft)
+                        Group {
+                            if prompt.kind == .rating {
+                                SunriseRatingPicker(prompt: prompt, draft: draft)
+                            } else {
+                                SunriseMoodPicker(prompt: prompt, draft: draft)
+                            }
                         }
+                        .coveringControl()
                         Spacer(minLength: CurfewSpacing.large)
                         actions(page: page, inline: true)
                     }
@@ -136,6 +141,16 @@ struct SunriseGateView: View {
             guard preview == nil else { return }
             // The window becomes key a moment after it is ordered in.
             try? await Task.sleep(for: .milliseconds(150))
+            // Asking for focus takes it from the window being typed in.
+            if coveringInput?.takesKeyboard ?? true {
+                fieldFocused = true
+            }
+        }
+        .onKeyboardReturn {
+            guard preview == nil else { return }
+            // Focus lost to another window can still read as held here.
+            fieldFocused = false
+            await Task.yield()
             fieldFocused = true
         }
     }
@@ -153,6 +168,7 @@ struct SunriseGateView: View {
             .onSubmit { model.advanceSunrise() }
             .accessibilityLabel(prompt.text)
             .accessibilityIdentifier("sunrise-answer")
+            .coveringControl()
             Rectangle()
                 .fill(SundownPalette.warmWhite.opacity(fieldFocused ? 0.8 : 0.5))
                 .frame(height: 2)
@@ -175,6 +191,7 @@ struct SunriseGateView: View {
             primaryButton(page: page)
         }
         .fixedSize(horizontal: inline, vertical: false)
+        .coveringControl()
     }
 
     /// The one primary action, at the shared primary size. Until a required

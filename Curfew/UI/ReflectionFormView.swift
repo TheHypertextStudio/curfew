@@ -72,6 +72,7 @@ struct ReflectionFormView: View {
 
     // Dynamic Type — base sizes that scale with the user's text-size setting.
     @FocusState private var focusedPrompt: UUID?
+    @Environment(\.coveringInput) private var coveringInput
     @ScaledMetric(relativeTo: .body) private var promptFontSize: CGFloat = 17
     @ScaledMetric(relativeTo: .body) private var editorFontSize: CGFloat = 15
     @ScaledMetric(relativeTo: .body) private var ratingFontSize: CGFloat = 16
@@ -99,16 +100,28 @@ struct ReflectionFormView: View {
                 ForEach(visiblePrompts) { prompt in
                     VStack(alignment: .leading, spacing: CurfewSpacing.small) {
                         titleText(prompt.text)
-                        control(for: prompt)
+                        control(for: prompt).coveringControl()
                     }
                 }
 
                 actions(canSubmit: !builtAnswers().isEmpty || extraAnswerGiven)
+                    .coveringControl()
             }
         }
         .frame(maxWidth: 560, alignment: .leading)
         // Typing starts at once, as in the override composer and Sunrise.
-        .onAppear { if !isPreview { focusedPrompt = Self.firstWrittenPromptID(visiblePrompts) } }
+        .onAppear {
+            if !isPreview, coveringInput?.takesKeyboard ?? true {
+                focusedPrompt = Self.firstWrittenPromptID(visiblePrompts)
+            }
+        }
+        .onKeyboardReturn {
+            guard !isPreview else { return }
+            let prompt = focusedPrompt ?? Self.firstWrittenPromptID(visiblePrompts)
+            focusedPrompt = nil
+            await Task.yield()
+            focusedPrompt = prompt
+        }
     }
 
     /// The first question answered in words, which takes focus when the form
@@ -304,7 +317,9 @@ struct ReflectionFormView: View {
             set: { values[id] = .text($0) }
         )
     }
+}
 
+extension ReflectionFormView {
     /// Emoji glyph for `mood`. Kept here (not on the model enum) because it is
     /// a presentation concern.
     static func moodGlyph(_ mood: ReflectionMood) -> String {
