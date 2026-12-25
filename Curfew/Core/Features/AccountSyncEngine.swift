@@ -14,6 +14,7 @@ protocol AccountSyncTransporting: AnyObject {
         enrollment: AccountDeviceEnrollment
     )
     func publishReflections(_ reflections: [Reflection], enrollment: AccountDeviceEnrollment)
+    func publishMorningRelease(_ release: MorningRelease, enrollment: AccountDeviceEnrollment)
     func disconnect()
     func disconnectAndWaitForPendingOperations() async
 }
@@ -25,6 +26,8 @@ extension AccountSyncTransporting {
     ) {}
 
     func publishReflections(_: [Reflection], enrollment _: AccountDeviceEnrollment) {}
+
+    func publishMorningRelease(_: MorningRelease, enrollment _: AccountDeviceEnrollment) {}
 
     func disconnectAndWaitForPendingOperations() async {
         disconnect()
@@ -42,6 +45,8 @@ struct AccountSyncTransportCallbacks {
     var onRemoteSchedule: (WeeklySchedule) -> Void = { _ in }
     /// The checkpoint entries the account holds, reported after every read.
     var onCheckpointSnapshot: (AccountCheckpointSnapshot) -> Void = { _ in }
+    /// Verified morning unlocks from the person's other devices.
+    var onMorningReleases: ([MorningRelease]) -> Void = { _ in }
     /// Every account settings record was read and accepted.
     var onEncryptedSettingsRead: (Date) -> Void = { _ in }
     /// All queued local account settings records were accepted by the coordinator.
@@ -73,6 +78,7 @@ final class AccountSyncEngine {
     @ObservationIgnored var onRemoteCommandResultReceived: ((RemoteCommandResult) -> Void)?
     @ObservationIgnored var onRemoteScheduleReceived: ((WeeklySchedule) -> Void)?
     @ObservationIgnored var onCheckpointSnapshotReceived: ((AccountCheckpointSnapshot) -> Void)?
+    @ObservationIgnored var onMorningReleasesReceived: (([MorningRelease]) -> Void)?
     @ObservationIgnored var onWorkBlockProviderEventReceived: ((WorkBlockProviderEvent) -> Void)?
 
     private let transport: any AccountSyncTransporting
@@ -160,6 +166,9 @@ final class AccountSyncEngine {
             onCheckpointSnapshot: { [weak self] snapshot in
                 self?.receiveCheckpointSnapshot(snapshot, generation: generation)
             },
+            onMorningReleases: { [weak self] releases in
+                self?.receiveMorningReleases(releases, generation: generation)
+            },
             onEncryptedSettingsRead: { [weak self] date in
                 guard let self, lifecycleGeneration == generation else { return }
                 markEncryptedSettingsRead(at: date)
@@ -173,6 +182,11 @@ final class AccountSyncEngine {
                 receiveWorkBlockProviderEvent(event)
             }
         )
+    }
+
+    private func receiveMorningReleases(_ releases: [MorningRelease], generation: Int) {
+        guard lifecycleGeneration == generation, isActive else { return }
+        onMorningReleasesReceived?(releases)
     }
 
     private func receiveCheckpointSnapshot(
@@ -241,6 +255,12 @@ final class AccountSyncEngine {
     func publishReflections(_ reflections: [Reflection], enrollment: AccountDeviceEnrollment) {
         guard isActive, !reflections.isEmpty else { return }
         transport.publishReflections(reflections, enrollment: enrollment)
+    }
+
+    /// Tells the account's other devices that this Mac was opened for the morning.
+    func publishMorningRelease(_ release: MorningRelease, enrollment: AccountDeviceEnrollment) {
+        guard isActive else { return }
+        transport.publishMorningRelease(release, enrollment: enrollment)
     }
 
     func receiveAuthenticatedWakeStatus(_ update: AccountWakeStatusUpdate) {

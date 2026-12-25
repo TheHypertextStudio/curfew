@@ -11,6 +11,7 @@ public struct AccountSyncReconciliationSchedule {
         var retryNotBefore: Duration = .zero
         var inFlight = false
         var dirty = false
+        var expedited = false
         var failures = 0
     }
 
@@ -29,6 +30,7 @@ public struct AccountSyncReconciliationSchedule {
                   time >= state.retryNotBefore else { continue }
             state.inFlight = true
             state.dirty = false
+            state.expedited = false
             state.lastStart = time
             state.nextDue = time + interval(for: channel)
             states[channel] = state
@@ -47,6 +49,16 @@ public struct AccountSyncReconciliationSchedule {
         }
     }
 
+    /// Runs one channel as soon as it is free, without the usual spacing. For
+    /// a change the person is waiting on. Failure backoff still applies, and
+    /// calls during a run add one trailing run.
+    public mutating func expedite(_ channel: Channel, at time: Duration) {
+        var state = states[channel, default: State()]
+        state.expedited = true
+        state.nextDue = min(state.nextDue, time)
+        states[channel] = state
+    }
+
     public mutating func resume(at time: Duration) {
         for channel in Channel.allCases {
             var state = states[channel, default: State()]
@@ -63,7 +75,9 @@ public struct AccountSyncReconciliationSchedule {
         if succeeded {
             state.failures = 0
             state.retryNotBefore = .zero
-            if state.dirty {
+            if state.expedited {
+                state.nextDue = time
+            } else if state.dirty {
                 state.nextDue = max(time, (state.lastStart ?? time) + minimumSpacing)
             } else {
                 state.nextDue = max(time, state.nextDue)

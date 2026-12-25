@@ -14,7 +14,7 @@ struct AccountSyncSocketTests {
                 opens += 1
                 return opens == 1 ? first : second
             },
-            onHint: {}, onFailure: { _, _, _, _ in true }
+            onHint: { _ in }, onFailure: { _, _, _, _ in true }
         )
         socket.tick()
         await first.waitForReceive()
@@ -32,7 +32,7 @@ struct AccountSyncSocketTests {
     func deallocationClosesConnection() async {
         let connection = SocketBoundary()
         var socket: AccountSyncSocket? = AccountSyncSocket(
-            open: { connection }, onHint: {}, onFailure: { _, _, _, _ in true }
+            open: { connection }, onHint: { _ in }, onFailure: { _, _, _, _ in true }
         )
         socket?.tick()
         await connection.waitForReceive()
@@ -48,7 +48,8 @@ struct AccountSyncSocketTests {
         let connection = SocketBoundary()
         var time = Duration.zero
         let socket = AccountSyncSocket(
-            open: { connection }, onHint: {}, onFailure: { _, _, _, _ in true }, elapsed: { time }
+            open: { connection }, onHint: { _ in }, onFailure: { _, _, _, _ in true },
+            elapsed: { time }
         )
         socket.tick()
         await connection.waitForReceive()
@@ -66,7 +67,7 @@ struct AccountSyncSocketTests {
         var time = Duration.zero
         let socket = AccountSyncSocket(
             open: { connection },
-            onHint: { hints += 1 },
+            onHint: { _ in hints += 1 },
             onFailure: { _, reason, token, status in
                 #expect(reason == "device_revoked")
                 #expect(token == "test-access")
@@ -105,7 +106,7 @@ struct AccountSyncSocketTests {
                 await withCheckedContinuation { resume = $0 }
                 return connection
             },
-            onHint: {}, onFailure: { _, _, _, _ in true }
+            onHint: { _ in }, onFailure: { _, _, _, _ in true }
         )
         socket.tick()
         for _ in 0 ..< 20 {

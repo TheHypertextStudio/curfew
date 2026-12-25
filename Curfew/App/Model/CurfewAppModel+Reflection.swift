@@ -28,6 +28,8 @@ struct ReflectionRuntimeState {
     /// gate opens when it ends.
     var isMorningGateDue = false
     var gatesResolvedToday: Set<ReflectionGate> = []
+    /// When another device on the account was last unlocked for the morning.
+    var morningReleasedAt: Date?
     var eveningLockDate: Date?
     var scheduledInterval: DateInterval?
     /// What the schedule alone says, before a remote hold changes the phase.
@@ -182,6 +184,10 @@ extension CurfewAppModel {
     private func presentMorningGateIfUnresolved() {
         guard reflectionConfiguration.morningEnabled,
               !reflectionState.gatesResolvedToday.contains(.morning) else { return }
+        guard !isMorningOpenElsewhere else {
+            reflectionState.gatesResolvedToday.insert(.morning)
+            return
+        }
         let pages = currentSunrisePages()
         guard !pages.isEmpty else { return }
         prepareSunriseGate(pages: pages)
@@ -202,12 +208,19 @@ extension CurfewAppModel {
         recordAndPublish(reflection)
         activityRecorder.recordReflectionRecorded(gate: gate, at: currentTime)
         resolveReflectionGate(gate)
+        if gate == .morning {
+            publishMorningRelease(.satisfied)
+        }
     }
 
     /// Dismisses `gate` without recording anything — the lenient "skip" path.
     /// The gate stays resolved for the rest of the day so it does not re-nag.
     func skipReflection(gate: ReflectionGate) {
+        let opensMorning = gate == .morning && reflectionState.isDaybreakPresented
         resolveReflectionGate(gate)
+        if opensMorning {
+            publishMorningRelease(.override)
+        }
     }
 
     /// Closes whichever gate is up, unanswered, for the rest of the day.
@@ -220,8 +233,8 @@ extension CurfewAppModel {
     }
 
     /// Marks `gate` handled for today and clears whichever surface presented
-    /// it. Shared by the save and skip paths.
-    private func resolveReflectionGate(_ gate: ReflectionGate) {
+    /// it. Shared by the save and skip paths, and by an unlock on another device.
+    func resolveReflectionGate(_ gate: ReflectionGate) {
         // An evening draft belongs to its lock occurrence, even when resolved
         // after midnight. Its journal timestamp and suppression share that day.
         let occurrence = gate == .evening ? reflectionState
