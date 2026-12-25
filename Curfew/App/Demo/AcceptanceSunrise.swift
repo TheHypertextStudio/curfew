@@ -20,6 +20,7 @@
         func scheduleAcceptanceSunrise() {
             let environment = ProcessInfo.processInfo.environment
             let delay = environment["CURFEW_SUNRISE_DELAY"].flatMap(TimeInterval.init) ?? 5
+            startBeforeAcceptanceSunrise()
             after(delay) { [weak self] in self?.openAcceptanceSunrise() }
             after(delay + Self.longestAcceptanceSunrise) { exit(EXIT_FAILURE) }
             switch environment["CURFEW_SUNRISE_ALERT"] {
@@ -45,8 +46,16 @@
             }
         }
 
+        /// Turns Curfew on with no morning questions yet, as on a day that is
+        /// already under way. Today only shows its field while Curfew is on.
+        func startBeforeAcceptanceSunrise() {
+            reflectionState.configuration.morningEnabled = false
+            start()
+        }
+
         /// Opens Sunrise the way a launch on an unanswered morning does.
         func openAcceptanceSunrise() {
+            reflectionState.configuration.morningEnabled = true
             evaluateReflectionGates(previousPhase: .dayOff)
             start()
             recordBackgroundAcceptanceState()

@@ -56,6 +56,10 @@ struct DemoFixtureTests {
     func sunriseFixtureOpensTheRealGate() throws {
         let model = CurfewAppModel.demoModel(backgroundEnforcement: true, locksAtDeadline: false)
         #expect(!model.reflectionState.isDaybreakPresented)
+        model.startBeforeAcceptanceSunrise()
+        #expect(!model.reflectionState.isDaybreakPresented)
+        #expect(model.todayPresentation.showsOneThing)
+        #expect(model.todaysOneThing == nil)
         model.openAcceptanceSunrise()
         #expect(model.reflectionState.isDaybreakPresented)
         #expect(model.beat.isSunrise)
