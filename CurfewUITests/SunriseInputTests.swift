@@ -19,8 +19,21 @@ final class SunriseInputTests: XCTestCase {
         case alertDuring
         /// Another app that keeps coming to the front.
         case otherApp
+        /// An alert of Curfew's own, open before Sunrise and hidden by it.
+        case ownAlertBehind
+        /// An alert of Curfew's own that opens while Sunrise is up.
+        case ownAlertDuring
         /// Curfew's own main window, with the cursor in one of its fields.
         case mainWindow
+
+        /// When Curfew opens its own alert, as `CURFEW_SUNRISE_ALERT` reads it.
+        var ownAlert: String? {
+            switch self {
+            case .ownAlertBehind: "before"
+            case .ownAlertDuring: "during"
+            case .none, .alertBehind, .alertDuring, .otherApp, .mainWindow: nil
+            }
+        }
     }
 
     private static let question = "What is today for?"
@@ -58,6 +71,14 @@ final class SunriseInputTests: XCTestCase {
         answerSunrise(against: .mainWindow)
     }
 
+    func testAnsweringOverCurfewsOwnAlert() {
+        answerSunrise(against: .ownAlertBehind)
+    }
+
+    func testAnsweringWhenCurfewsOwnAlertOpens() {
+        answerSunrise(against: .ownAlertDuring)
+    }
+
     // MARK: Leaving
 
     func testHoldingEscapeLeavesOverAnAlertAlreadyOpen() throws {
@@ -74,6 +95,10 @@ final class SunriseInputTests: XCTestCase {
 
     func testHoldingEscapeLeavesOverCurfewsOwnFocusedField() throws {
         try leaveSunrise(against: .mainWindow)
+    }
+
+    func testHoldingEscapeLeavesOverCurfewsOwnAlert() throws {
+        try leaveSunrise(against: .ownAlertBehind)
     }
 
     // MARK: Steps
@@ -148,6 +173,7 @@ final class SunriseInputTests: XCTestCase {
         } else {
             app.launchArguments.append("--background")
         }
+        app.launchEnvironment["CURFEW_SUNRISE_ALERT"] = rival.ownAlert
         if rival == .alertBehind {
             openAlert()
         }
@@ -168,7 +194,7 @@ final class SunriseInputTests: XCTestCase {
         switch rival {
         case .alertDuring: openAlert()
         case .otherApp: keepBringingTextEditForward()
-        case .none, .alertBehind, .mainWindow: break
+        case .none, .alertBehind, .ownAlertBehind, .ownAlertDuring, .mainWindow: break
         }
         // Sunrise checks its own focus once a second.
         RunLoop.current.run(until: Date().addingTimeInterval(3))
