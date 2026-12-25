@@ -44,6 +44,24 @@ struct PersonInput {
         }
     }
 
+    /// Presses the middle of `element` and keeps the button down.
+    func hold(_ element: XCUIElement, for duration: TimeInterval) {
+        guard postsEvents else {
+            element.press(forDuration: duration)
+            return
+        }
+        let point = CGPoint(x: element.frame.midX, y: element.frame.midY)
+        for (type, wait) in [
+            (CGEventType.mouseMoved, 0.08), (.leftMouseDown, duration), (.leftMouseUp, 0.08)
+        ] {
+            CGEvent(
+                mouseEventSource: nil, mouseType: type,
+                mouseCursorPosition: point, mouseButton: .left
+            )?.post(tap: .cghidEventTap)
+            pause(wait)
+        }
+    }
+
     /// XCTest cannot hold a key down, so this needs `postsEvents`.
     func holdEscape(for duration: TimeInterval) {
         let escape: CGKeyCode = 53

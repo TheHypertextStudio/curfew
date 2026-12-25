@@ -215,13 +215,7 @@ struct RestScreenView: View {
                     morning(in: geometry.size)
                 }
                 if preview == nil, beat.isSunrise || beat.isEvening {
-                    Text("Hold Esc to leave")
-                        .font(.system(size: 13))
-                        .foregroundStyle(SundownPalette.supportingText)
-                        .padding(.bottom, CurfewSpacing.large)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                        .allowsHitTesting(false)
-                        .accessibilityIdentifier("gate-leave-hint")
+                    leaveButton
                 }
                 Color.black.opacity(display.isVisible ? coverOpacity : 1)
                     .ignoresSafeArea()
@@ -254,6 +248,21 @@ struct RestScreenView: View {
         .task(id: display.isVisible ? display.revealGeneration : -1) {
             await reveal()
         }
+    }
+
+    /// Leaves by mouse as well as by Escape: a Mac whose keys stop arriving can
+    /// still take a click, and one whose clicks are lost can still take the key.
+    private var leaveButton: some View {
+        HoldToConfirmButton(
+            "Hold here or hold Esc to leave", holdingLabel: "Keep holding",
+            duration: EscapeHold.duration, size: .compact
+        ) {
+            model.leaveGate()
+        }
+        .coveringControl()
+        .accessibilityIdentifier("gate-leave")
+        .padding(.bottom, CurfewSpacing.large)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 
     private var interactive: Bool {
