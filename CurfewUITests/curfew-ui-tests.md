@@ -38,11 +38,12 @@ the two `background-` scenarios arm enforcement.
 ### `SunriseInputTests.swift`
 
 Answers the real Sunrise screen with keys and clicks while a system alert,
-another app or Curfew's own main window competes for the keyboard, and leaves
+another app, Curfew's own main window or one of its own alerts competes for the keyboard, and leaves
 it by holding Escape. It uses `CURFEW_DEMO_SCENARIO=background-sunrise`, which
 keeps Sunrise's live hold on the keyboard; the other demo scenarios turn that
 hold off. `CURFEW_SUNRISE_DELAY` sets how many seconds pass before Sunrise
-opens. Curfew closes itself four minutes later in case the test cannot.
+opens, and `CURFEW_SUNRISE_ALERT` opens one of Curfew's own alerts `before` or
+`during` it. Curfew closes itself four minutes later in case the test cannot.
 
 Each step keeps a screenshot, the windows on screen and the app in front, and
 each test keeps Curfew's own input log. Holding a key needs permission to post

@@ -31,9 +31,12 @@ final class EscapeHold {
     static func afterDelay(
         _ delay: TimeInterval, _ run: @escaping @MainActor () -> Void
     ) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+        // A timer, because work queued on the main queue waits while an alert
+        // that was itself opened from that queue is up.
+        let timer = Timer(timeInterval: delay, repeats: false) { _ in
             MainActor.assumeIsolated { run() }
         }
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     /// Returns true when the event was Escape on a screen that can be left, so

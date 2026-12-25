@@ -328,6 +328,13 @@ extension CoveringLayer {
 }
 
 extension CoveringLayer {
+    /// A dialog of Curfew's own is hidden behind the covering windows, so
+    /// nobody can answer it, and it would keep every key and click from them.
+    func closeOwnDialogs() {
+        guard focus.hold != nil else { return }
+        environment.closeOwnDialogs()
+    }
+
     /// The log while a gate shows. The night and the screen saver are not
     /// logged: nobody answers a question there.
     private var gateLog: CoveringInputLog? {

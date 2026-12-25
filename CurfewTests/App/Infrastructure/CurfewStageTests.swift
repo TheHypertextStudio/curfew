@@ -27,6 +27,8 @@ final class StageRig {
     var options: NSApplication.PresentationOptions = []
     let focusCenter = NotificationCenter()
 
+    /// How many times the stage asked Curfew's own dialogs to close.
+    var dialogCloses = 0
     /// What the stage wrote about the input its gates received.
     var inputLines: [String] = []
 
@@ -67,7 +69,8 @@ final class StageRig {
             focusCenter: focusCenter,
             coverage: .inert,
             workspaceCenter: NotificationCenter(),
-            logInput: { [unowned self] in inputLines.append($0) }
+            logInput: { [unowned self] in inputLines.append($0) },
+            closeOwnDialogs: { [unowned self] in dialogCloses += 1 }
         )
     }
 

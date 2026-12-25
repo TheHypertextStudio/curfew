@@ -31,6 +31,9 @@ struct StageEnvironment {
     /// Other apps' windows that could hide a gate or wait behind it.
     var otherWindows: () -> [CoveringInputLog.OtherWindow] = { [] }
     var logInput: (String) -> Void = { _ in }
+    /// Closes a dialog of Curfew's own that would keep keys and clicks from a
+    /// covering window.
+    var closeOwnDialogs: () -> Void = {}
 
     static var live: StageEnvironment {
         StageEnvironment(
@@ -56,7 +59,8 @@ struct StageEnvironment {
                     atOrAbove: CurfewStage.lockoutWindowConfiguration.level.rawValue
                 )
             },
-            logInput: { stageLogger.notice("\($0, privacy: .public)") }
+            logInput: { stageLogger.notice("\($0, privacy: .public)") },
+            closeOwnDialogs: OwnDialogs.close
         )
     }
 }

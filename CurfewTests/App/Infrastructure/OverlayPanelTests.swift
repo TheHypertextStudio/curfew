@@ -20,6 +20,7 @@ struct OverlayPanelTests {
         #expect(panel.canBecomeKey)
         #expect(panel.canBecomeMain)
         #expect(!panel.becomesKeyOnlyIfNeeded)
+        #expect(panel.worksWhenModal, "An open alert must not stop the screen's keys and clicks")
     }
 
     @Test("Click-through warning OverlayPanel only becomes key when needed")

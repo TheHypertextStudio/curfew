@@ -81,6 +81,9 @@ final class OverlayPanel: NSPanel {
         )
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = configuration.ignoresMouseEvents
+        // Otherwise macOS drops this window's keys and clicks, Escape
+        // included, for as long as Curfew has a dialog such as an alert open.
+        panel.worksWhenModal = !configuration.ignoresMouseEvents
         return panel
     }
 }
