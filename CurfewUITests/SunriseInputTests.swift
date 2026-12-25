@@ -79,28 +79,6 @@ final class SunriseInputTests: XCTestCase {
         answerSunrise(against: .ownAlertDuring)
     }
 
-    // MARK: Leaving
-
-    func testHoldingEscapeLeavesOverAnAlertAlreadyOpen() throws {
-        try leaveSunrise(against: .alertBehind)
-    }
-
-    func testHoldingEscapeLeavesWhenAnAlertOpens() throws {
-        try leaveSunrise(against: .alertDuring)
-    }
-
-    func testHoldingEscapeLeavesAfterAnotherAppKeepsComingForward() throws {
-        try leaveSunrise(against: .otherApp)
-    }
-
-    func testHoldingEscapeLeavesOverCurfewsOwnFocusedField() throws {
-        try leaveSunrise(against: .mainWindow)
-    }
-
-    func testHoldingEscapeLeavesOverCurfewsOwnAlert() throws {
-        try leaveSunrise(against: .ownAlertBehind)
-    }
-
     // MARK: Steps
 
     private func answerSunrise(against rival: Rival) {
@@ -309,5 +287,39 @@ final class SunriseInputTests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))
         }
         return condition()
+    }
+}
+
+// MARK: Leaving
+
+extension SunriseInputTests {
+    func testHoldingEscapeLeavesOverAnAlertAlreadyOpen() throws {
+        try leaveSunrise(against: .alertBehind)
+    }
+
+    func testHoldingEscapeLeavesWhenAnAlertOpens() throws {
+        try leaveSunrise(against: .alertDuring)
+    }
+
+    func testHoldingEscapeLeavesAfterAnotherAppKeepsComingForward() throws {
+        try leaveSunrise(against: .otherApp)
+    }
+
+    func testHoldingEscapeLeavesOverCurfewsOwnFocusedField() throws {
+        try leaveSunrise(against: .mainWindow)
+    }
+
+    func testHoldingEscapeLeavesOverCurfewsOwnAlert() throws {
+        try leaveSunrise(against: .ownAlertBehind)
+    }
+
+    func testHoldingTheButtonLeavesWithoutTheKeyboard() {
+        guard openSunrise(against: .none) else { return }
+        let leave = app.descendants(matching: .any).matching(identifier: "gate-leave").firstMatch
+        PersonInput(app: app).hold(leave, for: 2.5)
+        XCTAssertTrue(
+            waitUntil(timeout: 5) { !ScreenWindow.curfewCoversDisplay() },
+            "Holding the button did not close Sunrise"
+        )
     }
 }
