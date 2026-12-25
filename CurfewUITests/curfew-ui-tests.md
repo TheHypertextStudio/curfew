@@ -45,6 +45,10 @@ hold off. `CURFEW_SUNRISE_DELAY` sets how many seconds pass before Sunrise
 opens, and `CURFEW_SUNRISE_ALERT` opens one of Curfew's own alerts `before` or
 `during` it. Curfew closes itself four minutes later in case the test cannot.
 
+Two more tests press Next before typing, and change desktop while Sunrise is up.
+The second one uses a full-screen TextEdit window as the other desktop, and it
+skips on a Mac that does not change desktop when TextEdit comes forward.
+
 Each step keeps a screenshot, the windows on screen and the app in front, and
 each test keeps Curfew's own input log. Holding a key needs permission to post
 events, so those tests skip on a Mac that does not grant it to the test runner.

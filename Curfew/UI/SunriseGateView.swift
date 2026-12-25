@@ -23,6 +23,8 @@ struct SunriseGateView: View {
     @Environment(\.coveringInput) private var coveringInput
     @FocusState private var fieldFocused: Bool
     @State private var previewDraft = ReflectionDraft(prompts: [])
+    /// The page whose main button was pressed before its required answer.
+    @State private var pageAskedToAnswer: Int?
 
     private var page: SunriseGatePage? {
         preview.map(\.page) ?? model.currentSunrisePage
@@ -109,6 +111,7 @@ struct SunriseGateView: View {
                         answerField(prompt)
                         actions(page: page, inline: true)
                     }
+                    .overlay(alignment: .bottomLeading) { answerReminder(prompt) }
                 case .rating, .mood:
                     Text(prompt.text)
                         .sundownFont(.display, size: 44)
@@ -126,6 +129,7 @@ struct SunriseGateView: View {
                         Spacer(minLength: CurfewSpacing.large)
                         actions(page: page, inline: true)
                     }
+                    .overlay(alignment: .bottomLeading) { answerReminder(prompt) }
                 }
             } else {
                 actions(page: page, inline: false)
@@ -148,11 +152,44 @@ struct SunriseGateView: View {
         }
         .onKeyboardReturn {
             guard preview == nil else { return }
-            // Focus lost to another window can still read as held here.
-            fieldFocused = false
-            await Task.yield()
-            fieldFocused = true
+            await refocusField()
         }
+    }
+
+    private func refocusField() async {
+        // Focus lost to another window can still read as held here.
+        fieldFocused = false
+        await Task.yield()
+        fieldFocused = true
+    }
+
+    /// The main button was pressed before the required answer. Without a
+    /// visible reply, the screen looks frozen.
+    private func askForAnswer() {
+        pageAskedToAnswer = model.sunriseRuntime.pageIndex
+        AccessibilityNotification.Announcement(Self.reminder(for: page?.prompt)).post()
+        Task { await refocusField() }
+    }
+
+    private static func reminder(for prompt: ReflectionPrompt?) -> String {
+        prompt?.kind == .text ? SunriseVoice.typeFirst : SunriseVoice.pickFirst
+    }
+
+    /// Hangs below the answer from a frame with no height, so showing it
+    /// moves nothing. An alignment guide in here would be lost, because an
+    /// overlay ignores the guides of views inside an `if`.
+    private func answerReminder(_ prompt: ReflectionPrompt) -> some View {
+        Group {
+            if !canAdvance, pageAskedToAnswer == model.sunriseRuntime.pageIndex {
+                Text(Self.reminder(for: prompt))
+                    .sundownFont(.strong, size: 17)
+                    .foregroundStyle(SundownPalette.warmWhite)
+                    .fixedSize()
+                    .accessibilityIdentifier("sunrise-reminder")
+            }
+        }
+        .frame(height: 0, alignment: .top)
+        .offset(y: CurfewSpacing.small)
     }
 
     private func answerField(_ prompt: ReflectionPrompt) -> some View {
@@ -165,7 +202,7 @@ struct SunriseGateView: View {
             .sundownFont(.display, size: 48)
             .foregroundStyle(SundownPalette.warmWhite)
             .focused($fieldFocused)
-            .onSubmit { model.advanceSunrise() }
+            .onSubmit { canAdvance ? model.advanceSunrise() : askForAnswer() }
             .accessibilityLabel(prompt.text)
             .accessibilityIdentifier("sunrise-answer")
             .coveringControl()
@@ -210,7 +247,8 @@ struct SunriseGateView: View {
             .accessibilityIdentifier("sunrise-start")
         } else {
             // Same footprint as the primary capsule, drawn as an outline. Not
-            // a button until it can act, so nothing draws a control bezel.
+            // a button until it can act, so nothing draws a control bezel. A
+            // press still answers, by saying what is missing.
             primaryLabel
                 .sundownFont(.button, size: 15)
                 .foregroundStyle(SundownPalette.warmWhite.opacity(0.55))
@@ -219,9 +257,12 @@ struct SunriseGateView: View {
                 .overlay(Capsule().inset(by: 0.5).stroke(
                     SundownPalette.warmWhite.opacity(0.45), lineWidth: 1
                 ))
+                .contentShape(Capsule())
+                .onTapGesture { askForAnswer() }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityHint("Answer the question first.")
+                .accessibilityAction { askForAnswer() }
                 .accessibilityIdentifier("sunrise-start")
         }
     }

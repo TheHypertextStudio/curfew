@@ -57,7 +57,8 @@
             _ view: some View, named name: String, width: CGFloat, height: CGFloat,
             settlingTime: TimeInterval = 0.1,
             appearance: NSAppearance.Name = .aqua,
-            to directory: URL
+            to directory: URL,
+            beforeCapture: ((NSView) throws -> Void)? = nil
         ) throws {
             let host = NSHostingView(
                 rootView: view.environment(
@@ -85,6 +86,10 @@
             host.frame = frame
             host.layoutSubtreeIfNeeded()
             RunLoop.main.run(until: Date().addingTimeInterval(settlingTime))
+            if let beforeCapture {
+                try beforeCapture(host)
+                RunLoop.main.run(until: Date().addingTimeInterval(settlingTime))
+            }
             host.displayIfNeeded()
             let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
             host.cacheDisplay(in: host.bounds, to: bitmap)

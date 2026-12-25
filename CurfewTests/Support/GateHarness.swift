@@ -216,7 +216,7 @@ final class GateHarness {
         #expect(!model.reflectionState.isDaybreakPresented, "The gate is still up")
     }
 
-    private func submit(
+    func submit(
         _ submit: SunriseGateInteractionTests.Submit, in window: NSWindow
     ) async throws {
         switch submit {
@@ -239,17 +239,32 @@ final class GateHarness {
         }
     }
 
+    func shows(_ name: String, in window: NSWindow) throws -> Bool {
+        try Self.element(named: name, in: #require(window.contentView)) != nil
+    }
+
+    /// Where VoiceOver finds the element, in screen coordinates.
+    func frame(of name: String, in window: NSWindow) throws -> NSRect {
+        let content = try #require(window.contentView)
+        let element = try #require(
+            Self.element(named: name, in: content), "No element named \(name)"
+        )
+        return try #require(element.value(forKey: "accessibilityFrame") as? NSRect)
+    }
+
     private func press(_ name: String, in window: NSWindow) async throws {
         let content = try #require(window.contentView)
         Self.exposeAccessibility()
         await settle(90)
-        let element = try #require(
-            Self.element(named: name, in: content), "No element named \(name)"
-        )
-        // The waiting button shares the live button's identifier but has no
-        // action, so a press on it changes nothing and the caller's check fails.
-        element.perform(NSSelectorFromString("accessibilityPerformPress"))
+        try Self.press(name, in: content)
         await settle()
+    }
+
+    static func press(_ name: String, in root: NSView) throws {
+        let element = try #require(element(named: name, in: root), "No element named \(name)")
+        // The waiting button shares the live button's identifier. Pressing it
+        // only asks for the answer, so the caller's check for a new page fails.
+        element.perform(NSSelectorFromString("accessibilityPerformPress"))
     }
 
     // MARK: - Finding things
@@ -260,7 +275,7 @@ final class GateHarness {
 
     /// SwiftUI builds its accessibility tree only for an assistive app, which
     /// this attribute announces.
-    private static func exposeAccessibility() {
+    static func exposeAccessibility() {
         NSApp.perform(
             NSSelectorFromString("accessibilitySetValue:forAttribute:"),
             with: true as NSNumber, with: "AXEnhancedUserInterface"
