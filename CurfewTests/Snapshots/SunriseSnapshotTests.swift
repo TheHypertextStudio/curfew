@@ -56,7 +56,8 @@ import CurfewKit
 
         private func renderRest(
             _ model: CurfewAppModel, named name: String,
-            width: CGFloat = 1440, height: CGFloat = 900
+            width: CGFloat = 1440, height: CGFloat = 900,
+            beforeCapture: ((NSView) throws -> Void)? = nil
         ) throws {
             let display = DisplayReveal()
             display.isVisible = true
@@ -69,8 +70,22 @@ import CurfewKit
                     .environment(\._accessibilityReduceTransparency, true)
                     .transaction { $0.disablesAnimations = true },
                 named: name, width: width, height: height, settlingTime: 0.6,
-                appearance: .darkAqua, to: Self.snapshotsDirectory()
+                appearance: .darkAqua, to: Self.snapshotsDirectory(),
+                beforeCapture: beforeCapture
             )
+        }
+
+        func testRenderSunriseGateAskingForAnAnswer() throws {
+            let model = sunriseMorningModel(
+                note: "pick up the billing migration at the retry test."
+            )
+            openGate(model)
+            GateHarness.exposeAccessibility()
+            for (suffix, width, height) in [("", 1440.0, 900.0), ("-13in", 1280, 800)] {
+                try renderRest(
+                    model, named: "sunrise-gate-asking\(suffix)", width: width, height: height
+                ) { try GateHarness.press("sunrise-start", in: $0) }
+            }
         }
 
         func testRenderSunriseGate() throws {

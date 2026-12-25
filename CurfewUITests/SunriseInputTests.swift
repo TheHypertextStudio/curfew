@@ -83,6 +83,11 @@ final class SunriseInputTests: XCTestCase {
 
     private func answerSunrise(against rival: Rival) {
         guard openSunrise(against: rival) else { return }
+        answerOpenSunrise()
+    }
+
+    /// Types without clicking the answer first, then clicks to the end.
+    private func answerOpenSunrise() {
         let person = PersonInput(app: app)
         record("1 Sunrise is up, input \(person.route)")
 
@@ -287,6 +292,40 @@ final class SunriseInputTests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))
         }
         return condition()
+    }
+}
+
+// MARK: Empty answers and other desktops
+
+extension SunriseInputTests {
+    func testClickingNextWithNoAnswerSaysWhy() {
+        guard openSunrise(against: .none) else { return }
+        PersonInput(app: app).click(primaryButton)
+        let reminder = app.staticTexts["sunrise-reminder"]
+        XCTAssertTrue(reminder.waitForExistence(timeout: 5), "Next gave no reply")
+        record("0 clicked Next with no answer")
+        answerOpenSunrise()
+    }
+
+    func testAnsweringAfterChangingDesktop() throws {
+        let editor = FullScreenTextEdit.open()
+        addTeardownBlock { @MainActor in editor.terminate() }
+        XCUIApplication(bundleIdentifier: "com.apple.finder").activate()
+        guard openSunrise(against: .none) else { return }
+
+        var changes = 0
+        let observer = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { _ in MainActor.assumeIsolated { changes += 1 } }
+        defer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+        FullScreenTextEdit.activate()
+        let changed = waitUntil(timeout: 10) { changes > 0 }
+        record("0 asked for the other desktop")
+        try XCTSkipUnless(changed, "This Mac did not change desktop")
+        // The slide takes about a second, and Sunrise checks its focus after it.
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        XCTAssertTrue(ScreenWindow.curfewCoversDisplay(), "Sunrise does not cover this desktop")
+        answerOpenSunrise()
     }
 }
 

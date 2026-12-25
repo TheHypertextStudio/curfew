@@ -119,4 +119,34 @@ struct SunriseGateInteractionTests {
         }
         try await gate.finish(in: second, submit: submit)
     }
+
+    @Test(
+        "Going on with no answer says what is missing and puts the cursor back",
+        arguments: Submit.allCases
+    )
+    func nextAsksForTheAnswer(submit: Submit) async throws {
+        let gate = try GateHarness()
+        let window = try gate.window
+        await gate.settle()
+        try await gate.waitForCursor(in: gate.answerField(in: window))
+        if submit == .press {
+            window.makeFirstResponder(nil)
+        }
+        #expect(try !gate.shows("sunrise-reminder", in: window))
+
+        try await gate.submit(submit, in: window)
+        #expect(gate.model.sunriseRuntime.pageIndex == 0)
+        #expect(try gate.shows("sunrise-reminder", in: window), "Next gave no reply")
+        #expect(try gate.answerField(in: window).currentEditor() != nil, "The cursor is not back")
+        let field = try gate.answerField(in: window)
+        let answer = window.convertToScreen(field.convert(field.bounds, to: nil))
+        #expect(
+            try gate.frame(of: "sunrise-reminder", in: window).maxY < answer.minY,
+            "The line covers the question"
+        )
+
+        try await gate.type("answered", in: window)
+        #expect(try !gate.shows("sunrise-reminder", in: window))
+        try await gate.finish(in: window, submit: submit)
+    }
 }

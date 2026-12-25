@@ -16,6 +16,9 @@ public enum SunriseVoice {
     public static let startTheDay = VoicePack.standard.gateAction
     public static let next = "Next"
     public static let skip = "Skip"
+    /// Said when someone presses the main button before a required answer.
+    public static let typeFirst = "Type an answer to go on."
+    public static let pickFirst = "Pick an answer to go on."
     public static let lastNightPrefix = VoicePack.standard.lastNightPrefix
     public static let readiness = "How ready do you feel?"
 
