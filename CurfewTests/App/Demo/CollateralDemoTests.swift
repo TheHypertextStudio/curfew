@@ -54,7 +54,7 @@ struct CollateralDemoTests {
         let curfew = try #require(model.nextCurfew(after: clock, usesWeeklySchedule: true))
         #expect(Calendar.current.isDate(curfew, inSameDayAs: clock))
         #expect(GettingStartedCopy.readyLine(curfew: curfew, now: clock)
-            .hasPrefix("Curfew locks tonight at"))
+            .hasPrefix("This Mac locks tonight at"))
     }
 
     @Test("The setup recording ends with the helper installed, so nothing is left to warn about")

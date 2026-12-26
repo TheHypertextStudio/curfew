@@ -28,33 +28,29 @@ import SwiftUI
             try? await Task.sleep(for: .seconds(seconds))
         }
 
-        private func nudge(_ field: SetupScheduleDraft.Field, by minutes: Int) async {
+        private func nudge(
+            _ edge: SetupScheduleDraft.Edge, of day: Weekday, by minutes: Int
+        ) async {
             for _ in 0 ..< 2 {
                 withAnimation(.snappy(duration: 0.25)) {
-                    draft = draftBinding.wrappedValue.adjusting(field, by: minutes)
+                    draft = draftBinding.wrappedValue.moving(edge, of: day, by: minutes)
                 }
                 await pause(0.6)
             }
         }
 
-        /// Sign-in through permission, where setup commits.
+        /// The opening through permission, where setup commits.
         private func walkToCommit() async {
-            await pause(2.4)
+            await pause(SetupOpening.duration + 1.5)
             mark()
             leaveAccount()
-            await pause(SetupSky.Intro.duration + 2.5)
-            mark()
-            change { flow.begin() }
-            await pause(3.4)
-            mark()
-            change { flow.advance() }
-            await pause(3.4)
-            await nudge(.curfew, by: 15)
+            await pause(SetupOpening.leaveDuration + 1.6)
+            await nudge(.lock, of: .monday, by: 15)
             withAnimation(.snappy(duration: 0.3)) {
                 draft = draftBinding.wrappedValue.with(pattern: .weekendsDiffer)
             }
             await pause(1.6)
-            await nudge(.weekendCurfew, by: 15)
+            await nudge(.lock, of: .friday, by: 15)
             await pause(0.8)
             model.applySetupSchedule(draftBinding.wrappedValue)
             mark()
@@ -66,12 +62,6 @@ import SwiftUI
             await pause(2.4)
             mark()
             change { flow.advance() }
-            await pause(3.4)
-            await nudge(.unlock, by: -15)
-            await pause(1.4)
-            model.applySetupSchedule(draftBinding.wrappedValue)
-            mark()
-            change { flow.advance() }
             await pause(2.6)
             mark()
             // The walkthrough runs at any hour, so it never stops at the locks-right-away question.
@@ -79,20 +69,17 @@ import SwiftUI
             await pause(3.4)
         }
 
-        /// Warnings through the ready screen.
+        /// Warnings through the last screen.
         private func walkAfterCommit() async {
             withAnimation { model.applyWarningPreset(WarningPreset.all[0]) }
-            await pause(2.4)
+            await pause(1.2)
+            notificationStatus = .allowed
+            await pause(3.6)
             mark()
             change { flow.advance() }
             await pause(2.4)
-            notificationStatus = .allowed
-            await pause(1.4)
             model.installDemoHelper()
             await pause(1.4)
-            mark()
-            change { flow.advance() }
-            await pause(3.4)
             mark()
             change { flow.advance() }
             await pause(3.4)

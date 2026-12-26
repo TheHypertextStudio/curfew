@@ -281,14 +281,14 @@ import CurfewKit
             await session.pause(0.4)
         }
 
-        /// Setup's screens arrive with their sky, and its welcome first plays
-        /// a day. A still waits for them; a story records them.
+        /// Setup's screens arrive with their sky, and its opening plays first. A still waits for
+        /// them; a story records them.
         private static func settleSeconds(
             for surface: Surface, model: CurfewAppModel, session: CollateralSession
         ) -> Double {
             guard surface == .setup, !session.mode.isStory else { return 1 }
-            let isWelcome = model.loadSetupFlow().currentStep == .welcome
-            return isWelcome ? SetupSky.Intro.duration + 2.5 : 2.5
+            let isOpening = model.loadSetupFlow().currentStep == .account
+            return isOpening ? SetupOpening.duration + 2.5 : 2.5
         }
     }
 

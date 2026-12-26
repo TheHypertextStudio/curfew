@@ -120,8 +120,7 @@ import CurfewKit
                 > (order.firstIndex(of: .schedule) ?? 0)
             return InitialSetupProgress(
                 step: step.rawValue,
-                usesWeeklySchedule: hasChosen ? true : nil,
-                offersOptional: FirstRunStep.afterCommit.contains(step) ? true : nil
+                usesWeeklySchedule: hasChosen ? true : nil
             )
         }
 

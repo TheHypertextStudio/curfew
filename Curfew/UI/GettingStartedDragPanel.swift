@@ -18,7 +18,7 @@ struct GettingStartedDragPanelView: View {
                 .accessibilityLabel("Curfew app icon")
                 .accessibilityHint("Drag into the Accessibility list in System Settings.")
             Text(GettingStartedCopy.dragInstruction)
-                .font(.system(.headline, design: .rounded, weight: .semibold))
+                .sundownFont(.button, size: 13)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(GettingStartedPalette.panelText)
         }

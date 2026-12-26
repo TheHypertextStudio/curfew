@@ -14,7 +14,8 @@ public struct HorizonRGB: Equatable, Sendable {
         self.blue = blue
     }
 
-    func mixed(with other: HorizonRGB, _ amount: Double) -> HorizonRGB {
+    /// This colour moved `amount` of the way to `other`.
+    public func mixed(with other: HorizonRGB, _ amount: Double) -> HorizonRGB {
         HorizonRGB(
             mix(red, other.red, amount),
             mix(green, other.green, amount),

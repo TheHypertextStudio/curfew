@@ -8,8 +8,8 @@ enum SetupSchedulePattern: String, CaseIterable, Identifiable, Equatable {
     /// Friday and Saturday nights (and so Saturday and Sunday mornings) get
     /// their own times.
     case weekendsDiffer
-    /// One time, on the nights the person picks. The rest are nights off.
-    case pickNights
+    /// Every night has its own times, or is a night off.
+    case eachNight
 
     var id: String {
         rawValue
@@ -17,9 +17,22 @@ enum SetupSchedulePattern: String, CaseIterable, Identifiable, Equatable {
 
     var label: String {
         switch self {
-        case .everyNight: "Every night"
-        case .weekendsDiffer: "Later on weekends"
-        case .pickNights: "Pick nights"
+        case .everyNight: String(localized: "Every night", comment: "Setup schedule choice.")
+        case .weekendsDiffer: String(
+                localized: "Later on weekends",
+                comment: "Setup schedule choice."
+            )
+        case .eachNight: String(localized: "Day by day", comment: "Setup schedule choice.")
+        }
+    }
+
+    /// The nights that move with `day`, itself included.
+    func nights(sharingWith day: Weekday) -> [Weekday] {
+        switch self {
+        case .everyNight: Weekday.allCases
+        case .weekendsDiffer:
+            SetupWeekend.nights.contains(day) ? SetupWeekend.nights : SetupWeekend.weeknights
+        case .eachNight: [day]
         }
     }
 }
@@ -27,7 +40,8 @@ enum SetupSchedulePattern: String, CaseIterable, Identifiable, Equatable {
 /// The nights whose rules carry the weekend times. A rule's unlock is the
 /// next morning, so these two rules are also Saturday and Sunday mornings.
 enum SetupWeekend {
-    static let nights: Set<Weekday> = [.friday, .saturday]
+    static let nights: [Weekday] = [.friday, .saturday]
+    static let weeknights: [Weekday] = [.monday, .tuesday, .wednesday, .thursday, .sunday]
 }
 
 /// A named set of questions for the end of the day or for Sunrise. Prompt
@@ -80,20 +94,46 @@ struct ReflectionPreset: Identifiable, Equatable {
         let continueNext = defaults[1]
         let howItWent = defaults[2]
         return [
-            ReflectionPreset(id: "wrap-up", label: "Wrap up", prompts: defaults),
-            ReflectionPreset(id: "quick", label: "Quick", prompts: [continueNext, howItWent]),
-            ReflectionPreset(id: "work", label: "Work", prompts: [
-                finished,
-                ReflectionPrompt(id: id("11"), text: "What got in the way?", kind: .text),
-                continueNext,
-                ReflectionPrompt(id: id("12"), text: "How focused were you?", kind: .rating)
-            ]),
-            ReflectionPreset(id: "gratitude", label: "Gratitude", prompts: [
-                ReflectionPrompt(id: id("13"), text: "What went well today?", kind: .text),
-                ReflectionPrompt(id: id("14"), text: "What are you grateful for?", kind: .text),
-                ReflectionPrompt(id: id("15"), text: "How do you feel?", kind: .mood)
-            ]),
-            ReflectionPreset(id: "off", label: "None", prompts: nil)
+            ReflectionPreset(
+                id: "wrap-up",
+                label: String(
+                    localized: "Wrap up",
+                    comment: "Setup choice of reflection questions."
+                ),
+                prompts: defaults
+            ),
+            ReflectionPreset(
+                id: "quick",
+                label: String(localized: "Quick", comment: "Setup choice of reflection questions."),
+                prompts: [continueNext, howItWent]
+            ),
+            ReflectionPreset(
+                id: "work",
+                label: String(localized: "Work", comment: "Setup choice of reflection questions."),
+                prompts: [
+                    finished,
+                    ReflectionPrompt(id: id("11"), text: "What got in the way?", kind: .text),
+                    continueNext,
+                    ReflectionPrompt(id: id("12"), text: "How focused were you?", kind: .rating)
+                ]
+            ),
+            ReflectionPreset(
+                id: "gratitude",
+                label: String(
+                    localized: "Gratitude",
+                    comment: "Setup choice of reflection questions."
+                ),
+                prompts: [
+                    ReflectionPrompt(id: id("13"), text: "What went well today?", kind: .text),
+                    ReflectionPrompt(id: id("14"), text: "What are you grateful for?", kind: .text),
+                    ReflectionPrompt(id: id("15"), text: "How do you feel?", kind: .mood)
+                ]
+            ),
+            ReflectionPreset(
+                id: "off",
+                label: String(localized: "None", comment: "Setup choice of reflection questions."),
+                prompts: nil
+            )
         ]
     }()
 
@@ -103,14 +143,36 @@ struct ReflectionPreset: Identifiable, Equatable {
         let defaults = ReflectionDefaults.morningPrompts
         let oneThing = defaults[0]
         return [
-            ReflectionPreset(id: "one-thing-ready", label: "Focus", prompts: defaults),
-            ReflectionPreset(id: "one-thing", label: "Just one thing", prompts: [oneThing]),
-            ReflectionPreset(id: "plan", label: "Plan the day", prompts: [
-                oneThing,
-                ReflectionPrompt(id: id("21"), text: "What could get in the way?", kind: .text),
-                defaults[1]
-            ]),
-            ReflectionPreset(id: "off", label: "None", prompts: nil)
+            ReflectionPreset(
+                id: "one-thing-ready",
+                label: String(localized: "Focus", comment: "Setup choice of reflection questions."),
+                prompts: defaults
+            ),
+            ReflectionPreset(
+                id: "one-thing",
+                label: String(
+                    localized: "Just one thing",
+                    comment: "Setup choice of reflection questions."
+                ),
+                prompts: [oneThing]
+            ),
+            ReflectionPreset(
+                id: "plan",
+                label: String(
+                    localized: "Plan the day",
+                    comment: "Setup choice of reflection questions."
+                ),
+                prompts: [
+                    oneThing,
+                    ReflectionPrompt(id: id("21"), text: "What could get in the way?", kind: .text),
+                    defaults[1]
+                ]
+            ),
+            ReflectionPreset(
+                id: "off",
+                label: String(localized: "None", comment: "Setup choice of reflection questions."),
+                prompts: nil
+            )
         ]
     }()
 }
