@@ -46,6 +46,24 @@ extension EarlyUnlock {
         )
     }
 
+    /// An emergency release. It stops Curfew closing apps and shutting the Mac
+    /// down, but the screen stays locked. The shared format has no kind for
+    /// that, so the label tells it apart from a lock that was opened.
+    init(_ release: BreakGlassRelease) {
+        self.init(
+            id: release.id,
+            kind: .lock,
+            reason: release.reason.trimmingCharacters(in: .whitespacesAndNewlines),
+            startsAt: release.issuedAt,
+            label: "Emergency release"
+        )
+    }
+
+    /// Whether this opened a night lock, which only an unlabeled one did.
+    var openedLock: Bool {
+        kind == .lock && label == nil
+    }
+
     /// An unlock allowed from the web or by an assistant, or `nil` when another
     /// device records it. Only the first of the devices it opens does.
     init?(_ override: AccountRemoteOverride, deviceID: UUID) {

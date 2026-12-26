@@ -38,6 +38,24 @@ extension CurfewAppModel {
         accountSyncEngine.publishUnlocks([unlock], enrollment: enrollment)
     }
 
+    /// Records an emergency release made from a terminal during `lockout`, once.
+    /// The command also runs when Curfew does not, so this reads the release
+    /// file instead of being told. A release from the account is left out,
+    /// because ``recordRemoteUnlock(_:)`` already has it.
+    func recordEmergencyRelease(during lockout: LockoutDeadlineRecord) {
+        guard !isDemoSession,
+              let release = protectedWork.breakGlass.activeRelease(
+                  now: currentTime, issuedAfter: lockout.lockoutStartedAt
+              ),
+              release.issuedBy != BreakGlassStore.coordinatorIssuer
+        else { return }
+        let unlock = EarlyUnlock(release)
+        guard reflectionState.syncedUnlocks.record(unlock),
+              let enrollment = settings.accountSync.enrollment
+        else { return }
+        accountSyncEngine.publishUnlocks([unlock], enrollment: enrollment)
+    }
+
     /// Stops the reason field at the longest reason the shared history accepts.
     func limitOverrideReasonDraft() {
         let limited = UnlockReason.limitTyped(overrideReasonDraft)

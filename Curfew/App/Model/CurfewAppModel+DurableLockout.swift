@@ -40,6 +40,10 @@ extension CurfewAppModel {
     @discardableResult
     func reconcileDurableLockoutDeadline() -> LockoutDeadlineRecord? {
         let record = lockoutDeadlineStore.load()
+        // First, because the end of the lock removes the release.
+        if let record {
+            recordEmergencyRelease(during: record)
+        }
         if reconcileAccountWakeDeadline(record: record) {
             return record
         }
@@ -194,7 +198,7 @@ extension CurfewAppModel {
         do {
             try remoteOverrideReleaseStore.issue(
                 reason: "Remote MCP authorized a bounded direct unlock.",
-                issuedBy: "remote-mcp@curfew",
+                issuedBy: BreakGlassStore.coordinatorIssuer,
                 now: override.startsAt,
                 expiresAt: expiresAt
             )

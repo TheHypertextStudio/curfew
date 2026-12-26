@@ -229,6 +229,10 @@ The signature prevents a stray write, a stale file from a previous install, or a
 buggy script from disabling root-level shutdown without a valid record.
 The command requires a 20-character reason and records `user@host` so the audit
 log identifies who issued the release and why.
+The app also keeps each release and its reason with the early unlocks, so the
+Journal shows it as "Emergency release". A signed-in Mac shares it, encrypted,
+with the person's other devices. A reason longer than 500 characters stays on
+this Mac.
 
 ### Runbook
 
