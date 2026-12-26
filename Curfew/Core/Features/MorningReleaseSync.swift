@@ -89,16 +89,18 @@ final class MorningReleasePublisher {
         self.outboxURL = outboxURL
     }
 
+    /// Returns the sealed record, which also goes to devices on the same network.
+    @discardableResult
     func enqueue(
         _ release: MorningRelease,
         enrollment: CurfewKit.AccountDeviceEnrollment
-    ) throws {
+    ) throws -> Data {
         guard let keys = try keyStore.load(deviceID: enrollment.deviceID),
               enrollment.keyEpoch > 0
         else { throw NativeAccountSyncError.missingCredentials }
         let recordID = UUID()
         let outbox = EncryptedRecordOutbox(url: outboxURL, writerDeviceID: enrollment.deviceID)
-        _ = try outbox.enqueueVersioned(
+        let entry = try outbox.enqueueVersioned(
             recordID: recordID, newRecordOnly: true
         ) { counter, version in
             try AccountRecordCrypto().seal(
@@ -116,6 +118,7 @@ final class MorningReleasePublisher {
                 keys: keys
             ).wireRecord().jsonData()
         }
+        return entry.encryptedRecord
     }
 }
 
@@ -148,7 +151,8 @@ extension NativeAccountSyncTransport {
         enrollment: CurfewKit.AccountDeviceEnrollment
     ) {
         do {
-            try morningReleasePublisher.enqueue(release, enrollment: enrollment)
+            let record = try morningReleasePublisher.enqueue(release, enrollment: enrollment)
+            nearby?.link.offer(record, releasedAt: release.releasedAt)
         } catch {
             morningReleaseLogger.error(
                 "Could not queue the morning release: \(String(describing: error), privacy: .public)"

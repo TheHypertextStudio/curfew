@@ -27,10 +27,12 @@ extension NativeAccountSyncTransport {
             accessToken: credentials.accessToken,
             signingPrivateKey: credentials.keys.signingPrivateKey
         ), isCurrentConnection(generation) else { throw NativeAccountSyncError.invalidResponse }
-        return try JSONDecoder().decode(
+        let devices = try JSONDecoder().decode(
             [CurfewProtocols.AccountDeviceEnrollment].self,
             from: data
         )
+        nearby?.savedDevices.save(devices, deviceID: deviceID, at: now())
+        return devices
     }
 
     /// Reports what the account holds after every read, even when it holds nothing,

@@ -16,6 +16,10 @@ protocol AccountSyncTransporting: AnyObject {
     func publishReflections(_ reflections: [Reflection], enrollment: AccountDeviceEnrollment)
     func publishUnlocks(_ unlocks: [EarlyUnlock], enrollment: AccountDeviceEnrollment)
     func publishMorningRelease(_ release: MorningRelease, enrollment: AccountDeviceEnrollment)
+    /// Returns whether macOS blocks Curfew on the local network.
+    func updateNearbyUnlock(
+        _ schedule: NearbyUnlockSchedule, mayAskForAccess: Bool, deviceID: UUID
+    ) -> Bool
     func disconnect()
     func disconnectAndWaitForPendingOperations() async
 }
@@ -31,6 +35,12 @@ extension AccountSyncTransporting {
     func publishUnlocks(_: [EarlyUnlock], enrollment _: AccountDeviceEnrollment) {}
 
     func publishMorningRelease(_: MorningRelease, enrollment _: AccountDeviceEnrollment) {}
+
+    func updateNearbyUnlock(
+        _: NearbyUnlockSchedule, mayAskForAccess _: Bool, deviceID _: UUID
+    ) -> Bool {
+        false
+    }
 
     func disconnectAndWaitForPendingOperations() async {
         disconnect()
@@ -76,6 +86,8 @@ final class AccountSyncEngine {
     private(set) var syncStatus: AccountSyncStatus = .accountFree
     private(set) var isActive = false
     private(set) var isMaintenancePaused = false
+    /// Whether macOS keeps Curfew from sharing unlocks over the local network.
+    private(set) var isNearbyUnlockBlocked = false
 
     @ObservationIgnored var onWakeStatusReceived: ((AccountWakeStatusUpdate) -> Void)?
     @ObservationIgnored var onSynchronizedReceived: ((Date) -> Void)?
@@ -369,5 +381,19 @@ final class AccountSyncEngine {
         clearConfirmations()
         syncStatus = .rejected(reason)
         transport.disconnect()
+    }
+}
+
+extension AccountSyncEngine {
+    /// Keeps the local network in step with the morning. Called on every tick.
+    func updateNearbyUnlock(
+        _ schedule: NearbyUnlockSchedule, mayAskForAccess: Bool, deviceID: UUID
+    ) {
+        let isBlocked = isActive && transport.updateNearbyUnlock(
+            schedule, mayAskForAccess: mayAskForAccess, deviceID: deviceID
+        )
+        if isNearbyUnlockBlocked != isBlocked {
+            isNearbyUnlockBlocked = isBlocked
+        }
     }
 }

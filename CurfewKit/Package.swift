@@ -75,7 +75,8 @@ let package = Package(
         .testTarget(
             name: "CurfewKitTests",
             dependencies: [.target(name: "CurfewKit")],
-            path: "Tests/CurfewKitTests"
+            path: "Tests/CurfewKitTests",
+            exclude: ["Fixtures"]
         ),
         .target(
             name: "CurfewKit",

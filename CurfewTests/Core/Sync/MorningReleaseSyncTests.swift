@@ -118,7 +118,7 @@ extension NativeAccountSyncTransportTests {
         return received
     }
 
-    private func enrolled(
+    func enrolled(
         _ deviceID: UUID, keys: AccountDeviceKeyMaterial
     ) -> CurfewProtocols.AccountDeviceEnrollment {
         CurfewProtocols.AccountDeviceEnrollment(

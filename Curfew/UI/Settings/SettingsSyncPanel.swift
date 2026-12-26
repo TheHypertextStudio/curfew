@@ -40,6 +40,7 @@ struct SettingsSyncPanel: View {
 
 private struct AccountEnrollmentControlsView: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.openURL) private var openURL
     let accountEnrollment: AccountEnrollmentController
     @Binding var selection: SettingsSection
     @Binding var accountRecoveryKey: String
@@ -99,6 +100,20 @@ private struct AccountEnrollmentControlsView: View {
                         await model.accountSyncEngine
                             .retryAfterAccessReview(enrollment: enrollment)
                     }
+                }
+            }
+        }
+        if model.accountSyncEngine.isNearbyUnlockBlocked {
+            SettingsActionRow(
+                title: "Unlock without internet",
+                detail: "Curfew can't use your local network.",
+                tone: .warning,
+                actionTitle: "Allow in System Settings…"
+            ) {
+                if let url = URL(
+                    string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork"
+                ) {
+                    openURL(url)
                 }
             }
         }
