@@ -17,7 +17,10 @@ into the bundle's `Assets.car`, and the system cuts the rounded square.
 | Window | `Assets/window.png`                | `Assets/window-dark.png`           | `image-name-specializations` on the one layer  |
 
 The system swaps the two with the person's Light or Dark setting, so Curfew runs
-no code for it. The clear and tinted looks come from the same layer.
+no code for it. The clear and tinted looks both use `Assets/window-tinted.png`, a
+gray drawing. The system colors it, and white comes out brightest. Its sky is much
+darker than its sun, because in the dark tinted look white only becomes the tint
+color itself.
 
 The window is one flat layer. Glass, shadow, shine and translucency are off,
 because the sky, sun and sea are colors and the horizon has to stay sharp at
@@ -25,9 +28,10 @@ because the sky, sun and sea are colors and the horizon has to stay sharp at
 
 ## Change the window
 
-Edit `app-icon-window.svg` and `app-icon-window-dark.svg` in this folder. Keep
-the same shapes in both, and change only the colors between them. Export each at
-1024 by 1024 pixels with a transparent background, to `Assets/window.png` and
+Edit `app-icon-window.svg`, `app-icon-window-dark.svg` and
+`app-icon-window-tinted.svg` in this folder. Keep the same shapes in all three, and
+change only the colors between them. Export each at 1024 by 1024 pixels with a
+transparent background, to the picture of the same name in `Assets`, such as
 `Assets/window-dark.png`.
 
 Then compile the document to check it:

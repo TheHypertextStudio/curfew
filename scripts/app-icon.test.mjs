@@ -12,7 +12,7 @@ async function pngHeader(path) {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), colorType: bytes[25] };
 }
 
-test('the app icon has its own wall and window for Light and Dark mode', async () => {
+test('the app icon has its own window for Light, Dark and tinted looks', async () => {
   const source = JSON.parse(await readFile(`${icon}/icon.json`, 'utf8'));
   const appearances = (values) => values.map(({ appearance }) => appearance ?? 'light');
   assert.deepEqual(appearances(source['fill-specializations']), ['light', 'dark']);
@@ -20,11 +20,11 @@ test('the app icon has its own wall and window for Light and Dark mode', async (
   const used = [];
   for (const layer of source.groups.flatMap(({ layers }) => layers)) {
     const images = layer['image-name-specializations'];
-    assert.ok(images, `${layer.name} has one picture for both modes`);
-    assert.deepEqual(appearances(images), ['light', 'dark']);
+    assert.ok(images, `${layer.name} has one picture for every look`);
+    assert.deepEqual(appearances(images), ['light', 'dark', 'tinted']);
     used.push(...images.map(({ value }) => value));
   }
-  assert.equal(new Set(used).size, used.length, 'Light and Dark mode share a picture');
+  assert.equal(new Set(used).size, used.length, 'Two looks share a picture');
 
   // Every picture the icon names must exist, and none may be left over.
   assert.deepEqual((await readdir(`${icon}/Assets`)).sort(), used.sort());

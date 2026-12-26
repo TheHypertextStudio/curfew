@@ -30,6 +30,10 @@
             {
               "appearance": "dark",
               "value": "window-dark.png"
+            },
+            {
+              "appearance": "tinted",
+              "value": "window-tinted.png"
             }
           ],
           "name": "Window",
