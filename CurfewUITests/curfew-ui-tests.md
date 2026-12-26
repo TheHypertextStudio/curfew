@@ -53,6 +53,16 @@ Each step keeps a screenshot, the windows on screen and the app in front, and
 each test keeps Curfew's own input log. Holding a key needs permission to post
 events, so those tests skip on a Mac that does not grant it to the test runner.
 
+### `ReopenedLockoutTests.swift`
+
+Locks the screen, presses Command-Q, ends Curfew by force and opens it again.
+The screen must be covered after the quit and as soon as Curfew is back.
+`CURFEW_ACCEPTANCE_LOCK_DELAY` sets the seconds until the demo locks, and
+`CURFEW_ACCEPTANCE_LOCK_RECORD` names the file both launches keep the lock in.
+The second launch sets its own lock an hour away, so it can only be covered by
+the stored one. The test opens Curfew itself; the signed lockout check covers
+the helper that does so on a person's Mac.
+
 ## Images
 
 `just snapshot` renders views in-process for a quick look during development.
