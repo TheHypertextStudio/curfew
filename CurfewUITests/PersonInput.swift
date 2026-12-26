@@ -47,7 +47,9 @@ struct PersonInput {
     /// Presses the middle of `element` and keeps the button down.
     func hold(_ element: XCUIElement, for duration: TimeInterval) {
         guard postsEvents else {
-            element.press(forDuration: duration)
+            // `press(forDuration:)` sends a touch, which no Mac window gets.
+            let middle = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            middle.click(forDuration: duration, thenDragTo: middle)
             return
         }
         let point = CGPoint(x: element.frame.midX, y: element.frame.midY)

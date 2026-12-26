@@ -108,7 +108,12 @@ final class SunriseInputTests: XCTestCase {
         person.click(primaryButton)
         let rating = app.buttons
             .matching(NSPredicate(format: "label BEGINSWITH %@", "3 out of")).firstMatch
-        XCTAssertTrue(rating.waitForExistence(timeout: 5), "Clicking Next did nothing")
+        if !rating.waitForExistence(timeout: 5) {
+            XCTFail("Clicking Next did nothing; Next is \(primaryButton.debugDescription)")
+            // Says whether Next is dead or only missed that one click.
+            person.click(primaryButton)
+            print("SUNRISE_INPUT second click worked: \(rating.waitForExistence(timeout: 5))")
+        }
         record("4 clicked Next")
         guard rating.exists else { return }
 
@@ -319,7 +324,12 @@ extension SunriseInputTests {
         ) { _ in MainActor.assumeIsolated { changes += 1 } }
         defer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
         FullScreenTextEdit.activate()
-        let changed = waitUntil(timeout: 10) { changes > 0 }
+        var changed = waitUntil(timeout: 5) { changes > 0 }
+        if !changed {
+            // The keys a person changes desktop with.
+            app.typeKey(.rightArrow, modifierFlags: .control)
+            changed = waitUntil(timeout: 5) { changes > 0 }
+        }
         record("0 asked for the other desktop")
         try XCTSkipUnless(changed, "This Mac did not change desktop")
         // The slide takes about a second, and Sunrise checks its focus after it.

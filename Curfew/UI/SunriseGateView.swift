@@ -109,7 +109,7 @@ struct SunriseGateView: View {
                 case .text:
                     HStack(alignment: .center, spacing: CurfewSpacing.large) {
                         answerField(prompt)
-                        actions(page: page, inline: true)
+                        actions(inline: true)
                     }
                     .overlay(alignment: .bottomLeading) { answerReminder(prompt) }
                 case .rating, .mood:
@@ -127,12 +127,12 @@ struct SunriseGateView: View {
                         }
                         .coveringControl()
                         Spacer(minLength: CurfewSpacing.large)
-                        actions(page: page, inline: true)
+                        actions(inline: true)
                     }
                     .overlay(alignment: .bottomLeading) { answerReminder(prompt) }
                 }
             } else {
-                actions(page: page, inline: false)
+                actions(inline: false)
             }
         }
         .id(model.sunriseRuntime.pageIndex)
@@ -202,7 +202,7 @@ struct SunriseGateView: View {
             .sundownFont(.display, size: 48)
             .foregroundStyle(SundownPalette.warmWhite)
             .focused($fieldFocused)
-            .onSubmit { canAdvance ? model.advanceSunrise() : askForAnswer() }
+            .onSubmit { pressPrimary() }
             .accessibilityLabel(prompt.text)
             .accessibilityIdentifier("sunrise-answer")
             .coveringControl()
@@ -213,7 +213,7 @@ struct SunriseGateView: View {
         }
     }
 
-    private func actions(page: SunriseGatePage?, inline: Bool) -> some View {
+    private func actions(inline: Bool) -> some View {
         HStack(spacing: CurfewSpacing.large) {
             if !inline {
                 Spacer(minLength: 0)
@@ -225,7 +225,7 @@ struct SunriseGateView: View {
                     .foregroundStyle(SundownPalette.supportingText)
                     .accessibilityIdentifier("sunrise-skip")
             }
-            primaryButton(page: page)
+            primaryButton
         }
         .fixedSize(horizontal: inline, vertical: false)
         .coveringControl()
@@ -234,21 +234,43 @@ struct SunriseGateView: View {
     /// The one primary action, at the shared primary size. Until a required
     /// answer is given it stays full size but turns into an outlined, muted
     /// capsule, so it reads as waiting rather than as a smaller control.
-    @ViewBuilder
-    private func primaryButton(page _: SunriseGatePage?) -> some View {
-        if canAdvance {
-            Button {
-                model.advanceSunrise()
-            } label: {
-                primaryLabel
+    ///
+    /// One control takes the press in both looks and decides what to do when it
+    /// is pressed, so a click never depends on a control that was swapped in
+    /// under a resting pointer.
+    private var primaryButton: some View {
+        primaryLook
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .overlay {
+                Button(action: pressPrimary) {
+                    Color.clear.contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(canAdvance ? .defaultAction : nil)
+                .accessibilityLabel(isLastPage ? model.voice.gateAction : SunriseVoice.next)
+                .accessibilityHint(canAdvance ? "" : "Answer the question first.")
+                .accessibilityIdentifier("sunrise-start")
             }
-            .buttonStyle(.horizonGlassProminent)
-            .keyboardShortcut(.defaultAction)
-            .accessibilityIdentifier("sunrise-start")
+    }
+
+    private func pressPrimary() {
+        guard preview == nil else { return }
+        if model.canAdvanceSunrise {
+            model.advanceSunrise()
         } else {
-            // Same footprint as the primary capsule, drawn as an outline. Not
-            // a button until it can act, so nothing draws a control bezel. A
-            // press still answers, by saying what is missing.
+            askForAnswer()
+        }
+    }
+
+    @ViewBuilder
+    private var primaryLook: some View {
+        if canAdvance {
+            Button {} label: { primaryLabel }
+                .buttonStyle(.horizonGlassProminent)
+                .focusable(false)
+        } else {
+            // Same footprint as the primary capsule, drawn as an outline.
             primaryLabel
                 .sundownFont(.button, size: 15)
                 .foregroundStyle(SundownPalette.warmWhite.opacity(0.55))
@@ -257,13 +279,6 @@ struct SunriseGateView: View {
                 .overlay(Capsule().inset(by: 0.5).stroke(
                     SundownPalette.warmWhite.opacity(0.45), lineWidth: 1
                 ))
-                .contentShape(Capsule())
-                .onTapGesture { askForAnswer() }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityHint("Answer the question first.")
-                .accessibilityAction { askForAnswer() }
-                .accessibilityIdentifier("sunrise-start")
         }
     }
 
