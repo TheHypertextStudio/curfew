@@ -25,7 +25,18 @@ public nonisolated enum TestRuntime {
         #endif
     }
 
+    /// Stands in for Curfew's preferences domain while tests run, for the same
+    /// reason: the test host resolves to the domain of an installed Curfew Dev.
+    static var preferencesSuite: String? {
+        #if DEBUG
+            isLoaded ? processSuite : nil
+        #else
+            nil
+        #endif
+    }
+
     #if DEBUG
+        private static let processSuite = "studio.hypertext.curfew.tests.\(UUID().uuidString)"
         private static let processHome = FileManager.default.temporaryDirectory
             .appendingPathComponent("curfew-tests-home-\(UUID().uuidString)", isDirectory: true)
     #endif
