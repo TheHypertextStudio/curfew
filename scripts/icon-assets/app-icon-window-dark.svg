@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="166" x2="0" y2="694">
+      <stop offset="0" stop-color="#1C3166"/>
+      <stop offset="0.38" stop-color="#405390"/>
+      <stop offset="0.62" stop-color="#9C627B"/>
+      <stop offset="0.82" stop-color="#D98052"/>
+      <stop offset="1" stop-color="#F7C476"/>
+    </linearGradient>
+    <linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="0" y1="458" x2="0" y2="503">
+      <stop offset="0" stop-color="#303B58"/>
+      <stop offset="1" stop-color="#202B46"/>
+    </linearGradient>
+  </defs>
+  <!-- Frame -->
+  <path fill="#455173" d="M162,218A56,56 0,0 1,218,162L806,162A56,56 0,0 1,862,218L862,806A56,56 0,0 1,806,862L218,862A56,56 0,0 1,162,806Z"/>
+  <!-- Sky -->
+  <path fill="url(#g1)" d="M166,218A52,52 0,0 1,218,166L806,166A52,52 0,0 1,858,218L858,806A52,52 0,0 1,806,858L218,858A52,52 0,0 1,166,806Z"/>
+  <!-- Shadow under the sash -->
+  <path fill="#7A4A5E" d="M166,505L858,505L858,514L166,514Z"/>
+  <!-- Edge of the sash -->
+  <path fill="#4E5275" d="M166,455L858,455L858,458L166,458Z"/>
+  <!-- Sash -->
+  <path fill="url(#g4)" d="M166,458L858,458L858,503L166,503Z"/>
+  <!-- Light on the sash -->
+  <path fill="#2C344F" d="M166,503L858,503L858,505L166,505Z"/>
+  <!-- Sun -->
+  <path fill="#FFF0CC" d="M406.5,694A106.203,106.203 0,0 1,617.5,694Z"/>
+  <!-- Sea -->
+  <path fill="#1B2646" d="M166,694L858,694L858,806A52,52 0,0 1,806,858L218,858A52,52 0,0 1,166,806Z"/>
+</svg>
