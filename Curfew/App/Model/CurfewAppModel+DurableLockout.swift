@@ -198,6 +198,7 @@ extension CurfewAppModel {
                 now: override.startsAt,
                 expiresAt: expiresAt
             )
+            recordRemoteUnlock(override)
         } catch {
             accountRemoteOverride = nil
             remoteOverrideReleaseStore.clear()

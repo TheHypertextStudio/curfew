@@ -64,6 +64,9 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     )
     lazy var checkpointPublisher = CheckpointSyncPublisher(keyStore: keyStore, now: now)
     lazy var morningReleasePublisher = MorningReleasePublisher(keyStore: keyStore)
+    lazy var unlockPublisher = UnlockSyncPublisher(keyStore: keyStore)
+    /// Set once the service refuses an early unlock, until the next connection.
+    var serviceRefusesUnlocks = false
     nonisolated(unsafe) var resultPublicationTask: Task<Void, Error>?
     var resultPublicationGeneration = 0
     var publishedResults: [(
@@ -80,6 +83,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     var onEncryptedSettingsRead: ((Date) -> Void)?
     var onEncryptedSettingsPublished: ((Date) -> Void)?
     var onCheckpointSnapshot: ((AccountCheckpointSnapshot) -> Void)?
+    var onUnlockSnapshot: ((AccountUnlockSnapshot) -> Void)?
     var onMorningReleases: (([MorningRelease]) -> Void)?
     var onRemoteCommandResult: ((CurfewKit.RemoteCommandResult) -> Void)?
     var onWorkBlockProviderEvent: ((CurfewKit.WorkBlockProviderEvent) -> Void)?
@@ -167,6 +171,7 @@ extension NativeAccountSyncTransport {
         onRemoteOverride = callbacks.onRemoteOverride
         onRemoteSchedule = callbacks.onRemoteSchedule
         onCheckpointSnapshot = callbacks.onCheckpointSnapshot
+        onUnlockSnapshot = callbacks.onUnlockSnapshot
         onMorningReleases = callbacks.onMorningReleases
         onEncryptedSettingsRead = callbacks.onEncryptedSettingsRead
         onEncryptedSettingsPublished = callbacks.onEncryptedSettingsPublished
@@ -178,6 +183,7 @@ extension NativeAccountSyncTransport {
     func connect(deviceID: UUID, callbacks: AccountSyncTransportCallbacks) {
         disconnect()
         installCallbacks(callbacks)
+        serviceRefusesUnlocks = false
         let generation = connectionGeneration
         startedAt = clock.now
         reconciliation = AccountSyncReconciliationSchedule(intervalOverride: pollingInterval)
@@ -237,6 +243,7 @@ extension NativeAccountSyncTransport {
         onRemoteOverride = nil
         onRemoteSchedule = nil
         onCheckpointSnapshot = nil
+        onUnlockSnapshot = nil
         onMorningReleases = nil
         onEncryptedSettingsRead = nil
         onEncryptedSettingsPublished = nil

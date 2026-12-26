@@ -68,6 +68,7 @@ struct OverrideComposer: View {
                     SundownPalette.inputSurface(usesSolidPanels: reduceTransparency),
                     in: RoundedRectangle(cornerRadius: CurfewRadius.control, style: .continuous)
                 )
+                .onChange(of: model.overrideReasonDraft) { model.limitOverrideReasonDraft() }
                 .accessibilityLabel(voice.overrideQuestion)
                 .accessibilityIdentifier("override-reason")
             HStack(spacing: CurfewSpacing.medium) {

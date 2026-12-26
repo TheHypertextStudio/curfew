@@ -49,22 +49,33 @@ extension NativeAccountSyncTransport {
         ))
     }
 
+    /// What `record` says, or `nil` unless an enrolled device signed it at its
+    /// current key epoch and it opens with the account key.
+    func verifiedPlaintext(
+        of record: CurfewProtocols.EncryptedRecord,
+        peers: [CurfewProtocols.AccountDeviceEnrollment],
+        accountRootKey: Data
+    ) -> Data? {
+        guard let writer = peers.first(where: {
+            $0.deviceID == record.writerDeviceID && $0.keyEpoch == record.keyEpoch
+        }), let decoded = try? AccountEncryptedRecord.fromWire(record) else { return nil }
+        return try? AccountRecordCrypto().openPlaintext(
+            decoded,
+            accountRootKey: accountRootKey,
+            signingPublicKey: AccountPublicKeyJWK(
+                xCoordinate: writer.signingPublicKeyJwk.x,
+                yCoordinate: writer.signingPublicKeyJwk.y
+            )
+        )
+    }
+
     private func checkpointEntry(
         from record: CurfewProtocols.EncryptedRecord,
         peers: [CurfewProtocols.AccountDeviceEnrollment],
         accountRootKey: Data
     ) -> CheckpointEntryV1? {
-        guard let writer = peers.first(where: {
-                  $0.deviceID == record.writerDeviceID && $0.keyEpoch == record.keyEpoch
-              }),
-              let decoded = try? AccountEncryptedRecord.fromWire(record),
-              let plaintext = try? AccountRecordCrypto().openPlaintext(
-                  decoded,
-                  accountRootKey: accountRootKey,
-                  signingPublicKey: AccountPublicKeyJWK(
-                      xCoordinate: writer.signingPublicKeyJwk.x,
-                      yCoordinate: writer.signingPublicKeyJwk.y
-                  )
+        guard let plaintext = verifiedPlaintext(
+                  of: record, peers: peers, accountRootKey: accountRootKey
               ),
               let entry = try? CheckpointSyncCodec.decodeEntry(plaintext),
               entry.id.caseInsensitiveCompare(record.recordID) == .orderedSame

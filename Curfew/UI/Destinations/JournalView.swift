@@ -17,6 +17,7 @@ struct JournalView: View {
     @State private var records: [JournalDayRecord] = []
     @State private var reflections: [Reflection] = []
     @State private var checkpoints: [SyncedCheckpointEntry] = []
+    @State private var unlocks: [EarlyUnlock] = []
     @State private var today: Date?
     @State private var expanded: Set<Date>
     @State private var showsAll = false
@@ -55,6 +56,7 @@ struct JournalView: View {
             records: records,
             reflections: reflections,
             checkpoints: checkpoints,
+            unlocks: unlocks,
             period: period,
             today: today,
             workingWeekdays: workingWeekdays,
@@ -186,6 +188,7 @@ struct JournalView: View {
         records = model.journalDayRecords(in: start ... now, calendar: calendar)
         reflections = model.reflectionState.recorder.reflections(in: start ... now)
         checkpoints = model.reflectionState.syncedCheckpoints.entries
+        unlocks = model.reflectionState.syncedUnlocks.unlocks
     }
 
     // MARK: - Export

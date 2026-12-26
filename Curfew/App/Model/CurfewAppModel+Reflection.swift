@@ -21,6 +21,8 @@ struct ReflectionRuntimeState {
     var recorder: any ReflectionRecording = NullReflectionRecording()
     /// Answers to checkpoints that other devices on the account asked.
     var syncedCheckpoints = SyncedCheckpointStore(url: nil)
+    /// Early unlocks the Journal shows beside this Mac's own overrides.
+    var syncedUnlocks = SyncedUnlockStore(url: nil)
     var configuration: ReflectionConfiguration = .default
     var isEveningReflectionPending = false
     var isDaybreakPresented = false

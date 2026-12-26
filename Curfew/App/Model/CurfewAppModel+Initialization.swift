@@ -115,6 +115,9 @@ extension CurfewAppModel {
         accountSyncEngine.onCheckpointSnapshotReceived = { [weak self] snapshot in
             self?.reconcileCheckpoints(with: snapshot)
         }
+        accountSyncEngine.onUnlockSnapshotReceived = { [weak self] snapshot in
+            self?.reconcileUnlocks(with: snapshot)
+        }
         accountSyncEngine.onMorningReleasesReceived = { [weak self] releases in
             self?.acceptMorningReleases(releases)
         }

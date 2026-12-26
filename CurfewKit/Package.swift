@@ -9,7 +9,7 @@ let curfewProtocolsDependency: Package.Dependency = if let localPath =
 } else {
     .package(
         url: "https://github.com/TheHypertextStudio/curfew-protocols.git",
-        revision: "f146e2aaf1aa847a22061a9b90e69764c7f92240"
+        revision: "3732ddf176ea52d95ab0039d67d90efedb9c2c72"
     )
 }
 

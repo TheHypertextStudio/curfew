@@ -60,6 +60,9 @@ extension CurfewAppModel {
                 recorder: Self.defaultReflectionRecording(),
                 syncedCheckpoints: SyncedCheckpointStore(
                     url: RuntimeEnvironment.isUnitTestHost ? nil : SharedPaths.syncedCheckpoints
+                ),
+                syncedUnlocks: SyncedUnlockStore(
+                    url: RuntimeEnvironment.isUnitTestHost ? nil : SyncedUnlockStore.defaultURL
                 )
             ),
             respawnGuard: respawnGuard ?? NoOpRespawnGuard(),
