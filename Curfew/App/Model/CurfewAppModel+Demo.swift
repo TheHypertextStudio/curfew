@@ -36,9 +36,7 @@ import CurfewKit
             configureBackgroundDemo(settingsStore, enabled: backgroundEnforcement)
             let workingTime = DemoFixture.referenceTime(for: .overview, now: now)
             let lockedTime = DemoFixture.referenceTime(for: .lockout, now: now)
-            let deadline = Bundle.main
-                .object(forInfoDictionaryKey: "CurfewAcceptanceDeadline") as? Date
-                ?? now.addingTimeInterval(5)
+            let deadline = AcceptanceLock.start(launchedAt: now)
             let journal = demoJournalSample(now: now, includesToday: clock != nil)
             return CurfewAppModel(
                 settingsStore: settingsStore,
@@ -56,11 +54,7 @@ import CurfewKit
                     daemonService: DemoAppService(), loginItemService: DemoAppService(),
                     daemonRPC: DemoDaemonRPC()
                 ),
-                lockoutDeadlineStore: LockoutDeadlineStore(
-                    recordURL: FileManager.default
-                        .temporaryDirectory
-                        .appendingPathComponent("CurfewDemo-\(UUID().uuidString).json")
-                ),
+                lockoutDeadlineStore: LockoutDeadlineStore(recordURL: AcceptanceLock.recordURL()),
                 accessibilityAuthorization: demoAccessibility(backgroundEnforcement, review),
                 browserNativeRuntime: makeDemoBrowserRuntime(
                     defaults: settingsStore.storageDefaults,
