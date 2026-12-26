@@ -4,7 +4,7 @@ import Foundation
 
 extension AccountSyncEngine {
     convenience init() {
-        self.init(transport: NativeAccountSyncTransport())
+        self.init(transport: NativeAccountSyncTransport(nearby: .forThisProcess()))
     }
 }
 
@@ -46,6 +46,8 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
         [:]
     private var socket: AccountSyncSocket?
     private var connectivityObserver: NativeAccountSyncConnectivityObserver?
+    /// `nil` where Curfew must not use the local network.
+    let nearby: NearbyUnlockSync?
     let now: () -> Date
     private nonisolated(unsafe) var pollingTask: Task<Void, Never>?
     nonisolated(unsafe) var tokenRefreshTask: Task<Void, Error>?
@@ -113,6 +115,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
         enrollmentStore: RemoteCommandEnrollmentStore? = nil,
         pollingInterval: Duration? = nil,
         socketEnabled: Bool = true,
+        nearby: NearbyUnlockSync? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         self.secretStore = secretStore
@@ -145,6 +148,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
         )
         self.pollingInterval = pollingInterval
         self.socketEnabled = socketEnabled
+        self.nearby = nearby
         self.now = now
     }
 
@@ -280,6 +284,7 @@ extension NativeAccountSyncTransport {
 
     func stopNetworkActivity() {
         connectionGeneration += 1
+        nearby?.stop()
         pollingTask?.cancel()
         pollingTask = nil
         socket?.stop()

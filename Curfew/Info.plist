@@ -59,6 +59,8 @@
 	<string>$(INFOPLIST_KEY_NSCalendarsUsageDescription)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>$(INFOPLIST_KEY_NSCameraUsageDescription)</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>$(INFOPLIST_KEY_NSLocalNetworkUsageDescription)</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>$(INFOPLIST_KEY_NSHumanReadableCopyright)</string>
 	<key>SUFeedURL</key>

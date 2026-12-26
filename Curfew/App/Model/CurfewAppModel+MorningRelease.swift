@@ -33,6 +33,19 @@ extension CurfewAppModel {
         resolveReflectionGate(.morning)
     }
 
+    /// Shares unlocks over the local network too, for when the internet is down.
+    func updateNearbyUnlock() {
+        guard !isDemoSession, let enrollment = settings.accountSync.enrollment else { return }
+        accountSyncEngine.updateNearbyUnlock(
+            NearbyUnlockSchedule(
+                morningStartedAt: reflectionState.scheduledInterval?.end,
+                isMorningScreenUp: reflectionState.isDaybreakPresented
+            ),
+            mayAskForAccess: !isEnforcingLockout && !shouldPresentRestScreen,
+            deviceID: enrollment.deviceID
+        )
+    }
+
     /// Keeps what the person had typed when another device closes the gate.
     private func saveTypedSunriseAnswers() {
         let answers = typedSunriseAnswers()

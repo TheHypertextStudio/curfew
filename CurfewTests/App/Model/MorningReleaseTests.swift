@@ -116,6 +116,33 @@ struct MorningReleaseTests {
         #expect(harness.transport.published.isEmpty)
     }
 
+    // MARK: - Without internet
+
+    @Test("The local network follows the morning, and macOS never asks behind it")
+    func nearbyUnlockFollowsTheMorning() throws {
+        let harness = try Harness(now: date(20, 5, 30))
+        harness.model.tick()
+        let locked = try #require(harness.transport.nearby.last)
+        #expect(!locked.schedule.isMorningScreenUp)
+        #expect(!locked.mayAskForAccess)
+
+        harness.clock.now = date(20, 6, 0)
+        harness.model.tick()
+        harness.clock.now = date(20, 6, 1)
+        harness.model.tick()
+        let morning = try #require(harness.transport.nearby.last)
+        #expect(morning.schedule == NearbyUnlockSchedule(
+            morningStartedAt: date(20, 6), isMorningScreenUp: true
+        ))
+        #expect(!morning.mayAskForAccess)
+
+        harness.model.leaveGate()
+        harness.model.tick()
+        let open = try #require(harness.transport.nearby.last)
+        #expect(!open.schedule.isMorningScreenUp)
+        #expect(open.mayAskForAccess)
+    }
+
     // MARK: - Fixtures
 
     private func date(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
@@ -189,6 +216,7 @@ struct MorningReleaseTests {
 private final class MorningReleaseTransport: AccountSyncTransporting {
     private(set) var callbacks: AccountSyncTransportCallbacks?
     private(set) var published: [MorningRelease] = []
+    private(set) var nearby: [(schedule: NearbyUnlockSchedule, mayAskForAccess: Bool)] = []
 
     func connect(deviceID _: UUID, callbacks: AccountSyncTransportCallbacks) {
         self.callbacks = callbacks
@@ -200,6 +228,13 @@ private final class MorningReleaseTransport: AccountSyncTransporting {
         _ release: MorningRelease, enrollment _: AccountDeviceEnrollment
     ) {
         published.append(release)
+    }
+
+    func updateNearbyUnlock(
+        _ schedule: NearbyUnlockSchedule, mayAskForAccess: Bool, deviceID _: UUID
+    ) -> Bool {
+        nearby.append((schedule, mayAskForAccess))
+        return false
     }
 
     func disconnect() {}

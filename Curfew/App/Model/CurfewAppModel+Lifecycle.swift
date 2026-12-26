@@ -94,9 +94,7 @@ extension CurfewAppModel {
         writeDurableDeadlineIfEnteringLockout(previousPhase: previousPhase)
 
         activityRecorder.recordPhaseTransition(
-            from: previousPhase,
-            to: state.phase,
-            at: currentTime
+            from: previousPhase, to: state.phase, at: currentTime
         )
         recordDayEndedByLockIfNeeded()
         reconcileOverrideComposerState(previousPhase: previousPhase)
@@ -133,6 +131,7 @@ extension CurfewAppModel {
         // has been `.working` all afternoon stays distinguishable from one that
         // stopped running at lunchtime.
         publishDeviceStatusHeartbeatIfDue()
+        updateNearbyUnlock()
         // After the durable lockout is reconciled, so a tick that enters a
         // lockout never repairs a helper.
         recoverHelpersAfterUpgradeIfNeeded()
