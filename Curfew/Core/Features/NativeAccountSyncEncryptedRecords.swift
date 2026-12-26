@@ -100,8 +100,9 @@ extension NativeAccountSyncTransport {
                     try await self.postOrConfirmAccepted(
                         entry, deviceID: deviceID, generation: generation, credentials: credentials
                     )
-                } catch NativeAccountSyncError.rejected(400) where queued.namespace == .unlocks {
-                    try self.setAsideRefusedUnlock(entry, in: outbox)
+                } catch NativeAccountSyncError.rejected(400)
+                    where queued.namespace == .unlocks || queued.namespace == .checkpointEntries {
+                    try self.setAsideRefusedHistory(entry, in: outbox)
                 }
                 if queued.namespace == .accountSettings {
                     acknowledgedSettings.append(entry)
@@ -152,7 +153,7 @@ extension NativeAccountSyncTransport {
             accessToken: credentials.accessToken,
             signingPrivateKey: credentials.keys.signingPrivateKey
         ), data.count <= 16_777_216 else { throw NativeAccountSyncError.invalidResponse }
-        let records = try JSONDecoder().decode([CurfewProtocols.EncryptedRecord].self, from: data)
+        let records = try JSONDecoder().decode(AccountRecordList.self, from: data).records
         guard isCurrentConnection(generation) else { throw CancellationError() }
         return try records.contains {
             // An unlock is written once, so whoever wrote it, there is nothing left to send.

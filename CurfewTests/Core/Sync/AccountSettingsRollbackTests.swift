@@ -99,6 +99,63 @@ extension NativeAccountSyncTransportTests {
         XCTAssertTrue(failed, "A relaunch must not forget the accepted settings version")
     }
 
+    func testARecordKindThisVersionDoesNotKnowIsSkipped() async throws {
+        let poll = try await pollSettings(addingRecordWith: ["namespace": "added_later"])
+
+        XCTAssertFalse(poll.failed)
+        XCTAssertEqual(poll.schedules.count, 1)
+        XCTAssertEqual(poll.schedules.first?.rules[.monday]?.lockMinutes, 1320)
+    }
+
+    func testAMalformedRecordOfAKnownKindStillFailsTheRead() async throws {
+        let poll = try await pollSettings(addingRecordWith: ["version": "one"])
+
+        XCTAssertTrue(poll.failed)
+        XCTAssertEqual(poll.schedules.count, 0)
+    }
+
+    /// Reads an account that holds one good settings record and, before it, a copy of that
+    /// record with some fields changed.
+    private func pollSettings(
+        addingRecordWith changes: [String: Any]
+    ) async throws -> (schedules: [WeeklySchedule], failed: Bool) {
+        let fixture = try makeFixture(accessToken: "resource-bound-access-token")
+        let keys = try XCTUnwrap(
+            AccountDeviceKeyStore(secretStore: fixture.secrets)
+                .load(deviceID: fixture.deviceID)
+        )
+        let recordID = try XCTUnwrap(UUID(uuidString: "018f4f45-cafe-7f00-9a82-e47805fb4d36"))
+        let record = try JSONEncoder().encode(AccountRecordCrypto().seal(
+            ScheduleFixture(lockTime: "22:00"), namespace: .accountSettings, recordID: recordID,
+            version: 1, writerCounter: 1, writerDeviceID: fixture.deviceID, keyEpoch: 1,
+            updatedAt: Date(timeIntervalSince1970: 1_800_000_000), keys: keys
+        ))
+        let known = try XCTUnwrap(JSONSerialization.jsonObject(with: record) as? [String: Any])
+        let changed = known.merging(changes) { _, new in new }
+        let records = try JSONSerialization.data(withJSONObject: [changed, known])
+        let peers = try JSONEncoder().encode([CurfewProtocols.AccountDeviceEnrollment(
+            deviceID: fixture.deviceID.uuidString.lowercased(),
+            encryptionPublicKeyJwk: generatedKey(keys.encryptionPublicKey),
+            enrolledAt: "2026-08-10T14:00:00Z", keyEpoch: 1, protocolVersion: "0.0",
+            signingPublicKeyJwk: generatedKey(keys.signingPublicKey)
+        )])
+        NativeTransportURLProtocol.handler = { request in
+            switch (request.httpMethod, request.url?.path) {
+            case ("GET", "/sync/records"): return (200, records)
+            case ("GET", "/sync/devices"): return (200, peers)
+            default: return try Self.pollingResponse(for: request)
+            }
+        }
+        defer { NativeTransportURLProtocol.handler = nil }
+        let transport = makeTransport(secrets: fixture.secrets)
+        var schedules: [WeeklySchedule] = []
+        var failed = false
+        transport.onRemoteSchedule = { schedules.append($0) }
+        transport.onOffline = { failed = true }
+        await transport.pollOnce(deviceID: fixture.deviceID)
+        return (schedules, failed)
+    }
+
     func generatedKey(
         _ key: Curfew.AccountPublicKeyJWK
     ) -> CurfewProtocols.AccountPublicKeyJWK {

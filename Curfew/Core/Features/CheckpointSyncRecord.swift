@@ -219,7 +219,6 @@ enum CheckpointSyncCodec {
 /// delivery to `/sync/records`.
 @MainActor
 final class CheckpointSyncPublisher {
-    private static let maximumQueued = 50
     private let keyStore: AccountDeviceKeyStore
     private let outboxURL: URL
     private let now: () -> Date
@@ -242,8 +241,7 @@ final class CheckpointSyncPublisher {
         enrollment: CurfewKit.AccountDeviceEnrollment
     ) throws -> Bool {
         let outbox = EncryptedRecordOutbox(url: outboxURL, writerDeviceID: enrollment.deviceID)
-        // Leaves outbox room for schedule and commitment records during a long first upload.
-        var room = try Self.maximumQueued - (outbox.pending().count)
+        var room = try outbox.historyRoom(in: .checkpointEntries)
         var queuedAny = false
         for reflection in reflections where room > 0 {
             guard try !outbox.hasVersionedRecord(reflection.id) else { continue }

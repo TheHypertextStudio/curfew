@@ -48,7 +48,7 @@ final class CheckpointAccountSyncTests: XCTestCase {
         XCTAssertEqual(wire.version, 1)
     }
 
-    func testLongHistoryLeavesOutboxRoomForScheduleRecords() throws {
+    func testLongHistoryIsQueuedAFewAtATime() throws {
         let fixture = try makePublisher()
         let history = (0 ..< 80).map { day in
             Reflection(
@@ -59,13 +59,13 @@ final class CheckpointAccountSyncTests: XCTestCase {
         }
 
         XCTAssertTrue(try fixture.publisher.enqueue(history, enrollment: fixture.enrollment))
-        XCTAssertEqual(try fixture.outbox.pending().count, 50)
+        XCTAssertEqual(try fixture.outbox.pending().count, 10)
 
         for entry in try fixture.outbox.pending() {
             try fixture.outbox.acknowledge(entry)
         }
         XCTAssertTrue(try fixture.publisher.enqueue(history, enrollment: fixture.enrollment))
-        XCTAssertEqual(try fixture.outbox.pending().count, 30)
+        XCTAssertEqual(try fixture.outbox.pending().count, 10)
     }
 
     func testSnapshotFillsBothSidesWithoutEchoing() throws {

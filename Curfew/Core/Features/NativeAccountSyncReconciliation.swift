@@ -179,10 +179,7 @@ extension NativeAccountSyncTransport {
             accessToken: credentials.accessToken,
             signingPrivateKey: credentials.keys.signingPrivateKey
         ), isCurrentConnection(generation) else { throw NativeAccountSyncError.invalidResponse }
-        let allRecords = try JSONDecoder().decode(
-            [CurfewProtocols.EncryptedRecord].self,
-            from: data
-        )
+        let allRecords = try JSONDecoder().decode(AccountRecordList.self, from: data).records
         let records = allRecords.filter { $0.namespace == .accountSettings }
         guard allRecords.contains(where: {
             [.accountSettings, .checkpointEntries, .campaigns, .unlocks].contains($0.namespace)
