@@ -413,21 +413,21 @@ and `shutdown.released_by_break_glass` instead.
 
 ### Daemon — `stream: daemon`
 
-| Event                        | `detail`                                                                                                               |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `daemon.started`             | `pid`, `uid`, `loopIntervalSeconds`, `heartbeatTimeoutSeconds`                                                         |
-| `daemon.stopped`             | `shutdownIssued`                                                                                                       |
-| `daemon.deadline_observed`   | `lockoutStartedAt`, `scheduledUnlockAt`, `kind` (`scheduled_time` or `scheduled_hours`), `source` (`user` or `shadow`) |
-| `daemon.deadline_elapsed`    | `scheduledUnlockAt`                                                                                                    |
-| `daemon.heartbeat_stale`     | `ageSeconds` (`-1` when the heartbeat file is absent entirely), `thresholdSeconds`, `heartbeatPresent`                 |
-| `daemon.heartbeat_recovered` | same fields as above                                                                                                   |
-| `daemon.shutdown_issued`     | —                                                                                                                      |
-| `daemon.shutdown_failed`     | `error`                                                                                                                |
-| `daemon.shutdown_cancelled`  | `reason`: `protected_work`, `break_glass`, or `lockout_ended`                                                          |
-| `daemon.shutdown_held`       | `until` (the deferral bound), `shutdownWasInFlight`                                                                    |
-| `daemon.stand_down`          | —                                                                                                                      |
-| `daemon.deferral_opened`     | `startedAt`, `openForSeconds`                                                                                          |
-| `daemon.deferral_closed`     | —                                                                                                                      |
+| Event                        | `detail`                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `daemon.started`             | `pid`, `uid`, `loopIntervalSeconds`, `heartbeatTimeoutSeconds`                                                           |
+| `daemon.stopped`             | `shutdownIssued`                                                                                                         |
+| `daemon.deadline_observed`   | `lockoutStartedAt`, `scheduledUnlockAt`, `kind` (`scheduled_time` or `scheduled_hours`), `source` (`user` or `shadow`)   |
+| `daemon.deadline_elapsed`    | `scheduledUnlockAt`                                                                                                      |
+| `daemon.heartbeat_stale`     | `ageSeconds` (`-1` when the heartbeat file is absent entirely), `thresholdSeconds`, `heartbeatPresent`, `appWasReplaced` |
+| `daemon.heartbeat_recovered` | same fields as above                                                                                                     |
+| `daemon.shutdown_issued`     | —                                                                                                                        |
+| `daemon.shutdown_failed`     | `error`                                                                                                                  |
+| `daemon.shutdown_cancelled`  | `reason`: `protected_work`, `break_glass`, or `lockout_ended`                                                            |
+| `daemon.shutdown_held`       | `until` (the deferral bound), `shutdownWasInFlight`                                                                      |
+| `daemon.stand_down`          | —                                                                                                                        |
+| `daemon.deferral_opened`     | `startedAt`, `openForSeconds`                                                                                            |
+| `daemon.deferral_closed`     | —                                                                                                                        |
 
 These are the highest-stakes records Curfew writes: the daemon runs as root and
 can power the machine off. The sequence that matters reads

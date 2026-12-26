@@ -130,6 +130,44 @@ struct BundleHandoffMonitorTests {
         #expect(second)
     }
 
+    @Test("Only a trusted copy counts as a replacement, and each copy is checked once")
+    func recognizesATrustedReplacement() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("replaced-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let installed = try Self.makeBundle(
+            at: root.appendingPathComponent("Curfew.app"), version: "0.0.21", payload: "old"
+        )
+        var checks = 0
+        var monitor = try #require(BundleHandoffMonitor(
+            executableURL: installed.executable,
+            applicationURL: installed.application,
+            verify: { application, _ in
+                checks += 1
+                return BundleVersion.read(application: application) == "0.0.23"
+            }
+        ))
+        let unchanged = monitor.isReplacedByTrustedCopy()
+        #expect(!unchanged)
+
+        try FileManager.default.removeItem(at: installed.application)
+        let absent = monitor.isReplacedByTrustedCopy()
+        #expect(!absent)
+        #expect(checks == 0)
+
+        _ = try Self.makeBundle(at: installed.application, version: "0.0.22", payload: "untrusted")
+        let untrusted = monitor.isReplacedByTrustedCopy()
+        #expect(!untrusted)
+
+        try FileManager.default.removeItem(at: installed.application)
+        _ = try Self.makeBundle(at: installed.application, version: "0.0.23", payload: "trusted")
+        let trusted = monitor.isReplacedByTrustedCopy()
+        let again = monitor.isReplacedByTrustedCopy()
+        #expect(trusted)
+        #expect(again)
+        #expect(checks == 2)
+    }
+
     @Test("The version comes from disk, not from a cached bundle object")
     func readsVersionFromDisk() throws {
         let root = FileManager.default.temporaryDirectory

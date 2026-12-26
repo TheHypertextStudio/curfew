@@ -262,6 +262,8 @@ private func evaluatePolicy(
             ),
             heartbeatAge: heartbeatAge,
             heartbeatTimeout: appHeartbeatTimeout,
+            appWasReplaced: heartbeatAge > appHeartbeatTimeout
+                && handoffMonitor?.isReplacedByTrustedCopy() == true,
             hasActiveProtectedWork: hasProtectedWork,
             breakGlass: breakGlass
         )
