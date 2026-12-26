@@ -135,7 +135,9 @@ struct PresentationStateTests {
     func returningSetup() throws {
         let setup = try source("Curfew/UI/GettingStartedView+Screens.swift")
         #expect(setup.contains("flow.isReview"))
-        #expect(setup.contains("SetupAction(title: \"Done\") { model.dismissGettingStarted() }"))
+        #expect(setup.contains(
+            "SetupAction(title: GettingStartedCopy.done) { model.dismissGettingStarted() }"
+        ))
     }
 
     @Test("Authentication failure explains the problem without blaming the user or build")

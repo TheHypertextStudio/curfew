@@ -153,7 +153,16 @@ struct ReflectionFormView: View {
     }
 
     /// The primary action in the foundation's prominent glass, and the quiet skip.
+    @ViewBuilder
     private func actions(canSubmit: Bool) -> some View {
+        if isPreview {
+            ReflectionPreviewActions(submitLabel: submitLabel, skipLabel: skipLabel)
+        } else {
+            liveActions(canSubmit: canSubmit)
+        }
+    }
+
+    private func liveActions(canSubmit: Bool) -> some View {
         HStack(spacing: CurfewSpacing.large) {
             Button(submitLabel) { onSubmit(builtAnswers()) }
                 .buttonStyle(.horizonGlassProminent)
@@ -185,17 +194,6 @@ struct ReflectionFormView: View {
                 promptTextSnapshot: prompt.text,
                 value: value
             )
-        }
-    }
-
-    private func isMeaningful(_ value: ReflectionValue) -> Bool {
-        switch value {
-        case .text(let string):
-            !string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        case .rating(let rating, _):
-            rating >= 1
-        case .mood:
-            true
         }
     }
 
@@ -326,6 +324,17 @@ struct ReflectionFormView: View {
 }
 
 extension ReflectionFormView {
+    private func isMeaningful(_ value: ReflectionValue) -> Bool {
+        switch value {
+        case .text(let string):
+            !string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case .rating(let rating, _):
+            rating >= 1
+        case .mood:
+            true
+        }
+    }
+
     /// Emoji glyph for `mood`. Kept here (not on the model enum) because it is
     /// a presentation concern.
     static func moodGlyph(_ mood: ReflectionMood) -> String {

@@ -236,7 +236,7 @@ struct SetupReturnTests {
 
         let reopened = SetupModelFactory.model(store: store).loadSetupFlow()
 
-        #expect(reopened.currentStep == .sunrise)
+        #expect(reopened.currentStep == .permissions)
         #expect(reopened.scheduleChoice == .weeklySchedule)
     }
 
@@ -249,7 +249,7 @@ struct SetupReturnTests {
         #expect(!SetupModelFactory.model(store: store).shouldOpenSettingsOnLaunch)
 
         flow = FirstRunFlow.continuing(
-            InitialSetupProgress(step: FirstRunStep.integrations.rawValue, offersOptional: false),
+            InitialSetupProgress(step: FirstRunStep.integrations.rawValue),
             isAccessibilityGranted: true
         )
         SetupModelFactory.model(store: store, trusted: true).saveSetupProgress(flow)
@@ -302,7 +302,7 @@ struct SetupReturnTests {
 
 @MainActor
 struct SetupScheduleTests {
-    @Test("Step 1 is prefilled from the current schedule")
+    @Test("The week is prefilled from the current schedule")
     func prefill() {
         let store = SetupModelFactory.store {
             $0
@@ -317,19 +317,20 @@ struct SetupScheduleTests {
         }
         let draft = SetupModelFactory.model(store: store).setupScheduleDraft
 
-        #expect(draft.lockMinutes == 17 * 60 + 30)
-        #expect(draft.unlockMinutes == 8 * 60)
-        #expect(draft.workingDays == [.monday, .tuesday, .wednesday, .thursday, .friday])
+        #expect(draft.night(.monday).lock == 17 * 60 + 30)
+        #expect(draft.night(.monday).unlock == 32 * 60)
+        #expect(Weekday.allCases.filter { !draft.night($0).locks } == [.saturday, .sunday])
     }
 
-    @Test("Applying step 1 writes the times and days through the schedule path")
+    @Test("Using the schedule writes the times and days through the schedule path")
     func applyDraft() {
         let model = SetupModelFactory.model()
-        let draft = SetupScheduleDraft(
-            lockMinutes: 19 * 60,
-            unlockMinutes: 6 * 60 + 30,
-            workingDays: [.monday, .wednesday]
+        let night = SetupNight(lock: 19 * 60, unlock: 30 * 60 + 30)
+        var draft = SetupScheduleDraft(
+            nights: Dictionary(uniqueKeysWithValues: Weekday.allCases.map { ($0, night) }),
+            pattern: .eachNight
         )
+        draft = draft.toggling(.tuesday)
 
         model.applySetupSchedule(draft)
 

@@ -198,6 +198,28 @@
         }
       }
     },
+    "%@, locks": {
+      "comment": "VoiceOver name of the time a night locks. The argument is a weekday.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, locks"
+          }
+        }
+      }
+    },
+    "%@, unlocks": {
+      "comment": "VoiceOver name of the time a night unlocks. The argument is a weekday.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, unlocks"
+          }
+        }
+      }
+    },
     "%@: lock at %@; unlock at %@ the next day.": {
       "comment": "Consent summary for overnight schedule rule.",
       "localizations": {
@@ -319,6 +341,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld min"
+          }
+        }
+      }
+    },
+    "%lld min left": {
+      "comment": "Time left on the drawn Mac's menu bar.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld min left"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld min left"
+                }
+              }
+            }
           }
         }
       }
@@ -535,19 +580,41 @@
         }
       }
     },
-    "Allow Accessibility, so shortcuts can't dismiss the lock.": {
-      "comment": "Onboarding accessibility instruction.",
+    "Allow": {
+      "comment": "Setup button that asks for notifications.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow Accessibility, so shortcuts can't dismiss the lock."
+            "value": "Allow"
+          }
+        }
+      }
+    },
+    "Allow Accessibility so shortcuts can't dismiss the lock.": {
+      "comment": "Setup Accessibility reason.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow Accessibility so shortcuts can't dismiss the lock."
+          }
+        }
+      }
+    },
+    "Allow notifications": {
+      "comment": "Accessibility label for the setup notifications button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow notifications"
           }
         }
       }
     },
     "Allowed": {
-      "comment": "Onboarding permission granted state.",
+      "comment": "Setup permission granted state.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -586,6 +653,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Approval needed in System Settings."
+          }
+        }
+      }
+    },
+    "Approve": {
+      "comment": "Setup button that opens System Settings to approve the helper.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve"
+          }
+        }
+      }
+    },
+    "Approve the Curfew helper in System Settings": {
+      "comment": "Accessibility label for the helper's approve button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve the Curfew helper in System Settings"
           }
         }
       }
@@ -678,39 +767,6 @@
         }
       }
     },
-    "At curfew, a few questions.": {
-      "comment": "Onboarding reflection step title.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "At curfew, a few questions."
-          }
-        }
-      }
-    },
-    "At curfew, this Mac locks.": {
-      "comment": "Onboarding intro caption 2.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "At curfew, this Mac locks."
-          }
-        }
-      }
-    },
-    "At the time you pick, this Mac locks until morning.": {
-      "comment": "Onboarding welcome subtitle.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "At the time you pick, this Mac locks until morning."
-          }
-        }
-      }
-    },
     "Auto shutdown needs permission in System Settings > Privacy & Security > Automation > Curfew > System Events. Lockout remains active.": {
       "comment": "Auto shutdown permission denied message.",
       "localizations": {
@@ -756,7 +812,7 @@
       }
     },
     "Back": {
-      "comment": "Onboarding back button.",
+      "comment": "Setup back button.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -773,6 +829,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calendar"
+          }
+        }
+      }
+    },
+    "Calendar for work blocks": {
+      "comment": "Accessibility label for the setup calendar menu.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar for work blocks"
           }
         }
       }
@@ -795,6 +862,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Cancel sign in": {
+      "comment": "Accessibility label for the setup cancel button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel sign in"
           }
         }
       }
@@ -822,7 +900,7 @@
       }
     },
     "Change the times": {
-      "comment": "Onboarding immediate lock cancel button.",
+      "comment": "Setup immediate lock cancel button.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -861,6 +939,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose Add to Claude Desktop for automatic setup. Use Copy Configuration only when setting up another compatible desktop app."
+          }
+        }
+      }
+    },
+    "Choose calendar": {
+      "comment": "Setup button that picks a calendar.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose calendar"
           }
         }
       }
@@ -942,6 +1031,17 @@
         }
       }
     },
+    "Connected": {
+      "comment": "Setup Docket state.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
+          }
+        }
+      }
+    },
     "Connected AI assistants can read your reflections but cannot edit them. Your assistant may send them to its own service.": {
       "comment": "Detail explaining AI reflection read access.",
       "localizations": {
@@ -960,6 +1060,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connecting this Mac…"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "comment": "Setup button that moves on.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
           }
         }
       }
@@ -1020,7 +1131,7 @@
       }
     },
     "Curfew Plus is active": {
-      "comment": "Onboarding license active state.",
+      "comment": "Setup license active state.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1037,6 +1148,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Curfew added to Claude Desktop."
+          }
+        }
+      }
+    },
+    "Curfew app icon": {
+      "comment": "Accessibility label for the icon on the floating panel.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew app icon"
           }
         }
       }
@@ -1130,7 +1252,7 @@
       }
     },
     "Curfew ends your work day.": {
-      "comment": "Onboarding welcome headline.",
+      "comment": "Setup opening headline.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1213,50 +1335,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Curfew is securely connecting to your account. Your schedule is unchanged."
-          }
-        }
-      }
-    },
-    "Curfew locks %@ at %@.": {
-      "comment": "Ready line for a later weekday curfew.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Curfew locks %@ at %@."
-          }
-        }
-      }
-    },
-    "Curfew locks today at %@.": {
-      "comment": "Ready line for today's curfew.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Curfew locks today at %@."
-          }
-        }
-      }
-    },
-    "Curfew locks tomorrow at %@.": {
-      "comment": "Ready line for tomorrow's curfew.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Curfew locks tomorrow at %@."
-          }
-        }
-      }
-    },
-    "Curfew locks tonight at %@.": {
-      "comment": "Ready line for tonight's curfew.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Curfew locks tonight at %@."
           }
         }
       }
@@ -1371,6 +1449,17 @@
         }
       }
     },
+    "Day by day": {
+      "comment": "Setup schedule choice.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day by day"
+          }
+        }
+      }
+    },
     "Day off. No curfew today.": {
       "comment": "Intent reply on a day off.",
       "localizations": {
@@ -1378,17 +1467,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Day off. No curfew today."
-          }
-        }
-      }
-    },
-    "Days that lock": {
-      "comment": "Onboarding weekday picker label.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Days that lock"
           }
         }
       }
@@ -1492,6 +1570,17 @@
         }
       }
     },
+    "Drag into the Accessibility list in System Settings.": {
+      "comment": "Hint for the icon on the floating panel.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag into the Accessibility list in System Settings."
+          }
+        }
+      }
+    },
     "Dusty days, terracotta evenings, a warm dark night.": {
       "comment": "Desert palette summary.",
       "localizations": {
@@ -1510,6 +1599,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Earlier"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "comment": "Menu title on the drawn Mac.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
           }
         }
       }
@@ -1547,13 +1647,13 @@
         }
       }
     },
-    "Events on one calendar start work blocks.": {
-      "comment": "Calendar integration summary.",
+    "Enter license key": {
+      "comment": "Setup button that shows the license key field.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Events on one calendar start work blocks."
+            "value": "Enter license key"
           }
         }
       }
@@ -1565,6 +1665,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Every day"
+          }
+        }
+      }
+    },
+    "Every night": {
+      "comment": "Setup schedule choice.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every night"
           }
         }
       }
@@ -1581,7 +1692,7 @@
       }
     },
     "Everything works on this Mac. Sync and phone controls need an account.": {
-      "comment": "Onboarding local-only hint.",
+      "comment": "Hint for the button that skips the account.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1614,8 +1725,19 @@
         }
       }
     },
+    "File": {
+      "comment": "Menu title on the drawn Mac.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
+          }
+        }
+      }
+    },
     "Finish and lock": {
-      "comment": "Onboarding immediate lock confirm button.",
+      "comment": "Setup immediate lock confirm button.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1625,13 +1747,13 @@
         }
       }
     },
-    "Friday and Saturday": {
-      "comment": "Preset label.",
+    "Focus": {
+      "comment": "Setup choice of reflection questions.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Friday and Saturday"
+            "value": "Focus"
           }
         }
       }
@@ -1643,17 +1765,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fridays"
-          }
-        }
-      }
-    },
-    "Get started": {
-      "comment": "Onboarding begin button.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Get started"
           }
         }
       }
@@ -1680,24 +1791,13 @@
         }
       }
     },
-    "Hides other apps while you work.": {
-      "comment": "Onboarding pitch line 3.",
+    "Gratitude": {
+      "comment": "Setup choice of reflection questions.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hides other apps while you work."
-          }
-        }
-      }
-    },
-    "I have a license key": {
-      "comment": "Onboarding license key button.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I have a license key"
+            "value": "Gratitude"
           }
         }
       }
@@ -1713,13 +1813,13 @@
         }
       }
     },
-    "In the morning it opens again.": {
-      "comment": "Onboarding intro caption 3.",
+    "In the morning": {
+      "comment": "Label for the questions asked in the morning.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In the morning it opens again."
+            "value": "In the morning"
           }
         }
       }
@@ -1746,6 +1846,39 @@
         }
       }
     },
+    "Install helper": {
+      "comment": "Setup button that installs the Curfew helper.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install helper"
+          }
+        }
+      }
+    },
+    "Install the Curfew helper": {
+      "comment": "Accessibility label for the helper's install button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install the Curfew helper"
+          }
+        }
+      }
+    },
+    "Installed": {
+      "comment": "Setup Curfew helper state.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed"
+          }
+        }
+      }
+    },
     "Installed.": {
       "comment": "Daemon status enabled.",
       "localizations": {
@@ -1757,13 +1890,57 @@
         }
       }
     },
+    "Installing": {
+      "comment": "Setup Curfew helper state.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing"
+          }
+        }
+      }
+    },
+    "Installs the Curfew helper, which locks this Mac again if Curfew is quit.": {
+      "comment": "Setup Curfew helper tooltip.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installs the Curfew helper, which locks this Mac again if Curfew is quit."
+          }
+        }
+      }
+    },
+    "It unlocks at %@.": {
+      "comment": "Ready line for the unlock time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It unlocks at %@."
+          }
+        }
+      }
+    },
     "It's already curfew, so finishing setup locks this Mac now.": {
-      "comment": "Onboarding immediate lock confirmation message.",
+      "comment": "Setup immediate lock confirmation message.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "It's already curfew, so finishing setup locks this Mac now."
+          }
+        }
+      }
+    },
+    "Just one thing": {
+      "comment": "Setup choice of reflection questions.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just one thing"
           }
         }
       }
@@ -1786,17 +1963,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keep %@ at %@"
-          }
-        }
-      }
-    },
-    "Keep Curfew running": {
-      "comment": "Onboarding background step title.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep Curfew running"
           }
         }
       }
@@ -1901,13 +2067,46 @@
         }
       }
     },
+    "Later on weekends": {
+      "comment": "Setup schedule choice.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later on weekends"
+          }
+        }
+      }
+    },
+    "Leave %@ unlocked": {
+      "comment": "Tooltip that turns a night off. The argument is a weekday.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave %@ unlocked"
+          }
+        }
+      }
+    },
     "Let Curfew lock this Mac.": {
-      "comment": "Onboarding permissions step title.",
+      "comment": "Setup permissions screen title.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Let Curfew lock this Mac."
+          }
+        }
+      }
+    },
+    "Lock again if Curfew is quit": {
+      "comment": "Setup Curfew helper row.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock again if Curfew is quit"
           }
         }
       }
@@ -1923,13 +2122,24 @@
         }
       }
     },
-    "Lock this Mac from your phone.": {
-      "comment": "Onboarding account benefit 2.",
+    "Lock on %@": {
+      "comment": "Tooltip that turns a night on. The argument is a weekday.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lock this Mac from your phone."
+            "value": "Lock on %@"
+          }
+        }
+      }
+    },
+    "Lock preview": {
+      "comment": "Accessibility label for the lock preview window.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock preview"
           }
         }
       }
@@ -1956,13 +2166,13 @@
         }
       }
     },
-    "Locks this Mac at bedtime.": {
-      "comment": "Onboarding pitch line 1.",
+    "Locks": {
+      "comment": "VoiceOver value of a night that locks.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locks this Mac at bedtime."
+            "value": "Locks"
           }
         }
       }
@@ -2011,17 +2221,6 @@
         }
       }
     },
-    "Monday to Friday": {
-      "comment": "Preset label.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monday to Friday"
-          }
-        }
-      }
-    },
     "Mondays": {
       "comment": "Plural weekday label.",
       "localizations": {
@@ -2033,6 +2232,17 @@
         }
       }
     },
+    "Nights": {
+      "comment": "Label for the choice of which nights share their times.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nights"
+          }
+        }
+      }
+    },
     "No curfew is set.": {
       "comment": "Ready line when no curfew is scheduled.",
       "localizations": {
@@ -2040,17 +2250,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No curfew is set."
-          }
-        }
-      }
-    },
-    "No days": {
-      "comment": "Empty weekday selection label.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No days"
           }
         }
       }
@@ -2077,30 +2276,8 @@
         }
       }
     },
-    "No questions. This Mac just locks.": {
-      "comment": "Onboarding reflection off summary.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No questions. This Mac just locks."
-          }
-        }
-      }
-    },
-    "No questions. This Mac just opens.": {
-      "comment": "Onboarding sunrise off summary.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No questions. This Mac just opens."
-          }
-        }
-      }
-    },
     "No schedule yet": {
-      "comment": "Onboarding skip schedule action.",
+      "comment": "Setup button that skips the schedule.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2117,6 +2294,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No working morning is coming up, so this Mac won't wake."
+          }
+        }
+      }
+    },
+    "None": {
+      "comment": "No calendar starts work blocks.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
           }
         }
       }
@@ -2166,7 +2354,7 @@
       }
     },
     "Notifications": {
-      "comment": "Onboarding notifications title.",
+      "comment": "Setup notifications row.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2183,6 +2371,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "Off": {
+      "comment": "Setup notifications turned off state.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
           }
         }
       }
@@ -2209,17 +2408,6 @@
         }
       }
     },
-    "One more. It's optional.": {
-      "comment": "Onboarding title for one optional step.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One more. It's optional."
-          }
-        }
-      }
-    },
     "Open Curfew": {
       "comment": "Finish onboarding button.",
       "localizations": {
@@ -2227,6 +2415,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Curfew"
+          }
+        }
+      }
+    },
+    "Open Curfew at login": {
+      "comment": "Setup open at login switch.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Curfew at login"
           }
         }
       }
@@ -2242,17 +2441,6 @@
         }
       }
     },
-    "Open at login": {
-      "comment": "Open at login label.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open at login"
-          }
-        }
-      }
-    },
     "Open the lockout screen to request an override.": {
       "comment": "Consent detail for override requests.",
       "localizations": {
@@ -2264,24 +2452,13 @@
         }
       }
     },
-    "Opens it in the morning with one question.": {
-      "comment": "Onboarding pitch line 2.",
+    "Opens Accessibility with Curfew ready to drag into the list.": {
+      "comment": "Hint for the button that opens System Settings.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens it in the morning with one question."
-          }
-        }
-      }
-    },
-    "Or keep everything on this Mac.": {
-      "comment": "Onboarding account local option.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Or keep everything on this Mac."
+            "value": "Opens Accessibility with Curfew ready to drag into the list."
           }
         }
       }
@@ -2320,7 +2497,7 @@
       }
     },
     "Paste your license key": {
-      "comment": "Onboarding license key placeholder.",
+      "comment": "License key field placeholder.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2352,17 +2529,6 @@
         }
       }
     },
-    "Pick at least one day.": {
-      "comment": "Onboarding validation message.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick at least one day."
-          }
-        }
-      }
-    },
     "Pick when curfew starts and when this Mac unlocks.": {
       "comment": "Subtitle for the weekly schedule editor.",
       "localizations": {
@@ -2370,6 +2536,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pick when curfew starts and when this Mac unlocks."
+          }
+        }
+      }
+    },
+    "Plan the day": {
+      "comment": "Setup choice of reflection questions.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan the day"
           }
         }
       }
@@ -2425,6 +2602,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questions"
+          }
+        }
+      }
+    },
+    "Quick": {
+      "comment": "Setup choice of reflection questions.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick"
           }
         }
       }
@@ -2627,17 +2815,6 @@
         }
       }
     },
-    "Saturday and Sunday": {
-      "comment": "Preset label.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saturday and Sunday"
-          }
-        }
-      }
-    },
     "Saturdays": {
       "comment": "Plural weekday label.",
       "localizations": {
@@ -2645,6 +2822,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saturdays"
+          }
+        }
+      }
+    },
+    "Save and close": {
+      "comment": "Button that saves the evening answers.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save and close"
           }
         }
       }
@@ -2667,17 +2855,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Secure Keyboard Entry is pausing shortcut blocking in another app."
-          }
-        }
-      }
-    },
-    "See the time left at a glance.": {
-      "comment": "Menu bar icon explanation.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See the time left at a glance."
           }
         }
       }
@@ -2717,7 +2894,7 @@
       }
     },
     "Set up Curfew": {
-      "comment": "Onboarding window title.",
+      "comment": "Setup window title.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2738,13 +2915,35 @@
         }
       }
     },
-    "Show in the menu bar": {
-      "comment": "Menu bar icon label.",
+    "Show time left in the menu bar": {
+      "comment": "Setup menu bar icon switch.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show in the menu bar"
+            "value": "Show time left in the menu bar"
+          }
+        }
+      }
+    },
+    "Shows each warning while you work in another app.": {
+      "comment": "Setup notifications tooltip.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows each warning while you work in another app."
+          }
+        }
+      }
+    },
+    "Shows the lock for a few seconds. Nothing locks.": {
+      "comment": "Hint for the button that previews the lock.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the lock for a few seconds. Nothing locks."
           }
         }
       }
@@ -2761,7 +2960,7 @@
       }
     },
     "Sign in": {
-      "comment": "Onboarding sign in button.",
+      "comment": "Setup sign in button.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2771,30 +2970,19 @@
         }
       }
     },
-    "Sign in didn't finish. Try again, or use this Mac only.": {
-      "comment": "Onboarding sign-in error.",
+    "Sign in didn't finish. Try again, or choose This Mac only.": {
+      "comment": "Setup sign in failure.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in didn't finish. Try again, or use this Mac only."
-          }
-        }
-      }
-    },
-    "Sign in to Curfew": {
-      "comment": "Onboarding account step title.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in to Curfew"
+            "value": "Sign in didn't finish. Try again, or choose This Mac only."
           }
         }
       }
     },
     "Signed in. Your settings are on their way.": {
-      "comment": "Onboarding sign-in success.",
+      "comment": "Setup signed in state.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -2804,13 +2992,13 @@
         }
       }
     },
-    "Skip intro": {
-      "comment": "Onboarding skip intro button.",
+    "Skip": {
+      "comment": "Button that ends the setup opening animation.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skip intro"
+            "value": "Skip"
           }
         }
       }
@@ -2822,50 +3010,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skips the schedule. Set a curfew any time in Schedule."
-          }
-        }
-      }
-    },
-    "So shortcuts can't dismiss the lock.": {
-      "comment": "Onboarding accessibility rationale.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "So shortcuts can't dismiss the lock."
-          }
-        }
-      }
-    },
-    "So this Mac stays locked if Curfew is quit.": {
-      "comment": "Onboarding helper rationale.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "So this Mac stays locked if Curfew is quit."
-          }
-        }
-      }
-    },
-    "So this Mac still locks after a restart.": {
-      "comment": "Open at login explanation.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "So this Mac still locks after a restart."
-          }
-        }
-      }
-    },
-    "So you hear about curfew 30, 15, 5 and 1 minute ahead.": {
-      "comment": "Onboarding notifications rationale.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "So you hear about curfew 30, 15, 5 and 1 minute ahead."
           }
         }
       }
@@ -2892,46 +3036,24 @@
         }
       }
     },
-    "Start work blocks from your tools": {
-      "comment": "Onboarding integrations title.",
+    "Start work blocks from your tools.": {
+      "comment": "Setup integrations screen title.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start work blocks from your tools"
+            "value": "Start work blocks from your tools."
           }
         }
       }
     },
-    "Starting a task starts a work block.": {
-      "comment": "Docket integration summary.",
+    "Stay locked after a restart.": {
+      "comment": "Setup background screen title.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starting a task starts a work block."
-          }
-        }
-      }
-    },
-    "Stay locked if Curfew is quit": {
-      "comment": "Onboarding optional helper row.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stay locked if Curfew is quit"
-          }
-        }
-      }
-    },
-    "Sunday to Thursday": {
-      "comment": "Preset label.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sunday to Thursday"
+            "value": "Stay locked after a restart."
           }
         }
       }
@@ -3357,6 +3479,17 @@
         }
       }
     },
+    "This Mac is ready.": {
+      "comment": "Setup ready screen title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac is ready."
+          }
+        }
+      }
+    },
     "This Mac is signed in, but the Curfew helper can't apply remote locks right now. Check it in Protection.": {
       "comment": "Account sync helper unavailable detail.",
       "localizations": {
@@ -3368,13 +3501,57 @@
         }
       }
     },
+    "This Mac locks %@ at %@.": {
+      "comment": "Ready line for a later curfew: weekday, then time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac locks %1$@ at %2$@."
+          }
+        }
+      }
+    },
     "This Mac locks right away": {
-      "comment": "Onboarding immediate lock confirmation title.",
+      "comment": "Setup immediate lock confirmation title.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This Mac locks right away"
+          }
+        }
+      }
+    },
+    "This Mac locks today at %@.": {
+      "comment": "Ready line for a curfew before the evening.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac locks today at %@."
+          }
+        }
+      }
+    },
+    "This Mac locks tomorrow at %@.": {
+      "comment": "Ready line for tomorrow's curfew.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac locks tomorrow at %@."
+          }
+        }
+      }
+    },
+    "This Mac locks tonight at %@.": {
+      "comment": "Ready line for tonight's curfew.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac locks tonight at %@."
           }
         }
       }
@@ -3386,6 +3563,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "This Mac needs device repair"
+          }
+        }
+      }
+    },
+    "This Mac only": {
+      "comment": "Setup button that skips the account.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac only"
           }
         }
       }
@@ -3467,6 +3655,28 @@
         }
       }
     },
+    "Try again": {
+      "comment": "Button that retries.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "Try installing the Curfew helper again": {
+      "comment": "Accessibility label for the helper's retry button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try installing the Curfew helper again"
+          }
+        }
+      }
+    },
     "Tuesdays": {
       "comment": "Plural weekday label.",
       "localizations": {
@@ -3485,17 +3695,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn on weekly schedule"
-          }
-        }
-      }
-    },
-    "Two more. Both optional.": {
-      "comment": "Onboarding title for two optional steps.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Two more. Both optional."
           }
         }
       }
@@ -3566,19 +3765,19 @@
         }
       }
     },
-    "Use on this Mac only": {
-      "comment": "Onboarding local-only option.",
+    "Use one schedule on your Macs and phone, and lock this Mac from your phone.": {
+      "comment": "Tooltip for what an account adds.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use on this Mac only"
+            "value": "Use one schedule on your Macs and phone, and lock this Mac from your phone."
           }
         }
       }
     },
     "Use this schedule": {
-      "comment": "Onboarding confirm schedule button.",
+      "comment": "Setup schedule confirm button.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3600,45 +3799,12 @@
       }
     },
     "Waiting for System Settings": {
-      "comment": "Onboarding permission waiting state.",
+      "comment": "Setup state while System Settings is open.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Waiting for System Settings"
-          }
-        }
-      }
-    },
-    "Warnings at %@ minutes before curfew.": {
-      "comment": "Onboarding warning thresholds summary.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Warnings at %@ minutes before curfew."
-          }
-        }
-      }
-    },
-    "Warnings before curfew": {
-      "comment": "Onboarding optional notifications row.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Warnings before curfew"
-          }
-        }
-      }
-    },
-    "Watch again": {
-      "comment": "Onboarding replay button.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watch again"
           }
         }
       }
@@ -3654,24 +3820,35 @@
         }
       }
     },
-    "Weekdays": {
-      "comment": "Monday through Friday selection label.",
+    "What should Curfew ask you?": {
+      "comment": "Setup reflection screen title.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weekdays"
+            "value": "What should Curfew ask you?"
           }
         }
       }
     },
-    "What Curfew does": {
-      "comment": "Onboarding pitch step title.",
+    "When a Docket task starts": {
+      "comment": "Setup Docket work block row.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What Curfew does"
+            "value": "When a Docket task starts"
+          }
+        }
+      }
+    },
+    "When a calendar event starts": {
+      "comment": "Setup calendar work block row.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a calendar event starts"
           }
         }
       }
@@ -3687,35 +3864,24 @@
         }
       }
     },
+    "When should this Mac be locked?": {
+      "comment": "Setup schedule screen title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When should this Mac be locked?"
+          }
+        }
+      }
+    },
     "When should warnings start?": {
-      "comment": "Onboarding warnings step title.",
+      "comment": "Setup warnings screen title.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "When should warnings start?"
-          }
-        }
-      }
-    },
-    "When should your day end?": {
-      "comment": "Onboarding schedule step title.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When should your day end?"
-          }
-        }
-      }
-    },
-    "When should your day start?": {
-      "comment": "Onboarding sunrise step title.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When should your day start?"
           }
         }
       }
@@ -3760,6 +3926,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Without the Curfew helper, force quitting Curfew ends the lock early."
+          }
+        }
+      }
+    },
+    "Work": {
+      "comment": "Setup choice of reflection questions.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work"
+          }
+        }
+      }
+    },
+    "Wrap up": {
+      "comment": "Setup choice of reflection questions.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrap up"
           }
         }
       }
@@ -3843,28 +4031,6 @@
         }
       }
     },
-    "You work.": {
-      "comment": "Onboarding intro caption 1.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You work."
-          }
-        }
-      }
-    },
-    "You're set.": {
-      "comment": "Onboarding completion step title.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're set."
-          }
-        }
-      }
-    },
     "Your Mac will shut down in %@.": {
       "comment": "Shutdown countdown status line.",
       "localizations": {
@@ -3916,28 +4082,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your own image"
-          }
-        }
-      }
-    },
-    "Your schedule and questions come with you.": {
-      "comment": "Onboarding account subtitle.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your schedule and questions come with you."
-          }
-        }
-      }
-    },
-    "Your schedule and questions on every device.": {
-      "comment": "Onboarding account benefit 1.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your schedule and questions on every device."
           }
         }
       }

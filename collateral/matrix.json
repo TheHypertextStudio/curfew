@@ -39,24 +39,6 @@
           }
         },
         {
-          "id": "setup-welcome",
-          "kind": "onboarding",
-          "env": {
-            "CURFEW_DEMO_SCENARIO": "getting-started",
-            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
-            "CURFEW_DEMO_SETUP_STEP": "welcome"
-          }
-        },
-        {
-          "id": "setup-pitch",
-          "kind": "onboarding",
-          "env": {
-            "CURFEW_DEMO_SCENARIO": "getting-started",
-            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
-            "CURFEW_DEMO_SETUP_STEP": "pitch"
-          }
-        },
-        {
           "id": "setup-schedule",
           "kind": "onboarding",
           "env": {
@@ -72,15 +54,6 @@
             "CURFEW_DEMO_SCENARIO": "getting-started",
             "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
             "CURFEW_DEMO_SETUP_STEP": "reflection"
-          }
-        },
-        {
-          "id": "setup-sunrise",
-          "kind": "onboarding",
-          "env": {
-            "CURFEW_DEMO_SCENARIO": "getting-started",
-            "CURFEW_DEMO_WITHOUT_MAIN_WINDOW": "1",
-            "CURFEW_DEMO_SETUP_STEP": "sunrise"
           }
         },
         {
@@ -296,27 +269,12 @@
           "reason": "Setup is drawn over its own sky, which is the same in light and dark"
         },
         {
-          "moment": "setup-welcome",
-          "appearance": "light",
-          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
-        },
-        {
-          "moment": "setup-pitch",
-          "appearance": "light",
-          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
-        },
-        {
           "moment": "setup-schedule",
           "appearance": "light",
           "reason": "Setup is drawn over its own sky, which is the same in light and dark"
         },
         {
           "moment": "setup-reflection",
-          "appearance": "light",
-          "reason": "Setup is drawn over its own sky, which is the same in light and dark"
-        },
-        {
-          "moment": "setup-sunrise",
           "appearance": "light",
           "reason": "Setup is drawn over its own sky, which is the same in light and dark"
         },

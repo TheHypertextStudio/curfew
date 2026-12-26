@@ -12,6 +12,8 @@
             let directory = try Self.snapshotsDirectory()
             let model = Self.demoModel()
             model.settings.hasCompletedInitialSetup = false
+            // The schedule a fresh install starts from.
+            model.settings.schedule = CurfewSettings.default.schedule
             // Show the sign-in offer a fresh install sees.
             model.settings.accountSync.enrollment = nil
             let size = GettingStartedLayout.windowSize
@@ -21,10 +23,52 @@
                 try renderHosted(
                     setupView(flow: flow).environment(model),
                     named: "setup-\(name)", width: size.width, height: size.height,
-                    settlingTime: 0.3, to: directory
+                    settlingTime: 0.3, scale: 2, to: directory
                 )
             }
             try renderSetupFloatingSurfaces(model: model, to: directory)
+            try renderSetupVariants(to: directory)
+        }
+
+        /// The screens in a state the walk through setup doesn't show.
+        private func renderSetupVariants(to directory: URL) throws {
+            func render(_ name: String, _ flow: FirstRunFlow, _ model: CurfewAppModel) throws {
+                let size = GettingStartedLayout.windowSize
+                try renderHosted(
+                    setupView(flow: flow).environment(model),
+                    named: "setup-\(name)", width: size.width, height: size.height,
+                    settlingTime: 0.3, scale: 2, to: directory
+                )
+            }
+            func freshModel() -> CurfewAppModel {
+                let model = Self.demoModel()
+                model.settings.hasCompletedInitialSetup = false
+                model.settings.schedule = CurfewSettings.default.schedule
+                return model
+            }
+
+            var flow = FirstRunFlow()
+            flow.leaveAccount()
+            let weekends = freshModel()
+            weekends.settings.schedule = weekends.setupScheduleDraft.with(pattern: .weekendsDiffer)
+                .schedule(basedOn: weekends.settings.schedule)
+            try render("2-schedule-weekends", flow, weekends)
+
+            // The longest set of questions, whose buttons have to fit too.
+            flow.chooseSchedule(.weeklySchedule)
+            let work = freshModel()
+            let preset = try XCTUnwrap(ReflectionPreset.evening.first { $0.id == "work" })
+            // Set on the model alone, so nothing is saved.
+            work.reflectionState.configuration = preset.applied(
+                to: work.reflectionConfiguration, gate: .evening
+            )
+            try render("3-reflection-work", flow, work)
+
+            // The demo Mac has already allowed Accessibility. This is before.
+            flow.advance()
+            let asked = freshModel()
+            asked.isAccessibilityTrusted = false
+            try render("4-permission-asking", flow, asked)
         }
 
         private func setupView(flow: FirstRunFlow) -> some View {
@@ -53,6 +97,7 @@
                 named: "setup-drag-panel",
                 width: DragPanelPlacement.panelSize.width,
                 height: DragPanelPlacement.panelSize.height,
+                scale: 2,
                 to: directory
             )
 
@@ -60,13 +105,14 @@
             try renderHosted(
                 GettingStartedLockPreviewView(
                     content: preview,
-                    appearance: model.restAppearance,
+                    model: model,
                     onEnd: {}
                 ),
                 named: "setup-lock-preview",
                 width: 1280,
                 height: 800,
                 settlingTime: 0.3,
+                scale: 2,
                 to: directory
             )
         }
@@ -80,21 +126,15 @@
             }
             add("account")
             flow.leaveAccount()
-            add("welcome")
-            flow.begin()
-            add("pitch")
-            flow.advance()
             add("schedule")
             flow.chooseSchedule(.weeklySchedule)
             add("reflection")
             flow.advance()
-            add("sunrise")
-            flow.advance()
             add("permission")
             flow.updateAccessibilityGranted(true)
-            flow.markCommitted(offersOptional: true)
+            flow.markCommitted()
             add("warnings")
-            for name in ["optional", "integrations", "background", "ready"] {
+            for name in ["background", "integrations", "ready"] {
                 flow.advance()
                 add(name)
             }

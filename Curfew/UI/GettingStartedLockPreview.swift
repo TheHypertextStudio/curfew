@@ -3,68 +3,43 @@ import CurfewAtmosphere
 import CurfewKit
 import SwiftUI
 
-/// What tonight looks like, shown from setup step 3. It is drawn from plain
-/// values, has an obvious way out, and is not the real lock: no kiosk mode,
-/// no key interception, no enforcement state.
+/// What tonight's lock looks like, drawn still by the lock's own view from the
+/// person's theme. It has an obvious way out and is not the real lock: no kiosk
+/// mode, no key interception, no enforcement state.
 struct GettingStartedLockPreviewView: View {
     let content: LockPreviewContent
-    let appearance: RestAppearancePreferences
+    let model: CurfewAppModel
     let onEnd: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @AccessibilityFocusState private var headlineFocused: Bool
+    @State private var display = DisplayReveal()
+    @State private var scene = LockScene()
+    @AccessibilityFocusState private var endFocused: Bool
+
+    private var night: RestScreenPreview {
+        RestScreenPreview(
+            subject: .lock, now: content.curfew, curfew: content.curfew, unlock: content.unlock
+        )
+    }
 
     var body: some View {
-        ZStack {
-            RestAmbientScene(
-                snapshot: RestSceneSnapshot(
-                    version: 1,
-                    expiresAt: .distantFuture,
-                    appearance: appearance,
-                    lockDate: content.curfew,
-                    unlockDate: content.unlock
-                ),
-                date: content.curfew,
-                reduceMotion: reduceMotion,
-                reduceTransparency: reduceTransparency,
-                showsClock: false
-            ) { frame, drifts in
-                HorizonSkyView(frame: frame, isDayRunning: drifts)
-            }
-            VStack(spacing: GettingStartedLayout.spacing16) {
-                Text(content.curfew, style: .time)
-                    .font(.system(
-                        size: 96, weight: .semibold, design: appearance.clockStyle.fontDesign
-                    ))
-                    .monospacedDigit()
-                Text(appearance.voicePack.lockedHeadline)
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityFocused($headlineFocused)
-                Label(appearance.voicePack.unlocksAt(content.unlock), systemImage: "lock.fill")
-                    .font(.system(.title3, design: .rounded, weight: .medium))
-            }
-            .foregroundStyle(GettingStartedPalette.panelText)
-            VStack {
-                Text("Preview")
-                    .font(.system(.callout, design: .rounded, weight: .semibold))
-                    .foregroundStyle(GettingStartedPalette.panelMutedText)
-                    .padding(.top, GettingStartedLayout.spacing40)
-                Spacer()
+        RestScreenView(model: model, display: display, scene: scene, preview: night)
+            .allowsHitTesting(false)
+            // At the top, because the lock has its own button at the bottom.
+            .overlay(alignment: .top) {
                 Button(GettingStartedCopy.endPreview, action: onEnd)
                     .buttonStyle(PreviewEndButtonStyle())
                     .keyboardShortcut(.cancelAction)
-                    .padding(
-                        .bottom,
-                        GettingStartedLayout.spacing40 + GettingStartedLayout.spacing24
-                    )
+                    .accessibilityFocused($endFocused)
+                    .padding(.top, GettingStartedLayout.spacing40)
             }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onEnd)
-        .onAppear { headlineFocused = true }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Lock preview")
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onEnd)
+            .onAppear {
+                display.isVisible = true
+                scene.settle(at: content.curfew)
+                endFocused = true
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Lock preview")
     }
 }
 
@@ -72,7 +47,7 @@ struct GettingStartedLockPreviewView: View {
 private struct PreviewEndButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.title3, design: .rounded, weight: .semibold))
+            .sundownFont(.button, size: 15)
             .padding(.horizontal, GettingStartedLayout.spacing24)
             .padding(.vertical, GettingStartedLayout.spacing12)
             .foregroundStyle(GettingStartedPalette.panelText)
@@ -90,11 +65,11 @@ private struct PreviewEndButtonStyle: ButtonStyle {
 /// but below anything the system shows, and takes key focus so Escape ends it.
 @MainActor
 final class LockPreviewWindowPresenter: LockPreviewPresenting {
-    private let appearance: () -> RestAppearancePreferences
+    private let model: CurfewAppModel
     private var window: NSWindow?
 
-    init(appearance: @escaping () -> RestAppearancePreferences) {
-        self.appearance = appearance
+    init(model: CurfewAppModel) {
+        self.model = model
     }
 
     func show(_ content: LockPreviewContent, onEnd: @escaping () -> Void) {
@@ -113,7 +88,7 @@ final class LockPreviewWindowPresenter: LockPreviewPresenting {
         window.collectionBehavior = [.fullScreenAuxiliary, .transient]
         window.contentView = NSHostingView(rootView: GettingStartedLockPreviewView(
             content: content,
-            appearance: appearance(),
+            model: model,
             onEnd: onEnd
         ))
         window.setFrame(frame, display: true)

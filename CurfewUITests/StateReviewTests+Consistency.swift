@@ -138,7 +138,6 @@ extension StateReviewTests {
                 XCTAssertTrue(
                     app.buttons["Done"].waitForExistence(timeout: 5), app.debugDescription
                 )
-                assertText("You're set.", in: app)
                 assertText("No curfew is set.", in: app)
             }
             XCTAssertFalse(app.buttons["Use this schedule"].exists, app.debugDescription)

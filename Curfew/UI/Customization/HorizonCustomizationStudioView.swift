@@ -70,7 +70,7 @@ struct HorizonCustomizationStudioView: View {
         .onAppear {
             if previewController == nil {
                 previewController = LockPreviewController(
-                    presenter: LockPreviewWindowPresenter(appearance: { model.restAppearance })
+                    presenter: LockPreviewWindowPresenter(model: model)
                 )
             }
         }
