@@ -96,9 +96,13 @@ extension NativeAccountSyncTransport {
                     queued, queued: entry.encryptedRecord, recordID: entry.recordID,
                     counter: entry.counter, writerDeviceID: deviceID
                 ) else { throw NativeAccountSyncError.invalidResponse }
-                try await self.postOrConfirmAccepted(
-                    entry, deviceID: deviceID, generation: generation, credentials: credentials
-                )
+                do {
+                    try await self.postOrConfirmAccepted(
+                        entry, deviceID: deviceID, generation: generation, credentials: credentials
+                    )
+                } catch NativeAccountSyncError.rejected(400) where queued.namespace == .unlocks {
+                    try self.setAsideRefusedUnlock(entry, in: outbox)
+                }
                 if queued.namespace == .accountSettings {
                     acknowledgedSettings.append(entry)
                 }
@@ -151,7 +155,11 @@ extension NativeAccountSyncTransport {
         let records = try JSONDecoder().decode([CurfewProtocols.EncryptedRecord].self, from: data)
         guard isCurrentConnection(generation) else { throw CancellationError() }
         return try records.contains {
-            try ProtocolV2Bridge.matchesEncryptedRecord(
+            // An unlock is written once, so whoever wrote it, there is nothing left to send.
+            if $0.namespace == .unlocks {
+                return UUID(uuidString: $0.recordID) == entry.recordID
+            }
+            return try ProtocolV2Bridge.matchesEncryptedRecord(
                 $0, queued: entry.encryptedRecord, recordID: entry.recordID,
                 counter: entry.counter, writerDeviceID: deviceID
             )

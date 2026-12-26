@@ -336,6 +336,7 @@ extension CurfewAppModel {
             at: event.timestamp
         )
         recordAuditOverrideGranted(event: event)
+        publishUnlock(for: event)
     }
 
     private func decodedReason(from argumentsJSON: String) -> String {

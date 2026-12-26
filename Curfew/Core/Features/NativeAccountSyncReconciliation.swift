@@ -185,9 +185,9 @@ extension NativeAccountSyncTransport {
         )
         let records = allRecords.filter { $0.namespace == .accountSettings }
         guard allRecords.contains(where: {
-            [.accountSettings, .checkpointEntries, .campaigns].contains($0.namespace)
+            [.accountSettings, .checkpointEntries, .campaigns, .unlocks].contains($0.namespace)
         }) else {
-            reportCheckpointEntries(
+            reportHistory(
                 in: [], peers: [], accountRootKey: credentials.keys.accountRootKey
             )
             onEncryptedSettingsRead?(now())
@@ -199,7 +199,7 @@ extension NativeAccountSyncTransport {
             in: allRecords, peers: peers, deviceID: deviceID,
             accountRootKey: credentials.keys.accountRootKey
         )
-        reportCheckpointEntries(
+        reportHistory(
             in: allRecords,
             peers: peers,
             accountRootKey: credentials.keys.accountRootKey

@@ -47,6 +47,7 @@ struct JournalScreen {
         records allRecords: [JournalDayRecord],
         reflections: [Reflection] = [],
         checkpoints: [SyncedCheckpointEntry] = [],
+        unlocks: [EarlyUnlock] = [],
         period: JournalPeriod,
         today: Date,
         workingWeekdays: Set<Weekday>,
@@ -143,10 +144,15 @@ struct JournalScreen {
             workingWeekdays: workingWeekdays,
             format: format
         )
-        self.words = JournalWords(records: periodRecords, format: format)
+        self.words = JournalWords(
+            records: periodRecords,
+            unlocks: JournalUnlocks.byDay(unlocks, in: period, calendar: calendar),
+            format: format
+        )
 
         self.rows = JournalRow.rows(
             records: periodRecords, reflections: reflections, checkpoints: checkpoints,
+            unlocks: JournalUnlocks.byDay(unlocks, in: period, calendar: calendar),
             period: period, format: format
         )
         if period.range == .year, rows.count > 12 {

@@ -137,20 +137,18 @@ struct JournalWords: Equatable {
     let closingTitle: String
     let closingLine: String
 
-    init(records: [JournalDayRecord], format: JournalFormat) {
-        self.overrides = records
-            .filter { $0.overrideCount > 0 }
+    init(
+        records: [JournalDayRecord],
+        unlocks: [Date: [EarlyUnlock]] = [:],
+        format: JournalFormat
+    ) {
+        let locks = unlocks.mapValues { $0.filter { $0.kind == .lock } }
+        let recorded = Set(records.map(\.day))
+        let elsewhereOnly = locks.keys.filter { !recorded.contains($0) }
+            .map { JournalDayRecord(day: $0) }
+        self.overrides = (records + elsewhereOnly)
             .sorted { $0.day > $1.day }
-            .map { record in
-                let minutes = format.duration(record.overrideMinutes)
-                let what = record.overrideCount == 1 ? "\(minutes) override"
-                    : "\(record.overrideCount) overrides, \(minutes)"
-                return Override(
-                    id: record.day,
-                    title: "\(format.shortDay(record.day)) · \(what)",
-                    reasons: record.overrideReasons
-                )
-            }
+            .compactMap { Self.override($0, unlocks: locks[$0.day] ?? [], format: format) }
         self.emptyLine = overrides.isEmpty ? "You did not ask to get back in after the lock." : nil
         let times = records.reduce(0) { $0 + $1.extensionCount }
         let minutes = records.reduce(0) { $0 + $1.extensionMinutes }
@@ -161,6 +159,22 @@ struct JournalWords: Equatable {
             self.closingTitle = "No more time"
             self.closingLine = "You did not ask for more minutes before the lock."
         }
+    }
+
+    private static func override(
+        _ record: JournalDayRecord, unlocks: [EarlyUnlock], format: JournalFormat
+    ) -> Override? {
+        let count = record.overrideCount + unlocks.count
+        guard count > 0 else { return nil }
+        let minutes = format.duration(
+            unlocks.reduce(record.overrideMinutes) { $0 + ($1.durationMinutes ?? 0) }
+        )
+        let what = count == 1 ? "\(minutes) override" : "\(count) overrides, \(minutes)"
+        return Override(
+            id: record.day,
+            title: "\(format.shortDay(record.day)) · \(what)",
+            reasons: record.overrideReasons + unlocks.map(\.reason)
+        )
     }
 }
 
@@ -194,6 +208,7 @@ struct JournalRow: Identifiable, Equatable {
         record: JournalDayRecord,
         morningExtras: [ReflectionAnswer],
         checkpoints: [SyncedCheckpointEntry] = [],
+        unlocks: [EarlyUnlock] = [],
         format: JournalFormat
     ) {
         self.day = record.day
@@ -222,6 +237,7 @@ struct JournalRow: Identifiable, Equatable {
         for reason in record.overrideReasons {
             details.append(JournalDetail(term: "Your reason", value: "“\(reason)”"))
         }
+        details += unlocks.map(JournalUnlocks.detail)
         for answer in morningExtras + record.eveningAnswers {
             details.append(JournalDetail(
                 term: answer.promptTextSnapshot,
@@ -250,12 +266,13 @@ struct JournalRow: Identifiable, Equatable {
         }
     }
 
-    /// The table's rows, newest first. A day that has only answers from another
-    /// device gets an empty record, so the person can still open it.
+    /// The table's rows, newest first. A day that has only answers or unlocks
+    /// from another device gets an empty record, so the person can still open it.
     static func rows(
         records: [JournalDayRecord],
         reflections: [Reflection],
         checkpoints: [SyncedCheckpointEntry],
+        unlocks: [Date: [EarlyUnlock]] = [:],
         period: JournalPeriod,
         format: JournalFormat
     ) -> [JournalRow] {
@@ -266,15 +283,17 @@ struct JournalRow: Identifiable, Equatable {
             journal.workingDay(forEvening: $0.askedAt)
         }
         let recorded = Set(records.map(\.day))
-        let answeredOnly = checkpointsByDay.keys
+        let answeredDays = checkpointsByDay.keys
             .filter { period.interval.start <= $0 && $0 < period.interval.end }
+        let otherDeviceOnly = Set(answeredDays).union(unlocks.keys)
             .filter { !recorded.contains($0) }
             .map { JournalDayRecord(day: $0) }
-        return (records + answeredOnly).sorted { $0.day > $1.day }.map { record in
+        return (records + otherDeviceOnly).sorted { $0.day > $1.day }.map { record in
             JournalRow(
                 record: record,
                 morningExtras: extras[record.day] ?? [],
                 checkpoints: checkpointsByDay[calendar.startOfDay(for: record.day)] ?? [],
+                unlocks: unlocks[calendar.startOfDay(for: record.day)] ?? [],
                 format: format
             )
         }
