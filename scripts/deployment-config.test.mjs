@@ -3,9 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, mkdtemp, writeFile, rm, mkdir, copyFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createHash } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { createHash, generateKeyPairSync } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import {
+  extensionIDFromPublicKey,
+  publicKeyFromStoreText,
+  readStoreIdentity,
+} from '../web/extension/scripts/identity.mjs';
 const implementation = new URL('./deployment-config.mjs', import.meta.url);
 async function config() {
   await assert.doesNotReject(
@@ -315,6 +320,7 @@ test('deployment generation preserves the retained Keychain group when rewriting
   manifest.environments.local.recoveryEmailFrom = 'accounts@updated.example.net';
   await writeFile(join(root, 'deployment/environments.json'), JSON.stringify(manifest));
   for (const path of [
+    'deployment/chrome-extension.json',
     'Curfew/Curfew-Release.entitlements',
     'Curfew/Curfew.entitlements',
     'landing/public/sitemap.xml',
@@ -348,4 +354,74 @@ test('deployment generation preserves the retained Keychain group when rewriting
       ),
     );
   }
+});
+
+const plistAsJSON = (path) =>
+  JSON.parse(execFileSync('plutil', ['-convert', 'json', '-o', '-', path], { encoding: 'utf8' }));
+
+test('one command gives the store identity to both the Mac app and the extension', async (t) => {
+  const { setChromeExtensionIdentity } = await config();
+  const root = await mkdtemp(join(process.cwd(), '.store-identity-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const path of [
+    'deployment/environments.json',
+    'Curfew/Curfew-Release.entitlements',
+    'Curfew/Curfew.entitlements',
+    'landing/public/sitemap.xml',
+    'landing/public/robots.txt',
+    'web/worker/wrangler.local.json',
+  ]) {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await copyFile(path, join(root, path));
+  }
+  await mkdir(join(root, 'CurfewKit/Sources/CurfewKit/Sync'), { recursive: true });
+
+  const { publicKey } = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  });
+  const itemID = extensionIDFromPublicKey(publicKeyFromStoreText(publicKey));
+  await assert.rejects(
+    () => setChromeExtensionIdentity('a'.repeat(32), publicKey, root),
+    /does not match/,
+  );
+  await setChromeExtensionIdentity(`${itemID}\n`, publicKey, root);
+
+  assert.equal(
+    (await readStoreIdentity(join(root, 'deployment/chrome-extension.json'))).itemID,
+    itemID,
+  );
+  assert.match(
+    await readFile(join(root, 'deployment/generated/CurfewEndpoints.xcconfig'), 'utf8'),
+    new RegExp(`^CURFEW_BROWSER_EXTENSION_ID = ${itemID}$`, 'm'),
+  );
+});
+
+test('the released Mac app carries the store item ID the extension is built with', async () => {
+  const identity = await readStoreIdentity();
+  const settings = await readFile('deployment/generated/CurfewEndpoints.xcconfig', 'utf8');
+  assert.equal(
+    settings.match(/^CURFEW_BROWSER_EXTENSION_ID =(.*)$/m)?.[1].trim(),
+    identity?.itemID ?? '',
+  );
+
+  // Xcode ignores INFOPLIST_KEY settings for an app that has its own Info.plist,
+  // so the ID reaches the app only through this entry.
+  const key = 'INFOPLIST_KEY_CurfewBrowserExtensionID';
+  assert.equal(plistAsJSON('Curfew/Info.plist').CurfewBrowserExtensionID, `$(${key})`);
+  const { objects } = plistAsJSON('Curfew.xcodeproj/project.pbxproj');
+  const builds = Object.values(objects).filter(
+    ({ buildSettings }) => buildSettings && key in buildSettings,
+  );
+  assert.deepEqual(
+    Object.fromEntries(builds.map(({ name, buildSettings }) => [name, buildSettings[key]])),
+    { Debug: '', Release: '$(CURFEW_BROWSER_EXTENSION_ID)' },
+  );
+  // A value set on a target would hide the generated one.
+  assert.ok(
+    Object.values(objects).every(
+      ({ buildSettings }) => !buildSettings || !('CURFEW_BROWSER_EXTENSION_ID' in buildSettings),
+    ),
+  );
 });

@@ -825,7 +825,6 @@
 				CODE_SIGN_ENTITLEMENTS = "Curfew/Curfew-Release.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURFEW_BROWSER_EXTENSION_ID = "";
 				CURFEW_DAEMON_PLIST_NAME = studio.hypertext.curfew.daemon.plist;
 				CURFEW_DOCKET_CALLBACK_SCHEME = studio.hypertext.curfew;
 				CURFEW_LICENSE_SCHEME = curfew;
