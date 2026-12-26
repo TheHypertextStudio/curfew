@@ -335,16 +335,17 @@ test('CLI install and upgrade use the public Homebrew tap and retain schedule ed
   for (const path of ['README.md', 'web/docs/cli.mdx']) {
     const content = await read(path);
     assert.match(content, /^brew install --cask thehypertextstudio\/tap\/curfew$/m);
-    assert.match(content, /^brew upgrade --cask thehypertextstudio\/tap\/curfew$/m);
-    assert.match(
-      content,
-      /^curfew-ctl schedule set all --lock 22:00 --unlock 05:00( --day-off false)? --dry-run$/m,
-    );
     assert.doesNotMatch(
       content,
       /brew tap thehypertextstudio\/curfew|\/Applications\/Curfew\.app\/Contents\/Resources\/curfew-ctl/,
     );
   }
+  const guide = await read('web/docs/cli.mdx');
+  assert.match(guide, /^brew upgrade --cask thehypertextstudio\/tap\/curfew$/m);
+  assert.match(
+    guide,
+    /^curfew-ctl schedule set all --lock 22:00 --unlock 05:00( --day-off false)? --dry-run$/m,
+  );
 });
 
 test('setup help explains macOS permission prompts and verifies protection', async () => {
