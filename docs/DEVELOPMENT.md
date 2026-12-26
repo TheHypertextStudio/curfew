@@ -17,4 +17,10 @@ cd curfew
 
 `./run check --component app` checks only the Mac app. Run `just --list` to see the local conveniences; `just test-one ActivityStoreTests` runs a single test case and `./run acceptance --component app` runs the UI test plan, which takes over the screen.
 
-Before you push, read [CONTRIBUTING.md](../CONTRIBUTING.md) for the workflow and style rules. Pull request checks decide formatting and tests for contributions from forks.
+## Running a debug build
+
+Press ⌘R in Xcode. A debug build never locks your Mac unless you set `CURFEW_ENABLE_ENFORCEMENT=1` in the scheme's environment. A release build can lock it as soon as it launches.
+
+## Before you push
+
+Read [CONTRIBUTING.md](../CONTRIBUTING.md) for the workflow and style rules. Pull request checks decide formatting and tests for contributions from forks.
