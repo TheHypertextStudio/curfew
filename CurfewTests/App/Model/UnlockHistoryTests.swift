@@ -103,6 +103,10 @@ struct UnlockHistoryTests {
         #expect(reopened.unlocks == [received, made])
         #expect(reopened.recordedHere == [made])
         #expect(!reopened.record(made))
+        // The command-line tool and assistants read the same file.
+        let read = try SyncedUnlockLog.unlocks(in: now - 60 ... now, at: url)
+        #expect(read.map(\.startsAt) == [received.startsAt, made.startsAt])
+        #expect(read.map(\.origin) == [.anotherDevice, .thisMac])
         let mode = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions]
         #expect(mode as? Int == 0o600)
     }

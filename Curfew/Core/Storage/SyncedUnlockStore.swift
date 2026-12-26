@@ -7,18 +7,15 @@ private let syncedUnlockLogger = Logger(
 )
 
 /// Early unlocks that are not in this Mac's override log: those from other
-/// devices, and those the web or an assistant made here. They are kept so the
-/// Journal can show them while this Mac is offline.
+/// devices, those the web or an assistant made here, and emergency releases.
+/// They are kept so the Journal can show them while this Mac is offline. The
+/// command-line tool and assistants read the file through `SyncedUnlockLog`.
 @MainActor
 final class SyncedUnlockStore {
     private struct Entry: Codable, Equatable {
         let unlock: EarlyUnlock
         /// This Mac has to send it to the account.
         let recordedHere: Bool
-    }
-
-    static var defaultURL: URL {
-        SharedPaths.applicationSupport.appendingPathComponent("synced-unlocks.json")
     }
 
     private let url: URL?
