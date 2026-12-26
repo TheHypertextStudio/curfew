@@ -16,7 +16,7 @@ enum JournalUnlocks {
 
     static func detail(_ unlock: EarlyUnlock) -> JournalDetail {
         let term = switch unlock.kind {
-        case .lock: "Your reason"
+        case .lock: unlock.label ?? "Your reason"
         case .workBlock: unlock.label ?? "Work block"
         case .alarm: unlock.label ?? "Alarm"
         }

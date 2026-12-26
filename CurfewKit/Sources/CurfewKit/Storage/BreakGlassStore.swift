@@ -98,6 +98,10 @@ public struct BreakGlassStore {
     /// disable every future lockout.
     public static let defaultValidity: TimeInterval = 12 * 60 * 60
 
+    /// `issuedBy` of a release that the account allowed from the web or an
+    /// assistant, which the account records as an unlock of its own.
+    public static let coordinatorIssuer = "remote-mcp@curfew"
+
     private let fileManager: FileManager
 
     /// Where the record lives. Exposed for tests.
@@ -237,7 +241,7 @@ public struct BreakGlassStore {
     /// before the lock it releases, so its signed exact expiry is the bound.
     public func activeCoordinatorRelease(now: Date) -> BreakGlassRelease? {
         guard let release = activeRelease(now: now, validity: .infinity),
-              release.issuedBy == "remote-mcp@curfew",
+              release.issuedBy == Self.coordinatorIssuer,
               let expiresAt = release.expiresAt,
               expiresAt > release.issuedAt
         else { return nil }

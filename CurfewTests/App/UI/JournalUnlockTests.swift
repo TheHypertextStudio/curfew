@@ -19,6 +19,7 @@ extension JournalPresentationTests {
             )],
             unlocks: [
                 unlock(.lock, "On the other Mac.", at(recorded, 20), minutes: 15),
+                unlock(.lock, "Shut down twice.", at(recorded, 21), label: "Emergency release"),
                 unlock(.workBlock, "Done early.", at(recorded, 11), label: "Writing"),
                 unlock(.alarm, "Already up.", at(elsewhere, 7)),
                 unlock(.lock, "Last month.", at(day(2026, 10, 1), 20), minutes: 15)
@@ -35,7 +36,8 @@ extension JournalPresentationTests {
         #expect(here.details.filter { $0.value.hasPrefix("“") } == [
             JournalDetail(term: "Your reason", value: "“Here.”"),
             JournalDetail(term: "Writing", value: "“Done early.”"),
-            JournalDetail(term: "Your reason", value: "“On the other Mac.”")
+            JournalDetail(term: "Your reason", value: "“On the other Mac.”"),
+            JournalDetail(term: "Emergency release", value: "“Shut down twice.”")
         ])
         #expect(screen.rows.first?.details.last == JournalDetail(
             term: "Alarm", value: "“Already up.”"

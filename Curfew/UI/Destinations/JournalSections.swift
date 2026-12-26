@@ -142,7 +142,7 @@ struct JournalWords: Equatable {
         unlocks: [Date: [EarlyUnlock]] = [:],
         format: JournalFormat
     ) {
-        let locks = unlocks.mapValues { $0.filter { $0.kind == .lock } }
+        let locks = unlocks.mapValues { $0.filter(\.openedLock) }
         let recorded = Set(records.map(\.day))
         let elsewhereOnly = locks.keys.filter { !recorded.contains($0) }
             .map { JournalDayRecord(day: $0) }
