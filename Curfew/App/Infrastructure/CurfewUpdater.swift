@@ -15,13 +15,18 @@ final class CurfewUpdater {
 
     /// A started Sparkle asks on first launch whether to check automatically,
     /// and that window would cover a fixture on any Mac that never answered.
-    nonisolated static func startsUpdater(isDemoFixture: Bool) -> Bool {
-        !isDemoFixture
+    /// A test host shares its app identity with an installed Curfew Dev, so a
+    /// check there would be recorded in that app's own settings.
+    nonisolated static func startsUpdater(isDemoFixture: Bool, hostsUnitTests: Bool) -> Bool {
+        !isDemoFixture && !hostsUnitTests
     }
 
     convenience init() {
         let controller = SPUStandardUpdaterController(
-            startingUpdater: Self.startsUpdater(isDemoFixture: RuntimeEnvironment.isDemoFixture),
+            startingUpdater: Self.startsUpdater(
+                isDemoFixture: RuntimeEnvironment.isDemoFixture,
+                hostsUnitTests: RuntimeEnvironment.hostsUnitTests
+            ),
             updaterDelegate: nil,
             userDriverDelegate: nil
         )
