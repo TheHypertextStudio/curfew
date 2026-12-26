@@ -69,9 +69,63 @@ extension NativeAccountSyncTransportTests {
         )
     }
 
+    func testALongHistoryDoesNotHoldUpAMorningRelease() throws {
+        let sender = try makeSender()
+        let keyStore = AccountDeviceKeyStore(secretStore: sender.fixture.secrets)
+        let reflections = (0 ..< 30).map { day in
+            Reflection(
+                timestamp: Self.evening.addingTimeInterval(Double(day) * 86400), gate: .evening,
+                answers: []
+            )
+        }
+        let unlocks = (0 ..< 30).map { day in
+            EarlyUnlock(
+                id: UUID(), kind: .lock, reason: "Day \(day)",
+                startsAt: Self.evening.addingTimeInterval(Double(day) * 86400), durationMinutes: 30
+            )
+        }
+        XCTAssertTrue(
+            try CheckpointSyncPublisher(keyStore: keyStore, outboxURL: sender.url)
+                .enqueue(reflections, enrollment: sender.enrollment)
+        )
+        XCTAssertTrue(
+            try sender.publisher.enqueue(unlocks, enrollment: sender.enrollment),
+            "Waiting reflections leave room for early unlocks"
+        )
+        try MorningReleasePublisher(keyStore: keyStore, outboxURL: sender.url).enqueue(
+            MorningRelease(releasedAt: Self.evening, kind: .satisfied),
+            enrollment: sender.enrollment
+        )
+
+        let namespaces = try sender.outbox.pending().map {
+            try JSONDecoder().decode(
+                CurfewProtocols.EncryptedRecord.self, from: $0.encryptedRecord
+            ).namespace
+        }
+        XCTAssertEqual(namespaces.count { $0 == .checkpointEntries }, 10)
+        XCTAssertEqual(namespaces.count { $0 == .unlocks }, 10)
+        XCTAssertEqual(namespaces.count, 21)
+        XCTAssertEqual(namespaces.last, .campaigns)
+    }
+
+    func testARefusedReflectionDoesNotHoldUpLaterRecords() async throws {
+        let sender = try makeSender()
+        let reflection = Reflection(timestamp: Self.evening, gate: .evening, answers: [])
+        _ = try CheckpointSyncPublisher(
+            keyStore: AccountDeviceKeyStore(secretStore: sender.fixture.secrets),
+            outboxURL: sender.url
+        ).enqueue([reflection], enrollment: sender.enrollment)
+        let posted = try await flush(sender, refusingUnlocksWith: 400, account: Data("[]".utf8))
+
+        XCTAssertEqual(posted, [.checkpointEntries, .unlocks, .campaigns])
+        XCTAssertEqual(try sender.outbox.pending(), [])
+        XCTAssertFalse(try sender.outbox.hasVersionedRecord(reflection.id))
+    }
+
     // MARK: - Fixtures
 
     private struct Sender {
+        let url: URL
         let fixture: (deviceID: UUID, secrets: NativeTransportMemorySecretStore)
         let publisher: UnlockSyncPublisher
         let outbox: EncryptedRecordOutbox
@@ -87,6 +141,7 @@ extension NativeAccountSyncTransportTests {
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         let fixture = try makeFixture(accessToken: "resource-bound-access-token")
         return Sender(
+            url: url,
             fixture: fixture,
             publisher: UnlockSyncPublisher(
                 keyStore: AccountDeviceKeyStore(secretStore: fixture.secrets), outboxURL: url
@@ -125,7 +180,9 @@ extension NativeAccountSyncTransportTests {
                     CurfewProtocols.EncryptedRecord.self, from: body
                 )
                 events.append(record.namespace.rawValue)
-                guard record.namespace != .unlocks else { return (status, Data()) }
+                guard ![.unlocks, .checkpointEntries].contains(record.namespace) else {
+                    return (status, Data())
+                }
                 return try (201, CurfewProtocols.EncryptedRecordAcceptance(
                     epochDisposition: .current, record: record, signatureDisposition: .valid,
                     versionDisposition: .nextVersion, writerDisposition: .monotonic
