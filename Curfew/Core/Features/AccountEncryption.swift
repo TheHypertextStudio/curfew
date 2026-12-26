@@ -70,7 +70,9 @@ struct AccountRecoveryEnvelope: Codable, Equatable, Sendable {
     let salt: String
     let nonce: String
     let ciphertext: String
-    let createdAt: Date
+    /// The writer's exact text. It is part of the authenticated data, and
+    /// Android writes up to nine fractional digits that a `Date` cannot keep.
+    let createdAt: String
 }
 
 struct AccountEnrollmentBootstrap: Equatable, Sendable {
@@ -190,7 +192,8 @@ enum AccountRecoveryCrypto {
             outputByteCount: 32
         )
         let nonce = AES.GCM.Nonce()
-        let aad = try canonicalJSON(["createdAt": wireDate(createdAt), "keyEpoch": keyEpoch])
+        let createdAt = wireDate(createdAt)
+        let aad = try canonicalJSON(["createdAt": createdAt, "keyEpoch": keyEpoch])
         let sealed = try AES.GCM.seal(accountRootKey, using: key, nonce: nonce, authenticating: aad)
         return AccountRecoveryEnvelope(
             keyEpoch: keyEpoch,
@@ -233,7 +236,7 @@ enum AccountRecoveryCrypto {
             tag: combined.suffix(16)
         )
         let aad = try canonicalJSON([
-            "createdAt": wireDate(envelope.createdAt),
+            "createdAt": envelope.createdAt,
             "keyEpoch": envelope.keyEpoch
         ])
         return try AES.GCM.open(box, using: key, authenticating: aad)
@@ -245,7 +248,7 @@ enum AccountRecoveryEnvelopeBridge {
         RecoveryKeyEnvelope(
             aead: .aes256Gcm,
             ciphertext: envelope.ciphertext,
-            createdAt: wireDate(envelope.createdAt),
+            createdAt: envelope.createdAt,
             info: .curfewRecoveryWrapV2,
             kdf: .hkdfSha256,
             keyEpoch: envelope.keyEpoch,
@@ -257,8 +260,7 @@ enum AccountRecoveryEnvelopeBridge {
     static func local(_ envelope: RecoveryKeyEnvelope) throws -> AccountRecoveryEnvelope {
         guard envelope.aead == .aes256Gcm,
               envelope.info == .curfewRecoveryWrapV2,
-              envelope.kdf == .hkdfSha256,
-              let createdAt = ISO8601DateFormatter.curfew.date(from: envelope.createdAt)
+              envelope.kdf == .hkdfSha256
         else { throw AccountEncryptionError.invalidKeyMaterial }
         return AccountRecoveryEnvelope(
             keyEpoch: envelope.keyEpoch,
@@ -268,7 +270,7 @@ enum AccountRecoveryEnvelopeBridge {
             salt: envelope.salt,
             nonce: envelope.nonce,
             ciphertext: envelope.ciphertext,
-            createdAt: createdAt
+            createdAt: envelope.createdAt
         )
     }
 }
