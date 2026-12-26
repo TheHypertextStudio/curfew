@@ -153,7 +153,7 @@ extension NativeAccountSyncTransport {
             accessToken: credentials.accessToken,
             signingPrivateKey: credentials.keys.signingPrivateKey
         ), data.count <= 16_777_216 else { throw NativeAccountSyncError.invalidResponse }
-        let records = try JSONDecoder().decode([CurfewProtocols.EncryptedRecord].self, from: data)
+        let records = try JSONDecoder().decode(AccountRecordList.self, from: data).records
         guard isCurrentConnection(generation) else { throw CancellationError() }
         return try records.contains {
             // An unlock is written once, so whoever wrote it, there is nothing left to send.

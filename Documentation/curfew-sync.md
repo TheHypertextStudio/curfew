@@ -138,6 +138,10 @@ most ten reflections and ten early unlocks at once, and adds the next ones after
 an account read. A reflection or early unlock the coordinator refuses leaves the
 outbox, and the Mac offers it again after the next connection.
 
+**Newer record kinds are skipped.** A newer app on another device can store a
+kind of record this Mac doesn't know. The Mac leaves it out and reads the rest.
+A malformed record of a known kind still fails the read.
+
 A release counts on the Mac only when an enrolled device signed it, it is from
 the current day, it is not more than two minutes ahead of the Mac's clock, and
 it was made after the last scheduled night began. It opens the morning only: the
