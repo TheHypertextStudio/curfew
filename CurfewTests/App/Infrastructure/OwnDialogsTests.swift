@@ -63,13 +63,17 @@ struct OwnDialogsTests {
                 MainActor.assumeIsolated { run() }
             }, forMode: .common)
         }
-        after(0.1) { Task { @MainActor in taskRan = true } }
-        after(0.4) {
-            taskRanWhileOpen = taskRan
-            OwnDialogs.close()
-        }
+        // The timers start with the dialog. Started any earlier, they can run
+        // out on a busy Mac before it opens, and then nothing closes it.
         let response = await withCheckedContinuation { done in
-            DispatchQueue.main.async { done.resume(returning: NSApp.runModal(for: dialog)) }
+            DispatchQueue.main.async {
+                after(0.1) { Task { @MainActor in taskRan = true } }
+                after(0.4) {
+                    taskRanWhileOpen = taskRan
+                    OwnDialogs.close()
+                }
+                done.resume(returning: NSApp.runModal(for: dialog))
+            }
         }
         #expect(response == .abort)
         #expect(NSApp.modalWindow == nil)
