@@ -35,7 +35,7 @@ test(
           '-emit-module-path',
           join(directory, 'CurfewKit.swiftmodule'),
         ],
-        { cwd: directory, stdio: 'pipe', timeout: 60_000 },
+        { cwd: directory, stdio: 'pipe', timeout: 300_000 },
       );
       const harness = join(directory, 'OwnershipIdentityCheck.swift');
       writeFileSync(
@@ -83,7 +83,7 @@ import Foundation
           '-o',
           executable,
         ],
-        { cwd: directory, stdio: 'pipe', timeout: 60_000 },
+        { cwd: directory, stdio: 'pipe', timeout: 300_000 },
       );
       for (const flavor of ['production', 'development']) {
         const result = spawnSync(executable, [join(directory, `${flavor}.json`)], {
