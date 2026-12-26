@@ -62,7 +62,7 @@ extension CurfewAppModel {
                     url: RuntimeEnvironment.isUnitTestHost ? nil : SharedPaths.syncedCheckpoints
                 ),
                 syncedUnlocks: SyncedUnlockStore(
-                    url: RuntimeEnvironment.isUnitTestHost ? nil : SyncedUnlockStore.defaultURL
+                    url: RuntimeEnvironment.isUnitTestHost ? nil : SharedPaths.syncedUnlocks
                 )
             ),
             respawnGuard: respawnGuard ?? NoOpRespawnGuard(),

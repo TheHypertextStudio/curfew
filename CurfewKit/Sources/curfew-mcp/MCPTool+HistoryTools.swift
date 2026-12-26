@@ -6,7 +6,8 @@ import Foundation
 let activityTool = MCPTool(
     name: "curfew_activity",
     description: """
-    Returns recent activity events from the local log. Pass \
+    Returns recent activity events from the local log, and early unlocks \
+    with their reasons from the person's other devices. Pass \
     `{"period": "today"}` to limit to today's events or \
     `{"period": "week"}` (default) for the full current week.
     """,
@@ -37,23 +38,28 @@ let activityTool = MCPTool(
             ? calendar.startOfDay(for: now)
             : calendar.startOfWeek(for: now)
 
-        guard let store = openSharedActivityStore() else {
+        let store = openSharedActivityStore()
+        let events = (try? store?.events(in: rangeStart ... now)) ?? []
+        let unlocks = (try? SyncedUnlockLog.unlocks(in: rangeStart ... now)) ?? []
+        guard store != nil || !unlocks.isEmpty else {
             return [textContent("No activity log found. Has Curfew been launched yet?")]
         }
-        let events = (try? store.events(in: rangeStart ... now)) ?? []
-        guard !events.isEmpty else {
+        guard !events.isEmpty || !unlocks.isEmpty else {
             return [textContent("No events for \(period).")]
         }
-
-        let iso = ISO8601DateFormatter()
-        let lines = events.reversed().map { event -> String in
-            let time = iso.string(from: event.timestamp)
-            let detail = eventDetail(event)
-            return "  \(time)  \(detail)"
-        }
+        let lines = activityLines(events: events, unlocks: unlocks)
         return [textContent("Activity (\(period)):\n" + lines.joined(separator: "\n"))]
     }
 )
+
+/// One line per event and early unlock, newest first.
+func activityLines(events: [ActivityEvent], unlocks: [SyncedUnlock]) -> [String] {
+    let iso = ISO8601DateFormatter()
+    let entries = events.map { (timestamp: $0.timestamp, detail: eventDetail($0)) }
+        + unlocks.map { (timestamp: $0.startsAt, detail: "early_unlock \($0.summary)") }
+    return entries.sorted { $0.timestamp > $1.timestamp }
+        .map { "  \(iso.string(from: $0.timestamp))  \($0.detail)" }
+}
 
 /// Read-only access to the user's morning/evening reflections so an assistant
 /// can use "how did the user say the day went?" as context. There is

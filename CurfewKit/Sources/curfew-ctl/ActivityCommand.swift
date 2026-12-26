@@ -2,13 +2,14 @@ import ArgumentParser
 import CurfewKit
 import Foundation
 
-/// Prints recent activity events from the local log.
+/// Prints recent activity events from the local log, with the early unlocks
+/// that other devices on the account shared.
 struct ActivityCommand: ParsableCommand {
     /// ArgumentParser command metadata — name, short abstract, and
     /// usage. Read by the parent `curfew-ctl` to build its help output.
     static var configuration = CommandConfiguration(
         commandName: "activity",
-        abstract: "Show recent activity events from the local log."
+        abstract: "Show recent activity, including early unlocks from your other devices."
     )
 
     /// Narrow the output to events from today only.
@@ -36,19 +37,6 @@ struct ActivityCommand: ParsableCommand {
     /// Entry point — opens the activity store, filters to the requested
     /// window, and prints each event.
     func run() throws {
-        guard let store = try openActivityStore() else {
-            if json {
-                try print(String(data: Self.jsonData(events: []), encoding: .utf8) ?? "{}")
-                return
-            }
-            try CLIText.print(
-                "No activity log is available. Open Curfew to start recording activity.",
-                title: "Activity",
-                options: options
-            )
-            return
-        }
-
         let now = Date()
         let calendar = Calendar.current
         let rangeStart: Date = if today {
@@ -61,25 +49,30 @@ struct ActivityCommand: ParsableCommand {
             calendar.startOfWeek(for: now)
         }
 
-        let events = try store.events(in: rangeStart ... now)
+        let store = try openActivityStore()
+        let events = try store?.events(in: rangeStart ... now) ?? []
+        let unlocks = try SyncedUnlockLog.unlocks(in: rangeStart ... now)
         if json {
-            try print(String(data: Self.jsonData(events: events), encoding: .utf8) ?? "{}")
-        } else if events.isEmpty {
+            let data = try Self.jsonData(events: events, unlocks: unlocks)
+            print(String(data: data, encoding: .utf8) ?? "{}")
+        } else if events.isEmpty, unlocks.isEmpty {
             try CLIText.print(
-                "No events in the requested range.",
+                store == nil
+                    ? "No activity log is available. Open Curfew to start recording activity."
+                    : "No events in the requested range.",
                 title: "Activity",
                 options: options
             )
         } else {
-            try printPlain(events: events)
+            try printPlain(events: events, unlocks: unlocks)
         }
     }
 
     // MARK: - Output formatters
 
-    private func printPlain(events: [ActivityEvent]) throws {
+    private func printPlain(events: [ActivityEvent], unlocks: [SyncedUnlock]) throws {
         try CLIText.print(
-            Self.formatPlain(events: events, includeDates: !today),
+            Self.formatPlain(events: events, unlocks: unlocks, includeDates: !today),
             title: "Activity",
             options: options,
             page: true
@@ -88,6 +81,7 @@ struct ActivityCommand: ParsableCommand {
 
     static func formatPlain(
         events: [ActivityEvent],
+        unlocks: [SyncedUnlock] = [],
         includeDates: Bool,
         calendar: Calendar = .current
     ) -> String {
@@ -97,12 +91,13 @@ struct ActivityCommand: ParsableCommand {
         timeFormatter.dateStyle = .none
         timeFormatter.timeStyle = .short
 
-        let ordered = Array(events.reversed())
+        let ordered = (
+            events.map { (timestamp: $0.timestamp, label: eventLabel($0)) }
+                + unlocks.map { (timestamp: $0.startsAt, label: $0.summary) }
+        ).sorted { $0.timestamp > $1.timestamp }
         guard includeDates else {
-            return ordered.map { event in
-                let time = timeFormatter.string(from: event.timestamp)
-                let label = eventLabel(event)
-                return "\(time)  \(label)"
+            return ordered.map { entry in
+                "\(timeFormatter.string(from: entry.timestamp))  \(entry.label)"
             }.joined(separator: "\n")
         }
 
@@ -130,22 +125,23 @@ struct ActivityCommand: ParsableCommand {
             sections.append(([header] + activeLines).joined(separator: "\n"))
         }
 
-        for event in ordered {
-            let day = calendar.startOfDay(for: event.timestamp)
+        for entry in ordered {
+            let day = calendar.startOfDay(for: entry.timestamp)
             if day != activeDay {
                 flushSection()
                 activeDay = day
                 activeLines = []
             }
-            let time = timeFormatter.string(from: event.timestamp)
-            let label = eventLabel(event)
-            activeLines.append("  \(time)  \(label)")
+            let time = timeFormatter.string(from: entry.timestamp)
+            activeLines.append("  \(time)  \(entry.label)")
         }
         flushSection()
         return sections.joined(separator: "\n\n")
     }
 
-    static func jsonData(events: [ActivityEvent]) throws -> Data {
+    static func jsonData(
+        events: [ActivityEvent], unlocks: [SyncedUnlock] = []
+    ) throws -> Data {
         let iso = ISO8601DateFormatter()
         let items: [[String: Any]] = try events.map { event in
             var obj: [String: Any] = [
@@ -161,7 +157,22 @@ struct ActivityCommand: ParsableCommand {
             }
             return obj
         }
-        return try CLIOutput.data(["events": items])
+        let early: [[String: Any]] = try unlocks.map { unlock in
+            var obj: [String: Any] = [
+                "timestamp": iso.string(from: unlock.startsAt),
+                "kind": unlock.kind,
+                "reason": unlock.reason,
+                "origin": unlock.origin.rawValue
+            ]
+            if let minutes = unlock.durationMinutes {
+                obj["seconds"] = try CLIOutput.durationSeconds(minutes)
+            }
+            if let label = unlock.label {
+                obj["label"] = label
+            }
+            return obj
+        }
+        return try CLIOutput.data(["events": items, "early_unlocks": early])
     }
 
     // MARK: - Helpers
