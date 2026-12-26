@@ -42,6 +42,9 @@ public struct DaemonAuditObserver {
         public var heartbeatAge: TimeInterval
         /// How stale the heartbeat must be before a shutdown is due.
         public var heartbeatTimeout: TimeInterval
+        /// Whether a trusted copy of Curfew replaced the one this daemon
+        /// started from, which explains a heartbeat that never arrives.
+        public var appWasReplaced: Bool
         /// Whether any unexpired ``ProtectedWorkClaim`` exists.
         public var hasActiveProtectedWork: Bool
         /// The verified release covering this window, or `nil`.
@@ -53,6 +56,7 @@ public struct DaemonAuditObserver {
             deadlineCameFromUserFile: Bool,
             heartbeatAge: TimeInterval,
             heartbeatTimeout: TimeInterval,
+            appWasReplaced: Bool = false,
             hasActiveProtectedWork: Bool,
             breakGlass: BreakGlassRelease?
         ) {
@@ -61,6 +65,7 @@ public struct DaemonAuditObserver {
             self.deadlineCameFromUserFile = deadlineCameFromUserFile
             self.heartbeatAge = heartbeatAge
             self.heartbeatTimeout = heartbeatTimeout
+            self.appWasReplaced = appWasReplaced
             self.hasActiveProtectedWork = hasActiveProtectedWork
             self.breakGlass = breakGlass
         }
@@ -124,7 +129,8 @@ public struct DaemonAuditObserver {
                     observation.heartbeatAge.isFinite ? Int(observation.heartbeatAge) : -1
                 ),
                 "thresholdSeconds": .int(Int(observation.heartbeatTimeout)),
-                "heartbeatPresent": .bool(observation.heartbeatAge.isFinite)
+                "heartbeatPresent": .bool(observation.heartbeatAge.isFinite),
+                "appWasReplaced": .bool(observation.appWasReplaced)
             ],
             at: observation.now
         )

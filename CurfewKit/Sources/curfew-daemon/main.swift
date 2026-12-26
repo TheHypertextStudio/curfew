@@ -229,6 +229,16 @@ private func guardWorkBlock(now: Date) {
     }
 }
 
+/// Whether the app is silent and an update replaced it. The signature is only
+/// read during a silence, because reading it takes the whole bundle.
+private func updateExplainsSilence(heartbeatAge: TimeInterval) -> Bool {
+    heartbeatAge > appHeartbeatTimeout && handoffMonitor?.isReplacedByTrustedCopy() == true
+}
+
+private func userDeadlineExists() -> Bool {
+    fileManager.fileExists(atPath: SharedPaths.lockoutDeadline.path)
+}
+
 private func evaluatePolicy(
     status: PrivilegedDaemonStatus, now: Date, requiresAuthenticatedHeartbeat: Bool,
     authenticatedHeartbeatAge: TimeInterval
@@ -257,11 +267,10 @@ private func evaluatePolicy(
         DaemonAuditObserver.Observation(
             now: now,
             deadline: record,
-            deadlineCameFromUserFile: fileManager.fileExists(
-                atPath: SharedPaths.lockoutDeadline.path
-            ),
+            deadlineCameFromUserFile: userDeadlineExists(),
             heartbeatAge: heartbeatAge,
             heartbeatTimeout: appHeartbeatTimeout,
+            appWasReplaced: updateExplainsSilence(heartbeatAge: heartbeatAge),
             hasActiveProtectedWork: hasProtectedWork,
             breakGlass: breakGlass
         )

@@ -28,6 +28,7 @@ struct DaemonAuditObserverTests {
     private func observation(
         at now: Date,
         heartbeatAge: TimeInterval = 0,
+        appWasReplaced: Bool = false,
         hasWork: Bool = false,
         breakGlass: BreakGlassRelease? = nil,
         deadline: LockoutDeadlineRecord? = nil,
@@ -39,6 +40,7 @@ struct DaemonAuditObserverTests {
             deadlineCameFromUserFile: fromUserFile,
             heartbeatAge: heartbeatAge,
             heartbeatTimeout: 90,
+            appWasReplaced: appWasReplaced,
             hasActiveProtectedWork: hasWork,
             breakGlass: breakGlass
         )
@@ -146,6 +148,20 @@ struct DaemonAuditObserverTests {
         #expect(writer.records(ofType: .daemonHeartbeatRecovered).count == 1)
         let stale = try #require(writer.first(.daemonHeartbeatStale))
         #expect(stale.detail["ageSeconds"] == .int(600))
+    }
+
+    @Test("A silent app is recorded with whether an update explains it", arguments: [true, false])
+    func silenceRecordsAReplacedApp(replaced: Bool) throws {
+        let (observer, writer) = makeObserver()
+
+        observer.record(observation(
+            at: lockoutStart.addingTimeInterval(300),
+            heartbeatAge: 600,
+            appWasReplaced: replaced
+        ))
+
+        let stale = try #require(writer.first(.daemonHeartbeatStale))
+        #expect(stale.detail["appWasReplaced"] == .bool(replaced))
     }
 
     @Test("A missing heartbeat file records an integer age, not a null")

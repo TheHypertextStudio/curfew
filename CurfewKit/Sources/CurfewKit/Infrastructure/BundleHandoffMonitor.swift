@@ -57,7 +57,9 @@ public nonisolated struct BundleHandoffMonitor {
     private let executableURL: URL
     private let applicationURL: URL
     private let verify: (URL, URL) -> Bool
+    private let launched: ExecutableFileIdentity
     private var policy: BundleHandoffPolicy
+    private var checkedReplacement: (file: ExecutableFileIdentity, isTrusted: Bool)?
 
     /// Create this first thing at launch, while the path still names the running file.
     public init?(
@@ -72,6 +74,7 @@ public nonisolated struct BundleHandoffMonitor {
         self.executableURL = executableURL
         self.applicationURL = applicationURL
         self.verify = verify
+        self.launched = launched
         self.policy = BundleHandoffPolicy(launched: launched)
     }
 
@@ -88,6 +91,22 @@ public nonisolated struct BundleHandoffMonitor {
         return Self(executableURL: executableURL, applicationURL: applicationURL) {
             verifier.verify(applicationURL: $0, executableURL: $1)
         }
+    }
+
+    /// Whether a trusted copy of Curfew now sits where this helper started, as
+    /// after an update. An absent or badly signed copy is not a replacement.
+    ///
+    /// Checking a signature reads the whole bundle, so each copy is checked once.
+    public mutating func isReplacedByTrustedCopy() -> Bool {
+        guard let current = ExecutableFileIdentity.read(executableURL), current != launched else {
+            return false
+        }
+        if let checkedReplacement, checkedReplacement.file == current {
+            return checkedReplacement.isTrusted
+        }
+        let isTrusted = verify(applicationURL, executableURL)
+        checkedReplacement = (current, isTrusted)
+        return isTrusted
     }
 
     public mutating func shouldHandOff(lockoutActive: Bool) -> Bool {
