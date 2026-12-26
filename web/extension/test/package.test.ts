@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { TEST_PRODUCTION_IDENTITY, TEST_PRODUCTION_PUBLIC_KEY } from './production-identity';
+import { identityArguments, TEST_PRODUCTION_PUBLIC_KEY } from './production-identity';
 
 const run = promisify(execFile);
 const temporaryDirectories: string[] = [];
@@ -43,9 +43,12 @@ describe('production upload package', () => {
     await mkdir(resolve('dist/production'), { recursive: true });
     await writeFile(staleBuildFile, 'not part of this build');
 
-    await run(process.execPath, [resolve('scripts/package.mjs'), '--output', output], {
-      env: { ...process.env, ...TEST_PRODUCTION_IDENTITY },
-    });
+    await run(process.execPath, [
+      resolve('scripts/package.mjs'),
+      '--output',
+      output,
+      ...(await identityArguments(directory)),
+    ]);
 
     const { stdout } = await run('/usr/bin/unzip', ['-Z1', output]);
     expect(stdout.trim().split('\n')).toEqual([
@@ -85,10 +88,13 @@ describe('production upload package', () => {
     const output = resolve(directory, 'curfew-browser.zip');
 
     await expect(
-      run(process.execPath, [resolve('scripts/package.mjs'), '--output', output], {
-        env: process.env,
-      }),
-    ).rejects.toThrow(/production public key.*extension ID/i);
+      run(process.execPath, [
+        resolve('scripts/package.mjs'),
+        '--output',
+        output,
+        ...(await identityArguments(directory, { itemID: '', publicKey: '' })),
+      ]),
+    ).rejects.toThrow(/needs the Chrome Web Store identity/);
   });
 
   it('produces byte-identical archives from the same inputs', async () => {
@@ -98,9 +104,12 @@ describe('production upload package', () => {
     const secondOutput = resolve(directory, 'second.zip');
 
     for (const output of [firstOutput, secondOutput]) {
-      await run(process.execPath, [resolve('scripts/package.mjs'), '--output', output], {
-        env: { ...process.env, ...TEST_PRODUCTION_IDENTITY },
-      });
+      await run(process.execPath, [
+        resolve('scripts/package.mjs'),
+        '--output',
+        output,
+        ...(await identityArguments(directory)),
+      ]);
     }
 
     expect(await readFile(firstOutput)).toEqual(await readFile(secondOutput));

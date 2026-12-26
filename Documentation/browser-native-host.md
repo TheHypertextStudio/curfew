@@ -23,11 +23,15 @@ As of 2026-09-08, the unpacked development extension uses ID
 in `BrowserNativeInstallation.developmentPublicKey`. SHA-256 of its decoded DER
 key begins `be0cc3adc51a9d2a04406dc0a8dad12a`. No private key is checked in.
 
-Release builds read `CURFEW_BROWSER_EXTENSION_ID` from Xcode build settings into
-the app's `CurfewBrowserExtensionID` Info.plist entry. The value remains empty
-until the Chrome Web Store draft supplies an ID. Curfew refuses to install a
+Release builds read `CURFEW_BROWSER_EXTENSION_ID` from
+`deployment/generated/CurfewEndpoints.xcconfig` into the app's
+`CurfewBrowserExtensionID` Info.plist entry. `Curfew/Info.plist` must name that
+entry, because Xcode does not add `INFOPLIST_KEY` settings to an app that
+supplies its own Info.plist. The value comes from
+`deployment/chrome-extension.json` and remains empty until the Chrome Web Store
+draft supplies an ID. Curfew refuses to install a
 manifest for an empty ID or anything except 32 lowercase `a` through `p` letters.
-The release engineer must publish the draft and set that value. Curfew never
+The release engineer must upload the draft and set that value. Curfew never
 substitutes the development ID or a wildcard in a production manifest.
 
 The helper resolves its flavor and pinned ID from its containing app bundle.
