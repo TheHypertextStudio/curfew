@@ -67,8 +67,8 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     lazy var checkpointPublisher = CheckpointSyncPublisher(keyStore: keyStore, now: now)
     lazy var morningReleasePublisher = MorningReleasePublisher(keyStore: keyStore)
     lazy var unlockPublisher = UnlockSyncPublisher(keyStore: keyStore)
-    /// Set once the service refuses an early unlock, until the next connection.
-    var serviceRefusesUnlocks = false
+    /// Early unlocks and reflections the service refused, until the next connection.
+    var refusedHistory: Set<UUID> = []
     nonisolated(unsafe) var resultPublicationTask: Task<Void, Error>?
     var resultPublicationGeneration = 0
     var publishedResults: [(
@@ -187,7 +187,7 @@ extension NativeAccountSyncTransport {
     func connect(deviceID: UUID, callbacks: AccountSyncTransportCallbacks) {
         disconnect()
         installCallbacks(callbacks)
-        serviceRefusesUnlocks = false
+        refusedHistory.removeAll()
         let generation = connectionGeneration
         startedAt = clock.now
         reconciliation = AccountSyncReconciliationSchedule(intervalOverride: pollingInterval)

@@ -100,8 +100,9 @@ extension NativeAccountSyncTransport {
                     try await self.postOrConfirmAccepted(
                         entry, deviceID: deviceID, generation: generation, credentials: credentials
                     )
-                } catch NativeAccountSyncError.rejected(400) where queued.namespace == .unlocks {
-                    try self.setAsideRefusedUnlock(entry, in: outbox)
+                } catch NativeAccountSyncError.rejected(400)
+                    where queued.namespace == .unlocks || queued.namespace == .checkpointEntries {
+                    try self.setAsideRefusedHistory(entry, in: outbox)
                 }
                 if queued.namespace == .accountSettings {
                     acknowledgedSettings.append(entry)

@@ -90,8 +90,9 @@ extension NativeAccountSyncTransport {
         enrollment: CurfewKit.AccountDeviceEnrollment
     ) {
         do {
-            guard try checkpointPublisher.enqueue(reflections, enrollment: enrollment)
-            else { return }
+            guard try checkpointPublisher.enqueue(
+                reflections.filter { !refusedHistory.contains($0.id) }, enrollment: enrollment
+            ) else { return }
         } catch {
             // The next account read finds the same reflections missing and tries again.
             checkpointSyncLogger.error(

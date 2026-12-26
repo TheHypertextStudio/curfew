@@ -112,8 +112,8 @@ holds. The Mac then does three things:
 1. It adds a reflection made on another Mac to its own reflection store.
 2. It saves an entry from a phone checkpoint in `synced-checkpoints.json`, and
    the Journal shows the answers under that day.
-3. It uploads each of its own reflections that the account lacks, at most 50 at
-   a time so schedule records keep room in the outbox.
+3. It uploads each of its own reflections that the account lacks, with at most ten
+   waiting in the outbox at once.
 
 A new reflection also uploads as soon as the person saves it. The Mac compares
 state instead of relying on the queue, so reflections from before sign-in sync
@@ -131,6 +131,12 @@ The coordinator names the changed namespace in its socket notification, so the
 Mac reads `campaigns` changes straight away instead of waiting out the usual ten
 seconds. A Mac that was asleep or offline catches up on its next account read. An
 unlock made offline waits in the outbox.
+
+The coordinator takes a Mac's records only in the order the Mac sealed them, so
+an unlock can't pass a record that already waits. That is why the Mac queues at
+most ten reflections and ten early unlocks at once, and adds the next ones after
+an account read. A reflection or early unlock the coordinator refuses leaves the
+outbox, and the Mac offers it again after the next connection.
 
 A release counts on the Mac only when an enrolled device signed it, it is from
 the current day, it is not more than two minutes ahead of the Mac's clock, and

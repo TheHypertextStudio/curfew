@@ -15,10 +15,30 @@ struct AccountUnlockSnapshot {
     let recordIDs: Set<UUID>
 }
 
+extension EncryptedRecordOutbox {
+    /// How many records of one kind of history may wait at once. The service
+    /// takes a Mac's records in the order they were sealed, so a morning release
+    /// waits for everything queued before it. The rest of a long history is
+    /// queued a few at a time, after each account read.
+    private static let maximumQueuedHistory = 10
+
+    func historyRoom(
+        in namespace: CurfewProtocols.EncryptedRecordNamespace
+    ) throws -> Int {
+        let decoder = JSONDecoder()
+        let queued = try pending().count { entry in
+            let record = try decoder.decode(
+                CurfewProtocols.EncryptedRecord.self, from: entry.encryptedRecord
+            )
+            return record.namespace == namespace
+        }
+        return Self.maximumQueuedHistory - queued
+    }
+}
+
 /// Seals early unlocks into the ordered encrypted-record outbox.
 @MainActor
 final class UnlockSyncPublisher {
-    private static let maximumQueued = 50
     private let keyStore: AccountDeviceKeyStore
     private let outboxURL: URL
 
@@ -42,8 +62,7 @@ final class UnlockSyncPublisher {
               enrollment.keyEpoch > 0
         else { throw NativeAccountSyncError.missingCredentials }
         let outbox = EncryptedRecordOutbox(url: outboxURL, writerDeviceID: enrollment.deviceID)
-        // Leaves outbox room for schedule and morning records during a long first copy.
-        var room = try Self.maximumQueued - outbox.pending().count
+        var room = try outbox.historyRoom(in: .unlocks)
         var queuedAny = false
         for unlock in unlocks where room > 0 {
             guard let payload = UnlockRecordCodec.payload(
@@ -96,9 +115,10 @@ extension NativeAccountSyncTransport {
         _ unlocks: [EarlyUnlock],
         enrollment: CurfewKit.AccountDeviceEnrollment
     ) {
-        guard !serviceRefusesUnlocks else { return }
         do {
-            guard try unlockPublisher.enqueue(unlocks, enrollment: enrollment) else { return }
+            guard try unlockPublisher.enqueue(
+                unlocks.filter { !refusedHistory.contains($0.id) }, enrollment: enrollment
+            ) else { return }
         } catch {
             // The next account read finds the same unlocks missing and tries again.
             unlockSyncLogger.error(
@@ -109,14 +129,14 @@ extension NativeAccountSyncTransport {
         launchDueReconciliations(deviceID: enrollment.deviceID, generation: connectionGeneration)
     }
 
-    /// A service that does not know this kind of record refuses it every time.
+    /// The service refuses the same early unlock or reflection every time.
     /// Letting it go keeps the schedule and morning records behind it moving,
-    /// and the unlock is offered again after the next connection.
-    func setAsideRefusedUnlock(
+    /// and it is offered again after the next connection.
+    func setAsideRefusedHistory(
         _ entry: EncryptedRecordOutbox.Entry, in outbox: EncryptedRecordOutbox
     ) throws {
-        serviceRefusesUnlocks = true
+        refusedHistory.insert(entry.recordID)
         try outbox.forgetVersion(of: entry.recordID)
-        unlockSyncLogger.error("Curfew Sync did not accept an early unlock.")
+        unlockSyncLogger.error("Curfew Sync did not accept an early unlock or a reflection.")
     }
 }
