@@ -1,52 +1,45 @@
 import XCTest
 
 /// Moves first-run setup along the way a person would, for the tests that
-/// need a later screen. Setup opens on the account screen, then plays the
-/// welcome's day, then says what Curfew does before asking anything.
+/// need a later screen. Setup opens on a scene that plays for a few seconds
+/// before its choices arrive; "Skip" shows them at once.
 ///
-/// A new screen's buttons wait for the sky before they rise in, up to about
-/// two seconds after a long sweep such as curfew to sunrise. They are in the
-/// accessibility tree from the start but take no clicks until they show, so
-/// every move here waits for its button to be hittable and checks that the
-/// next screen came, pressing once more only if the first press landed on a
-/// button that had not arrived yet.
+/// A new screen's buttons rise in after the opening's camera move or the last
+/// screen's exit. They are in the accessibility tree from the start but take
+/// no clicks until they show, so every move here waits for its button to be
+/// hittable and checks that the next screen came, pressing once more only if
+/// the first press landed on a button that had not arrived yet.
 @MainActor
 enum SetupWalkthrough {
-    /// Longest a button waits for the sky before it can be pressed.
+    /// Longest a button waits before it can be pressed.
     private static let arrival: TimeInterval = 3
 
-    /// From the account screen to "When should your day end?".
-    static func toQuestion(in app: XCUIApplication, timeout: TimeInterval = 8) {
+    /// From the opening to its choices.
+    static func skipOpening(in app: XCUIApplication, timeout: TimeInterval = 8) {
+        let skip = app.buttons["Skip"]
         let local = app.buttons["Use on this Mac only"]
-        XCTAssertTrue(local.waitForExistence(timeout: timeout))
-        local.click()
-        let skip = app.buttons["Skip intro"]
-        if skip.waitForExistence(timeout: timeout) {
-            skip.click()
-        } else {
-            let begin = app.buttons["Get started"]
-            XCTAssertTrue(begin.waitForExistence(timeout: timeout))
-            press(begin, until: app.staticTexts["What Curfew does"], timeout: timeout)
+        if skip.waitForExistence(timeout: timeout), !local.exists {
+            press(skip, until: local, timeout: timeout)
         }
-        XCTAssertTrue(app.staticTexts["What Curfew does"].waitForExistence(timeout: timeout))
+        XCTAssertTrue(local.waitForExistence(timeout: timeout))
+    }
+
+    /// From the opening to "When should this Mac be locked?".
+    static func toQuestion(in app: XCUIApplication, timeout: TimeInterval = 8) {
+        skipOpening(in: app, timeout: timeout)
         press(
-            app.buttons["Continue"],
-            until: app.staticTexts["When should your day end?"],
+            app.buttons["Use on this Mac only"],
+            until: app.staticTexts["When should this Mac be locked?"],
             timeout: timeout
         )
     }
 
-    /// From the question, with "Use this schedule", through the questions at
-    /// curfew and Sunrise to the permission screen.
+    /// From the schedule, with "Use this schedule", through the questions to
+    /// the permission screen.
     static func toPermission(in app: XCUIApplication, timeout: TimeInterval = 8) {
         press(
             app.buttons["Use this schedule"],
-            until: app.staticTexts["At curfew, a few questions."],
-            timeout: timeout
-        )
-        press(
-            app.buttons["Continue"],
-            until: app.staticTexts["When should your day start?"],
+            until: app.staticTexts["What should Curfew ask you?"],
             timeout: timeout
         )
         press(

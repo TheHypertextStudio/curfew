@@ -153,7 +153,16 @@ struct ReflectionFormView: View {
     }
 
     /// The primary action in the foundation's prominent glass, and the quiet skip.
+    @ViewBuilder
     private func actions(canSubmit: Bool) -> some View {
+        if isPreview {
+            ReflectionPreviewActions(submitLabel: submitLabel, skipLabel: skipLabel)
+        } else {
+            liveActions(canSubmit: canSubmit)
+        }
+    }
+
+    private func liveActions(canSubmit: Bool) -> some View {
         HStack(spacing: CurfewSpacing.large) {
             Button(submitLabel) { onSubmit(builtAnswers()) }
                 .buttonStyle(.horizonGlassProminent)

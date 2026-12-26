@@ -120,15 +120,9 @@ extension GettingStartedView {
     /// Setup is already committed. After a fresh grant the screen holds on
     /// "Allowed" for a moment before the next one arrives.
     func moveOnAfterCommit(showsGrant: Bool) {
-        let asks = SetupOptionalAsk.offered(
-            notifications: notificationStatus,
-            helper: helperStatus,
-            showsHelper: model.featureFlags.privilegedHelperEnabled
-        )
         let advance = {
-            optionalAsks = asks
             movingOn = false
-            change { flow.markCommitted(offersOptional: !asks.isEmpty) }
+            change { flow.markCommitted() }
         }
         guard showsGrant, animates else {
             advance()

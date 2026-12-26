@@ -4,12 +4,13 @@ import SwiftUI
 
 /// First-run setup, hosted by the `getting-started` window.
 ///
-/// One sky and one thing per screen, in ``FirstRunStep/order``:
-/// sign in (or this Mac only, or a license key); the welcome, whose sky plays
-/// one day; what Curfew does; bedtime; the questions at curfew; Sunrise; the
-/// Accessibility grant, which commits setup; the warnings; notifications and
-/// the Curfew helper; tools that start work blocks; open at login and the menu
-/// bar icon; then a summary that opens Curfew.
+/// The opening fills the window: a work day ends, the Mac in the room locks,
+/// and the first choice is to sign in or use this Mac only. After it, every
+/// screen in ``FirstRunStep/order`` asks one thing on the ground under a
+/// horizon: when this Mac is locked, the questions, the Accessibility grant,
+/// which commits setup, the warnings, restarts, and tools that start work
+/// blocks, then when the next curfew is. A small Mac on the horizon shows what
+/// each choice does.
 ///
 /// Progress is saved on every step change so setup reopens where the person
 /// left it until it is walked through to the end.
@@ -24,25 +25,27 @@ struct GettingStartedView: View {
     @State var opensAtLogin = true
     @State var showsMenuBarIcon = true
     @State var notificationStatus: SetupPermissionStatus
-    @State var optionalAsks: [SetupOptionalAsk] = [.notifications, .helper]
     @State var dragHelper: AccessibilityDragHelper?
     @State var waitingForAccess = false
     @State var movingOn = false
     @State var preview: LockPreviewController?
     @State var confirmingImmediateLock = false
     @State var signedIn = false
+    @State var opening: SetupOpening
+    @State var openingTask: Task<Void, Never>?
     @State var story: SetupSkyStory
-    @State var entranceDelay = 0.0
-    @State var introPhase = SetupIntroPhase.rest
-    @State var introStart: Date?
-    @State var introTask: Task<Void, Never>?
+    @State var arrivalDelay = 0.0
+    /// The questions the small Mac shows: the ones touched last.
+    @State var questionGate = ReflectionGate.evening
+    /// Which warning the small Mac has reached.
+    @State var warningBeat = 0
 
     /// `nil` uses the system; fixed values serve snapshots.
     let notifications: (any NotificationPermissionProviding)?
     /// `nil` uses the app's account enrollment, the same one Settings uses.
     let makeAccount: (@MainActor () -> AccountEnrollmentController)?
     let now: () -> Date
-    /// A fixed flow is a still picture: no welcome day, no sweeps.
+    /// A fixed flow is a still picture: the opening rests and nothing sweeps.
     let isLive: Bool
 
     /// - Parameters:
@@ -62,40 +65,49 @@ struct GettingStartedView: View {
         _flow = State(initialValue: start)
         _hasLoaded = State(initialValue: flow != nil)
         _notificationStatus = State(initialValue: notificationStatus)
-        // A live setup opens on the account screen, in the night before the
-        // welcome's day; the welcome plays that day when it is reached.
-        _story = State(initialValue: SetupSkyStory(restingOn: Self.scene(for: start.currentStep)))
-        _introPhase = State(initialValue: .rest)
+        _opening = State(initialValue: start.currentStep == .account ? .resting : .gone)
+        _story = State(initialValue: SetupSkyStory(restingOn: start.currentStep))
         self.notifications = notifications
         self.now = now
     }
 
     var body: some View {
         GeometryReader { proxy in
-            let band = SetupSky.textBand
             ZStack {
-                SetupSkyBackdrop(story: story, introStart: introStart)
-                GettingStartedScaffold(
-                    scene: scene,
-                    headline: headline,
-                    wordmark: wordmark,
-                    secondary: secondaryAction,
-                    primary: primaryAction,
-                    delay: entranceDelay,
-                    animates: animates
-                ) {
-                    content
+                SetupSkyBackdrop(story: story)
+                VStack(spacing: 0) {
+                    horizonStage
+                        .frame(
+                            width: proxy.size.width,
+                            height: proxy.size.height * SetupSky.horizon, alignment: .bottom
+                        )
+                        .clipped()
+                    // The ground is dark at every hour, so its controls are too.
+                    screen
+                        .frame(maxHeight: .infinity)
+                        .environment(\.colorScheme, .dark)
                 }
-                .frame(
-                    width: proxy.size.width * band.width,
-                    height: proxy.size.height * band.height
-                )
-                .position(x: proxy.size.width * band.midX, y: proxy.size.height * band.midY)
+                .accessibilityHidden(opening != .gone)
+                if opening != .gone {
+                    SetupOpeningView(
+                        opening: opening, voicePack: model.restAppearance.voicePack,
+                        night: draftBinding.wrappedValue.openingNight, animates: animates,
+                        skip: skipOpening
+                    ) {
+                        accountChoices
+                    }
+                    .transition(.opacity)
+                }
             }
             .environment(\.setupMetrics, SetupMetrics.window(proxy.size))
         }
-        // The sky and the text band are both measured from the whole window,
-        // title bar included, so the band the contrast tests sample is exact.
+        .transaction { transaction in
+            guard !isLive else { return }
+            transaction.animation = nil
+            transaction.disablesAnimations = true
+        }
+        // Setup is measured from the whole window, title bar included, so the
+        // areas the contrast tests sample are exact.
         .ignoresSafeArea()
         .frame(
             minWidth: GettingStartedLayout.contentMinimum.width,
@@ -110,8 +122,9 @@ struct GettingStartedView: View {
                 await runCaptureWalkthrough()
             #endif
         }
+        .task(id: warningLoop) { await playWarnings() }
         .onDisappear {
-            introTask?.cancel()
+            openingTask?.cancel()
             dragHelper?.stop()
             preview?.dismiss()
         }
@@ -129,42 +142,48 @@ struct GettingStartedView: View {
                 continueFromPermissions(confirmedImmediateLock: true)
             }
             Button(GettingStartedCopy.immediateLockCancel, role: .cancel) {
-                change { flow.retreat() }
+                change { flow.changeSchedule() }
             }
         } message: {
             Text(GettingStartedCopy.immediateLockMessage)
         }
     }
-}
 
-// MARK: Scenes and the sky
-
-extension GettingStartedView {
-    // Every step has the scene of the same name; the switch keeps the two
-    // lists exhaustive, which is why it is longer than the complexity limit.
-    // swiftlint:disable:next cyclomatic_complexity
-    static func scene(for step: FirstRunStep) -> SetupScene {
-        switch step {
-        case .account: .account
-        case .welcome: .welcome
-        case .pitch: .pitch
-        case .schedule: .schedule
-        case .reflection: .reflection
-        case .sunrise: .sunrise
-        case .permissions: .permissions
-        case .warnings: .warnings
-        case .optional: .optional
-        case .integrations: .integrations
-        case .background: .background
-        case .ready: .ready
-        case .extras: .extras
+    /// What stands above the horizon: the week, or the small Mac.
+    private var horizonStage: some View {
+        ZStack(alignment: .bottom) {
+            if flow.currentStep == .schedule {
+                SetupSchedulePicker(draft: draftBinding)
+                    .transition(.setupArrival(delay: arrivalDelay + 0.1, animates: animates))
+            }
+            SetupMacView(
+                scene: SetupMacScene.scene(for: flow.currentStep, inputs: macInputs),
+                voicePack: model.restAppearance.voicePack,
+                curfew: nextCurfew ?? SetupClock.date(minutes: 22 * 60),
+                unlock: nextUnlock ?? SetupClock.date(minutes: 6 * 60),
+                animates: animates
+            )
         }
     }
 
-    var scene: SetupScene {
-        Self.scene(for: flow.currentStep)
+    private var screen: some View {
+        GettingStartedScaffold(
+            step: flow.currentStep,
+            headline: headline,
+            back: backAction,
+            secondary: opening == .gone || opening == .leaving ? secondaryAction : nil,
+            primary: opening == .gone || opening == .leaving ? primaryAction : nil,
+            delay: arrivalDelay,
+            animates: animates
+        ) {
+            content
+        }
     }
+}
 
+// MARK: The opening and the sky
+
+extension GettingStartedView {
     var animates: Bool {
         isLive && !reduceMotion
     }
@@ -173,8 +192,8 @@ extension GettingStartedView {
         if !hasLoaded {
             hasLoaded = true
             flow = model.loadSetupFlow()
-            story = SetupSkyStory(restingOn: scene)
-            introPhase = .rest
+            story = SetupSkyStory(restingOn: flow.currentStep)
+            opening = flow.currentStep == .account ? .resting : .gone
         }
         if draft == nil {
             draft = model.setupScheduleDraft
@@ -190,71 +209,106 @@ extension GettingStartedView {
         flow.updateAccessibilityGranted(model.isAccessibilityTrusted)
         refreshPermissions()
         stepChanged(to: flow.currentStep, announce: false)
-        if flow.currentStep == .welcome, isLive {
-            playIntro()
+        if flow.currentStep == .account, animates {
+            playOpening()
         }
     }
 
     /// Every move between screens goes through here, so the sky sets off for
-    /// the next screen's hour in the same update that swaps the screen, and
-    /// the screen knows how long to wait for it.
+    /// the next screen's hour in the same update that swaps the screen.
     func change(_ update: () -> Void) {
-        let before = scene
+        let before = flow.currentStep
         withAnimation(animates ? .easeInOut(duration: 0.3) : .easeOut(duration: 0.2)) {
+            arrivalDelay = 0
             update()
-            let after = scene
+            let after = flow.currentStep
             guard before != after else { return }
-            stopIntro()
-            let distance = story.move(to: after, at: Date(), animated: animates)
-            entranceDelay = animates ? SetupSky.entranceDelay(distance: distance) : 0
-        }
-    }
-
-    /// Plays the welcome's day: the title card, three captions, then rest.
-    func playIntro() {
-        introTask?.cancel()
-        guard animates else {
-            introStart = nil
-            introPhase = .rest
-            story = SetupSkyStory(restingOn: .welcome)
-            return
-        }
-        let start = Date()
-        entranceDelay = 0
-        withAnimation(.easeOut(duration: 0.4)) {
-            introStart = start
-            introPhase = .title
-        }
-        var cues: [(Double, SetupIntroPhase)] = [(SetupSky.Intro.titleSettles, .settled)]
-        cues += SetupSky.Intro.captionTimes.enumerated().map { ($1, .caption($0)) }
-        cues.append((SetupSky.Intro.duration, .rest))
-        introTask = Task { @MainActor in
-            for (time, phase) in cues {
-                let wait = start.addingTimeInterval(time).timeIntervalSinceNow
-                if wait > 0 {
-                    try? await Task.sleep(for: .seconds(wait))
-                }
-                guard !Task.isCancelled else { return }
-                withAnimation(.easeOut(duration: 0.4)) {
-                    introPhase = phase
-                }
+            story.move(to: after, at: Date(), animated: animates)
+            if after == .account {
+                opening = .resting
             }
-            story = SetupSkyStory(restingOn: .welcome)
-            introStart = nil
         }
     }
 
-    /// Leaves the welcome's day wherever it has got to, so the sky carries on
-    /// from there.
-    func stopIntro() {
-        introTask?.cancel()
-        introTask = nil
-        if let introStart {
-            story = SetupSkyStory(
-                at: SetupSky.Intro.minute(at: Date().timeIntervalSince(introStart))
+    /// Plays the room: the choices arrive once its Mac has locked, and the
+    /// light goes on changing behind them until the end.
+    private func playOpening() {
+        let start = Date()
+        opening = .playing(since: start)
+        openingTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(SetupOpening.choicesArrive))
+            guard !Task.isCancelled else { return }
+            withAnimation { opening = .settling(since: start) }
+            try? await Task.sleep(
+                for: .seconds(SetupOpening.duration - SetupOpening.choicesArrive)
             )
+            guard !Task.isCancelled else { return }
+            opening = .resting
         }
-        introStart = nil
-        introPhase = .rest
+    }
+
+    private func skipOpening() {
+        openingTask?.cancel()
+        withAnimation(.easeOut(duration: 0.3)) { opening = .resting }
+    }
+
+    /// Through the Mac's screen into its night, where the first question is.
+    func leaveAccount() {
+        guard flow.currentStep == .account else { return }
+        openingTask?.cancel()
+        story = SetupSkyStory(restingOn: .schedule)
+        arrivalDelay = animates ? SetupOpening.nextScreenArrives : 0
+        withAnimation(animates ? .easeInOut(duration: 0.3) : .easeOut(duration: 0.2)) {
+            flow.leaveAccount()
+            opening = animates ? .leaving : .gone
+        }
+        guard animates else { return }
+        openingTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(SetupOpening.leaveDuration))
+            guard !Task.isCancelled else { return }
+            opening = .gone
+        }
+    }
+}
+
+// MARK: The small Mac
+
+extension GettingStartedView {
+    var nextCurfew: Date? {
+        model.nextCurfew(after: now(), usesWeeklySchedule: usesWeeklySchedule)
+    }
+
+    var nextUnlock: Date? {
+        model.nextUnlock(after: now(), usesWeeklySchedule: usesWeeklySchedule)
+    }
+
+    private var macInputs: SetupMacInputs {
+        let questions = model.reflectionConfiguration
+        return SetupMacInputs(
+            isAccessibilityGranted: flow.isAccessibilityGranted,
+            gate: questionGate,
+            eveningPrompts: questions.eveningEnabled ? questions.eveningPrompts : [],
+            morningPrompts: questions.morningEnabled ? questions.morningPrompts : [],
+            warnings: model.settings.warningIntervals,
+            beat: warningBeat,
+            showsMenuBarIcon: showsMenuBarIcon,
+            startsWorkBlocks: model.taskBrowserEnforcement.viewModel.docketAuthorization.isHealthy
+                || model.browserNativeRuntime.workBlocks.calendarID != nil
+        )
+    }
+
+    /// Starts the warnings over whenever the screen or the choice changes.
+    private var warningLoop: [Int] {
+        [flow.currentStep.rawValue] + WarningPreset.minutes(model.settings.warningIntervals)
+    }
+
+    private func playWarnings() async {
+        warningBeat = 0
+        guard flow.currentStep == .warnings, animates else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(1.8))
+            guard !Task.isCancelled else { return }
+            warningBeat += 1
+        }
     }
 }

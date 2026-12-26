@@ -87,7 +87,7 @@ helper, consent, license, sync, schedule, journal, and override variants. A synt
 `CURFEW_DEMO_SETTINGS_SECTION` accepts the stable Settings raw identifiers.
 
 Settings uses 860×620 content at default and 760×520 at minimum. The main workspace
-uses 1080×720 and 980×660. Setup has a content-sized minimum of 640×470. Full-screen
+uses 1080×720 and 980×660. Setup uses 920×660 and 820×600. Full-screen
 overlays match the display and do not have a separate minimum window size.
 
 ## Playing first-run setup
@@ -103,15 +103,15 @@ open -g -n "build/Build/Products/Debug/Curfew Dev.app" \
   --env CURFEW_DEMO_SETUP_WALKTHROUGH=1 --env CURFEW_DEMO_STAY_BEHIND=1
 ```
 
-`CURFEW_DEMO_SETUP_WALKTHROUGH=1` plays the welcome and then presses through
-every screen on a timer (about 48 seconds), nudging both times on the way.
+`CURFEW_DEMO_SETUP_WALKTHROUGH=1` plays the opening and then presses through
+every screen on a timer (about 50 seconds), moving two nights on the way.
 `CURFEW_DEMO_STAY_BEHIND=1` stops the fixture bringing itself forward. The
 `first-setup` story records the same walkthrough, starting it when the recorder
 is ready and marking each screen as it settles.
 The fixture trusts Accessibility already, so the recording shows "Allowed"
 without the System Settings drag.
-On the optional screen it allows notifications and installs the helper, so the
-last screen shows finished setup with no warning about a missing helper.
+It allows notifications on the warnings screen and installs the helper on the
+next one, so the last screen shows finished setup with no warning about a missing helper.
 
 ## Acceptance
 

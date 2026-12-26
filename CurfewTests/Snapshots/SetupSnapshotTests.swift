@@ -12,6 +12,8 @@
             let directory = try Self.snapshotsDirectory()
             let model = Self.demoModel()
             model.settings.hasCompletedInitialSetup = false
+            // The schedule a fresh install starts from.
+            model.settings.schedule = CurfewSettings.default.schedule
             // Show the sign-in offer a fresh install sees.
             model.settings.accountSync.enrollment = nil
             let size = GettingStartedLayout.windowSize
@@ -21,10 +23,37 @@
                 try renderHosted(
                     setupView(flow: flow).environment(model),
                     named: "setup-\(name)", width: size.width, height: size.height,
-                    settlingTime: 0.3, to: directory
+                    settlingTime: 0.3, scale: 2, to: directory
                 )
             }
+            // The demo Mac has already allowed Accessibility. This is before.
+            var asking = FirstRunFlow()
+            asking.leaveAccount()
+            asking.chooseSchedule(.weeklySchedule)
+            asking.advance()
+            asking.advance()
+            let asked = Self.demoModel()
+            asked.settings.hasCompletedInitialSetup = false
+            asked.isAccessibilityTrusted = false
+            asked.settings.schedule = CurfewSettings.default.schedule
+            try renderHosted(
+                setupView(flow: asking).environment(asked),
+                named: "setup-4-permission-asking", width: size.width, height: size.height,
+                settlingTime: 0.3, scale: 2, to: directory
+            )
             try renderSetupFloatingSurfaces(model: model, to: directory)
+
+            var choosing = FirstRunFlow()
+            choosing.leaveAccount()
+            let weekends = Self.demoModel()
+            weekends.settings.hasCompletedInitialSetup = false
+            weekends.settings.schedule = model.setupScheduleDraft.with(pattern: .weekendsDiffer)
+                .schedule(basedOn: model.settings.schedule)
+            try renderHosted(
+                setupView(flow: choosing).environment(weekends),
+                named: "setup-2-schedule-weekends", width: size.width, height: size.height,
+                settlingTime: 0.3, scale: 2, to: directory
+            )
         }
 
         private func setupView(flow: FirstRunFlow) -> some View {
@@ -53,6 +82,7 @@
                 named: "setup-drag-panel",
                 width: DragPanelPlacement.panelSize.width,
                 height: DragPanelPlacement.panelSize.height,
+                scale: 2,
                 to: directory
             )
 
@@ -67,6 +97,7 @@
                 width: 1280,
                 height: 800,
                 settlingTime: 0.3,
+                scale: 2,
                 to: directory
             )
         }
@@ -80,21 +111,15 @@
             }
             add("account")
             flow.leaveAccount()
-            add("welcome")
-            flow.begin()
-            add("pitch")
-            flow.advance()
             add("schedule")
             flow.chooseSchedule(.weeklySchedule)
             add("reflection")
             flow.advance()
-            add("sunrise")
-            flow.advance()
             add("permission")
             flow.updateAccessibilityGranted(true)
-            flow.markCommitted(offersOptional: true)
+            flow.markCommitted()
             add("warnings")
-            for name in ["optional", "integrations", "background", "ready"] {
+            for name in ["background", "integrations", "ready"] {
                 flow.advance()
                 add(name)
             }

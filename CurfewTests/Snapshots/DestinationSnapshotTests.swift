@@ -57,6 +57,7 @@
             _ view: some View, named name: String, width: CGFloat, height: CGFloat,
             settlingTime: TimeInterval = 0.1,
             appearance: NSAppearance.Name = .aqua,
+            scale: Int = 1,
             to directory: URL,
             beforeCapture: ((NSView) throws -> Void)? = nil
         ) throws {
@@ -91,7 +92,17 @@
                 RunLoop.main.run(until: Date().addingTimeInterval(settlingTime))
             }
             host.displayIfNeeded()
-            let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            let bitmap = try XCTUnwrap(
+                scale == 1
+                    ? host.bitmapImageRepForCachingDisplay(in: host.bounds)
+                    : NSBitmapImageRep(
+                        bitmapDataPlanes: nil,
+                        pixelsWide: Int(width) * scale, pixelsHigh: Int(height) * scale,
+                        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+                    )
+            )
+            bitmap.size = host.bounds.size
             host.cacheDisplay(in: host.bounds, to: bitmap)
             let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
             try png.write(to: directory.appendingPathComponent("curfew-\(name).png"))

@@ -15,13 +15,10 @@ enum AutomaticScheduleChoice: Equatable {
 struct InitialSetupProgress: Codable, Equatable {
     var step: Int
     var usesWeeklySchedule: Bool?
-    /// Whether the optional asks screen has anything to ask. Only saved once
-    /// setup is committed.
-    var offersOptional: Bool?
 
     /// A committed setup the person has not finished walking through.
     var isUnfinishedAfterCommit: Bool {
-        FirstRunStep(rawValue: step).map(FirstRunStep.afterCommit.contains) ?? false
+        FirstRunStep.saved(step).map(FirstRunStep.afterCommit.contains) ?? false
     }
 }
 
@@ -44,27 +41,20 @@ struct FirstRunFlow: Equatable {
     private(set) var isCommitted = false
     /// Reopened after setup was already completed and walked through.
     private(set) var isReview = false
-    /// Whether the optional asks screen is shown after the warnings.
-    private(set) var offersOptional = false
 
     var canAdvance: Bool {
         switch currentStep {
         case .schedule: scheduleChoice != nil
         case .permissions: isAccessibilityGranted
-        case .ready, .extras: false
+        case .ready: false
         default: true
         }
     }
 
-    /// Back never crosses the commit and never returns to the account or the
-    /// welcome, whose day plays once.
+    /// Back never crosses the commit.
     var canGoBack: Bool {
         guard !isReview else { return false }
         return previousStep != nil
-    }
-
-    var isLastStep: Bool {
-        currentStep == .ready || currentStep == .extras
     }
 
     var usesWeeklySchedule: Bool {
@@ -74,45 +64,30 @@ struct FirstRunFlow: Equatable {
     var progress: InitialSetupProgress {
         InitialSetupProgress(
             step: currentStep.rawValue,
-            usesWeeklySchedule: scheduleChoice.map { $0 == .weeklySchedule },
-            offersOptional: isCommitted ? offersOptional : nil
+            usesWeeklySchedule: scheduleChoice.map { $0 == .weeklySchedule }
         )
     }
 
-    /// The screens this flow shows, in order: the optional asks are left out
-    /// when there is nothing to ask.
-    private var steps: [FirstRunStep] {
-        FirstRunStep.order.filter { $0 != .optional || offersOptional }
-    }
-
     private var previousStep: FirstRunStep? {
-        let firstAllowed: FirstRunStep = isCommitted ? .warnings : .pitch
-        guard let index = steps.firstIndex(of: currentStep),
-              index > 0,
-              let floor = steps.firstIndex(of: firstAllowed),
-              index - 1 >= floor,
-              !(isCommitted && currentStep == .warnings)
-        else { return nil }
-        return steps[index - 1]
+        let position = currentStep.position
+        guard position > 0, currentStep != .warnings else { return nil }
+        return FirstRunStep.order[position - 1]
     }
 
-    /// The account screen's buttons, whichever was pressed: on to the welcome.
+    /// Back to the week, when the chosen times would lock this Mac right away.
+    mutating func changeSchedule() {
+        guard !isCommitted else { return }
+        currentStep = .schedule
+    }
+
+    /// The opening's buttons, whichever was pressed: on to the schedule.
     mutating func leaveAccount() {
         guard currentStep == .account else { return }
-        currentStep = .welcome
+        currentStep = .schedule
     }
 
-    /// The welcome's button: on to what Curfew does. Nothing is chosen yet.
-    mutating func begin() {
-        if currentStep == .account {
-            currentStep = .welcome
-        }
-        guard currentStep == .welcome else { return }
-        currentStep = .pitch
-    }
-
-    /// The explicit schedule choice. Both the primary button and the small
-    /// "no schedule yet" link call this, and both move on in the same press.
+    /// The explicit schedule choice. Both "Use this schedule" and "No
+    /// schedule yet" call this, and both move on in the same press.
     mutating func chooseSchedule(_ choice: AutomaticScheduleChoice) {
         scheduleChoice = choice
         if currentStep.position <= FirstRunStep.schedule.position {
@@ -134,9 +109,8 @@ struct FirstRunFlow: Equatable {
     /// Called once the model has completed setup (or, for a returning
     /// person, once access is back). The warnings come next; a review goes
     /// straight to the summary.
-    mutating func markCommitted(offersOptional: Bool = false) {
+    mutating func markCommitted() {
         isCommitted = true
-        self.offersOptional = offersOptional
         if currentStep.position <= FirstRunStep.permissions.position {
             currentStep = isReview ? .ready : .warnings
         }
@@ -147,10 +121,9 @@ struct FirstRunFlow: Equatable {
     /// only through the model's commit, and the last screen not at all.
     mutating func advance() {
         guard canAdvance, currentStep != .schedule, currentStep != .permissions,
-              let index = steps.firstIndex(of: currentStep),
-              index + 1 < steps.count
+              currentStep.position + 1 < FirstRunStep.order.count
         else { return }
-        currentStep = steps[index + 1]
+        currentStep = FirstRunStep.order[currentStep.position + 1]
     }
 
     mutating func retreat() {
@@ -163,7 +136,7 @@ struct FirstRunFlow: Equatable {
     /// with a recorded schedule choice.
     static func resuming(_ progress: InitialSetupProgress) -> FirstRunFlow {
         var flow = FirstRunFlow()
-        guard let step = FirstRunStep(rawValue: progress.step), step != .account else {
+        guard let step = FirstRunStep.saved(progress.step), step != .account else {
             return flow
         }
         let capped = step.position > FirstRunStep.permissions.position ? .permissions : step
@@ -190,11 +163,7 @@ struct FirstRunFlow: Equatable {
             ? .remoteControlsOnly : .weeklySchedule
         flow.isAccessibilityGranted = isAccessibilityGranted
         flow.isCommitted = true
-        flow.offersOptional = progress.offersOptional ?? false
-        let step = FirstRunStep(rawValue: progress.step) ?? .ready
-        flow.currentStep = step == .extras || (step == .optional && !flow.offersOptional)
-            ? (step == .extras ? .ready : .integrations)
-            : step
+        flow.currentStep = FirstRunStep.saved(progress.step) ?? .ready
         return flow
     }
 

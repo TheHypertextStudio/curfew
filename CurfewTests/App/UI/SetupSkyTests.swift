@@ -4,126 +4,104 @@ import CurfewAtmosphere
 import Foundation
 import Testing
 
-/// Setup's sky is a story that only runs forward: each screen rests on its own
-/// hour, and moving on is always later the same day or the next one.
+/// Setup's sky is a story that runs forward: each screen rests on its own
+/// hour, and moving on is later the same day or the next one.
 struct SetupSkyStoryTests {
-    @Test("The questions rest just after sunset and the summary rests at night")
+    private let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test("The questions rest at night, and what comes after the permission rests by day")
     func restingHours() {
-        let curfew = SetupSky.dayLength
-        #expect(SetupSky.restingMinute(for: .schedule) > curfew)
-        #expect(SetupSky.restingMinute(for: .schedule) < curfew + 30)
-        #expect(SetupSky.restingMinute(for: .permissions) > SetupSky.restingMinute(for: .schedule))
-        #expect(SetupSky.restingMinute(for: .optional) > SetupSky.restingMinute(for: .permissions))
-        #expect(SetupSky.restingMinute(for: .ready) >= curfew + 60)
-        #expect(SetupSky.restingMinute(for: .extras) == SetupSky.restingMinute(for: .ready))
-        // The welcome and Sunrise rest just before sunrise; the questions at
-        // curfew rest at night, and the account screen before the welcome's day.
-        #expect(SetupSky.restingMinute(for: .welcome) > 1440 - 15)
-        #expect(SetupSky.restingMinute(for: .sunrise) == SetupSky.restingMinute(for: .welcome))
-        #expect(SetupSky.restingMinute(for: .reflection) >= curfew + 60)
-        #expect(SetupSky.restingMinute(for: .account) < SetupSky.restingMinute(for: .welcome))
-        // The screens after the permission get a little later each time.
-        let later: [SetupScene] = [.permissions, .warnings, .optional, .integrations, .background]
-        for (earlier, next) in zip(later, later.dropFirst()) {
-            #expect(SetupSky.restingMinute(for: next) > SetupSky.restingMinute(for: earlier))
+        for step in [FirstRunStep.account, .schedule, .reflection, .permissions] {
+            #expect(SetupSky.restingMinute(for: step) > SetupSky.dayLength + 70, "\(step)")
+        }
+        for step in [FirstRunStep.warnings, .background, .integrations, .ready] {
+            #expect(SetupSky.restingMinute(for: step) < SetupSky.dayLength, "\(step)")
         }
     }
 
     @Test("Moving on is later the same day, or the next day")
     func forwardOnly() {
-        let dawn = SetupSky.restingMinute(for: .welcome)
-        let dusk = SetupSky.restingMinute(for: .schedule)
-        // From this dawn the next dusk is later today, not the one before it.
+        let dawn = SetupSky.day - 9
+        let dusk = SetupSky.dayLength
         let toDusk = SetupSky.next(after: dawn, toward: dusk)
         #expect(toDusk > dawn)
-        #expect(toDusk - dawn < 1440)
-        // From dusk the morning question is the next dawn.
+        #expect(toDusk - dawn < SetupSky.day)
         let toDawn = SetupSky.next(after: toDusk, toward: dawn)
         #expect(toDawn > toDusk)
-        #expect(toDawn - toDusk < 1440)
+        #expect(toDawn - toDusk < SetupSky.day)
     }
 
     @Test("A step back of a few minutes goes back, not round the whole day")
     func smallStepsBack() {
         let permissions = SetupSky.restingMinute(for: .permissions)
         let schedule = SetupSky.restingMinute(for: .schedule)
-        #expect(SetupSky.next(after: permissions, toward: schedule) == schedule)
+        #expect(SetupSky.next(after: schedule, toward: permissions) == permissions)
     }
 
     @Test("A sweep starts where the sky is and ends on the screen's hour")
     func sweep() {
-        let start = Date(timeIntervalSince1970: 1_800_000_000)
-        var story = SetupSkyStory(restingOn: .welcome)
-        let dawn = story.minute(at: start)
-        #expect(dawn == SetupSky.restingMinute(for: .welcome))
+        var story = SetupSkyStory(restingOn: .permissions)
+        let night = story.minute(at: start)
+        #expect(night == SetupSky.restingMinute(for: .permissions))
 
-        let distance = story.move(to: .schedule, at: start, animated: true)
+        let distance = story.move(to: .warnings, at: start, animated: true)
 
         #expect(distance > 0)
-        #expect(story.minute(at: start) == dawn)
+        #expect(story.minute(at: start) == night)
         let halfway = story.minute(at: start.addingTimeInterval(story.duration / 2))
-        #expect(halfway > dawn)
-        #expect(halfway < dawn + distance)
-        #expect(story.minute(at: story.settlesAt) == dawn + distance)
+        #expect(halfway > night)
+        #expect(halfway < night + distance)
+        #expect(story.minute(at: story.settlesAt) == night + distance)
         #expect(story.duration >= 0.9)
         #expect(story.duration <= 2.2)
     }
 
     @Test("Without motion the sky is already there")
     func still() {
-        let start = Date(timeIntervalSince1970: 1_800_000_000)
-        var story = SetupSkyStory(restingOn: .welcome)
+        var story = SetupSkyStory(restingOn: .account)
         story.move(to: .ready, at: start, animated: false)
         #expect(story.duration == 0)
         #expect(SetupSky.wrapped(story.minute(at: start)) == SetupSky.restingMinute(for: .ready))
     }
 
-    @Test("The welcome plays one day and night and ends on the welcome's own sky")
-    func intro() {
-        var last = SetupSky.Intro.minute(at: 0)
-        #expect(last < 0)
-        for tick in 1 ... 140 {
-            let now = SetupSky.Intro.minute(at: Double(tick) / 10)
-            #expect(now >= last)
-            last = now
-        }
-        #expect(SetupSky.Intro.minute(at: SetupSky.Intro.duration)
-            == SetupSky.restingMinute(for: .welcome))
-        #expect(SetupSky.Intro.caption(at: 0) == nil)
-        #expect(SetupSky.Intro.caption(at: 3) == 0)
-        #expect(SetupSky.Intro.caption(at: 8) == 1)
-        #expect(SetupSky.Intro.caption(at: 11) == 2)
+    @Test("The moon fades out behind the week and comes back after it")
+    func moonLeavesTheWeek() {
+        var story = SetupSkyStory(restingOn: .account)
+        #expect(story.moon(at: start) == 1)
+        story.move(to: .schedule, at: start, animated: true)
+        #expect(story.moon(at: start) == 1)
+        #expect(story.moon(at: story.settlesAt) == 0)
+        #expect(SetupSky.frame(at: 900, moon: 0, moonDate: start).moonWeight == 0)
+        let later = story.settlesAt
+        story.move(to: .reflection, at: later, animated: true)
+        #expect(story.moon(at: story.settlesAt) == 1)
     }
 }
 
-/// Warm white text reads on every sky setup rests on. The view keeps its text
-/// inside ``SetupSky/textBand``; these skies are fixed, so this is the whole
-/// proof.
+/// Warm white text reads on the ground and behind the week on every screen.
 struct SetupSkyContrastTests {
-    private static let windows = [
-        GettingStartedLayout.contentMinimum,
-        GettingStartedLayout.windowSize,
-        CGSize(width: 1100, height: 760)
-    ]
+    private let moonDate = Date(timeIntervalSince1970: 1_800_000_000)
 
-    @Test("Every resting screen gives small text 4.5 to 1", arguments: SetupScene.allCases)
-    func restingScreensAreReadable(scene: SetupScene) {
-        let frame = SetupSky.frame(
-            at: SetupSky.restingMinute(for: scene),
-            moonDate: Date(timeIntervalSince1970: 1_800_000_000)
-        )
-        for window in Self.windows {
-            let lowest = SetupSky.lowestContrast(frame: frame, window: window)
-            #expect(lowest >= 4.5, "\(scene) at \(window): \(lowest)")
+    @Test("The ground gives small text 4.5 to 1 at every hour of the story")
+    func groundIsReadable() {
+        for minute in stride(from: 0.0, to: SetupSky.day, by: 5) {
+            let frame = SetupSky.frame(at: minute, moonDate: moonDate)
+            let ground = HorizonPalette.standard.ground(elevation: frame.elevation)
+            // The quietest text on it is warm white at 74 percent.
+            let quiet = ground.mixed(with: SetupSky.ink, SetupSky.quietOpacity)
+            #expect(SetupSky.contrast(SetupSky.ink, ground) >= 7, "\(minute)")
+            #expect(SetupSky.contrast(quiet, ground) >= 4.5, "\(minute)")
         }
     }
 
-    @Test("The check can fail: midday is not readable")
-    func middayFails() {
-        let noon = SetupSky.frame(
-            at: SetupSky.dayLength / 2, moonDate: Date(timeIntervalSince1970: 1_800_000_000)
+    @Test("The names of the nights read on the sky behind the week")
+    func weekIsReadable() {
+        let frame = SetupSky.frame(
+            at: SetupSky.restingMinute(for: .schedule), moon: 0, moonDate: moonDate
         )
-        #expect(SetupSky.lowestContrast(frame: noon, window: Self.windows[0]) < 4.5)
+        #expect(SetupSky.lowestSkyContrast(frame: frame) >= 7)
+        let noon = SetupSky.frame(at: SetupSky.dayLength / 2, moonDate: moonDate)
+        #expect(SetupSky.lowestSkyContrast(frame: noon) < 4.5, "the check can fail")
     }
 
     @Test("The primary button's own fill carries its label")
@@ -131,17 +109,19 @@ struct SetupSkyContrastTests {
         #expect(SetupSky.contrast(SetupSky.ink, SetupSky.primaryFill) >= 4.5)
     }
 
-    @Test("The moon clears the title bar and stays above the text band")
-    func moonClearsTopAndTextBand() {
-        let size = GettingStartedLayout.windowSize
-        let frame = SetupSky.frame(
-            at: SetupSky.restingMinute(for: .account),
-            moonDate: Date(timeIntervalSince1970: 1_800_000_000)
-        )
-        let skyHeight = size.height * SetupSky.heightScale
-        let centerY = (1 - frame.moon.y) * skyHeight
-        let radius = HorizonGeometry.moonRadius * skyHeight
-        #expect(centerY - radius >= 48)
-        #expect(centerY + radius <= size.height * SetupSky.textBand.minY)
+    @Test("The sun and moon clear the title bar at the top of their arc")
+    func arcClearsTheTitleBar() {
+        for minute in stride(from: 0.0, to: SetupSky.day, by: 10) {
+            let frame = SetupSky.frame(at: minute, moonDate: moonDate)
+            let height = GettingStartedLayout.windowSize.height * SetupSky.heightScale
+            #expect((1 - frame.sun.y - HorizonGeometry.sunRadius) * height >= 40)
+            #expect((1 - frame.moon.y - HorizonGeometry.moonRadius) * height >= 40)
+        }
+    }
+
+    @Test("The sky's own horizon falls on the line setup's screens stand on")
+    func horizonMeetsTheGround() {
+        let line = (1 - HorizonGeometry.horizon) * SetupSky.heightScale
+        #expect(abs(line - SetupSky.horizon) < 0.0001)
     }
 }

@@ -11,7 +11,7 @@ extension CurfewUITests {
         app.buttons["Review setup…"].click()
         let setup = app.windows["Set up Curfew"]
         XCTAssertTrue(setup.waitForExistence(timeout: 5))
-        XCTAssertTrue(setup.staticTexts["You're set."].exists)
+        XCTAssertTrue(setup.buttons["Preview the lock"].exists)
         setup.buttons["Done"].click()
         XCTAssertTrue(setup.waitForNonExistence(timeout: 5))
         XCTAssertTrue(settings.exists)
@@ -42,8 +42,8 @@ extension CurfewUITests {
         app.menuItems["Set up Curfew"].click()
         let setup = app.windows["Set up Curfew"]
         XCTAssertTrue(setup.waitForExistence(timeout: 5))
-        // Setup opens on the account screen.
-        XCTAssertTrue(setup.buttons["Use on this Mac only"].waitForExistence(timeout: 5))
+        // Setup plays its opening, then offers the account choices.
+        XCTAssertTrue(setup.buttons["Use on this Mac only"].waitForExistence(timeout: 15))
         XCTAssertFalse(app.windows["Curfew"].exists)
     }
 }

@@ -234,49 +234,48 @@ unless that option is on.
 
 ### Setup
 
-One sky and one thing per screen. `Documentation/design/onboarding-prototype.html`
-is where the order and the words were worked out; the app has since moved on
-from its layout, and the app is the reference.
+One thing per screen, on the ground under a horizon at 56 percent of the
+window's height. The heading is on the left, what it asks is on the right, and
+the buttons run along the bottom with the main one at the right. These places
+never move. When one screen replaces another each place swaps its content where
+it stands. Every action is a button: the main one an ember capsule, every other
+one a capsule of darkened sky. Nothing is an underlined link.
 
-Every screen shares four places that never move, top to bottom: the mark, the
-heading, the content and the buttons. The heading and the main button are in
-the same place on every screen. When one screen replaces another each place
-swaps its content where it stands, heading first, then content, then buttons.
-Every action is a button: the main one an ember capsule, every other one a
-capsule of darkened sky. Nothing is an underlined link.
-
-1. **Welcome.** The window opens before dawn on the word "Curfew". The sky
-   plays one day behind three captions ("You work.", "At curfew, this Mac
-   locks.", "In the morning it opens again."), then rests on "Curfew ends your
-   work day." with one button. "Skip intro" is there while it plays.
-2. **When should your day end?** The curfew time alone, large, with a round
-   button either side. The days and the unlock time are stated as defaults on
-   one line; "Change" opens them on their own screen. A second button keeps
-   the explicit "no schedule yet" choice.
-3. **Let Curfew hold the lock.** Accessibility, alone, with one line saying
+1. **Curfew ends your work day.** The opening fills the window and plays for
+   ten seconds: the last sun crosses a wall while someone types, the Mac
+   becomes the only light in the room, and at 10:00 it locks. The choices then
+   arrive on the wall: sign in, use this Mac only, or a license key. "Skip" is
+   there while it plays. Choosing goes through the Mac's locked screen into the
+   night of the next one.
+2. **When should this Mac be locked?** The week, as seven bars on one line of
+   hours from 6 PM to noon. Either end of a bar can be dragged, moved with the
+   arrow keys or adjusted with VoiceOver, and a night's name turns it off. Three
+   chips say which nights move together. A second button keeps the explicit "no
+   schedule yet" choice. `SetupSchedulePicker` is the only view that knows how
+   the question is drawn; it reads and changes a `SetupScheduleDraft`.
+3. **What should Curfew ask you?** Presets for curfew and for the morning.
+4. **Let Curfew lock this Mac.** Accessibility, alone, with one line saying
    why. Opens the Accessibility pane with a floating panel beside it holding
    the app icon to drag into the list. Setup commits the moment access is
    granted and moves on by itself.
-4. **Two more. Both optional.** Notifications and the helper, one row each.
-   Continue without touching a row is the skip. An ask already answered is
-   left out, and the screen is skipped when nothing is left to ask.
-5. **You're set. Curfew locks tonight at (time).** A second button previews
-   the lock.
+5. **When should warnings start?** Three presets, and notifications.
+6. **Stay locked after a restart.** The helper, open at login, and the time left
+   in the menu bar. Continue without touching a row is the skip.
+7. **Start work blocks from your tools.** Docket and a calendar, both optional.
+8. **This Mac locks tonight at (time).** A second button previews the lock.
 
-Then one optional closing step: sync across devices with Sign in with Apple,
-Google or a passkey, and the lifetime licence. Its three actions weigh the
-same.
+From the third screen on, a small Mac stands on the horizon and shows what each
+choice does: the questions in the real form, the list Curfew is dragged into,
+each warning in turn and then the lock, the time in the menu bar, and the
+windows a work block puts away.
 
-Setup's sky is a story, not the time outside: a fixed day that only runs
-forward. Moving on is always later the same day or the next day, and a screen
-arrives as the sky settles. Every screen rests in twilight or at night, the
-questions a quarter hour after sunset, the welcome just before sunrise and the
-summary at night under the moon, so warm white text has 4.5 to 1 everywhere it
-sits without any shading; daylight is seen only in motion. The window is all
-sky: the horizon lies just below its bottom edge, because setup keeps nothing
-on the ground, and the sun sets and rises at that edge.
-Reduce Motion skips the welcome's day and the sweeps and cross-fades the
-screens.
+The opening is drawn from flat shapes (`SetupRoomScene`), as a function of the
+seconds since it began. Setup's sky is a story, not the time outside: a fixed
+day that only runs forward. Moving on is always later the same day or the next
+day. The questions rest at night and what follows the permission rests by day.
+Text sits on the ground, where warm white has 4.5 to 1 at every hour, and the
+moon leaves the sky while the week is on it. Reduce Motion shows the opening's
+last moment at once and cross-fades the screens.
 
 Health warnings stay hidden until setup completes. A fresh install that
 finished setup shows no warning. The helper is not required for a healthy

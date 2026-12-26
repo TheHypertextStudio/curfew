@@ -2,134 +2,6 @@ import CurfewKit
 import Foundation
 import ServiceManagement
 
-/// Setup's editable schedule: a curfew and an unlock, the nights that lock,
-/// and, when weekends differ, a second pair of times for Friday and Saturday
-/// nights (whose unlocks are Saturday and Sunday mornings).
-struct SetupScheduleDraft: Equatable {
-    var lockMinutes: Int
-    var unlockMinutes: Int
-    var workingDays: Set<Weekday>
-    var pattern: SetupSchedulePattern = .pickNights
-    var weekendLockMinutes: Int?
-    var weekendUnlockMinutes: Int?
-
-    /// Prefills from the current schedule: the first working weeknight's
-    /// times (Monday first), the weekend's when they differ, and every day
-    /// that is not a day off.
-    static func prefilled(from schedule: WeeklySchedule) -> SetupScheduleDraft {
-        let order: [Weekday] = [
-            .monday,
-            .tuesday,
-            .wednesday,
-            .thursday,
-            .friday,
-            .saturday,
-            .sunday
-        ]
-        let working = Set(order.filter { !schedule.rule(for: $0).isDayOff })
-        let weeknights = order.filter { !SetupWeekend.nights.contains($0) }
-        let source = weeknights.first(where: working.contains).map(schedule.rule(for:))
-            ?? order.first(where: working.contains).map(schedule.rule(for:))
-            ?? schedule.rule(for: .monday)
-        var draft = SetupScheduleDraft(
-            lockMinutes: source.lockMinutes % 1440,
-            unlockMinutes: source.unlockMinutes,
-            workingDays: working
-        )
-        let weekend = schedule.rule(for: .friday)
-        let weekendDiffers = SetupWeekend.nights.allSatisfy(working.contains)
-            && (weekend.lockMinutes % 1440 != source.lockMinutes % 1440
-                || weekend.unlockMinutes != source.unlockMinutes)
-        if working.count < order.count {
-            draft.pattern = .pickNights
-        } else if weekendDiffers {
-            draft.pattern = .weekendsDiffer
-            draft.weekendLockMinutes = weekend.lockMinutes % 1440
-            draft.weekendUnlockMinutes = weekend.unlockMinutes
-        } else {
-            draft.pattern = .everyNight
-        }
-        return draft
-    }
-
-    /// The times the question screens change.
-    enum Field {
-        case curfew
-        case unlock
-        case weekendCurfew
-        case weekendUnlock
-    }
-
-    var weekendLock: Int {
-        weekendLockMinutes ?? lockMinutes
-    }
-
-    var weekendUnlock: Int {
-        weekendUnlockMinutes ?? unlockMinutes
-    }
-
-    /// Whether the draft can be used: at least one night locks.
-    var hasNights: Bool {
-        pattern != .pickNights || !workingDays.isEmpty
-    }
-
-    /// Switches how the nights relate. Weekend times start from the weeknight
-    /// times, an hour later, the first time they are offered.
-    func with(pattern: SetupSchedulePattern) -> SetupScheduleDraft {
-        var next = self
-        next.pattern = pattern
-        if pattern == .weekendsDiffer, weekendLockMinutes == nil {
-            next.weekendLockMinutes = (lockMinutes + 60) % 1440
-            next.weekendUnlockMinutes = (unlockMinutes + 60) % 1440
-        }
-        if pattern != .pickNights {
-            next.workingDays = Set(Weekday.allCases)
-        }
-        return next
-    }
-
-    /// Moves one time by `minutes`, wrapping past midnight. A change that
-    /// would leave the day shorter than an hour or longer than twenty is
-    /// refused, so the two times of a pair can never cross.
-    func adjusting(_ field: Field, by minutes: Int) -> SetupScheduleDraft {
-        func wrapped(_ value: Int) -> Int {
-            ((value % 1440) + 1440) % 1440
-        }
-        func fits(lock: Int, unlock: Int) -> Bool {
-            (60 ... 1200).contains(wrapped(lock - unlock))
-        }
-        var next = self
-        switch field {
-        case .curfew: next.lockMinutes = wrapped(lockMinutes + minutes)
-        case .unlock: next.unlockMinutes = wrapped(unlockMinutes + minutes)
-        case .weekendCurfew: next.weekendLockMinutes = wrapped(weekendLock + minutes)
-        case .weekendUnlock: next.weekendUnlockMinutes = wrapped(weekendUnlock + minutes)
-        }
-        let weekdayFits = fits(lock: next.lockMinutes, unlock: next.unlockMinutes)
-        let weekendFits = fits(lock: next.weekendLock, unlock: next.weekendUnlock)
-        switch field {
-        case .curfew, .unlock: return weekdayFits ? next : self
-        case .weekendCurfew, .weekendUnlock: return weekendFits ? next : self
-        }
-    }
-
-    /// The draft written over `base`: times and nights off for every day,
-    /// with the weekend pair on Friday and Saturday when weekends differ.
-    func schedule(basedOn base: WeeklySchedule) -> WeeklySchedule {
-        var next = base
-        for day in Weekday.allCases {
-            var rule = next.rule(for: day)
-            let isWeekend = pattern == .weekendsDiffer && SetupWeekend.nights.contains(day)
-            let lock = isWeekend ? weekendLock : lockMinutes
-            let unlock = isWeekend ? weekendUnlock : unlockMinutes
-            rule.setClockTimes(lock: lock, unlock: unlock)
-            rule.isDayOff = pattern == .pickNights && !workingDays.contains(day)
-            next.rules[day] = rule
-        }
-        return next
-    }
-}
-
 /// Keeps first-run progress so setup reopens where the person left it.
 struct SetupProgressStore {
     static let key = "curfew.initialSetupProgress.v1"
@@ -195,7 +67,7 @@ extension CurfewAppModel {
         .prefilled(from: editableSchedule)
     }
 
-    /// Writes step 1 through the ordinary schedule path. Before setup
+    /// Writes the chosen week through the ordinary schedule path. Before setup
     /// completes that path applies immediately and arms nothing.
     func applySetupSchedule(_ draft: SetupScheduleDraft) {
         queueScheduleUpdate(draft.schedule(basedOn: editableSchedule))
@@ -210,6 +82,16 @@ extension CurfewAppModel {
     ) -> Date? {
         guard usesWeeklySchedule else { return nil }
         return Self.nextCurfew(in: settings.schedule, after: now, calendar: calendar)?.lock
+    }
+
+    /// When this Mac unlocks after its next curfew.
+    func nextUnlock(
+        after now: Date,
+        usesWeeklySchedule: Bool,
+        calendar: Calendar = .current
+    ) -> Date? {
+        guard usesWeeklySchedule else { return nil }
+        return Self.nextCurfew(in: settings.schedule, after: now, calendar: calendar)?.unlock
     }
 
     /// Inputs for the lock preview. Reads the schedule; writes nothing.

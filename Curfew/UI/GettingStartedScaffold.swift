@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One button in setup's action row.
+/// One of a setup screen's buttons.
 struct SetupAction: Equatable {
     var title: String
     var isEnabled = true
@@ -13,27 +13,16 @@ struct SetupAction: Equatable {
     }
 }
 
-/// How the word "Curfew" shows above the heading.
-enum SetupWordmark: Equatable {
-    /// Not on this screen.
-    case hidden
-    /// Large and alone, as the welcome's title card.
-    case title
-    /// Small, in its place above the heading.
-    case mark
-}
-
-/// The four places every setup screen shares, top to bottom: the mark, the
-/// heading, the content and the buttons.
+/// The places every setup screen shares under the horizon: the heading on the
+/// left, what it asks on the right, and the buttons along the bottom.
 ///
 /// The places never move. When one screen replaces another, each place swaps
 /// its content where it stands: the old leaves at once and the new rises in,
-/// heading first, then content, then buttons, so nothing jumps. Arrivals wait
-/// `delay` seconds for the sky.
+/// so nothing jumps. Arrivals wait `delay` seconds.
 struct GettingStartedScaffold<Content: View>: View {
-    var scene: SetupScene
-    var headline: String?
-    var wordmark: SetupWordmark
+    var step: FirstRunStep
+    var headline: String
+    var back: SetupAction?
     var secondary: SetupAction?
     var primary: SetupAction?
     var delay: Double
@@ -42,81 +31,67 @@ struct GettingStartedScaffold<Content: View>: View {
     @Environment(\.setupMetrics) private var metrics
 
     var body: some View {
+        let unit = metrics.unit
         VStack(spacing: 0) {
-            mark
-                .frame(height: metrics.markSlot)
-            heading
-                .frame(maxWidth: .infinity, minHeight: metrics.headlineSlot, alignment: .top)
-                .padding(.top, GettingStartedLayout.spacing8)
-            content
-                .id(scene)
-                .transition(.setupArrival(delay: delay + 0.08, animates: animates))
-                .padding(.vertical, GettingStartedLayout.spacing24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            actions
-                .frame(height: metrics.actionSlot)
-                .zIndex(1)
-        }
-    }
-
-    private var mark: some View {
-        Text(GettingStartedCopy.wordmark)
-            .sundownFont(.title, size: metrics.body)
-            .scaleEffect(wordmark == .title ? 3.4 : 1)
-            // From its place at the top of the band to the middle of it.
-            .offset(y: wordmark == .title ? (metrics.bandHeight - metrics.markSlot) / 2 : 0)
-            .opacity(wordmark == .hidden ? 0 : 1)
-            .animation(animates ? .spring(duration: 1.2, bounce: 0.1) : nil, value: wordmark)
-            // The heading names Curfew once there is one.
-            .accessibilityHidden(wordmark != .title)
-    }
-
-    private var heading: some View {
-        ZStack(alignment: .top) {
-            if let headline {
+            HStack(alignment: .top, spacing: 48 * unit) {
                 Text(headline)
-                    .setupHeadline(metrics)
+                    .setupHeadline(size: metrics.headline)
+                    .frame(width: 384 * unit, alignment: .topLeading)
                     .id(headline)
                     .transition(.setupArrival(delay: delay, animates: animates))
+                content
+                    .frame(width: 392 * unit, alignment: .topLeading)
+                    .padding(.top, 4 * unit)
+                    .id(step)
+                    .transition(.setupArrival(delay: delay + 0.08, animates: animates))
             }
+            .frame(maxHeight: .infinity, alignment: .top)
+            footer
         }
+        .padding(.top, 40 * unit)
+        .padding(.bottom, 36 * unit)
+        .frame(width: 824 * unit)
     }
 
-    /// The row is in the same place on every screen. Between screens it
-    /// leaves and arrives with the rest, so no button is left standing alone
-    /// while the sky moves. Within a screen a button keeps its identity: its
-    /// title changes in place and the row re-centres smoothly when one comes
-    /// or goes.
-    private var actions: some View {
-        HStack(spacing: GettingStartedLayout.spacing16) {
-            if let secondary {
-                button(secondary)
-                    .buttonStyle(GettingStartedSecondaryButtonStyle())
-                    .keyboardShortcut(primary == nil ? .defaultAction : nil)
-                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+    private var footer: some View {
+        HStack(spacing: GettingStartedLayout.spacing12) {
+            if let back {
+                Button(action: back.perform) { Image(systemName: "chevron.left") }
+                    .buttonStyle(GettingStartedBackButtonStyle())
+                    .help(back.title)
+                    .accessibilityLabel(back.title)
             }
-            if let primary {
-                button(primary)
-                    .buttonStyle(GettingStartedPrimaryButtonStyle())
-                    .keyboardShortcut(.defaultAction)
-                    .transition(.scale(scale: 0.9).combined(with: .opacity))
-            }
+            Spacer(minLength: 0)
+            SetupActionButtons(secondary: secondary, primary: primary)
         }
-        .animation(
-            animates ? .spring(duration: 0.55, bounce: 0.15) : .easeOut(duration: 0.2),
-            value: [secondary, primary]
-        )
-        .id(scene)
+        .frame(height: 44)
+        .id(step)
         .transition(.setupArrival(delay: delay + 0.16, animates: animates))
+    }
+}
+
+/// A screen's one main button, with the quieter one to its left.
+struct SetupActionButtons: View {
+    var secondary: SetupAction?
+    var primary: SetupAction?
+
+    var body: some View {
+        if let secondary {
+            button(secondary).buttonStyle(GettingStartedSecondaryButtonStyle())
+        }
+        if let primary {
+            button(primary)
+                .buttonStyle(GettingStartedPrimaryButtonStyle())
+                .keyboardShortcut(.defaultAction)
+        }
     }
 
     private func button(_ action: SetupAction) -> some View {
-        Button(action: action.perform) {
-            Text(action.title)
-                .contentTransition(.interpolate)
-        }
-        .disabled(!action.isEnabled)
-        .help(action.hint ?? "")
-        .accessibilityHint(action.hint ?? "")
+        Button(action.title, action: action.perform)
+            .lineLimit(1)
+            .fixedSize()
+            .disabled(!action.isEnabled)
+            .help(action.hint ?? "")
+            .accessibilityHint(action.hint ?? "")
     }
 }

@@ -2,76 +2,53 @@ import CoreGraphics
 import CurfewAtmosphere
 import Foundation
 
-/// The screens setup can rest on. Each has its own hour of the sky.
-enum SetupScene: Equatable, CaseIterable, Sendable {
-    /// Sign in, this Mac only, or a license key. Before the welcome's day.
-    case account
-    /// The welcome, once its day has played.
-    case welcome
-    /// What Curfew does.
-    case pitch
-    /// When should your day end?
-    case schedule
-    /// The questions at curfew.
-    case reflection
-    /// When this Mac opens again, and the morning questions.
-    case sunrise
-    case permissions
-    case warnings
-    case optional
-    case integrations
-    case background
-    case ready
-    case extras
-}
-
 /// Setup's sky. It is a story, not the time outside: a fixed day from 7:00 to
-/// 18:00 that only runs forward. Every screen rests in twilight or at night,
-/// where warm white text always has its contrast; daylight is seen only while
-/// the welcome plays and while the sky moves between screens.
+/// 18:00 that runs forward from screen to screen. The sky meets flat ground at
+/// ``horizon``; setup's words and controls stand on that ground, where warm
+/// white reads at every hour.
 enum SetupSky {
     /// The story day's length in minutes, from unlock to curfew.
     static let dayLength = 660.0
     /// Minutes from one unlock to the next.
     static let day = 1440.0
 
-    /// The sky is drawn this much taller than the window and anchored at the
-    /// top, which puts the horizon just below the window's bottom edge. Setup
-    /// keeps nothing on the ground, so the window is all sky: the sun sets
-    /// and rises at its bottom edge.
-    static let heightScale = 1.36
+    /// The line where the sky meets the ground, as a share of the window's
+    /// height from its top.
+    static let horizon = 370.0 / 660.0
 
-    /// The celestial arc peaks here instead of 0.93 so the moon and sun clear
-    /// the window's top edge and traffic lights comfortably.
-    static let celestialPeak = 0.885
+    /// The height the sky is drawn at, against the window's, so that its own
+    /// horizon falls on that line. The ground covers the rest.
+    static let heightScale = horizon / (1 - HorizonGeometry.horizon)
+
+    /// The sun and moon peak here instead of 0.93 so they clear the title bar.
+    private static let celestialPeak = 0.816
     private static let rawArcPeak = 0.93
 
-    /// Where every piece of setup's text sits, as a share of the window from
-    /// its top left corner. The contrast tests sample all of it.
-    static let textBand = CGRect(x: 0.10, y: 0.25, width: 0.80, height: 0.53)
+    /// The part of the window the week covers, from its top left corner.
+    static let weekBand = CGRect(x: 0.05, y: 0.08, width: 0.90, height: 0.46)
 
-    /// Warm white, the ink over the sky.
+    /// Warm white, the ink over the sky and the ground.
     static let ink = HorizonRGB(0.99, 0.97, 0.94)
+    /// The strength of the quietest text on the ground.
+    static let quietOpacity = 0.74
     /// The primary button's fill: ember, dark enough for its own label.
     static let primaryFill = HorizonRGB(0.749, 0.294, 0.110)
 
     /// The hour a screen rests on, in minutes since the story day's unlock.
-    static func restingMinute(for scene: SetupScene) -> Double {
-        switch scene {
-        // Just before sunrise.
-        case .welcome, .sunrise: day - 9
-        // A quarter hour after sunset, a little later on each screen.
-        case .pitch: dayLength + 15
-        case .schedule: dayLength + 16
-        case .permissions: dayLength + 17
-        case .warnings: dayLength + 18
-        case .optional: dayLength + 19
-        case .integrations: dayLength + 20
-        case .background: dayLength + 21
-        // The middle of the night, with the moon high above the heading;
-        // sign-in rests here too, so the welcome's dawn rises out of it.
-        case .account, .reflection, .ready, .extras: dayLength + 390
+    static func restingMinute(for step: FirstRunStep) -> Double {
+        switch step {
+        case .account: dayLength + 220
+        case .permissions: dayLength + 640
+        case .schedule, .reflection: dayLength + 679
+        case .integrations: 215
+        case .background: dayLength - 130
+        case .warnings, .ready: dayLength - 38
         }
+    }
+
+    /// The moon would sit behind the week's bars, so that screen has none.
+    static func moon(for step: FirstRunStep) -> Double {
+        step == .schedule ? 0 : 1
     }
 
     /// A story minute as a time of day, from 0 up to one day.
@@ -96,14 +73,9 @@ enum SetupSky {
         min(2.2, max(0.9, 0.9 + abs(distance) / day * 2))
     }
 
-    /// How long the next screen waits before arriving, so it lands as the
-    /// sky settles and not while the sun is crossing behind it.
-    static func entranceDelay(distance: Double) -> Double {
-        abs(distance) < 90 ? 0.32 : sweepDuration(distance: distance) * 0.55
-    }
-
-    /// The sky at a story minute, with the moon in `moonDate`'s real phase.
-    static func frame(at storyMinute: Double, moonDate: Date) -> HorizonFrame {
+    /// The sky at a story minute, with the moon in `moonDate`'s real phase and
+    /// `moon` of its strength.
+    static func frame(at storyMinute: Double, moon: Double = 1, moonDate: Date) -> HorizonFrame {
         let unlock = Date(timeIntervalSinceReferenceDate: 0)
         var frame = HorizonMoment(
             now: unlock.addingTimeInterval(wrapped(storyMinute) * 60),
@@ -113,12 +85,13 @@ enum SetupSky {
         ).frame
         frame.sun = lowered(frame.sun)
         frame.moon = lowered(frame.moon)
+        frame.moonWeight *= moon
         frame.moonPhase = HorizonMoment.moonPhaseAngle(at: moonDate)
         return frame
     }
 
     /// Lowers the sun and moon arc relative to the horizon so both clear the
-    /// window's title bar while sunrise and sunset stay at the bottom edge.
+    /// window's title bar while sunrise and sunset stay on the line.
     private static func lowered(_ point: HorizonPoint) -> HorizonPoint {
         let horizon = HorizonGeometry.horizon
         guard point.y > horizon else { return point }
@@ -131,11 +104,11 @@ enum SetupSky {
         TodaySkyLegibility.contrast(first, second)
     }
 
-    /// The lowest contrast warm white text has anywhere in ``textBand`` on
-    /// `frame`, in a setup window of `window`, across the drifting bands.
-    static func lowestContrast(
-        frame: HorizonFrame, window: CGSize, palette: HorizonPalette = .standard
-    ) -> Double {
+    /// The lowest contrast warm white text has anywhere in ``weekBand`` on
+    /// `frame`, across the drifting bands. Setup scales with its window, so one
+    /// window stands for all of them.
+    static func lowestSkyContrast(frame: HorizonFrame) -> Double {
+        let window = GettingStartedLayout.windowSize
         let skyHeight = Double(window.height) * heightScale
         let canvas = HorizonField.Canvas(
             aspect: Double(window.width) / skyHeight, pixelHeight: skyHeight
@@ -145,58 +118,17 @@ enum SetupSky {
             let bands = HorizonField.Bands(phase: phase, edgeWidth: 0)
             for column in 0 ..< 48 {
                 for row in 0 ..< 32 {
-                    let across = textBand.minX + textBand.width * Double(column) / 47
-                    let down = textBand.minY + textBand.height * Double(row) / 31
-                    let point = HorizonPoint(x: across, y: 1 - down / heightScale)
+                    let across = weekBand.minX + weekBand.width * Double(column) / 47
+                    let down = weekBand.minY + weekBand.height * Double(row) / 31
                     let sky = HorizonField.color(
-                        at: point, canvas: canvas, frame: frame, bands: bands, palette: palette
+                        at: HorizonPoint(x: across, y: 1 - down / heightScale),
+                        canvas: canvas, frame: frame, bands: bands
                     )
                     lowest = min(lowest, contrast(ink, sky))
                 }
             }
         }
         return lowest
-    }
-
-    /// The welcome's day: a title card before dawn, a working day, curfew and
-    /// night, then the next dawn, where the welcome rests.
-    enum Intro {
-        /// Seconds from the window opening to the resting welcome.
-        static let duration = 13.0
-        /// When the title card settles into the small mark.
-        static let titleSettles = 1.5
-        /// When each caption arrives, in seconds.
-        static let captionTimes = [2.5, 6.9, 10.5]
-
-        private static let keys: [(time: Double, minute: Double)] = [
-            (0, -75), (1.7, -50), (3.4, 45), (6.4, dayLength - 12), (8.4, dayLength + 78),
-            (9.5, dayLength + 118), (11.8, restingMinute(for: .welcome)),
-            (duration, restingMinute(for: .welcome))
-        ]
-
-        private static func keyed(_ time: Double) -> Double {
-            let clamped = min(max(time, 0), duration)
-            var index = 0
-            while index < keys.count - 2, clamped > keys[index + 1].time {
-                index += 1
-            }
-            let start = keys[index]
-            let end = keys[index + 1]
-            let unit = (clamped - start.time) / (end.time - start.time)
-            return start.minute + (end.minute - start.minute) * min(max(unit, 0), 1)
-        }
-
-        /// The story minute `elapsed` seconds in. The keyed pace is averaged
-        /// over two fifths of a second so the sky never changes speed abruptly.
-        static func minute(at elapsed: Double) -> Double {
-            let offsets = [-0.2, -0.1, 0, 0.1, 0.2]
-            return offsets.reduce(0) { $0 + keyed(elapsed + $1) } / Double(offsets.count)
-        }
-
-        /// The caption showing `elapsed` seconds in, or `nil` before the first.
-        static func caption(at elapsed: Double) -> Int? {
-            captionTimes.lastIndex { elapsed >= $0 }
-        }
     }
 }
 
@@ -207,18 +139,22 @@ enum SetupSky {
 struct SetupSkyStory: Equatable {
     private var origin: Double
     private var target: Double
+    private var moonOrigin: Double
+    private var moonTarget: Double
     private var start: Date
     /// Seconds the current sweep takes; zero when the sky is at rest.
     private(set) var duration: TimeInterval
 
-    init(restingOn scene: SetupScene) {
-        self.init(at: SetupSky.restingMinute(for: scene))
+    init(restingOn step: FirstRunStep) {
+        self.init(at: SetupSky.restingMinute(for: step), moon: SetupSky.moon(for: step))
     }
 
-    /// A sky already at `minute`, such as where the welcome's day was stopped.
-    init(at minute: Double) {
+    /// A sky at rest at `minute`.
+    init(at minute: Double, moon: Double = 1) {
         self.origin = minute
         self.target = minute
+        self.moonOrigin = moon
+        self.moonTarget = moon
         self.start = .distantPast
         self.duration = 0
     }
@@ -229,22 +165,43 @@ struct SetupSkyStory: Equatable {
     }
 
     func minute(at date: Date) -> Double {
-        guard duration > 0, date < settlesAt else { return target }
-        let unit = max(date.timeIntervalSince(start) / duration, 0)
-        let eased = unit < 0.5 ? 4 * unit * unit * unit : 1 - pow(-2 * unit + 2, 3) / 2
-        return origin + (target - origin) * eased
+        origin + (target - origin) * progress(at: date)
     }
 
-    /// Sends the sky on to `scene`'s hour from wherever it is now. Returns the
+    /// How strongly the moon shows, from 0 to 1.
+    func moon(at date: Date) -> Double {
+        moonOrigin + (moonTarget - moonOrigin) * progress(at: date)
+    }
+
+    private func progress(at date: Date) -> Double {
+        guard duration > 0, date < settlesAt else { return 1 }
+        let unit = max(date.timeIntervalSince(start) / duration, 0)
+        return unit < 0.5 ? 4 * unit * unit * unit : 1 - pow(-2 * unit + 2, 3) / 2
+    }
+
+    /// Sends the sky on to `step`'s hour from wherever it is now. Returns the
     /// distance in story minutes; without motion the sky is simply there.
     @discardableResult
-    mutating func move(to scene: SetupScene, at date: Date, animated: Bool) -> Double {
-        let current = minute(at: date)
-        let next = SetupSky.next(after: current, toward: SetupSky.restingMinute(for: scene))
+    mutating func move(to step: FirstRunStep, at date: Date, animated: Bool) -> Double {
+        move(
+            toMinute: SetupSky.restingMinute(for: step), moon: SetupSky.moon(for: step),
+            at: date, animated: animated
+        )
+    }
+
+    @discardableResult
+    mutating func move(
+        toMinute minute: Double, moon: Double = 1, at date: Date, animated: Bool
+    ) -> Double {
+        let current = self.minute(at: date)
+        let currentMoon = self.moon(at: date)
+        let next = SetupSky.next(after: current, toward: minute)
         let distance = next - current
-        let sweeps = animated && abs(distance) > 0.5
+        let sweeps = animated && (abs(distance) > 0.5 || currentMoon != moon)
         origin = sweeps ? current : next
+        moonOrigin = sweeps ? currentMoon : moon
         target = next
+        moonTarget = moon
         start = date
         duration = sweeps ? SetupSky.sweepDuration(distance: distance) : 0
         return distance

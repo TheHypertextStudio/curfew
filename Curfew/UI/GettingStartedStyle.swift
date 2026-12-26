@@ -30,45 +30,37 @@ enum GettingStartedPalette {
 
     /// Warm white, the one ink over setup's sky.
     static let ink = AtmospherePalette.warmWhite
+    /// The same ink for text that matters less, at the strength
+    /// `SetupSkyContrastTests` checks.
+    static let quietInk = ink.opacity(SetupSky.quietOpacity)
     /// The primary button's fill, dark enough for its own label
     /// (`SetupSkyContrastTests` checks the same value, `SetupSky.primaryFill`).
     static let primaryFill = SundownPalette.emberDeep
 }
 
-/// Sizes for one setup window, from the prototype's proportions. Every screen
-/// shares the same four places, top to bottom: the mark, the heading, the
-/// content and the buttons. Their heights are fixed here so nothing moves when
-/// one screen replaces another.
+/// Sizes for one setup window. The whole layout is drawn for a window of
+/// ``GettingStartedLayout/windowSize`` and scales with whichever side is
+/// tighter, so nothing outgrows its place in a wide or a tall one.
 struct SetupMetrics: Equatable {
+    /// Window points for each point of the design.
+    var unit: CGFloat
+    /// The opening's heading.
+    var opening: CGFloat
     var headline: CGFloat
-    var numeral: CGFloat
     var body: CGFloat
     var small: CGFloat
     var button: CGFloat
-    /// The mark above the heading. Only the welcome fills it.
-    var markSlot: CGFloat
-    /// One line of heading. A second line grows down into the content.
-    var headlineSlot: CGFloat
-    /// The row of buttons, in the same place on every screen.
-    var actionSlot: CGFloat
-    /// The height of the band all of setup's text sits in.
-    var bandHeight: CGFloat
 
     static func window(_ size: CGSize) -> SetupMetrics {
-        // Scale with whichever side is tighter, so a wide window does not
-        // outgrow the band its text must stay inside.
-        let unit = min(size.width, size.height * 920 / 660) / 920
-        let headline = max(30, (36 * unit).rounded())
+        let design = GettingStartedLayout.windowSize
+        let unit = min(size.width / design.width, size.height / design.height)
         return SetupMetrics(
-            headline: headline,
-            numeral: (92 * unit).rounded(),
-            body: max(15, (17 * unit).rounded()),
-            small: max(13, (14 * unit).rounded()),
-            button: max(15, (16 * unit).rounded()),
-            markSlot: max(24, (28 * unit).rounded()),
-            headlineSlot: (headline * 1.3).rounded(),
-            actionSlot: max(48, (48 * unit).rounded()),
-            bandHeight: size.height * SetupSky.textBand.height
+            unit: unit,
+            opening: 44 * unit,
+            headline: 34 * unit,
+            body: max(14, 15 * unit),
+            small: max(12, 14 * unit),
+            button: max(14, 15 * unit)
         )
     }
 }
@@ -89,7 +81,7 @@ private struct SetupLeave: ViewModifier {
     }
 }
 
-/// A caption arriving: up from below, into focus.
+/// A screen arriving: up from below, into focus.
 private struct SetupRise: ViewModifier {
     var isBelow: Bool
 
@@ -119,31 +111,33 @@ extension AnyTransition {
     }
 }
 
-/// The sky behind every setup screen, drawn from the story. It is always the
-/// standard palette: the contrast of setup's text is proven against it.
+/// The sky and the ground behind every setup screen, drawn from the story. It
+/// is always the standard palette: the contrast of setup's text is proven
+/// against it.
 struct SetupSkyBackdrop: View {
     var story: SetupSkyStory
-    /// When the welcome's day began playing, while it plays.
-    var introStart: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { context in
-            let minute = introStart.map {
-                SetupSky.Intro.minute(at: context.date.timeIntervalSince($0))
-            } ?? story.minute(at: context.date)
+            let frame = SetupSky.frame(
+                at: story.minute(at: context.date), moon: story.moon(at: context.date),
+                moonDate: context.date
+            )
             GeometryReader { proxy in
-                HorizonSkyView(
-                    frame: SetupSky.frame(at: minute, moonDate: context.date),
-                    isDayRunning: true
-                )
-                .frame(width: proxy.size.width, height: proxy.size.height * SetupSky.heightScale)
-                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
-                .clipped()
+                HorizonSkyView(frame: frame, isDayRunning: true)
+                    .frame(
+                        width: proxy.size.width, height: proxy.size.height * SetupSky.heightScale
+                    )
+                // The sky's own ground carries on to the bottom of the window.
+                Rectangle()
+                    .fill(SundownPalette.sky(
+                        HorizonPalette.standard.ground(elevation: frame.elevation)
+                    ))
+                    .padding(.top, proxy.size.height * SetupSky.horizon)
             }
         }
         .environment(\.horizonPalette, .standard)
-        .ignoresSafeArea()
         .accessibilityHidden(true)
     }
 }
@@ -157,7 +151,7 @@ struct GettingStartedPrimaryButtonStyle: ButtonStyle {
         configuration.label
             .sundownFont(.button, size: metrics.button)
             .padding(.horizontal, GettingStartedLayout.spacing24)
-            .frame(minHeight: 40)
+            .frame(minHeight: 44)
             .foregroundStyle(GettingStartedPalette.ink)
             .background(GettingStartedPalette.primaryFill, in: Capsule())
             .opacity(isEnabled ? 1 : 0.45)
@@ -169,8 +163,7 @@ struct GettingStartedPrimaryButtonStyle: ButtonStyle {
 
 /// Every other action: a capsule of darkened sky with a fine edge. The fill
 /// only ever darkens what is behind the label, so the label keeps the contrast
-/// the sky already gives it. The closing offer's three actions all use it, so
-/// declining weighs the same as accepting.
+/// the sky already gives it.
 struct GettingStartedSecondaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.setupMetrics) private var metrics
@@ -183,7 +176,7 @@ struct GettingStartedSecondaryButtonStyle: ButtonStyle {
                 .horizontal,
                 compact ? GettingStartedLayout.spacing12 : GettingStartedLayout.spacing24
             )
-            .frame(minHeight: compact ? 28 : 40)
+            .frame(minHeight: compact ? 30 : 44)
             .foregroundStyle(GettingStartedPalette.ink)
             .background(.black.opacity(configuration.isPressed ? 0.42 : 0.26), in: Capsule())
             .overlay(Capsule().strokeBorder(GettingStartedPalette.ink.opacity(0.32), lineWidth: 1))
@@ -194,7 +187,7 @@ struct GettingStartedSecondaryButtonStyle: ButtonStyle {
     }
 }
 
-/// A weekday chip: a toggle drawn as a small rounded control.
+/// A chip: a toggle drawn as a small rounded control.
 struct GettingStartedChipStyle: ToggleStyle {
     @Environment(\.setupMetrics) private var metrics
 
@@ -205,7 +198,8 @@ struct GettingStartedChipStyle: ToggleStyle {
         } label: {
             configuration.label
                 .sundownFont(.button, size: metrics.small)
-                .frame(minWidth: 40, minHeight: 32)
+                .lineLimit(1)
+                .frame(minWidth: 40, minHeight: 34)
                 .foregroundStyle(
                     configuration.isOn ? SundownPalette.nightSky : GettingStartedPalette.ink
                 )
@@ -221,20 +215,44 @@ struct GettingStartedChipStyle: ToggleStyle {
     }
 }
 
-/// The round earlier and later buttons beside a time.
-struct GettingStartedStepButtonStyle: ButtonStyle {
+/// A switch whose track shows on setup's ground in every window. The system's
+/// fades to the ground's own color once another app is in front, and then on and
+/// off look the same.
+struct SetupSwitchStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            withAnimation(.snappy(duration: 0.2)) { configuration.isOn.toggle() }
+        } label: {
+            Capsule()
+                .fill(
+                    configuration.isOn
+                        ? GettingStartedPalette.primaryFill : GettingStartedPalette.ink
+                        .opacity(0.22)
+                )
+                .frame(width: 44, height: 24)
+                .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+                    Circle().fill(GettingStartedPalette.ink).padding(2)
+                }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+        }
+    }
+}
+
+/// Back: a round button in the corner across from the main one.
+struct GettingStartedBackButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 15, weight: .semibold))
-            .frame(width: 36, height: 36)
+            .frame(width: 44, height: 44)
             .foregroundStyle(GettingStartedPalette.ink)
             .background(
-                GettingStartedPalette.ink.opacity(configuration.isPressed ? 0.2 : 0),
-                in: Circle()
+                GettingStartedPalette.ink.opacity(configuration.isPressed ? 0.2 : 0), in: Circle()
             )
             .overlay(Circle().strokeBorder(GettingStartedPalette.ink.opacity(0.55), lineWidth: 1.5))
-            .scaleEffect(configuration.isPressed ? 0.9 : 1)
-            .animation(.spring(duration: 0.2, bounce: 0.3), value: configuration.isPressed)
             .contentShape(Circle())
     }
 }
@@ -261,17 +279,17 @@ struct GettingStartedStatus: View {
 
 extension View {
     /// A screen's heading.
-    func setupHeadline(_ metrics: SetupMetrics) -> some View {
-        sundownFont(.headline, size: metrics.headline)
-            .multilineTextAlignment(.center)
+    func setupHeadline(size: CGFloat) -> some View {
+        sundownFont(.headline, size: size)
+            .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// A sentence under a heading.
+    /// A sentence beside a heading.
     func setupBody(_ size: CGFloat) -> some View {
         sundownFont(.body, size: size)
-            .multilineTextAlignment(.center)
+            .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

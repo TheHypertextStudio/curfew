@@ -279,10 +279,10 @@ extension CurfewUITests {
         XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Continue"].isEnabled)
         app.buttons["Back"].click()
-        XCTAssertTrue(app.staticTexts["When should your day start?"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["What should Curfew ask you?"].waitForExistence(timeout: 6))
     }
 
-    /// Setup opens on the account screen. Walks to the question.
+    /// Setup opens on its scene. Walks to the schedule question.
     func openSetupQuestion(in app: XCUIApplication) {
         SetupWalkthrough.toQuestion(in: app)
     }

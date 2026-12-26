@@ -8,8 +8,8 @@ enum SetupSchedulePattern: String, CaseIterable, Identifiable, Equatable {
     /// Friday and Saturday nights (and so Saturday and Sunday mornings) get
     /// their own times.
     case weekendsDiffer
-    /// One time, on the nights the person picks. The rest are nights off.
-    case pickNights
+    /// Every night has its own times, or is a night off.
+    case eachNight
 
     var id: String {
         rawValue
@@ -19,7 +19,17 @@ enum SetupSchedulePattern: String, CaseIterable, Identifiable, Equatable {
         switch self {
         case .everyNight: "Every night"
         case .weekendsDiffer: "Later on weekends"
-        case .pickNights: "Pick nights"
+        case .eachNight: "Day by day"
+        }
+    }
+
+    /// The nights that move with `day`, itself included.
+    func nights(sharingWith day: Weekday) -> [Weekday] {
+        switch self {
+        case .everyNight: Weekday.allCases
+        case .weekendsDiffer:
+            SetupWeekend.nights.contains(day) ? SetupWeekend.nights : SetupWeekend.weeknights
+        case .eachNight: [day]
         }
     }
 }
@@ -27,7 +37,8 @@ enum SetupSchedulePattern: String, CaseIterable, Identifiable, Equatable {
 /// The nights whose rules carry the weekend times. A rule's unlock is the
 /// next morning, so these two rules are also Saturday and Sunday mornings.
 enum SetupWeekend {
-    static let nights: Set<Weekday> = [.friday, .saturday]
+    static let nights: [Weekday] = [.friday, .saturday]
+    static let weeknights: [Weekday] = [.monday, .tuesday, .wednesday, .thursday, .sunday]
 }
 
 /// A named set of questions for the end of the day or for Sunrise. Prompt
