@@ -1,12 +1,12 @@
 ---
 title: Connect an AI assistant
-description: Connect Claude Desktop or another compatible assistant, choose its permissions, and check that it works.
+description: Connect Claude Desktop, ChatGPT, Codex, or another MCP assistant locally or remotely.
 canonical: https://thecurfew.app/docs/mcp
 ---
 
 Connect an assistant to ask about your schedule, plan around your stopping
-time, or review reflections. Curfew connects through **MCP**. For remote assistants, start with
-[account setup](/accounts) and review the requested permissions.
+time, review reflections, or lock devices. Curfew connects through **MCP**.
+See [assistant tools](/mcp-tools) for every local and remote tool.
 
 ## Connect Claude Desktop on this Mac
 
@@ -14,11 +14,25 @@ time, or review reflections. Curfew connects through **MCP**. For remote assista
 2. Open **Curfew → Settings → Integrations**.
 3. Turn on **Allow assistants on this Mac**.
 4. Leave **Changes** on **Ask before making changes**.
-5. Click **Add to Claude Desktop**, then fully quit Claude with **⌘Q** and reopen it.
+5. Click **Add to Claude Desktop**, then choose **Restart Claude** in the prompt so Claude reloads its tools.
 6. In Claude, ask: **“What is my Curfew schedule?”** Compare the answer with Curfew.
 
 If **Add to Claude Desktop** is missing, check that Claude Desktop is installed.
-Use the copy-config option below for other compatible assistant apps.
+Use the copy-configuration option below for other compatible assistant apps.
+
+## Connect a remote assistant (OAuth 2.1)
+
+Remote assistants (Claude, ChatGPT, Codex, and other OAuth 2.1 MCP clients)
+connect through your [Curfew Account](/accounts) without needing direct access
+to your Mac:
+
+1. Enroll your Mac (or Android beta device) in **Settings → Account**.
+2. Open [Integrations → Connect an assistant](https://thecurfew.app/account/integrations/connect) and copy the hosted MCP address: `https://sync.thecurfew.app/mcp`.
+3. Add it as a custom remote MCP connector in your assistant, sign in, and approve only the permissions you want.
+4. Under **Integrations → Devices assistants can control**, turn on each Mac you want assistants to control and give it a clear alias.
+5. Optional: under **Integrations → Assistants that can unlock without asking**, grant time-limited direct-unlock access for specific assistants and devices.
+
+Remote unlock commands are not yet supported on Android (beta).
 
 ## Decide what the assistant may change
 
@@ -28,8 +42,8 @@ Use the copy-config option below for other compatible assistant apps.
 | Allow changes automatically | Supported requests can take effect without an approval prompt. Only use this with a client you trust. |
 | Read only                   | The assistant can read available information but cannot request changes.                              |
 
-Requests follow Curfew's schedule rules and budgets. Complete emergency
-overrides on the lockout screen.
+Requests follow Curfew's schedule rules and budgets. Local MCP tools cannot end
+a lockout; complete local emergency overrides on the lockout screen.
 
 Try **“How long until my stopping time?”** or **“Summarize my reflections from
 this week.”** Check requested changes in Curfew.
@@ -39,16 +53,15 @@ overrides, and hours-based limits. When Curfew is closed, the assistant
 reports the time as unknown.
 
 <Warning>
-  Connected assistants can read saved reflections and send them to their provider. Review the
-  provider's privacy settings before connecting.
+  Connected assistants can read saved reflections and synced early-unlock reasons and send them to
+  their provider. Review the provider's privacy settings before connecting.
 </Warning>
 
-## Connect another compatible app
+## Connect another local app
 
-Use **Manual setup → Copy Configuration** in **Settings → Integrations** to get the
-correct path to your installed app. Follow your assistant's instructions for
-adding a local MCP server. For Claude Desktop, the configuration file is
-`~/Library/Application Support/Claude/claude_desktop_config.json`.
+Use **Manual setup → Copy configuration** in **Settings → Integrations** to get
+the correct path to your installed app. For Claude Desktop, the configuration
+file is `~/Library/Application Support/Claude/claude_desktop_config.json`.
 
 Add Curfew to the existing `mcpServers` section. For an app in Applications:
 
@@ -63,8 +76,9 @@ Add Curfew to the existing `mcpServers` section. For an app in Applications:
 }
 ```
 
-If your assistant can only connect over HTTP, turn that on in **Settings → Advanced**
-and use `http://127.0.0.1:9847`. Only apps on this Mac can reach it.
+Development builds (or launches with `CURFEW_DIAGNOSTICS=1`) also expose an
+optional local HTTP server in **Settings → Advanced** at
+`http://127.0.0.1:9847`. Only apps on this Mac can reach it.
 
 ## Disconnect or troubleshoot
 
@@ -72,7 +86,11 @@ Turn off **Allow assistants on this Mac** in Curfew to stop every assistant on
 this Mac from reading your information or requesting changes. The switch takes
 effect right away.
 
-To remove Curfew from an assistant, delete its server entry from the
+To disconnect a remote assistant, open **Integrations → Connected apps** in
+[your account](https://thecurfew.app/account/integrations) and choose
+**Disconnect**.
+
+To remove Curfew from a local assistant, delete its server entry from the
 assistant's configuration or connected tools, then fully quit and restart the
 assistant. Manage copies the provider already has through its privacy settings.
 

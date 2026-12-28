@@ -36,10 +36,14 @@ test('every public page header offers the same account entry point', async () =>
 });
 
 test('the product story describes current Mac support and future cross-platform sync', async () => {
-  const source = await readFile(path.join(landing, 'src/content/home.html'), 'utf8');
+  const source = compact(await readFile(path.join(landing, 'src/content/home.html'), 'utf8'));
   assert.match(source, /Curfew runs on Macs with macOS 26 or later/);
-  assert.match(source, /One schedule across your devices\. Coming soon\./);
-  assert.doesNotMatch(source, /download[^<]*Android/i);
+  assert.match(
+    source,
+    /End-to-end encrypted sync across your Macs and Android phone \(beta\), plus widgets\. Coming soon\./,
+  );
+  assert.match(source, /Android beta on GitHub/);
+  assert.doesNotMatch(source, /play\.google\.com/i);
 });
 
 test('account-era legal pages state the privacy, security, recovery, and purchase boundaries', async () => {
@@ -62,7 +66,7 @@ test('account-era legal pages state the privacy, security, recovery, and purchas
   assert.match(terms, /Stripe handles payment details and receipts/i);
   assert.doesNotMatch(terms, /merchant of record/i);
   assert.match(security, /You sign in with a passkey/);
-  assert.match(security, /Use a recovery code to get back into your account/);
+  assert.match(security, /Use a recovery code to regain access to your account sign-in/);
   assert.match(security, /For those you need your Curfew Recovery Key/);
   assert.match(security, /can’t read your settings/);
   for (const detail of [

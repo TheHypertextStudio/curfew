@@ -1,56 +1,61 @@
 ---
 title: Privacy and permissions
-description: Understand what is stored on your Mac, what optional integrations share, and why permissions are requested.
+description: Understand what is stored on your devices, what optional integrations share, and why permissions are requested.
 ---
 
-Your schedule, preferences, activity, and reflection answers are stored on
-your Mac. Core features work without an account or purchase.
+Your schedule, preferences, activity, and reflection answers stay on your
+device unless you turn on sync or another integration. Core features work
+without an account or purchase.
 
-## Permissions you may see
+## macOS permissions
 
-| Permission                           | Purpose                                     | Required?                                           |
-| ------------------------------------ | ------------------------------------------- | --------------------------------------------------- |
-| Accessibility                        | Blocks dismissal shortcuts during lockout   | Required to complete setup                          |
-| Notifications                        | Sends warnings before lockout               | Optional                                            |
-| Calendar                             | Reads today's events for display            | Optional Plus feature at launch                     |
-| Background items and helper approval | Starts and maintains the enforcement helper | Needed for the corresponding enforcement components |
+| Permission                           | Purpose                                            | Required?                                     |
+| ------------------------------------ | -------------------------------------------------- | --------------------------------------------- |
+| Accessibility                        | Blocks dismissal shortcuts during lockout          | Required to complete setup                    |
+| Notifications                        | Sends warnings before lockout                      | Optional                                      |
+| Calendar                             | Triggers work blocks from calendar events          | Optional                                      |
+| Camera                               | On-device presence detection (frames never saved)  | Optional                                      |
+| Local Network                        | Shares morning unlocks over Wi-Fi without internet | Optional (when signed in to a Curfew Account) |
+| Background items and helper approval | Keeps Curfew locked if the app is quit             | Optional                                      |
 
 macOS may call Accessibility **Device Control and Data Access**. The system
 explains that this permission can allow broad control of apps and access to
 data. Curfew uses it to block dismissal shortcuts during lockout. Turning it
 on may require Touch ID or an administrator password.
 
-**Background recovery** restarts Curfew if it stops. **Background protection**
-uses a helper to maintain enforcement. macOS may ask an administrator to allow
-background activity for all users. Check both states in **Curfew → Settings →
-Protection** (**General** in earlier versions). See [setup](/install) for the
-approval steps.
+Check the unified **Curfew helper** and **Shortcut blocking** states in
+**Curfew → Settings → Protection** (**General** in earlier versions). See
+[setup](/install) for approval steps.
 
-## When information leaves this Mac
+## Android (beta) permissions
 
-- **A connected assistant:** can read status, schedules, and saved reflections.
-  Its provider may process that information. To
-  [stop access](/mcp-guide#disconnect-or-troubleshoot), turn off
-  **Allow assistants on this Mac** in Curfew.
-- **iCloud sync at the Plus launch:** uses your Apple Account to exchange
-  schedule and device information. Written reflection answers stay on this Mac.
-- **Plus activation and restoration:** activation links redeem a token with
-  the license service. Restoration sends your purchase email to the license
-  service to deliver a restore link. Subscription licensing periodically
-  contacts that service to refresh access. Saved lifetime license checks work
-  offline.
+- **Exact alarms, notifications, and full-screen alarm:** rings repeating wake alarms.
+- **Camera:** used only while scanning a printed place code; decoded on-device and never saved or uploaded.
+- **Screen lock (device credential):** deliberate owner recovery when you cannot scan your code.
+- **Accessibility or Usage access + Display over other apps:** optional app blocking (off by default).
+- **Calendar:** optional work-block calendar triggers.
+- **Wi-Fi multicast / Local Network:** offline Nearby Unlock with your account's other devices.
+
+See the [Android guide](/android) for details.
+
+## When information leaves your device
+
+- **A connected assistant:** can read status, schedules, saved reflections, and synced early-unlock reasons. Its provider may process that information. To [stop access](/mcp-guide#disconnect-or-troubleshoot), turn off **Allow assistants on this Mac** in Curfew.
+- **Curfew Account sync ([Curfew Plus](/sync)):** end-to-end encrypted across Macs and Android devices. Hypertext Studio cannot read your settings, reflections, checkpoints, or unlock reasons.
+- **Nearby Unlock:** exchanges fixed-size encrypted packets on your local Wi-Fi when signed in to a Curfew Account with no internet.
+- **Work-block webhooks:** temporarily stores signed delivery payloads on the account service for device polling (7-day expiry).
+- **Plus activation and restoration:** activation links redeem a token with the license service. Restoration sends your purchase email to the license service to deliver a restore link. Subscription licensing periodically contacts that service to refresh access. Saved lifetime license checks work offline.
 - **Updates:** connects to the update feed to check for and download releases.
-- **Exports or support requests:** contain what you choose to save or send.
-  Review files and screenshots before sharing.
+- **Exports or support requests:** contain what you choose to save or send. Review files and screenshots before sharing.
 
 Buying Plus provides purchase information to Stripe and the license service.
 
 ## Export or remove information
 
-Use [Journal export](/reflections) to save entries as Markdown or JSON.
+Use [Journal export](/reflections) to save entries as Markdown, JSON, or CSV.
 Use the [uninstall flow](/uninstall) to remove local state after saving what
 you want to keep. [Cancel subscription billing](/licensing) separately. Manage
-copies held by iCloud or an assistant through that provider's settings.
+copies held by an assistant through that provider's settings.
 
 Read the [privacy policy](https://thecurfew.app/privacy.html) or email
-[hello@hypertext.studio](mailto:hello@hypertext.studio) with privacy questions.
+[support@thecurfew.app](mailto:support@thecurfew.app) with privacy questions.

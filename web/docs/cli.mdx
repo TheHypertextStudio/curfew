@@ -3,10 +3,7 @@ title: Use the command line
 description: Read your schedule and Journal, act on today, or change your limits from Terminal with Curfew's bundled tool.
 ---
 
-<Note>
-  The commands on this page ship with the next Curfew release. Run `curfew-ctl --help` to see the
-  commands your installed version supports.
-</Note>
+Run `curfew-ctl --help` to see the commands your installed version supports.
 
 ## Install the command
 
@@ -17,7 +14,9 @@ brew install --cask thehypertextstudio/tap/curfew
 curfew-ctl --help
 ```
 
-For a direct download, the next Curfew release provides **Settings → Integrations → Install command line tool**. Review the installation changes and choose **Install**. Open a new Terminal and run `curfew-ctl --help`.
+For a direct download, open **Settings → Integrations → Install command line
+tool…**. Review the installation changes and choose **Install**. Open a new
+Terminal and run `curfew-ctl --help`.
 
 The installer links the bundled command into `~/.local/bin` and adds that directory to PATH for zsh, bash, or fish when needed. Repeating installation preserves existing settings and creates no duplicate PATH entries. The command follows app updates at the same installation path. No source checkout or Swift installation is needed.
 
@@ -53,9 +52,11 @@ Request decisions appear in `request_status`. A JSON error still has a nonzero e
 Keep stderr separate when piping results into another program.
 
 The schedule command shows your saved rules and whether automatic scheduling
-is on. It includes pending changes in plain text and JSON. Each time pair is **work ends → work resumes**. Reflection
-output contains your answers; take care when saving it to files or
-sending it to another program.
+is on. It includes pending changes in plain text and JSON. Each time pair is
+**Curfew → Unlocks**. `curfew-ctl activity` also includes synced early unlocks
+and their reasons from other devices on your Curfew Account. Reflection output
+contains your answers; take care when saving it to files or sending it to
+another program.
 
 <Note>
   `status` reports the app's most recent enforcement observation. It reports unknown when that
@@ -84,8 +85,9 @@ replaces an existing file, so pick a new filename each time.
 
 ## Export older reflections
 
-The Journal interface exports only the current calendar week. The CLI can
-save older entries still stored on this Mac. Run this command after installing the CLI.
+The Journal interface exports the currently selected week, month, or year. The
+CLI can save any date range still stored on this Mac. Run this command after
+installing the CLI.
 
 ```bash
 curfew-ctl reflections --days 365 --json > "$HOME/Desktop/curfew-reflections.json"
@@ -95,6 +97,26 @@ Set `--days` to cover all entries you want to keep. Choose an unused output file
 the command replaces an existing file at that path. Open the file afterward
 and check that it contains the expected answers before uninstalling Curfew.
 The file contains private reflection content, so store and share it deliberately.
+
+## Start or end a work block
+
+```bash
+curfew-ctl block start --profile Snorkel --until 17:30
+curfew-ctl block end
+```
+
+`block start` starts or extends a [work block](/work-blocks) for the named
+profile until a clock time, ISO-8601 timestamp, or relative duration.
+
+## Configure shell and paths
+
+```bash
+curfew-ctl setup --dry-run
+curfew-ctl setup --apply --shell zsh
+```
+
+`curfew-ctl setup` links the command-line tool and updates shell completion or
+PATH settings. Pass `--dry-run` (`-n`) to preview changes first.
 
 ## Request an extension
 
@@ -269,19 +291,23 @@ The legacy `override` command returns an error. Use
 **Need to get back in?** on the lockout screen for an
 [emergency override](/exceptions).
 
-## Stop an emergency shutdown
+## Stop an emergency shutdown or running work block
 
-Use `break-glass` when a pending shutdown would interrupt urgent work. It preserves
-the lockout and its scheduled end. It does not grant an override or unlock the display.
+Use `break-glass` when a pending shutdown would interrupt urgent work or when
+you must end a running work block immediately. It preserves a scheduled lockout
+and its end time. It does not grant an override or unlock the display.
 
 ```bash
 curfew-ctl break-glass --reason "Protect an urgent recovery operation" --dry-run
 sudo curfew-ctl break-glass --reason "Protect an urgent recovery operation"
 ```
 
-The reason must contain at least 20 characters. Administrator access lets the command
-cancel a pending system shutdown. A normal account can save the release but cannot cancel
-that countdown. A cancellation failure returns an error even when the release was saved.
+The reason must contain at least 20 characters. The release and its reason are
+recorded in the Journal and synced with your other devices when connected to a
+Curfew Account. Administrator access lets the command cancel a pending system
+shutdown. A normal account can save the release but cannot cancel that
+countdown. A cancellation failure returns an error even when the release was
+saved.
 
 The administrator command requires a signed-in user at the Mac. SSH works while that
 user's display is locked. With no signed-in console user, the command refuses to change

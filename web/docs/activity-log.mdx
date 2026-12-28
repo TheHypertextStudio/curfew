@@ -5,7 +5,8 @@ description: See which events Curfew records on your Mac, how long it keeps them
 
 Curfew keeps a dated list of what happened each day, such as when lockout began
 and when you used extra time. The Journal and your assistant's activity answers
-come from this list. It is stored on this Mac.
+come from this list. Local events are stored on this Mac; with a connected
+Curfew Account, early unlocks from your other devices also appear here.
 
 ## What Curfew records
 
@@ -19,6 +20,7 @@ a short note.
 | `lockout_ended`       | Access resumes, on schedule or through an override | Nothing else                                                              |
 | `extension_granted`   | You get an extension                               | The minutes added                                                         |
 | `override_granted`    | You complete an emergency override                 | The minutes granted and the reason you typed                              |
+| `early_unlock`        | Another device or `break-glass` ends a lock early  | Device, kind (lock, work block, alarm), duration, and reason              |
 | `reflection_recorded` | You save a morning or evening reflection           | Whether it was morning or evening                                         |
 | `day_ended`           | You call it a day, or lockout ends the day         | Which one happened, and the minutes before or after your scheduled curfew |
 | `one_thing_answered`  | You mark the day's one thing as done or not done   | Your answer                                                               |
@@ -28,14 +30,15 @@ curfew. Curfew records one `day_ended` event for each working day. If you change
 your answer about the one thing, the log keeps both events and the latest counts.
 
 <Warning>
-  Curfew saves the full reason you type for an emergency override. Remove it from an export before
-  you share the file if it is private.
+  Curfew saves the full reason you type for an emergency override or early unlock. Remove it from an
+  export before you share the file if it is private.
 </Warning>
 
 ## What it leaves out
 
 The log does not hold your reflection answers. Curfew stores those separately.
-See [reflections](/reflections) to read or export them.
+See [Journal, reflections, and checkpoints](/reflections) to read or export
+them.
 
 Schedule changes, warnings, and requests from assistants are not in this log.
 The [command line](/cli) can show a separate audit log of what Curfew did.
@@ -45,7 +48,7 @@ The [command line](/cli) can show a separate audit log of what Curfew did.
 Curfew keeps events for 400 days. While it is running, it removes older events
 when a new day begins. To keep them longer, export them first.
 
-[Uninstalling Curfew](/uninstall) deletes the log.
+[Uninstalling Curfew](/uninstall) deletes the local log.
 
 ## Read or export it
 
@@ -61,12 +64,13 @@ curfew-ctl activity --today
 curfew-ctl activity --days 30 --json
 ```
 
-The first command shows this week. The `--json` output includes your override
-reasons.
+The first command shows this week, including synced early unlocks from other
+devices. The `--json` output includes override and early-unlock reasons.
 
 A connected assistant can read this week's events and totals through the
-`curfew_activity` and `curfew_get_weekly_summary` [tools](/mcp-tools). Neither
-tool returns your override reasons.
+`curfew_activity` and `curfew_get_weekly_summary` [tools](/mcp-tools).
+`curfew_activity` includes synced `early_unlock` entries and their reasons;
+local `override_granted` notes remain omitted.
 
 ## Where the file is
 

@@ -1,0 +1,13 @@
+---
+import Experience from '../../../../layouts/Experience.astro';
+import previous from '../../../../content/legal-history/2026-11-16/privacy.html?raw';
+const content =
+  '<aside class="legal-notice"><strong>Archived policy.</strong> This is the unchanged document effective November 16, 2026, preceding the December 28, 2026 update. <a href="/privacy">Read the current policy</a> or <a href="/legal/history">return to policy history</a>.</aside>' +
+  previous;
+---
+
+<Experience
+  title="Previous privacy policy (November 16, 2026)"
+  description="Archived Curfew policy."
+  content={content}
+/>

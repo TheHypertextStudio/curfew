@@ -9,24 +9,31 @@
     <h2 class="privacy-section-title">Signing in</h2>
     <p class="privacy-prose">
       You sign in with a passkey. If you use Apple or Google instead, Curfew also asks for a
-      one-time code from your authenticator app (TOTP) or a recovery code. There are no Curfew
-      passwords, and Curfew never skips this step on a device it has seen before.
+      one-time code from your authenticator app (TOTP). There are no Curfew passwords, and Curfew
+      never skips this step on a device it has seen before.
     </p>
     <p class="privacy-prose">
-      Sensitive actions, such as unlocking a device from the web or changing what it allows, need a
-      check from the last 10 minutes.
+      Sign-in verification stays active for 10 minutes for reading account details. Sensitive
+      actions, such as unlocking a device from the web or changing what it allows, need a fresh
+      check from the last 5 minutes.
     </p>
 
     <h2 class="privacy-section-title">Synced settings</h2>
     <p class="privacy-prose">
-      Synced settings are end-to-end encrypted. Your Mac creates a random 256-bit account key and
-      stores it in the macOS Keychain. Curfew uses HKDF-SHA256 to derive separate keys from it for
-      each kind of data, and encrypts every record with AES-256-GCM.
+      Synced settings are end-to-end encrypted. Your Mac or Android phone creates a random 256-bit
+      account key and stores it in the macOS Keychain or Android Keystore. Curfew uses HKDF-SHA256
+      to derive separate keys from it for each kind of data, and encrypts every record with
+      AES-256-GCM.
     </p>
     <p class="privacy-prose">
       Each device has its own P-256 signing key and signs every record it writes, so your other
       devices can detect a change made by anyone else. When you add a device, the account key is
       encrypted to that device’s public key with HPKE.
+    </p>
+    <p class="privacy-prose">
+      When the internet is unavailable, devices signed into the same account can still share a
+      morning unlock over the same Wi-Fi network using fixed-size AES-256-GCM UDP packets keyed via
+      HKDF-SHA256 from your account key.
     </p>
     <p class="privacy-prose">
       Hypertext Studio never receives the account key or your Recovery Key, so we can’t read your
@@ -36,9 +43,10 @@
 
     <h2 class="privacy-section-title">Getting back in</h2>
     <p class="privacy-prose">
-      Use a recovery code to get back into your account. It can’t decrypt your synced settings. For
-      those you need your Curfew Recovery Key, a separate random 256-bit key. Save both. If you lose
-      every device and your Recovery Key, nobody can restore those settings, including us.
+      Use a recovery code to regain access to your account sign-in. It can’t decrypt your synced
+      settings. For those you need your Curfew Recovery Key, a separate random 256-bit key. Save
+      both. If you lose every device and your Recovery Key, nobody can restore those settings,
+      including us.
     </p>
 
     <h2 class="privacy-section-title">Unlocking from somewhere else</h2>
@@ -58,8 +66,10 @@
 
     <h2 class="privacy-section-title">Limits</h2>
     <p class="privacy-prose">
-      Curfew is not device management or malware protection. You can still turn the Mac off, force
-      Curfew to quit, use another account on the Mac, start in macOS Recovery, or uninstall Curfew.
+      Curfew is not device management or malware protection. On macOS, you can still turn the Mac
+      off, force Curfew to quit, use another account on the Mac, start in macOS Recovery, or
+      uninstall Curfew. On Android, you can turn off the phone, force-stop or uninstall the app, and
+      alarms resume after reboot only once you unlock the phone.
     </p>
 
     <h2 class="privacy-section-title">Report a problem</h2>

@@ -90,9 +90,13 @@ test('public help covers setup, everyday use, Plus, integrations, and recovery',
   for (const page of [
     'index',
     'install',
+    'android',
     'schedules',
     'work-blocks',
     'lockout',
+    'sunrise',
+    'rest-screen',
+    'protected-work',
     'exceptions',
     'reflections',
     'licensing',
@@ -100,6 +104,7 @@ test('public help covers setup, everyday use, Plus, integrations, and recovery',
     'widgets',
     'calendar',
     'mcp-guide',
+    'mcp-tools',
     'cli',
     'troubleshooting',
     'privacy',
@@ -170,7 +175,7 @@ test('disconnect help names the switch that stops assistant access', async () =>
 });
 
 test('journal and uninstall help protect older entries before deletion', async () => {
-  assert.match(await read('web/docs/reflections.mdx'), /current calendar week/);
+  assert.match(await read('web/docs/reflections.mdx'), /currently selected week, month, or year/);
   const cli = await read('web/docs/cli.mdx');
   assert.match(cli, /reflections --days 365 --json > /);
   assert.match(cli, /all entries you want to keep/);
@@ -209,15 +214,15 @@ test('published help follows current Settings labels', async () => {
   for (const page of pages) {
     assert.doesNotMatch(
       await read(`web/docs/${page}.mdx`),
-      /Settings\s+→\s+(?:Connections|Limits|Warnings|Enforcement)|Show\s+Getting\s+Started|Enable\s+MCP\s+Control\s+Plane|Paste license key…/,
+      /Settings\s+→\s+(?:Connections|Limits|Warnings(?!\s+and\s+limits)|Enforcement)|Show\s+Getting\s+Started|Enable\s+MCP\s+Control\s+Plane|Paste license key…/,
     );
   }
   for (const [page, category] of [
     ['mcp-guide', 'Integrations'],
-    ['calendar', 'Integrations'],
+    ['calendar', 'Work blocks'],
     ['accounts', 'Account'],
     ['sync', 'Account'],
-    ['exceptions', 'Lockout'],
+    ['exceptions', 'Warnings and limits'],
   ]) {
     assert.ok(
       (await read(`web/docs/${page}.mdx`)).includes(`Settings → ${category}`),
@@ -225,9 +230,9 @@ test('published help follows current Settings labels', async () => {
     );
   }
   const lockout = await read('web/docs/lockout.mdx');
-  assert.match(lockout, /Settings → Lockout → Change warning times/);
+  assert.match(lockout, /Settings → Warnings and limits → Warning times/);
   assert.match(lockout, /Settings → Shutdown/);
-  assert.match(lockout, /Enable auto shutdown/);
+  assert.match(lockout, /Shut down this Mac after curfew/);
   assert.match(await read('web/docs/mcp-guide.mdx'), /Allow assistants on this Mac/);
 });
 
@@ -236,7 +241,7 @@ test('work block help names the Settings page, the way through and the only earl
   assert.match(content, /Settings → Work blocks/);
   assert.match(content, /Allow until block ends/);
   assert.match(content, /Take a 15-minute break/);
-  assert.match(content, /sudo curfew-ctl break-glass/);
+  assert.match(content, /sudo curfew-ctl break-glass --reason /);
   assert.match(content, /Chrome Web Store/);
   assert.doesNotMatch(content, /Add to this block|Load unpacked|Developer mode/);
 });
@@ -262,7 +267,7 @@ test('setup help explains the explicit schedule choice and the choice to leave a
 test('purchase help explains app activation, inbox restoration, and manual fallback', async () => {
   const content = await read('web/docs/licensing.mdx');
   assert.match(content, /Activate in Curfew/);
-  assert.match(content, /Restore Purchase…/);
+  assert.match(content, /Restore purchase…/);
   assert.match(content, /Restore in Curfew/);
   assert.match(content, /Enter a license key/);
   assert.match(content, /Activation links and purchase restoration require an internet connection/);
@@ -271,6 +276,16 @@ test('purchase help explains app activation, inbox restoration, and manual fallb
     content,
     /iCloud sync.*keeps your schedule in sync|Calendar.*shows today's events/,
   );
+});
+
+test('docs use current support email instead of retired hello@hypertext.studio', async () => {
+  for (const page of pages) {
+    assert.doesNotMatch(
+      await read(`web/docs/${page}.mdx`),
+      /hello@hypertext\.studio/,
+      `${page} still references hello@hypertext.studio`,
+    );
+  }
 });
 
 test('release help requires the official app and retains restoration data sharing', async () => {
@@ -356,13 +371,12 @@ test('setup help explains macOS permission prompts and verifies protection', asy
     const prose = content.replace(/\s+/g, ' ');
     assert.match(prose, /Device Control and Data Access/);
     assert.match(prose, /Touch ID or an administrator password/);
-    assert.match(prose, /Background recovery/);
-    assert.match(prose, /Background protection/);
+    assert.match(prose, /Curfew helper/);
   }
 });
 
 test('account help distinguishes the encryption recovery key from sign-in codes', async () => {
   const content = (await read('web/docs/accounts.mdx')).replace(/\s+/g, ' ');
   assert.match(content, /Recovery Key/);
-  assert.match(content, /recovery codes cannot restore encrypted/);
+  assert.match(content, /recovery codes cannot restore encrypted/i);
 });

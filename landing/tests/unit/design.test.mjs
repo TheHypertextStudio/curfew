@@ -57,7 +57,7 @@ test('download page links the published installer', async () => {
 test('the app pricing link has a visible Plus availability destination', async () => {
   const home = await readFile(new URL('../../src/content/home.html', import.meta.url), 'utf8');
   assert.match(home, /<article id="plus">/);
-  assert.match(home, /One schedule across your devices\. Coming soon\./);
+  assert.match(home, /End-to-end encrypted sync across your Macs and Android phone \(beta\)/);
 });
 
 test('guide links point to published Mintlify pages', async () => {
