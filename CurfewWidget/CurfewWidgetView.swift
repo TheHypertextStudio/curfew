@@ -26,7 +26,8 @@ struct CurfewWidgetView: View {
             dayMinutes: entry.dayMinutes,
             countdownRange: entry.countdownRange,
             isCountdownPaused: entry.isCountdownPaused,
-            palette: entry.palette
+            palette: entry.palette,
+            date: entry.date
         )
     }
 
@@ -38,16 +39,16 @@ struct CurfewWidgetView: View {
             isFullColor: isFullColor
         )
         .containerBackground(for: .widget) {
-            ZStack {
-                if !isFullColor {
-                    Rectangle().fill(.fill.tertiary)
-                }
+            if isFullColor {
                 CurfewWidgetSky(
                     mood: model.skyMood,
                     palette: model.palette,
+                    date: entry.date,
                     isMedium: isMedium,
-                    isFullColor: isFullColor
+                    isFullColor: true
                 )
+            } else {
+                Rectangle().fill(.fill.tertiary)
             }
         }
     }
