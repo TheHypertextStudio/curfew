@@ -1,30 +1,31 @@
 # Desktop widget and Control Center control
 
-The Curfew desktop widget shows the time left until curfew, the curfew time,
-and a full-bleed Horizon sky above a dark horizon ground band. Both the sky
-and ground are drawn with pure SwiftUI vector shapes from
-`CurfewAtmosphere.HorizonPalette`, mirroring the palette chosen in Settings
-(`Sundown`, `Desert`, or `Polar`). Concentric stepped light bands radiate from
-the sun or crescent moon as the waking day progresses:
+The Curfew desktop widget shows the time left until curfew and the curfew time
+over Curfew's real 14-step Horizon sky and quiet horizon ground, rendered by
+`CurfewAtmosphere.HorizonRenderer` in the palette chosen in Settings
+(`Sundown`, `Desert`, or `Polar`). `HorizonLegibility` in `CurfewAtmosphere`
+is shared by Today, the menu bar status card, and the desktop widget, quieting
+the field itself via `HorizonHush` before banding so warm-white text stays
+readable with no gradient wash or dividing stroke on top:
 
-- During active `working` hours, the sky shifts from bright daylight into a
-  warm last-hour palette as the sun descends toward the horizon.
-- During the `warning` window, the sky deepens into dusk and the sun rests on
-  and slips behind the horizon line.
-- When an hours-based countdown is idle, a quiet "Paused" pill appears in the
-  upper-leading sky while the remaining `H:MM` holds steady.
-- While locked, the sky turns starry night with an even-odd crescent moon, the
-  headline says "That's the day.", and the ground names the unlock time.
+- During active `working` hours, the sky shifts from daylight into the last-hour
+  palette as the sun lowers along the right sky column.
+- During the `warning` window, the sky deepens into dusk and the sun rests near
+  the horizon line.
+- When an hours-based countdown is idle, a quiet "Paused" capsule appears in
+  the upper-leading sky while the remaining `H:MM` holds steady.
+- While locked, the sky turns night with the real astronomical moon phase for
+  that date (`HorizonMoment.moonPhaseAngle(at:)`), the headline says
+  "That's the day.", and the line below names the unlock time.
 - While an override or release keeps the Mac unlocked past curfew without
-  re-locking tonight, a warm open twilight sky shows "Unlocked" and names when
-  it ends.
-- On a day off, a bright high-sun sky with an outer sunlit ring says "Day off"
-  and "No curfew today."
+  re-locking tonight, a warm twilight sky shows "Unlocked" and names when it
+  ends.
+- On a day off, a bright high-sun sky says "Day off" and "No curfew today."
 
-In macOS tinted, clear, and monochrome desktop widget modes, the widget
-switches to a translucent horizon with muted concentric rings, `.secondary`
-ground copy, and `.widgetAccentable()` highlights on the countdown and
-celestial body.
+In macOS tinted, clear, and monochrome desktop widget modes, the widget drops
+the sky bitmap for a translucent `.fill.tertiary` container and switches to a
+clean native SF Symbol and typography hierarchy with `.widgetAccentable()`
+highlights on the top symbol and countdown.
 
 The Control Center control reads the same forecast, opens Curfew when tapped,
 and applies a subtle phase-aware tint (warm ember while working or warning,
@@ -53,11 +54,10 @@ only at:
   day-off midnight)
 
 A full 24-hour timeline fits well under 100 entries instead of archiving about
-1,450 per-minute snapshots. `CurfewWidgetSky` uses pure SwiftUI vector shapes
-(`Circle`, `Rectangle`, `Capsule`, and custom `Path` shapes) instead of `Canvas`
-or raster bitmaps so each entry archives quickly and stays sharp at any scale.
-The widget uses `.contentMarginsDisabled()` so `.containerBackground(for: .widget)`
-aligns edge-to-edge with the 72% sky / 28% ground split of `CurfewWidgetFace`.
+1,450 per-minute snapshots. `CurfewWidgetSky` renders `HorizonRenderer.image`
+at a capped 2x scale (`min(max(displayScale, 1), 2)`) and aligns with the
+26% `HorizonGeometry.horizon` split under `.contentMarginsDisabled()` so the
+unified countdown and status lockup rests cleanly above the quiet ground band.
 WidgetKit asks for a new timeline after six hours, leaving a wide margin inside
 the 24-hour horizon.
 
