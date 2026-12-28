@@ -31,6 +31,8 @@ struct WidgetPublication {
     /// End of an override or release that holds the Mac unlocked without
     /// re-locking tonight.
     var overrideUntil: Date?
+    /// True when an hours-based countdown is paused while the user is idle.
+    var isCountdownPaused: Bool
     var enforcementRunning: Bool
     var now: Date
     var day: Date
@@ -41,6 +43,7 @@ struct WidgetPublication {
         evaluation: CurfewEvaluation,
         deadline: Date?,
         overrideUntil: Date? = nil,
+        isCountdownPaused: Bool = false,
         enforcementRunning: Bool,
         now: Date,
         calendar: Calendar
@@ -49,6 +52,7 @@ struct WidgetPublication {
         self.evaluation = evaluation
         self.deadline = deadline
         self.overrideUntil = overrideUntil
+        self.isCountdownPaused = isCountdownPaused
         self.enforcementRunning = enforcementRunning
         self.now = now
         self.day = calendar.startOfDay(for: now)
@@ -64,7 +68,8 @@ struct WidgetPublication {
             unlockDate: evaluation.unlockDate,
             updatedAt: now,
             deadline: deadline,
-            overrideUntil: overrideUntil
+            overrideUntil: overrideUntil,
+            isCountdownPaused: isCountdownPaused
         )
     }
 
@@ -73,16 +78,25 @@ struct WidgetPublication {
     /// in settings does not spend WidgetKit's reload budget. Times within a
     /// minute of each other count as the same: an hours-mode curfew creeps by
     /// seconds as the work total rounds, and the widget shows whole minutes.
+    /// While an hours-mode countdown is paused for idle time, a drifting
+    /// projected deadline does not reload the widget as long as remaining work
+    /// minutes stay the same.
     func drawsLike(_ other: WidgetPublication) -> Bool {
-        settings.schedule == other.settings.schedule
+        let sameTiming = if isCountdownPaused, other.isCountdownPaused {
+            evaluation.minutesRemaining == other.evaluation.minutesRemaining
+        } else {
+            Self.sameMinute(deadline, other.deadline)
+                && Self.sameMinute(evaluation.lockDate, other.evaluation.lockDate)
+        }
+        return settings.schedule == other.settings.schedule
             && settings.warningIntervals == other.settings.warningIntervals
             && evaluation.phase == other.evaluation.phase
+            && isCountdownPaused == other.isCountdownPaused
             && enforcementRunning == other.enforcementRunning
             && day == other.day
             && timeZone.identifier == other.timeZone.identifier
-            && Self.sameMinute(deadline, other.deadline)
+            && sameTiming
             && Self.sameMinute(overrideUntil, other.overrideUntil)
-            && Self.sameMinute(evaluation.lockDate, other.evaluation.lockDate)
             && Self.sameMinute(evaluation.unlockDate, other.evaluation.unlockDate)
     }
 

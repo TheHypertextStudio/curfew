@@ -30,11 +30,16 @@ extension CurfewAppModel {
         guard let widgetMirror else { return }
         var mirrored = settings
         mirrored.schedule = settings.hasCompletedInitialSetup ? effectiveSchedule : .allDaysOff
+        let isCountdownPaused = (state.phase == .working || state.phase == .warning)
+            && state.trigger == .hours
+            && isUserIdle
+            && overrideReleaseEnd == nil
         widgetMirror.publish(WidgetPublication(
             settings: mirrored,
             evaluation: state,
             deadline: state.phase == .locked ? state.lockDate : upcomingCurfew,
             overrideUntil: overrideReleaseEnd,
+            isCountdownPaused: isCountdownPaused,
             enforcementRunning: isEnforcementRunning,
             now: currentTime,
             calendar: .autoupdatingCurrent
