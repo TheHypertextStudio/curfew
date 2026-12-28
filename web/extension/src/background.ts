@@ -15,89 +15,144 @@ const refreshAlarmName = 'curfew-policy-refresh';
 
 type ChromeTab = Omit<OpenTab, 'id'> & { id?: number };
 
+interface ChromeLocalStorage {
+  get(keys: string | string[] | null): Promise<Record<string, unknown>>;
+  set(items: Record<string, unknown>): Promise<void>;
+  remove(keys: string | string[]): Promise<void>;
+}
+
+interface ChromeStorageAPI {
+  local: ChromeLocalStorage;
+}
+
+interface ChromeRuleID {
+  id: number;
+}
+
+interface ChromeRegexSupportOptions {
+  regex: string;
+  isCaseSensitive: boolean;
+}
+
+interface ChromeRegexSupportResult {
+  isSupported: boolean;
+}
+
+interface ChromeDynamicRulesUpdate {
+  removeRuleIds: number[];
+  addRules: DynamicRule[];
+}
+
+interface ChromeDeclarativeNetRequestAPI {
+  getDynamicRules(): Promise<ChromeRuleID[]>;
+  isRegexSupported(options: ChromeRegexSupportOptions): Promise<ChromeRegexSupportResult>;
+  updateDynamicRules(update: ChromeDynamicRulesUpdate): Promise<void>;
+}
+
+interface ChromeTabUpdate {
+  url?: string;
+  active?: boolean;
+}
+
+interface ChromeTabQuery {
+  active: boolean;
+}
+
+interface ChromeTabCreateProperties {
+  url: string;
+  windowId?: number;
+  index?: number;
+  active?: boolean;
+}
+
+interface ChromeTabActivatedInfo {
+  tabId: number;
+}
+
+interface ChromeTabChangeInfo {
+  url?: string;
+}
+
+interface ChromeEvent<Listener> {
+  addListener(listener: Listener): void;
+}
+
+interface ChromeTabsAPI {
+  update(tabId: number, update: ChromeTabUpdate): Promise<unknown>;
+  get(tabId: number): Promise<ChromeTab>;
+  query(query: ChromeTabQuery): Promise<ChromeTab[]>;
+  create(tab: ChromeTabCreateProperties): Promise<ChromeTab>;
+  remove(tabId: number): Promise<void>;
+  onActivated: ChromeEvent<(activeInfo: ChromeTabActivatedInfo) => void>;
+  onUpdated: ChromeEvent<(tabId: number, changeInfo: ChromeTabChangeInfo) => void>;
+  onRemoved: ChromeEvent<(tabId: number) => void>;
+}
+
+interface ChromeBadgeTextDetails {
+  text: string;
+}
+
+interface ChromeActionTitleDetails {
+  title: string;
+}
+
+interface ChromeActionAPI {
+  setBadgeText(details: ChromeBadgeTextDetails): Promise<void>;
+  setTitle(details: ChromeActionTitleDetails): Promise<void>;
+}
+
+interface ChromeInstalledDetails {
+  reason: string;
+}
+
+type ChromeMessageListener = (
+  message: unknown,
+  sender: unknown,
+  sendResponse: (response: unknown) => void,
+) => boolean;
+
+interface ChromeRuntimeAPI {
+  onInstalled: ChromeEvent<(details: ChromeInstalledDetails) => void>;
+  getURL(path: string): string;
+  sendNativeMessage(hostName: string, request: Record<string, unknown>): Promise<unknown>;
+  onMessage: ChromeEvent<ChromeMessageListener>;
+}
+
+interface ChromeWindowsAPI {
+  WINDOW_ID_NONE: number;
+  onFocusChanged: ChromeEvent<(windowId: number) => void>;
+}
+
+interface ChromeWebNavigationAPI {
+  onCommitted: ChromeEvent<(details: NavigationCommitted) => void>;
+  onErrorOccurred: ChromeEvent<(details: NavigationError) => void>;
+}
+
+interface ChromeAlarmCreateInfo {
+  when?: number;
+  delayInMinutes?: number;
+  periodInMinutes?: number;
+}
+
+interface ChromeAlarm {
+  name: string;
+}
+
+interface ChromeAlarmsAPI {
+  clear(name: string): Promise<boolean>;
+  create(name: string, info: ChromeAlarmCreateInfo): Promise<void>;
+  onAlarm: ChromeEvent<(alarm: ChromeAlarm) => void>;
+}
+
 interface ChromeAPI {
-  storage: {
-    local: {
-      get(keys: string | string[] | null): Promise<Record<string, unknown>>;
-      set(items: Record<string, unknown>): Promise<void>;
-      remove(keys: string | string[]): Promise<void>;
-    };
-  };
-  declarativeNetRequest: {
-    getDynamicRules(): Promise<Array<{ id: number }>>;
-    isRegexSupported(options: {
-      regex: string;
-      isCaseSensitive: boolean;
-    }): Promise<{ isSupported: boolean }>;
-    updateDynamicRules(update: { removeRuleIds: number[]; addRules: DynamicRule[] }): Promise<void>;
-  };
-  tabs: {
-    update(tabId: number, update: { url?: string; active?: boolean }): Promise<unknown>;
-    get(tabId: number): Promise<ChromeTab>;
-    query(query: { active: boolean }): Promise<ChromeTab[]>;
-    create(tab: {
-      url: string;
-      windowId?: number;
-      index?: number;
-      active?: boolean;
-    }): Promise<ChromeTab>;
-    remove(tabId: number): Promise<void>;
-    onActivated: {
-      addListener(listener: (activeInfo: { tabId: number }) => void): void;
-    };
-    onUpdated: {
-      addListener(listener: (tabId: number, changeInfo: { url?: string }) => void): void;
-    };
-    onRemoved: {
-      addListener(listener: (tabId: number) => void): void;
-    };
-  };
-  action: {
-    setBadgeText(details: { text: string }): Promise<void>;
-    setTitle(details: { title: string }): Promise<void>;
-  };
-  runtime: {
-    onInstalled: { addListener(listener: (details: { reason: string }) => void): void };
-    getURL(path: string): string;
-    sendNativeMessage(hostName: string, request: Record<string, unknown>): Promise<unknown>;
-    onMessage: {
-      addListener(
-        listener: (
-          message: unknown,
-          sender: unknown,
-          sendResponse: (response: unknown) => void,
-        ) => boolean,
-      ): void;
-    };
-  };
-  windows: {
-    WINDOW_ID_NONE: number;
-    onFocusChanged: {
-      addListener(listener: (windowId: number) => void): void;
-    };
-  };
-  webNavigation: {
-    onCommitted: {
-      addListener(listener: (details: NavigationCommitted) => void): void;
-    };
-    onErrorOccurred: {
-      addListener(listener: (details: NavigationError) => void): void;
-    };
-  };
-  alarms: {
-    clear(name: string): Promise<boolean>;
-    create(
-      name: string,
-      info: {
-        when?: number;
-        delayInMinutes?: number;
-        periodInMinutes?: number;
-      },
-    ): Promise<void>;
-    onAlarm: {
-      addListener(listener: (alarm: { name: string }) => void): void;
-    };
-  };
+  storage: ChromeStorageAPI;
+  declarativeNetRequest: ChromeDeclarativeNetRequestAPI;
+  tabs: ChromeTabsAPI;
+  action: ChromeActionAPI;
+  runtime: ChromeRuntimeAPI;
+  windows: ChromeWindowsAPI;
+  webNavigation: ChromeWebNavigationAPI;
+  alarms: ChromeAlarmsAPI;
 }
 
 const chromeAPI = chrome as ChromeAPI;

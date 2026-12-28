@@ -3,12 +3,26 @@ import { readFileSync, existsSync } from 'node:fs';
 
 type SQLiteRow = Record<string, SQLOutputValue>;
 
+export interface SQLiteAllResult {
+  results: SQLiteRow[];
+  success: boolean;
+}
+
+export interface SQLiteRunMeta {
+  changes: number;
+}
+
+export interface SQLiteRunResult {
+  success: boolean;
+  meta: SQLiteRunMeta;
+}
+
 /** The D1 prepared-statement surface the license store uses, backed by node:sqlite. */
 export interface SQLiteStatement {
   bind(...values: SQLInputValue[]): SQLiteStatement;
   first(): Promise<SQLiteRow | null>;
-  all(): Promise<{ results: SQLiteRow[]; success: boolean }>;
-  run(): Promise<{ success: boolean; meta: { changes: number } }>;
+  all(): Promise<SQLiteAllResult>;
+  run(): Promise<SQLiteRunResult>;
   execute(): SQLiteRow[];
 }
 

@@ -16,19 +16,23 @@ export interface PathPrefixScope {
 
 export type BrowserDestinationScope = OriginScope | PathPrefixScope;
 
+export interface BrowserPolicyTask {
+  id: string;
+  title: string;
+}
+
+export interface BrowserPolicyGrant {
+  scope: BrowserDestinationScope;
+  expiresAt: string;
+}
+
 export interface BrowserPolicySnapshot {
   schemaVersion: 'browser-policy/1';
   sessionID: string;
-  task: {
-    id: string;
-    title: string;
-  };
+  task: BrowserPolicyTask;
   tracking: 'running' | 'paused' | 'idle';
   scopes: BrowserDestinationScope[];
-  grants: Array<{
-    scope: BrowserDestinationScope;
-    expiresAt: string;
-  }>;
+  grants: BrowserPolicyGrant[];
   breakEndsAt: string | null;
   connectionIsHealthy: boolean;
   generatedAt: string;

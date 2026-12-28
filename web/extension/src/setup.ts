@@ -1,14 +1,32 @@
 import type { ExtensionStatus } from './connection';
 import { setupScreen, type SetupAction } from './setup-state';
 
+interface SetupManifest {
+  homepage_url: string;
+}
+
+interface SetupPlatformInfo {
+  os: string;
+}
+
+interface SetupRuntimeAPI {
+  sendMessage(message: Record<string, unknown>): Promise<unknown>;
+  getManifest(): SetupManifest;
+  getPlatformInfo(): Promise<SetupPlatformInfo>;
+  getURL(path: string): string;
+}
+
+interface SetupUninstallOptions {
+  showConfirmDialog: boolean;
+}
+
+interface SetupManagementAPI {
+  uninstallSelf(options: SetupUninstallOptions): Promise<void>;
+}
+
 interface SetupChromeAPI {
-  runtime: {
-    sendMessage(message: Record<string, unknown>): Promise<unknown>;
-    getManifest(): { homepage_url: string };
-    getPlatformInfo(): Promise<{ os: string }>;
-    getURL(path: string): string;
-  };
-  management: { uninstallSelf(options: { showConfirmDialog: boolean }): Promise<void> };
+  runtime: SetupRuntimeAPI;
+  management: SetupManagementAPI;
 }
 
 const chromeAPI = chrome as SetupChromeAPI;
