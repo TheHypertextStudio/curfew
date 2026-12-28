@@ -89,6 +89,50 @@ struct CurfewWidgetPresentationTests {
         #expect(presentation.accessibilityLabel == "Unlocked. Until 7:00 AM.")
     }
 
+    @Test("Control Center presentation maps every phase and gates live countdowns")
+    func controlPresentation() {
+        let now = Date()
+        let lock = now.addingTimeInterval(95 * 60)
+        let working = CurfewControlPresentation(
+            phase: "working", minutesRemaining: 95, countdownRange: now ..< lock,
+            isCountdownPaused: false
+        )
+        #expect(working.label == "1:35")
+        #expect(working.symbolName == "sun.horizon")
+        #expect(working.liveCountdownRange == now ... lock)
+
+        let paused = CurfewControlPresentation(
+            phase: "warning", minutesRemaining: 12, countdownRange: now ..< lock,
+            isCountdownPaused: true
+        )
+        #expect(paused.label == "0:12")
+        #expect(paused.liveCountdownRange == nil)
+
+        let locked = CurfewControlPresentation(
+            phase: "locked", minutesRemaining: 0, countdownRange: nil,
+            isCountdownPaused: false
+        )
+        #expect(locked.label == "Locked")
+        #expect(locked.symbolName == "lock.fill")
+        #expect(locked.liveCountdownRange == nil)
+
+        let released = CurfewControlPresentation(
+            phase: "released", minutesRemaining: 0, countdownRange: nil,
+            isCountdownPaused: false
+        )
+        #expect(released.label == "Unlocked")
+        #expect(released.symbolName == "lock.open")
+        #expect(released.liveCountdownRange == nil)
+
+        let dayOff = CurfewControlPresentation(
+            phase: "day_off", minutesRemaining: 0, countdownRange: nil,
+            isCountdownPaused: false
+        )
+        #expect(dayOff.label == "Day off")
+        #expect(dayOff.symbolName == "sun.max")
+        #expect(dayOff.liveCountdownRange == nil)
+    }
+
     @Test("Widget words avoid internal terms")
     func vocabulary() {
         for phase in ["working", "warning", "locked", "day_off", "released"] {

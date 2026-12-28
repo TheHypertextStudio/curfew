@@ -16,6 +16,7 @@ protocol WidgetMirrorSink: AnyObject {
     func write(settings: CurfewSettings) throws
     func write(enforcement snapshot: WidgetEnforcementSnapshot) throws
     func reloadTimelines()
+    func reloadControls()
 }
 
 /// Everything the widget computes its timeline from, as the app sees it on
@@ -100,6 +101,13 @@ struct WidgetPublication {
             && Self.sameMinute(evaluation.unlockDate, other.evaluation.unlockDate)
     }
 
+    /// Whether the Control Center control shows the same state and minute.
+    /// Control Center does not run a timeline, so minute ticks refresh the
+    /// control without spending desktop widget timeline reloads.
+    func controlDrawsLike(_ other: WidgetPublication) -> Bool {
+        drawsLike(other) && evaluation.minutesRemaining == other.evaluation.minutesRemaining
+    }
+
     /// The `curfew.status` vocabulary, so the widget reads the same labels an
     /// AI assistant would.
     private static func token(_ phase: EnforcementPhase) -> String {
@@ -136,13 +144,18 @@ final class WidgetMirror {
         self.sink = sink
     }
 
-    /// Publishes `publication` unless the widget already shows the same.
+    /// Publishes `publication` unless the widget and Control Center already
+    /// show the same state.
     func publish(_ publication: WidgetPublication) {
-        if let published, published.drawsLike(publication) {
+        let desktopChanged = published.map { !$0.drawsLike(publication) } ?? true
+        let controlChanged = published.map { !$0.controlDrawsLike(publication) } ?? true
+        guard desktopChanged || controlChanged else {
             return
         }
         do {
-            try sink.write(settings: publication.settings)
+            if desktopChanged {
+                try sink.write(settings: publication.settings)
+            }
             try sink.write(enforcement: publication.snapshot)
         } catch {
             // Left unpublished so the next tick tries again; logged once per
@@ -159,7 +172,12 @@ final class WidgetMirror {
         }
         lastFailure = nil
         published = publication
-        sink.reloadTimelines()
+        if desktopChanged {
+            sink.reloadTimelines()
+        }
+        if controlChanged {
+            sink.reloadControls()
+        }
     }
 
     /// Republishes on the next tick even if nothing the app sees changed.
@@ -203,6 +221,9 @@ final class SystemWidgetMirrorSink: WidgetMirrorSink {
 
     func reloadTimelines() {
         WidgetCenter.shared.reloadTimelines(ofKind: CurfewWidgetIdentity.kind)
+    }
+
+    func reloadControls() {
         ControlCenter.shared.reloadControls(ofKind: CurfewWidgetIdentity.controlKind)
     }
 }
