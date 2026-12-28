@@ -1,14 +1,6 @@
 import CurfewAtmosphere
 import SwiftUI
 
-/// A rectangle in the Horizon scene's unit frame, y up.
-struct HorizonUnitRegion: Equatable {
-    var minX: Double
-    var maxX: Double
-    var minY: Double
-    var maxY: Double
-}
-
 /// Where Today's text sits over the sky, in the scene's unit frame: the
 /// numerals (or a statement), the line under them, the one thing where it
 /// sits in the sky, and the actions.
@@ -97,102 +89,30 @@ extension TodayMetrics {
 /// actually drawn.
 enum TodaySkyLegibility {
     /// Warm white, the ink over the sky.
-    static let ink = HorizonRGB(0.99, 0.97, 0.94)
+    static let ink = HorizonLegibility.ink
     /// Large numerals and headlines.
-    static let largeTextRatio = 3.0
+    static let largeTextRatio = HorizonLegibility.largeTextRatio
     /// Every other line, and button labels.
-    static let textRatio = 4.5
+    static let textRatio = HorizonLegibility.textRatio
     /// The furthest an anti-aliased band edge can lift the ramp position
     /// above the brightness under it: the shader's widest edge, in bands.
-    static let margin = 0.45 / Double(HorizonGeometry.bandCount)
+    static let margin = HorizonLegibility.margin
     /// How far the glow's dome reaches past the text block, as multiples of
     /// the block's half-width and half-height.
-    static let reach = (across: 2.1, above: 2.25)
+    static let reach = HorizonLegibility.reach
 
     /// The hush for Today's text on a sky of `size` at this moment.
     static func hush(
         for frame: HorizonFrame, size: CGSize, regions: TodayTextRegions,
         palette: HorizonPalette = .standard
     ) -> HorizonHush {
-        guard size.width > 0, size.height > 0 else { return .none }
-        let aspect = Double(size.width / size.height)
-        let shape = dome(for: regions.block, aspect: aspect)
-        let limits = regions.needs.map { need in
-            Limit(
-                points: grid(in: need.region),
-                level: brightestPosition(for: frame, ratio: need.ratio, palette: palette) - margin
-            )
-        }
-        func measure(glow: Double) -> Measure {
-            var trial = shape
-            trial.glow = glow
-            return Measure(limits: limits, frame: frame, aspect: aspect, hush: trial)
-        }
-        if measure(glow: 0).scale >= 1 {
-            return .none
-        }
-        var result = shape
-        if measure(glow: 1).scale < 1 {
-            result.glow = 1
-        } else {
-            var low = 0.0
-            var high = 1.0
-            for _ in 0 ..< 14 {
-                let middle = (low + high) / 2
-                if measure(glow: middle).scale >= 1 {
-                    high = middle
-                } else {
-                    low = middle
-                }
-            }
-            result.glow = high
-        }
-        let measured = measure(glow: result.glow)
-        if measured.scale < 1 {
-            result.scale = measured.scale
-            result.knee = measured.brightest
-        }
-        return result
-    }
-
-    /// The glow's dome over the text block, with nothing taken out yet.
-    private static func dome(for block: HorizonUnitRegion, aspect: Double) -> HorizonHush {
-        HorizonHush(
-            centre: HorizonPoint(
-                x: (block.minX + block.maxX) / 2,
-                y: (block.minY + block.maxY) / 2
-            ),
-            radiusX: (block.maxX - block.minX) / 2 * aspect * reach.across,
-            radiusY: (block.maxY - block.minY) / 2 * reach.above,
-            glow: 0, scale: 1, knee: 1
+        HorizonLegibility.hush(
+            for: frame,
+            size: size,
+            block: regions.block,
+            needs: regions.needs.map { HorizonLegibility.Need(region: $0.region, ratio: $0.ratio) },
+            palette: palette
         )
-    }
-
-    /// Points under one piece of text and the brightest level they may reach.
-    private struct Limit {
-        var points: [HorizonPoint]
-        var level: Double
-    }
-
-    /// The brightest level under the text for one hush, and the scale that
-    /// brings every point down to its limit.
-    private struct Measure {
-        var brightest = 0.0
-        var scale = 1.0
-
-        init(limits: [Limit], frame: HorizonFrame, aspect: Double, hush: HorizonHush) {
-            for limit in limits {
-                for point in limit.points {
-                    let level = HorizonField.brightness(
-                        at: point, aspect: aspect, frame: frame, hush: hush
-                    )
-                    self.brightest = max(brightest, level)
-                    if level > limit.level {
-                        self.scale = min(scale, max(limit.level, 0) / level)
-                    }
-                }
-            }
-        }
     }
 
     /// The brightest ramp position whose colour still gives warm white
@@ -200,57 +120,22 @@ enum TodaySkyLegibility {
     static func brightestPosition(
         for frame: HorizonFrame, ratio: Double, palette: HorizonPalette = .standard
     ) -> Double {
-        func passes(_ position: Double) -> Bool {
-            let color = palette.ramp(position, elevation: frame.elevation + (position - 0.5) * 0.24)
-            return contrast(ink, color) >= ratio
-        }
-        guard passes(0) else { return 0 }
-        var low = 0.0
-        var high = 1.0
-        if passes(high) {
-            return high
-        }
-        for _ in 0 ..< 20 {
-            let middle = (low + high) / 2
-            if passes(middle) {
-                low = middle
-            } else {
-                high = middle
-            }
-        }
-        return low
+        HorizonLegibility.brightestPosition(for: frame, ratio: ratio, palette: palette)
     }
 
     /// A 25 by 13 grid of points over `region`.
     static func grid(in region: HorizonUnitRegion) -> [HorizonPoint] {
-        var points: [HorizonPoint] = []
-        points.reserveCapacity(25 * 13)
-        for column in 0 ... 24 {
-            for row in 0 ... 12 {
-                points.append(HorizonPoint(
-                    x: region.minX + (region.maxX - region.minX) * Double(column) / 24,
-                    y: region.minY + (region.maxY - region.minY) * Double(row) / 12
-                ))
-            }
-        }
-        return points
+        HorizonLegibility.grid(in: region)
     }
 
     /// Relative luminance of an sRGB colour.
     static func luminance(_ color: HorizonRGB) -> Double {
-        func channel(_ value: Double) -> Double {
-            let clamped = min(max(value, 0), 1)
-            return clamped <= 0.04045 ? clamped / 12.92 : pow((clamped + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * channel(color.red) + 0.7152 * channel(color.green)
-            + 0.0722 * channel(color.blue)
+        HorizonLegibility.luminance(color)
     }
 
     /// WCAG contrast ratio between two sRGB colours.
     static func contrast(_ first: HorizonRGB, _ second: HorizonRGB) -> Double {
-        let one = luminance(first)
-        let two = luminance(second)
-        return (max(one, two) + 0.05) / (min(one, two) + 0.05)
+        HorizonLegibility.contrast(first, second)
     }
 }
 

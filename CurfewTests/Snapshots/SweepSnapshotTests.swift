@@ -174,9 +174,16 @@ import CurfewKit
         private static func widgetCard(
             _ presentation: CurfewWidgetPresentation,
             size: CurfewWidgetFace.Size,
-            isFullColor: Bool = true
+            isFullColor: Bool = true,
+            tintedLight: Bool = false
         ) -> some View {
             let width: CGFloat = size == .small ? 158 : 332
+            let fill: Color = isFullColor
+                ? .clear
+                : (tintedLight ? Color.white.opacity(0.72) : Color.white.opacity(0.14))
+            let stroke: Color = isFullColor
+                ? Color.white.opacity(0.10)
+                : (tintedLight ? Color.black.opacity(0.08) : Color.white.opacity(0.20))
             return CurfewWidgetFace(
                 presentation: presentation,
                 size: size,
@@ -184,13 +191,13 @@ import CurfewKit
                 includesBackground: true
             )
             .frame(width: width, height: 158)
-            .background(isFullColor ? Color.clear : Color.white.opacity(0.08))
+            .background(fill)
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(Color.white.opacity(isFullColor ? 0.16 : 0.24), lineWidth: 0.75)
+                    .stroke(stroke, lineWidth: 0.75)
             )
-            .shadow(color: .black.opacity(0.28), radius: 8, y: 3)
+            .shadow(color: .black.opacity(tintedLight ? 0.10 : 0.28), radius: 8, y: 3)
         }
 
         private static func widgetMatrixPhases(
@@ -342,14 +349,14 @@ import CurfewKit
                 matrixSectionLabel("Tinted / Monochrome Mode")
                 HStack(spacing: 12) {
                     VStack(spacing: 6) {
-                        widgetCard(working, size: .small, isFullColor: false)
+                        widgetCard(working, size: .small, isFullColor: false, tintedLight: true)
                             .environment(\.colorScheme, .light)
                             .padding(8)
                             .background(Color(white: 0.90), in: RoundedRectangle(cornerRadius: 26))
                         caption("Light desktop")
                     }
                     VStack(spacing: 6) {
-                        widgetCard(locked, size: .small, isFullColor: false)
+                        widgetCard(locked, size: .small, isFullColor: false, tintedLight: false)
                             .environment(\.colorScheme, .dark)
                             .padding(8)
                             .background(Color(white: 0.16), in: RoundedRectangle(cornerRadius: 26))
