@@ -20,18 +20,7 @@
     final class DestinationSnapshotTests: XCTestCase {
         func testRenderCurrentMarketingScreens() throws {
             let directory = try Self.snapshotsDirectory()
-            let model = Self.demoModel()
-            model.automaticScheduleEnabled = true
-            var varied = WeeklySchedule.standardNineToFive
-            if var friday = varied.rules[.friday] {
-                friday.lockMinutes = 16 * 60
-                varied.rules[.friday] = friday
-            }
-            if var wednesday = varied.rules[.wednesday] {
-                wednesday.lockMinutes = 17 * 60 + 30
-                varied.rules[.wednesday] = wednesday
-            }
-            model.settings.schedule = varied
+            let model = Self.marketingScheduleModel()
             try renderHosted(
                 JournalView().environment(model),
                 named: "marketing-journal", width: 1080, height: 720, to: directory
@@ -50,16 +39,7 @@
                 named: "marketing-schedule-dark", width: 1080, height: 720,
                 appearance: .darkAqua, to: directory
             )
-            let night = try XCTUnwrap(
-                Calendar.current.date(from: DateComponents(
-                    year: 2026,
-                    month: 11,
-                    day: 16,
-                    hour: 21,
-                    minute: 41
-                ))
-            )
-            let locked = LockSnapshotTests.lockedModel(now: night)
+            let locked = try Self.marketingLockedModel()
             try renderHosted(
                 LockSnapshotTests.lockWindow(locked),
                 named: "marketing-lockout-dark", width: 1280, height: 960,
@@ -319,6 +299,40 @@
                 withIntermediateDirectories: true
             )
             return directory
+        }
+    }
+
+    private extension DestinationSnapshotTests {
+        /// Builds the demo model used for marketing schedule captures with automatic locks enabled
+        /// and distinct Wednesday/Friday end times.
+        static func marketingScheduleModel() -> CurfewAppModel {
+            let model = demoModel()
+            model.automaticScheduleEnabled = true
+            var varied = WeeklySchedule.standardNineToFive
+            if var friday = varied.rules[.friday] {
+                friday.lockMinutes = 16 * 60
+                varied.rules[.friday] = friday
+            }
+            if var wednesday = varied.rules[.wednesday] {
+                wednesday.lockMinutes = 17 * 60 + 30
+                varied.rules[.wednesday] = wednesday
+            }
+            model.settings.schedule = varied
+            return model
+        }
+
+        /// Builds the locked demo model pinned to 9:41 PM before the morning unlock window.
+        static func marketingLockedModel() throws -> CurfewAppModel {
+            let night = try XCTUnwrap(
+                Calendar.current.date(from: DateComponents(
+                    year: 2026,
+                    month: 11,
+                    day: 16,
+                    hour: 21,
+                    minute: 41
+                ))
+            )
+            return LockSnapshotTests.lockedModel(now: night)
         }
     }
 #endif
