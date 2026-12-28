@@ -243,6 +243,44 @@ struct CurfewWidgetTimelineTests {
         #expect(try #require(built.moment(at: at(22, 50, 20))).phase == "locked")
     }
 
+    @Test("The sun is measured against the whole waking day")
+    func sunMeasuresTheWakingDay() throws {
+        let shown = try #require(timeline(at(14, 43)).moment(at: at(14, 43)))
+        #expect(shown.dayMinutes == 17 * 60)
+        let presentation = CurfewWidgetPresentation(
+            phase: shown.phase, minutesRemaining: shown.minutesRemaining,
+            lockDate: shown.lockDate, unlockDate: shown.unlockDate,
+            dayMinutes: shown.dayMinutes
+        )
+        let height = try #require(presentation.sunHeight)
+        #expect(abs(height - 437.0 / 1020.0) < 0.001)
+    }
+}
+
+/// Covers override releases past unlock and hours-mode idle pause behavior.
+struct CurfewWidgetOverrideTimelineTests {
+    private static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles") ?? .gmt
+        return calendar
+    }()
+
+    private let nightly = WeeklySchedule(
+        rules: Dictionary(uniqueKeysWithValues: Weekday.allCases.map {
+            ($0, DayRule(isDayOff: false, lockMinutes: 22 * 60, unlockMinutes: 5 * 60))
+        })
+    )
+
+    private func at(_ hour: Int, _ minute: Int, _ second: Int = 0, day: Int = 11) -> Date {
+        Self.calendar.date(from: DateComponents(
+            year: 2026, month: 12, day: day, hour: hour, minute: minute, second: second
+        )) ?? .distantPast
+    }
+
+    private func timeline(_ now: Date, live: CurfewWidgetLiveState) -> CurfewWidgetTimeline {
+        CurfewWidgetTimeline(now: now, schedule: nightly, live: live, calendar: Self.calendar)
+    }
+
     @Test("An override extending past scheduled unlock keeps the widget unlocked until it ends")
     func overridePastUnlockShowsReleased() throws {
         let releaseEnd = at(7, 30, day: 12)
@@ -316,18 +354,5 @@ struct CurfewWidgetTimelineTests {
         let morning = try #require(built.moment(at: unlock))
         #expect(morning.isCountdownPaused == false)
         #expect(morning.countdownRange != nil)
-    }
-
-    @Test("The sun is measured against the whole waking day")
-    func sunMeasuresTheWakingDay() throws {
-        let shown = try #require(timeline(at(14, 43)).moment(at: at(14, 43)))
-        #expect(shown.dayMinutes == 17 * 60)
-        let presentation = CurfewWidgetPresentation(
-            phase: shown.phase, minutesRemaining: shown.minutesRemaining,
-            lockDate: shown.lockDate, unlockDate: shown.unlockDate,
-            dayMinutes: shown.dayMinutes
-        )
-        let height = try #require(presentation.sunHeight)
-        #expect(abs(height - 437.0 / 1020.0) < 0.001)
     }
 }
