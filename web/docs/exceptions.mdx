@@ -3,40 +3,46 @@ title: Extensions and emergency overrides
 description: Request more time before lockout or deliberately regain temporary access after it begins.
 ---
 
-Set weekly extension and override budgets in **Settings → Lockout**.
+Set weekly extension and override budgets in **Settings → Warnings and limits →
+More time and overrides**.
 
-|              | Extension                                              | Emergency override                                            |
-| ------------ | ------------------------------------------------------ | ------------------------------------------------------------- |
-| When         | Before lockout, when the extension action is available | During lockout                                                |
-| Result       | Pushes back the stopping time                          | Temporarily restores access                                   |
-| Confirmation | Hold the extension button                              | Write a reason, wait through a cooldown, then hold to confirm |
+|              | Extension                                         | Emergency override                                            |
+| ------------ | ------------------------------------------------- | ------------------------------------------------------------- |
+| When         | Before lockout (30- and 15-minute warning stages) | During lockout                                                |
+| Result       | Pushes back the stopping time                     | Temporarily restores access                                   |
+| Confirmation | Hold the extension button for two seconds         | Write a reason, wait through a cooldown, then hold to confirm |
 
 ## Request an extension
 
-1. Check **Today** or the warning screen for the extension action and remaining
-   budget.
-2. Read the duration on the button.
-3. Hold it for the displayed time until confirmation completes.
+1. Check **Today**, the menu bar card, the warning notice, or notification actions for the extension button and remaining budget.
+2. Read the duration on the button (default 15 minutes).
+3. Hold it for **two seconds** until confirmation completes.
 4. Check that the stopping time moved and your remaining budget decreased.
 
-Extensions require available weekly budget.
+Extensions require available weekly budget (default 3 per week).
 
 ## Use an emergency override
 
 1. On the lockout screen, choose **Need to get back in?**.
-2. Write a reason of at least **50 characters** explaining why you need access.
+2. Write a reason of at least **50 characters** explaining why you need access (up to 500 characters).
 3. Wait for the **five-minute cooldown**.
-4. Read the access duration and budget consequence, then hold the confirmation
-   button for **three seconds**.
+4. Read the access duration (default 30 minutes) and budget consequence, then hold the confirmation button for **three seconds**.
 
-When granted, the override consumes one available override and is recorded in
-your activity. Lockout resumes when temporary access ends. Overrides require
-available weekly budget.
+When granted, the override consumes one available override (default 2 per week)
+and is recorded in your activity. With a connected Curfew Account, the early
+unlock and reason sync encrypted to your other devices and appear in the
+Journal, `curfew-ctl activity`, and `curfew_activity`. Lockout resumes when
+temporary access ends.
 
 ## Set budgets before you need them
 
-Open **Settings → Lockout**. Choose weekly
-limits, extension duration, override duration, and **Resets on**.
+Open **Settings → Warnings and limits → More time and overrides**. Configure
+**More time per week**, **Length of more time**, **Overrides per week**,
+**Length of an override**, and **Week starts on**.
 
-An assistant can request supported changes under your [consent policy](/mcp-guide).
-Complete emergency overrides on the lockout screen.
+Lowering a weekly limit applies right away. Raising a weekly limit waits
+**24 hours** (and waits until lockout ends if the Mac is locked).
+
+An assistant can request supported extensions under your
+[consent policy](/mcp-guide). Complete emergency overrides on the lockout
+screen.

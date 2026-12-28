@@ -1,6 +1,6 @@
 ---
 title: Install and set up Curfew
-description: Install Curfew on macOS, choose your first schedule, and grant the permissions needed for lockout.
+description: Install Curfew on macOS, complete the guided setup, and grant the permissions needed for lockout.
 ---
 
 Curfew requires **macOS 26 or later**. Check the
@@ -9,26 +9,38 @@ work before setup.
 
 ## Install the app
 
-1. Download Curfew from the [download page](https://thecurfew.app/download).
+1. Download Curfew from the [download page](https://thecurfew.app/download), or install with Homebrew:
+
+```sh
+brew install --cask thehypertextstudio/tap/curfew
+```
+
 2. Open the disk image and drag **Curfew** into **Applications**.
-3. Open Curfew from Applications. Setup opens by itself and takes three steps.
+3. Open Curfew from Applications. Guided setup opens automatically.
 
 For Curfew Plus, follow the [activation and restore instructions](/licensing).
+For Android (beta), see the [Android guide](/android).
 
-![Curfew's setup window opens on its first step.](/images/setup.png)
+![Curfew's setup window on its welcome screen.](/images/setup.png)
 
-## Step 1: choose your curfew
+## Walk through setup
 
-Setup asks **When should this Mac close for the night?** Set the curfew time,
-the unlock time and the days that lock. They start from the current default
-schedule. Choose **Use this schedule** to turn on scheduled locks, or the small
-**No schedule yet** link to leave automatic locks off. Authorized remote locks
-can still apply. You can change times and days later in
-[schedule settings](/schedules).
+Setup guides you through 12 screens and saves your place if you close it early:
 
-## Step 2: allow access
+1. **Sign in to Curfew** — sign in to a Curfew Account, choose **Use on this Mac only**, or enter a license key.
+2. **Welcome** — introduces how Curfew ends your work day.
+3. **What Curfew does** — explains warnings, lockout, and morning unlock.
+4. **When should your day end?** — pick a preset pattern and curfew time. Choose **Use this schedule** to turn on scheduled locks, or **No schedule yet** to leave automatic locks off. Authorized remote locks can still apply.
+5. **At curfew, a few questions** — turn on optional evening reflection prompts.
+6. **When should your day start?** — set your unlock time and optional morning questions for [Sunrise](/sunrise).
+7. **Let Curfew lock this Mac** — grant **Accessibility** access (required).
+8. **When should warnings start?** — pick your warning intervals.
+9. **Two more. Both optional.** — allow **Notifications** and install the **Curfew helper**.
+10. **Start work blocks from your tools** — connect Docket or Calendar for [work blocks](/work-blocks).
+11. **Keep Curfew running** — enable Open at login and menu bar visibility.
+12. **You're set** — shows when Curfew locks next. Choose **Preview the lock** to see the lock screen without locking, or **Open Curfew** to go to **Today**.
 
-Each item says why it is needed and shows its current state.
+## Permissions
 
 **Accessibility is required.** Curfew uses it to block dismissal shortcuts
 while this Mac is locked. Choose **Open System Settings**. A small panel opens
@@ -38,37 +50,24 @@ turn it on. macOS calls this **Device Control and Data Access**, or
 **Accessibility** on versions that use that name. Curfew Dev is a separate
 build. Setup moves on by itself the moment access is granted.
 
-**Notifications are optional.** Choose **Allow** to hear about curfew 30, 15, 5
-and 1 minute ahead. Curfew does not ask again after setup.
+**Notifications are optional.** Choose **Allow** to hear about curfew 30, 15, 5,
+2, and 1 minute ahead. Curfew does not ask again after setup.
 
 **The Curfew helper is optional.** Choose **Install** so this Mac stays locked if
 Curfew is quit; macOS asks for an administrator password. Without it, force
-quitting Curfew ends the lock early. You can install it later in
-**Settings → Protection**, where **Background recovery** and **Background
-protection** show its current state.
+quitting Curfew ends the lock early. Check its state later under **Settings →
+Protection → Curfew helper** (**General** in earlier versions).
 
 <Warning>
   If your curfew has already started, Curfew asks you to confirm before setup finishes, because
   finishing locks this Mac right away. Save your work first.
 </Warning>
 
-## Step 3: you're set
+## Reopen setup or adjust settings
 
-Setup states when Curfew locks next, such as tonight at your curfew time.
-**Preview the lock** shows the lock for a few seconds; nothing locks, and
-**End preview** or Escape closes it.
-
-One optional offer follows, **Curfew on your other devices**: **Get Curfew
-Plus** opens pricing, and **Sign in** is for people who already have it.
-**Skip** closes setup and opens **Today**.
-
-If you close setup early, it opens again at the same step the next time Curfew
-starts.
-
-Open **Settings → Protection → Continue Setup…** to resume setup, or
-**Review Setup…** after completing it.
-Use **General** in earlier versions.
-Change your curfew in **Schedule**, warnings in **Settings → Lockout**, and
-exception budgets in **Settings → Lockout**.
+Open **Settings → Protection → Continue setup…** to resume setup, or
+**Review setup…** after completing it. Change your curfew in **Schedule**,
+warnings and exception budgets in **Settings → Warnings and limits**, and
+morning unlock in **Settings → Sunrise**.
 
 If setup will not continue, follow [setup troubleshooting](/troubleshooting).

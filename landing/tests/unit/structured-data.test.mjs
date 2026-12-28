@@ -22,7 +22,10 @@ test('the home page describes Curfew as a free macOS app on its own site', () =>
   assert.equal(app.publisher.name, 'Hypertext Studio');
   assert.ok(app.screenshot.startsWith(`${siteOrigin}/`));
   assert.deepEqual(app.offers, [{ '@type': 'Offer', price: '0', priceCurrency: 'USD' }]);
-  assert.match(home, /One schedule across your devices\. Coming soon\./);
+  assert.match(
+    home.replace(/\s+/g, ' '),
+    /End-to-end encrypted sync across your Macs and Android phone \(beta\), plus widgets\. Coming soon\./,
+  );
 });
 
 test('the FAQ data repeats exactly the questions the page shows', () => {

@@ -1,44 +1,52 @@
 ---
-title: Sync your Macs
-description: Use the same Curfew schedule on your Macs and check whether iCloud has finished syncing.
+title: Sync across your devices
+description: Sync weekly schedules, reflections, checkpoints, morning unlocks, and early unlocks with end-to-end encryption.
 ---
 
 <Note>
-  iCloud sync is not available yet. It will require an active Plus license. Curfew 0.0.17 can
-  connect a Mac to a Curfew Account, but that connection does not sync schedules. Compare the active
-  schedule on each Mac separately.
+  Cross-platform sync is part of [Curfew Plus](/licensing), which is not on sale yet. It is
+  previewed during the Curfew Account and [Android beta](/android).
 </Note>
 
-Each Mac needs a version that supports iCloud sync, an active Plus license,
-and the same Apple Account signed in to iCloud. Sync requires an internet connection.
+**Curfew Account Sync** connects your Macs and Android phones with end-to-end
+encryption. Hypertext Studio stores only ciphertext and cannot read your
+settings, reflections, checkpoints, or unlock reasons.
 
-## Set up each Mac
+## What syncs
 
-1. Install the supported Curfew release and complete setup on each Mac.
-2. [Activate Plus](/licensing) on each one.
-3. In macOS System Settings, confirm the same Apple Account is signed in and
-   iCloud is available on each Mac.
-4. Open **Curfew → Settings → Account** and check **iCloud Sync**.
-5. Wait for **Last synced**, then compare the active schedule on your Macs.
+- **Weekly schedule** — repeating bedtimes, curfews, and wake times across Mac and Android. Schedules never toggle an alarm on or off remotely, and loosening a bedtime or alarm due within 24 hours is blocked by the cooldown guard.
+- **Reflections and checkpoints** — Mac morning/evening reflections and Android scheduled checkpoints share the same encrypted checkpoint format.
+- **Morning unlocks** — answering or leaving the Sunrise screen on one device opens your other signed-in devices and stops ringing phone alarms.
+- **Early-unlock history** — emergency overrides, work-block exits, alarm owner recoveries, and `break-glass` releases sync with their reasons to Journal, Android history, `curfew-ctl activity`, and `curfew_activity`.
 
-Sync runs automatically. **Devices** shows each Mac's last reported activity.
+## Unlock without internet (Nearby Unlock)
 
-## While a Mac is offline
+When devices signed in to the same account share a local Wi-Fi or Ethernet
+network with no internet access, they exchange fixed-size AES-256-GCM UDP
+packets keyed from your account root key via HKDF-SHA256. A morning unlock on
+one device still opens your other devices and stops ringing alarms on the same
+network. On macOS, check **Settings → Account → Unlock without internet** and
+allow local network access when macOS asks.
 
-An offline Mac uses its saved schedule and receives updates when it reconnects.
-Check **Last synced** on each Mac after changing your schedule.
+## Set up sync on each device
 
-Schedule changes follow the [cooldown rules](/schedules). Written reflection
-answers stay on each Mac.
+1. Sign in or create a Curfew Account in **Settings → Account** on macOS, or **Settings → Account** on Android.
+2. Save your **recovery codes** and separate **Curfew Recovery Key**. Recovery codes restore sign-in; your Recovery Key decrypts synced settings.
+3. On each additional device, sign in to the same account and approve it in your account portal or with your Recovery Key.
+4. Check **Settings → Account** for connection state and last sync time.
+
+## While a device is offline
+
+An offline device enforces its saved schedule and applies pending updates when
+it reconnects. Schedule edits follow the [cooldown rules](/schedules).
 
 ## If sync is not working
 
-- **No iCloud Sync panel:** check that your Curfew version supports the feature.
-- **iCloud unavailable:** sign in to iCloud in System Settings on that Mac.
-- **Sync failed:** check the connection and displayed error, then reopen Curfew.
-- **One Mac is missing or stale:** open Curfew on it, reconnect, and wait for a
-  successful sync report.
+- **Connection failed:** verify your internet connection (or local Wi-Fi for Nearby Unlock) and check **Settings → Account** for the displayed error.
+- **Recovery Key rejected:** make sure you entered the 256-bit Curfew Recovery Key from the device that created the account, not a sign-in recovery code.
+- **One device is stale:** open Curfew on it and wait for it to reconnect.
 
-If schedules still differ after successful sync, contact
-[hello@hypertext.studio](mailto:hello@hypertext.studio) with both app versions
-and sync messages. Keep license keys and journal entries private.
+If devices still differ after reconnecting, email
+[support@thecurfew.app](mailto:support@thecurfew.app) with both app versions
+and OS versions. Keep recovery codes, Recovery Keys, license keys, and journal
+entries private.

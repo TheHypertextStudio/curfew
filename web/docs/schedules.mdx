@@ -1,38 +1,46 @@
 ---
 title: Set your schedule
-description: Choose when work ends and resumes, set days off, and understand why schedule edits may take time.
+description: Choose when curfew starts and unlocks, set days off, and understand why schedule edits may take time.
 ---
 
-Open **Schedule** to set when work ends and resumes each day.
+Open **Schedule** (`⌘2`) to set when curfew starts and unlocks each day.
 
-![The Schedule view shows per-day Work ends and Work resumes times, Day off switches, and Time, Hours, or Both triggers.](/images/schedule.png)
+![The Schedule view shows Presets, Weekly schedule rows with Curfew and Unlocks times, Day off switches, and Use for every day.](/images/schedule.png)
 
 ## Set a work window
 
-1. Start from a preset, or edit a day in **Weekly Schedule**.
-2. Set **Work ends** to your stopping time.
-3. Set **Work resumes** to the time you can use the Mac again.
-4. Turn on **Day off** for days off. Use **Apply to all** to copy a day's rule.
-5. Read the schedule summary and any **Pending Change** message.
+1. Pick a preset (**9 to 5**, **Startup hours**, or **Half day**), or edit a day in **Weekly schedule**.
+2. Set **Curfew** to your stopping time.
+3. Set **Unlocks** to the time you can use the Mac again.
+4. Turn on **Day off** for days off. Use **Use for every day** to copy a day's rule.
+5. Read the schedule summary and any **Waiting to apply** notice.
 
-Work ending at 6 PM and resuming at 9 AM creates an overnight boundary.
+Curfew defaults for each preset:
 
-## Choose what triggers lockout
+| Preset        | Weekdays          | Weekends |
+| ------------- | ----------------- | -------- |
+| 9 to 5        | 6:00 PM → 8:00 AM | Day off  |
+| Startup hours | 8:00 PM → 8:00 AM | Day off  |
+| Half day      | 1:00 PM → 8:00 AM | Day off  |
 
-The **Trigger** control offers a fixed stopping time, an hours limit, or both.
-With both, reaching either limit ends your session. Check **Today** for the
-next boundary.
+Fresh installs start with a 10:00 PM → 6:00 AM weekday schedule and weekends off.
+
+## Choose when this Mac locks
+
+Open **When this Mac locks** at the bottom of **Weekly schedule** to choose a
+week-wide mode: **At curfew**, **After hours worked**, or **Whichever comes
+first**. Check **Today** (`⌘1`) for the next boundary.
 
 ## When changes take effect
 
-| Change                                                        | Earliest application                  |
-| ------------------------------------------------------------- | ------------------------------------- |
-| Later stopping time, earlier resume time, or adding a day off | After a 24-hour cooldown              |
-| More restrictive schedule without loosening another day       | At the start of the next calendar day |
-| Changing the trigger mode                                     | After a 24-hour cooldown              |
+| Change                                                                       | Earliest application                  |
+| ---------------------------------------------------------------------------- | ------------------------------------- |
+| Later curfew, earlier unlock, adding a day off, or raising an hours limit    | After a 24-hour cooldown              |
+| Earlier curfew, later unlock, removing a day off, or lowering an hours limit | At the start of the next calendar day |
+| Changing **When this Mac locks**                                             | After a 24-hour cooldown              |
 
 An edit that loosens one day and tightens another uses the 24-hour cooldown.
 During lockout, more permissive changes wait until access resumes.
 
-Check **Pending Change** for the application time. For extra time today, use
+Check **Waiting to apply** for the application time. For extra time today, use
 an available [extension or override](/exceptions).
