@@ -205,6 +205,60 @@ struct CurfewWidgetTimelineTests {
         #expect(try #require(built.moment(at: at(22, 50, 20))).phase == "locked")
     }
 
+    @Test("An override extending past scheduled unlock keeps the widget unlocked until it ends")
+    func overridePastUnlockShowsReleased() throws {
+        let releaseEnd = at(7, 30, day: 12)
+        let live = CurfewWidgetLiveState(
+            phase: "working", minutesRemaining: 0,
+            lockDate: at(22, 0), unlockDate: at(5, 0, day: 12), updatedAt: at(22, 15),
+            deadline: nil, overrideUntil: releaseEnd
+        )
+        let built = timeline(at(22, 20), live: live)
+        let duringNight = try #require(built.moment(at: at(23, 0)))
+        #expect(duringNight.phase == "released")
+        #expect(duringNight.unlockDate == releaseEnd)
+
+        let pastScheduledUnlock = try #require(built.moment(at: at(6, 0, day: 12)))
+        #expect(pastScheduledUnlock.phase == "released")
+        #expect(pastScheduledUnlock.unlockDate == releaseEnd)
+
+        let afterRelease = try #require(built.moment(at: at(7, 30, day: 12)))
+        #expect(afterRelease.phase == "working")
+        #expect(afterRelease.lockDate == at(22, 0, day: 12))
+    }
+
+    @Test("A morning or break-glass release equal to unlock stays unlocked through the night")
+    func releaseUntilScheduledUnlockShowsReleased() throws {
+        let unlock = at(5, 0, day: 12)
+        let live = CurfewWidgetLiveState(
+            phase: "working", minutesRemaining: 0,
+            lockDate: at(22, 0), unlockDate: unlock, updatedAt: at(22, 10),
+            deadline: nil, overrideUntil: unlock
+        )
+        let built = timeline(at(22, 15), live: live)
+        let night = try #require(built.moment(at: at(23, 30)))
+        #expect(night.phase == "released")
+        #expect(night.unlockDate == unlock)
+
+        let morning = try #require(built.moment(at: unlock))
+        #expect(morning.phase == "working")
+        #expect(morning.lockDate == at(22, 0, day: 12))
+    }
+
+    @Test("A legacy working snapshot after curfew with no deadline stays unlocked until unlock")
+    func legacyWorkingAfterCurfewStaysReleased() throws {
+        let unlock = at(5, 0, day: 12)
+        let live = CurfewWidgetLiveState(
+            phase: "working", minutesRemaining: 0,
+            lockDate: at(22, 0), unlockDate: unlock, updatedAt: at(22, 5),
+            deadline: nil
+        )
+        let built = timeline(at(22, 15), live: live)
+        let night = try #require(built.moment(at: at(23, 0)))
+        #expect(night.phase == "released")
+        #expect(night.unlockDate == unlock)
+    }
+
     @Test("The sun is measured against the whole waking day")
     func sunMeasuresTheWakingDay() throws {
         let shown = try #require(timeline(at(14, 43)).moment(at: at(14, 43)))

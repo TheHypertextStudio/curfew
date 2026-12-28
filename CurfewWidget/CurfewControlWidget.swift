@@ -58,6 +58,8 @@ struct CurfewControlValueProvider: ControlValueProvider {
         switch phase {
         case "locked":
             Value(label: "Locked", symbolName: "lock.fill")
+        case "released":
+            Value(label: "Unlocked", symbolName: "lock.open")
         case "day_off":
             Value(label: "Day off", symbolName: "sun.max")
         default:

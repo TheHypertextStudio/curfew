@@ -22,6 +22,9 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
     /// that locks the Mac again tonight. Absent from files written before
     /// 0.0.27.
     public var deadline: Date?
+    /// End of an override or release that keeps the Mac unlocked past curfew
+    /// without re-locking tonight.
+    public var overrideUntil: Date?
 
     public init(
         phase: String,
@@ -30,7 +33,8 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         lockDate: Date?,
         unlockDate: Date?,
         updatedAt: Date,
-        deadline: Date? = nil
+        deadline: Date? = nil,
+        overrideUntil: Date? = nil
     ) {
         self.phase = phase
         self.minutesRemaining = minutesRemaining
@@ -39,6 +43,7 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         self.unlockDate = unlockDate
         self.updatedAt = updatedAt
         self.deadline = deadline
+        self.overrideUntil = overrideUntil
     }
 }
 
