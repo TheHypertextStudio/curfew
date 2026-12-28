@@ -1,9 +1,14 @@
 import type { ExtensionStatus } from './connection';
 
+export interface PopupAction {
+  label: string;
+  opens: 'setup' | 'app';
+}
+
 export interface PopupView {
   title: string;
   detail: string;
-  action: { label: string; opens: 'setup' | 'app' };
+  action: PopupAction;
 }
 
 function clock(date: string, locale?: string): string {

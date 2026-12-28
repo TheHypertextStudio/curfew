@@ -54,40 +54,71 @@ interface PreparedBrowserReview {
   justification: string;
 }
 
+export interface BrowserStorageDependency {
+  get(keys: string | string[] | null): Promise<Record<string, unknown>>;
+  set(items: Record<string, unknown>): Promise<void>;
+  remove(keys: string | string[]): Promise<void>;
+}
+
+export interface BrowserRuleID {
+  id: number;
+}
+
+export interface BrowserDynamicRulesUpdate {
+  removeRuleIds: number[];
+  addRules: DynamicRule[];
+}
+
+export interface BrowserRegexSupportOptions {
+  regex: string;
+  isCaseSensitive: boolean;
+}
+
+export interface BrowserRegexSupportResult {
+  isSupported: boolean;
+}
+
+export interface BrowserDynamicRulesDependency {
+  get(): Promise<BrowserRuleID[]>;
+  replace(update: BrowserDynamicRulesUpdate): Promise<void>;
+  isRegexSupported(options: BrowserRegexSupportOptions): Promise<BrowserRegexSupportResult>;
+}
+
+export interface BrowserTabURLUpdate {
+  url: string;
+}
+
+export interface BrowserTabsDependency {
+  update(tabId: number, update: BrowserTabURLUpdate): Promise<void>;
+  /** Resolves to null once the tab is closed. */
+  get(tabId: number): Promise<OpenTab | null>;
+  /** The tab in front in each window. */
+  active(): Promise<OpenTab[]>;
+  /** Opens a page in front, right after the given tab. */
+  openAfter(tab: OpenTab, url: string): Promise<number>;
+  activate(tabId: number): Promise<void>;
+  close(tabId: number): Promise<void>;
+}
+
+export interface BrowserNativeDependency {
+  send(hostName: string, request: Record<string, unknown>): Promise<unknown>;
+}
+
+export interface BrowserExpiryDependency {
+  schedule(date: Date | null): Promise<void>;
+}
+
+export interface BrowserRefreshDependency {
+  scheduleRecurring(periodMinutes: number): Promise<void>;
+}
+
 export interface BrowserControllerDependencies {
-  storage: {
-    get(keys: string | string[] | null): Promise<Record<string, unknown>>;
-    set(items: Record<string, unknown>): Promise<void>;
-    remove(keys: string | string[]): Promise<void>;
-  };
-  dynamicRules: {
-    get(): Promise<Array<{ id: number }>>;
-    replace(update: { removeRuleIds: number[]; addRules: DynamicRule[] }): Promise<void>;
-    isRegexSupported(options: {
-      regex: string;
-      isCaseSensitive: boolean;
-    }): Promise<{ isSupported: boolean }>;
-  };
-  tabs: {
-    update(tabId: number, update: { url: string }): Promise<void>;
-    /** Resolves to null once the tab is closed. */
-    get(tabId: number): Promise<OpenTab | null>;
-    /** The tab in front in each window. */
-    active(): Promise<OpenTab[]>;
-    /** Opens a page in front, right after the given tab. */
-    openAfter(tab: OpenTab, url: string): Promise<number>;
-    activate(tabId: number): Promise<void>;
-    close(tabId: number): Promise<void>;
-  };
-  native: {
-    send(hostName: string, request: Record<string, unknown>): Promise<unknown>;
-  };
-  expiry: {
-    schedule(date: Date | null): Promise<void>;
-  };
-  refresh: {
-    scheduleRecurring(periodMinutes: number): Promise<void>;
-  };
+  storage: BrowserStorageDependency;
+  dynamicRules: BrowserDynamicRulesDependency;
+  tabs: BrowserTabsDependency;
+  native: BrowserNativeDependency;
+  expiry: BrowserExpiryDependency;
+  refresh: BrowserRefreshDependency;
   extensionURL(path: string): string;
   now(): Date;
   randomID(): string;

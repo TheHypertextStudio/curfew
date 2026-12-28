@@ -2,12 +2,22 @@ import { workBlockProgress, workBlockTimeLeft } from './blocker-state';
 import type { ExtensionStatus } from './connection';
 import { popupView } from './popup-state';
 
+interface PopupRuntimeAPI {
+  sendMessage(message: Record<string, unknown>): Promise<unknown>;
+  getURL(path: string): string;
+}
+
+interface PopupTabCreateProperties {
+  url: string;
+}
+
+interface PopupTabsAPI {
+  create(tab: PopupTabCreateProperties): Promise<unknown>;
+}
+
 interface PopupChromeAPI {
-  runtime: {
-    sendMessage(message: Record<string, unknown>): Promise<unknown>;
-    getURL(path: string): string;
-  };
-  tabs: { create(tab: { url: string }): Promise<unknown> };
+  runtime: PopupRuntimeAPI;
+  tabs: PopupTabsAPI;
 }
 
 const chromeAPI = chrome as PopupChromeAPI;

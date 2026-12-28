@@ -111,11 +111,13 @@ export function siteNameFromHTML(html: string, hostname: string): string | null 
   return name;
 }
 
+export interface SiteNameStorage {
+  get(keys: string | string[] | null): Promise<Record<string, unknown>>;
+  set(items: Record<string, unknown>): Promise<void>;
+}
+
 export interface SiteNameDependencies {
-  storage: {
-    get(keys: string | string[] | null): Promise<Record<string, unknown>>;
-    set(items: Record<string, unknown>): Promise<void>;
-  };
+  storage: SiteNameStorage;
   fetchHomePage(origin: string, signal: AbortSignal): Promise<string>;
   now(): Date;
 }

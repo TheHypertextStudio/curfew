@@ -2,13 +2,18 @@ import type { AppConnection } from './connection';
 
 export type SetupAction = 'download' | 'open_app' | 'example' | 'remove';
 
+export interface SetupScreenAction {
+  label: string;
+  action: SetupAction;
+}
+
 export interface SetupScreen {
   title: string;
   body: string;
   /** What happens next, listed once there is nothing left to set up. */
   points?: string[];
-  primary: { label: string; action: SetupAction };
-  secondary?: { label: string; action: SetupAction };
+  primary: SetupScreenAction;
+  secondary?: SetupScreenAction;
   /** What happens to people's browsing, said once they are about to rely on it. */
   privacy?: string;
   /** Shown while the page keeps looking for Curfew by itself. */

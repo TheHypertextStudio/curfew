@@ -1,14 +1,20 @@
 import type { BrowserDestinationScope, BrowserPolicySnapshot } from './protocol';
 
+export interface DynamicRuleAction {
+  type: 'allow' | 'block';
+}
+
+export interface DynamicRuleCondition {
+  regexFilter: string;
+  isUrlFilterCaseSensitive: true;
+  resourceTypes: ['main_frame'];
+}
+
 export interface DynamicRule {
   id: number;
   priority: number;
-  action: { type: 'allow' | 'block' };
-  condition: {
-    regexFilter: string;
-    isUrlFilterCaseSensitive: true;
-    resourceTypes: ['main_frame'];
-  };
+  action: DynamicRuleAction;
+  condition: DynamicRuleCondition;
 }
 
 const blockRule: DynamicRule = {
