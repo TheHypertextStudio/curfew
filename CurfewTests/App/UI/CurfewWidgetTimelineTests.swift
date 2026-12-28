@@ -297,6 +297,27 @@ struct CurfewWidgetTimelineTests {
         #expect(night.unlockDate == unlock)
     }
 
+    @Test("A paused hours-mode snapshot holds remaining minutes with a lean timeline")
+    func pausedSnapshotHoldsMinutesWithoutLiveTimer() throws {
+        let unlock = at(5, 0, day: 12)
+        let live = CurfewWidgetLiveState(
+            phase: "working", minutesRemaining: 120,
+            lockDate: at(16, 0), unlockDate: unlock, updatedAt: at(14, 0),
+            deadline: at(16, 0), isCountdownPaused: true
+        )
+        let built = timeline(at(14, 5), live: live)
+        let paused = try #require(built.moment(at: at(14, 25)))
+        #expect(paused.phase == "working")
+        #expect(paused.minutesRemaining == 120)
+        #expect(paused.isCountdownPaused == true)
+        #expect(paused.countdownRange == nil)
+        #expect(built.moments.filter { $0.date < unlock }.count == 1)
+
+        let morning = try #require(built.moment(at: unlock))
+        #expect(morning.isCountdownPaused == false)
+        #expect(morning.countdownRange != nil)
+    }
+
     @Test("The sun is measured against the whole waking day")
     func sunMeasuresTheWakingDay() throws {
         let shown = try #require(timeline(at(14, 43)).moment(at: at(14, 43)))

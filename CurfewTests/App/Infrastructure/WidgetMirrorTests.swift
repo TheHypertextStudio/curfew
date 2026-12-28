@@ -189,6 +189,63 @@ struct WidgetMirrorTests {
         #expect(try #require(sink.snapshots.last).overrideUntil == extendedRelease)
     }
 
+    @Test("Hours-mode idle pauses once and suppresses per-minute deadline-drift reloads")
+    func hoursModeIdlePausesWithoutReloadSpam() throws {
+        let sink = RecordingWidgetMirrorSink()
+        let mirror = WidgetMirror(sink: sink)
+        let activeEval = CurfewEvaluation(
+            phase: .working, warningStage: .none, minutesRemaining: 120,
+            canRequestExtension: false, lockDate: at(16, 0),
+            unlockDate: at(5, 0, day: 12), trigger: .hours
+        )
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: activeEval, deadline: at(16, 0),
+            enforcementRunning: true, now: at(14, 0), calendar: calendar
+        ))
+        #expect(sink.reloads == 1)
+
+        // Entering idle triggers a single pause publication.
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: activeEval, deadline: at(16, 0),
+            isCountdownPaused: true, enforcementRunning: true,
+            now: at(14, 1), calendar: calendar
+        ))
+        #expect(sink.reloads == 2)
+        #expect(try #require(sink.snapshots.last).isCountdownPaused == true)
+
+        // Subsequent idle minutes shift the projected deadline forward without
+        // changing remaining work minutes, so WidgetKit stays quiet.
+        for minute in 2 ... 12 {
+            let shifted = at(16, minute)
+            let idleEval = CurfewEvaluation(
+                phase: .working, warningStage: .none, minutesRemaining: 120,
+                canRequestExtension: false, lockDate: shifted,
+                unlockDate: at(5, 0, day: 12), trigger: .hours
+            )
+            mirror.publish(WidgetPublication(
+                settings: .default, evaluation: idleEval, deadline: shifted,
+                isCountdownPaused: true, enforcementRunning: true,
+                now: at(14, minute), calendar: calendar
+            ))
+        }
+        #expect(sink.reloads == 2)
+
+        // Resuming from idle triggers one fresh publication with the live deadline.
+        let resumedDeadline = at(16, 13)
+        let resumedEval = CurfewEvaluation(
+            phase: .working, warningStage: .none, minutesRemaining: 120,
+            canRequestExtension: false, lockDate: resumedDeadline,
+            unlockDate: at(5, 0, day: 12), trigger: .hours
+        )
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: resumedEval, deadline: resumedDeadline,
+            isCountdownPaused: false, enforcementRunning: true,
+            now: at(14, 13), calendar: calendar
+        ))
+        #expect(sink.reloads == 3)
+        #expect(try #require(sink.snapshots.last).isCountdownPaused == false)
+    }
+
     @Test("Waking from sleep or a clock change republishes on the next tick")
     func invalidationRepublishes() {
         let sink = RecordingWidgetMirrorSink()

@@ -40,16 +40,20 @@ struct AppCoordinator: AppCoordinating {
             model.recordAuditAppLaunched(enforcementArmed: shouldStartEnforcement)
         }
 
-        // Always run the display clock so the countdown, sky, and health stay
-        // live even when enforcement isn't armed (Debug `just dev`, pre-
-        // onboarding, or Curfew off). Enforcement — the actual locking — stays
-        // gated behind `start()` below, so a disarmed app is live but never
-        // locks the Mac.
-        model.beginDisplayClock()
-
+        // Arm enforcement before starting the display clock so launch does not
+        // publish a disarmed widget snapshot milliseconds before the armed one.
+        // `beginDisplayClock()` still runs when enforcement stays disarmed or
+        // setup is incomplete, and is idempotent once `start()` owns the timer.
         if shouldStartEnforcement {
             model.start()
         }
+
+        // Always run the display clock so the countdown, sky, and health stay
+        // live even when enforcement isn't armed (Debug `just dev`, pre-
+        // onboarding, or Curfew off). Enforcement — the actual locking — stays
+        // gated behind `start()` above, so a disarmed app is live but never
+        // locks the Mac.
+        model.beginDisplayClock()
 
         if model.shouldOpenSettingsOnLaunch,
            CurfewLaunchBehavior.presentation(

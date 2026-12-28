@@ -14,6 +14,8 @@ struct CurfewWidgetLiveState: Equatable {
     /// End of an override or release that keeps the Mac unlocked past curfew
     /// without re-locking tonight.
     var overrideUntil: Date?
+    /// True when an hours-based countdown is paused while the user is idle.
+    var isCountdownPaused: Bool
 
     init(
         phase: String,
@@ -22,7 +24,8 @@ struct CurfewWidgetLiveState: Equatable {
         unlockDate: Date?,
         updatedAt: Date,
         deadline: Date? = nil,
-        overrideUntil: Date? = nil
+        overrideUntil: Date? = nil,
+        isCountdownPaused: Bool = false
     ) {
         self.phase = phase
         self.minutesRemaining = minutesRemaining
@@ -31,6 +34,7 @@ struct CurfewWidgetLiveState: Equatable {
         self.updatedAt = updatedAt
         self.deadline = deadline
         self.overrideUntil = overrideUntil
+        self.isCountdownPaused = isCountdownPaused
     }
 }
 
@@ -82,17 +86,20 @@ struct CurfewWidgetMoment: Equatable {
 struct CurfewWidgetForecast {
     private enum Window {
         case countdown(deadline: Date, unlock: Date)
+        case paused(minutesRemaining: Int, deadline: Date, unlock: Date)
         case released(until: Date)
         case dayOff
     }
 
     private enum LiveWindow {
         case countdown(deadline: Date, unlock: Date)
+        case paused(minutesRemaining: Int, deadline: Date, unlock: Date)
         case released(until: Date)
 
         var end: Date {
             switch self {
             case .countdown(_, let unlock): unlock
+            case .paused(_, _, let unlock): unlock
             case .released(let until): until
             }
         }
@@ -146,6 +153,17 @@ struct CurfewWidgetForecast {
                 unlockDate: unlock,
                 dayMinutes: dayMinutes(endingAt: deadline)
             )
+        case .paused(let minutes, let deadline, let unlock):
+            return CurfewWidgetMoment(
+                date: date,
+                phase: minutes <= warnsWithin ? "warning" : "working",
+                minutesRemaining: max(0, minutes),
+                lockDate: deadline,
+                unlockDate: unlock,
+                dayMinutes: dayMinutes(endingAt: deadline),
+                countdownRange: nil,
+                isCountdownPaused: true
+            )
         case .released(let until):
             return CurfewWidgetMoment(
                 date: date,
@@ -177,6 +195,8 @@ struct CurfewWidgetForecast {
         case .countdown(let deadline, _) where date < deadline:
             nextCountdownStep(after: date, deadline: deadline)
         case .countdown(_, let unlock):
+            unlock
+        case .paused(_, _, let unlock):
             unlock
         case .released(let until):
             until
@@ -216,6 +236,8 @@ struct CurfewWidgetForecast {
             )
         case .countdown(_, let unlock):
             unlock
+        case .paused(_, _, let unlock):
+            unlock
         case .released(let until):
             until
         case .dayOff:
@@ -230,6 +252,8 @@ struct CurfewWidgetForecast {
             return switch live {
             case .countdown(let deadline, let unlock):
                 .countdown(deadline: deadline, unlock: unlock)
+            case .paused(let minutes, let deadline, let unlock):
+                .paused(minutesRemaining: minutes, deadline: deadline, unlock: unlock)
             case .released(let until):
                 .released(until: until)
             }
@@ -283,6 +307,14 @@ struct CurfewWidgetForecast {
                 ?? (live.minutesRemaining > 0
                     ? live.updatedAt.addingTimeInterval(TimeInterval(live.minutesRemaining * 60))
                     : nil)
+            if live.isCountdownPaused {
+                let deadline = live.deadline ?? live.lockDate ?? now
+                return .paused(
+                    minutesRemaining: live.minutesRemaining,
+                    deadline: deadline,
+                    unlock: unlock
+                )
+            }
             if let deadline, deadline > now, deadline < unlock {
                 return .countdown(deadline: deadline, unlock: unlock)
             }

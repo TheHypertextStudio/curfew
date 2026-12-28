@@ -56,7 +56,8 @@ struct CurfewWidgetProvider: TimelineProvider {
                 unlockDate: $0.unlockDate,
                 updatedAt: $0.updatedAt,
                 deadline: $0.deadline,
-                overrideUntil: $0.overrideUntil
+                overrideUntil: $0.overrideUntil,
+                isCountdownPaused: $0.isCountdownPaused
             )
         }
         return (store.loadSettings(), live)
