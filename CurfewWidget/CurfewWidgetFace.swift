@@ -7,6 +7,7 @@ struct CurfewWidgetPresentation: Equatable {
         case working
         case warning
         case locked
+        case released
         case dayOff = "day_off"
     }
 
@@ -54,6 +55,12 @@ struct CurfewWidgetPresentation: Equatable {
             self.line = unlockDate.map { "Unlocks at \(timeFormatter($0))" } ?? "Locked"
             self.sunHeight = nil
             self.accessibilityLabel = "Locked. \(line)."
+        case .released:
+            self.headline = "Unlocked"
+            self.headlineIsCountdown = false
+            self.line = unlockDate.map { "Until \(timeFormatter($0))" } ?? "No curfew tonight."
+            self.sunHeight = 1
+            self.accessibilityLabel = "Unlocked. \(line)."
         case .dayOff:
             self.headline = "Day off"
             self.headlineIsCountdown = false

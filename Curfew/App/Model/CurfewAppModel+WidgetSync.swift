@@ -34,6 +34,7 @@ extension CurfewAppModel {
             settings: mirrored,
             evaluation: state,
             deadline: state.phase == .locked ? state.lockDate : upcomingCurfew,
+            overrideUntil: overrideReleaseEnd,
             enforcementRunning: isEnforcementRunning,
             now: currentTime,
             calendar: .autoupdatingCurrent

@@ -47,9 +47,22 @@ struct CurfewWidgetPresentationTests {
         #expect(CurfewWidgetPresentation.countdown(minutes: -3) == "0:00")
     }
 
+    @Test("While released past curfew the widget shows Unlocked and names when it ends")
+    func released() {
+        let presentation = CurfewWidgetPresentation(
+            phase: "released", minutesRemaining: 0, lockDate: nil, unlockDate: Date(),
+            timeFormatter: { _ in "7:00 AM" }
+        )
+        #expect(presentation.headline == "Unlocked")
+        #expect(!presentation.headlineIsCountdown)
+        #expect(presentation.line == "Until 7:00 AM")
+        #expect(presentation.sunHeight == 1)
+        #expect(presentation.accessibilityLabel == "Unlocked. Until 7:00 AM.")
+    }
+
     @Test("Widget words avoid internal terms")
     func vocabulary() {
-        for phase in ["working", "warning", "locked", "day_off"] {
+        for phase in ["working", "warning", "locked", "day_off", "released"] {
             let presentation = CurfewWidgetPresentation(
                 phase: phase, minutesRemaining: 30, lockDate: Date(), unlockDate: Date()
             )

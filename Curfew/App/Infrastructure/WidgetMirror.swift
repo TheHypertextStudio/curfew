@@ -28,6 +28,9 @@ struct WidgetPublication {
     /// When the countdown reaches zero: the curfew, or the end of an override
     /// that locks the Mac again tonight.
     var deadline: Date?
+    /// End of an override or release that holds the Mac unlocked without
+    /// re-locking tonight.
+    var overrideUntil: Date?
     var enforcementRunning: Bool
     var now: Date
     var day: Date
@@ -37,6 +40,7 @@ struct WidgetPublication {
         settings: CurfewSettings,
         evaluation: CurfewEvaluation,
         deadline: Date?,
+        overrideUntil: Date? = nil,
         enforcementRunning: Bool,
         now: Date,
         calendar: Calendar
@@ -44,6 +48,7 @@ struct WidgetPublication {
         self.settings = settings
         self.evaluation = evaluation
         self.deadline = deadline
+        self.overrideUntil = overrideUntil
         self.enforcementRunning = enforcementRunning
         self.now = now
         self.day = calendar.startOfDay(for: now)
@@ -58,7 +63,8 @@ struct WidgetPublication {
             lockDate: evaluation.lockDate,
             unlockDate: evaluation.unlockDate,
             updatedAt: now,
-            deadline: deadline
+            deadline: deadline,
+            overrideUntil: overrideUntil
         )
     }
 
@@ -75,6 +81,7 @@ struct WidgetPublication {
             && day == other.day
             && timeZone.identifier == other.timeZone.identifier
             && Self.sameMinute(deadline, other.deadline)
+            && Self.sameMinute(overrideUntil, other.overrideUntil)
             && Self.sameMinute(evaluation.lockDate, other.evaluation.lockDate)
             && Self.sameMinute(evaluation.unlockDate, other.evaluation.unlockDate)
     }

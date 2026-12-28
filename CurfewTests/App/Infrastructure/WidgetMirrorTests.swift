@@ -161,6 +161,34 @@ struct WidgetMirrorTests {
         #expect(sink.reloads == 5)
     }
 
+    @Test("An override release past unlock is mirrored and reloads")
+    func overrideReleaseMirrors() throws {
+        let sink = RecordingWidgetMirrorSink()
+        let mirror = WidgetMirror(sink: sink)
+        let releaseEnd = at(7, 30, day: 12)
+        let releasedEval = CurfewEvaluation(
+            phase: .working, warningStage: .none, minutesRemaining: 0,
+            canRequestExtension: false, lockDate: at(22, 0),
+            unlockDate: at(5, 0, day: 12)
+        )
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: releasedEval, deadline: nil,
+            overrideUntil: releaseEnd, enforcementRunning: true,
+            now: at(22, 15), calendar: calendar
+        ))
+        #expect(sink.reloads == 1)
+        #expect(try #require(sink.snapshots.last).overrideUntil == releaseEnd)
+
+        let extendedRelease = at(8, 0, day: 12)
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: releasedEval, deadline: nil,
+            overrideUntil: extendedRelease, enforcementRunning: true,
+            now: at(22, 20), calendar: calendar
+        ))
+        #expect(sink.reloads == 2)
+        #expect(try #require(sink.snapshots.last).overrideUntil == extendedRelease)
+    }
+
     @Test("Waking from sleep or a clock change republishes on the next tick")
     func invalidationRepublishes() {
         let sink = RecordingWidgetMirrorSink()
