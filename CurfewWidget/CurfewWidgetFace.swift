@@ -105,6 +105,46 @@ struct CurfewWidgetPresentation: Equatable {
     }
 }
 
+/// What the Control Center control renders for one moment, kept free of
+/// WidgetKit so unit tests can cover every phase and live-countdown gate.
+struct CurfewControlPresentation: Equatable {
+    let label: String
+    let symbolName: String
+    let liveCountdownRange: ClosedRange<Date>?
+
+    init(
+        phase: String,
+        minutesRemaining: Int,
+        countdownRange: Range<Date>?,
+        isCountdownPaused: Bool
+    ) {
+        switch phase {
+        case "locked":
+            self.label = "Locked"
+            self.symbolName = "lock.fill"
+            self.liveCountdownRange = nil
+        case "released":
+            self.label = "Unlocked"
+            self.symbolName = "lock.open"
+            self.liveCountdownRange = nil
+        case "day_off":
+            self.label = "Day off"
+            self.symbolName = "sun.max"
+            self.liveCountdownRange = nil
+        default:
+            self.label = CurfewWidgetPresentation.countdown(minutes: minutesRemaining)
+            self.symbolName = "sun.horizon"
+            if !isCountdownPaused,
+               let range = countdownRange,
+               range.lowerBound < range.upperBound {
+                self.liveCountdownRange = range.lowerBound ... range.upperBound
+            } else {
+                self.liveCountdownRange = nil
+            }
+        }
+    }
+}
+
 /// The app's ember accent. The widget cannot import the app's theme, so the
 /// two values are repeated here and kept identical to `CurfewTheme.accent`.
 enum CurfewWidgetPalette {

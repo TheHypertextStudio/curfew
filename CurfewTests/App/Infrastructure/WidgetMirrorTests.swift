@@ -10,6 +10,7 @@ final class RecordingWidgetMirrorSink: WidgetMirrorSink {
     private(set) var settings: [CurfewSettings] = []
     private(set) var snapshots: [WidgetEnforcementSnapshot] = []
     private(set) var reloads = 0
+    private(set) var controlReloads = 0
 
     func write(settings: CurfewSettings) throws {
         self.settings.append(settings)
@@ -21,6 +22,10 @@ final class RecordingWidgetMirrorSink: WidgetMirrorSink {
 
     func reloadTimelines() {
         reloads += 1
+    }
+
+    func reloadControls() {
+        controlReloads += 1
     }
 }
 
@@ -89,7 +94,9 @@ struct WidgetMirrorTests {
         mirror.publish(publication(later, deadline: at(22, 0), now: at(14, 1)))
         mirror.publish(publication(later, deadline: at(22, 0), now: at(14, 1, 30)))
         #expect(sink.reloads == 1)
-        #expect(sink.snapshots.count == 1)
+        #expect(sink.controlReloads == 2)
+        #expect(sink.snapshots.count == 2)
+        #expect(sink.settings.count == 1)
     }
 
     @Test("An extension or override triggers a reload")

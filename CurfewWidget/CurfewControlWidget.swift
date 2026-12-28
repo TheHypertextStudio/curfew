@@ -16,7 +16,16 @@ struct CurfewControlWidget: ControlWidget {
             provider: CurfewControlValueProvider()
         ) { value in
             ControlWidgetButton(action: OpenCurfewControlIntent()) {
-                Label(value.label, systemImage: value.symbolName)
+                Label {
+                    if let range = value.liveCountdownRange {
+                        Text(timerInterval: range, countsDown: true, showsHours: true)
+                            .monospacedDigit()
+                    } else {
+                        Text(value.label)
+                    }
+                } icon: {
+                    Image(systemName: value.symbolName)
+                }
             }
         }
         .displayName("Curfew")
@@ -34,15 +43,17 @@ enum CurfewControlIdentity {
 /// refreshes. Reuses the timeline provider's read path so the control matches
 /// the rest of the surface.
 struct CurfewControlValueProvider: ControlValueProvider {
-    /// What the control renders: a short label and an SF Symbol keyed to phase.
+    /// What the control renders: a short label, an SF Symbol keyed to phase,
+    /// and an optional live countdown interval.
     struct Value {
         var label: String
         var symbolName: String
+        var liveCountdownRange: ClosedRange<Date>?
     }
 
     /// Gallery preview value (no live read).
     var previewValue: Value {
-        Value(label: "Curfew", symbolName: "sun.horizon")
+        Value(label: "Curfew", symbolName: "sun.horizon", liveCountdownRange: nil)
     }
 
     /// Live value pulled from the shared snapshot at refresh time, through
@@ -51,23 +62,17 @@ struct CurfewControlValueProvider: ControlValueProvider {
     func currentValue() async throws -> Value {
         let now = Date()
         let moment = CurfewWidgetProvider.forecast(at: now).moment(at: now)
-        return value(for: moment.phase, minutesRemaining: moment.minutesRemaining)
-    }
-
-    private func value(for phase: String, minutesRemaining: Int) -> Value {
-        switch phase {
-        case "locked":
-            Value(label: "Locked", symbolName: "lock.fill")
-        case "released":
-            Value(label: "Unlocked", symbolName: "lock.open")
-        case "day_off":
-            Value(label: "Day off", symbolName: "sun.max")
-        default:
-            Value(
-                label: CurfewWidgetPresentation.countdown(minutes: minutesRemaining),
-                symbolName: "sun.horizon"
-            )
-        }
+        let presentation = CurfewControlPresentation(
+            phase: moment.phase,
+            minutesRemaining: moment.minutesRemaining,
+            countdownRange: moment.countdownRange,
+            isCountdownPaused: moment.isCountdownPaused
+        )
+        return Value(
+            label: presentation.label,
+            symbolName: presentation.symbolName,
+            liveCountdownRange: presentation.liveCountdownRange
+        )
     }
 }
 
