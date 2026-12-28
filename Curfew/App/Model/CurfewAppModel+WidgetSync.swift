@@ -40,6 +40,7 @@ extension CurfewAppModel {
             deadline: state.phase == .locked ? state.lockDate : upcomingCurfew,
             overrideUntil: overrideReleaseEnd,
             isCountdownPaused: isCountdownPaused,
+            palette: restAppearance.palette,
             enforcementRunning: isEnforcementRunning,
             now: currentTime,
             calendar: .autoupdatingCurrent

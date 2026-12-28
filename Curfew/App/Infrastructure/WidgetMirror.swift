@@ -34,6 +34,8 @@ struct WidgetPublication {
     var overrideUntil: Date?
     /// True when an hours-based countdown is paused while the user is idle.
     var isCountdownPaused: Bool
+    /// The sky palette chosen in Settings so the desktop widget matches the app.
+    var palette: RestAppearancePreferences.Palette
     var enforcementRunning: Bool
     var now: Date
     var day: Date
@@ -45,6 +47,7 @@ struct WidgetPublication {
         deadline: Date?,
         overrideUntil: Date? = nil,
         isCountdownPaused: Bool = false,
+        palette: RestAppearancePreferences.Palette = .sundown,
         enforcementRunning: Bool,
         now: Date,
         calendar: Calendar
@@ -54,6 +57,7 @@ struct WidgetPublication {
         self.deadline = deadline
         self.overrideUntil = overrideUntil
         self.isCountdownPaused = isCountdownPaused
+        self.palette = palette
         self.enforcementRunning = enforcementRunning
         self.now = now
         self.day = calendar.startOfDay(for: now)
@@ -70,7 +74,8 @@ struct WidgetPublication {
             updatedAt: now,
             deadline: deadline,
             overrideUntil: overrideUntil,
-            isCountdownPaused: isCountdownPaused
+            isCountdownPaused: isCountdownPaused,
+            palette: palette
         )
     }
 
@@ -93,6 +98,7 @@ struct WidgetPublication {
             && settings.warningIntervals == other.settings.warningIntervals
             && evaluation.phase == other.evaluation.phase
             && isCountdownPaused == other.isCountdownPaused
+            && palette == other.palette
             && enforcementRunning == other.enforcementRunning
             && day == other.day
             && timeZone.identifier == other.timeZone.identifier

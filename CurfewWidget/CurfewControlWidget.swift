@@ -27,9 +27,18 @@ struct CurfewControlWidget: ControlWidget {
                     Image(systemName: value.symbolName)
                 }
             }
+            .tint(Self.tint(for: value.phase))
         }
         .displayName("Curfew")
         .description("Time left until curfew. Opens Curfew.")
+    }
+
+    private static func tint(for phase: String) -> Color {
+        switch phase {
+        case "locked": Color(red: 0.36, green: 0.42, blue: 0.78)
+        case "day_off", "released": Color(red: 0.90, green: 0.68, blue: 0.28)
+        default: Color(red: 0.88, green: 0.46, blue: 0.24)
+        }
     }
 }
 
@@ -46,6 +55,7 @@ struct CurfewControlValueProvider: ControlValueProvider {
     /// What the control renders: a short label, an SF Symbol keyed to phase,
     /// and an optional live countdown interval.
     struct Value {
+        var phase: String
         var label: String
         var symbolName: String
         var liveCountdownRange: ClosedRange<Date>?
@@ -53,7 +63,7 @@ struct CurfewControlValueProvider: ControlValueProvider {
 
     /// Gallery preview value (no live read).
     var previewValue: Value {
-        Value(label: "Curfew", symbolName: "sun.horizon", liveCountdownRange: nil)
+        Value(phase: "working", label: "Curfew", symbolName: "sun.horizon", liveCountdownRange: nil)
     }
 
     /// Live value pulled from the shared snapshot at refresh time, through
@@ -69,6 +79,7 @@ struct CurfewControlValueProvider: ControlValueProvider {
             isCountdownPaused: moment.isCountdownPaused
         )
         return Value(
+            phase: moment.phase,
             label: presentation.label,
             symbolName: presentation.symbolName,
             liveCountdownRange: presentation.liveCountdownRange

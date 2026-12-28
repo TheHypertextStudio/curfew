@@ -13,6 +13,8 @@
 		C0FE00000000000000000111 /* CurfewKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000101 /* CurfewKit */; };
 		C0FE00000000000000000112 /* CurfewKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000102 /* CurfewKit */; };
 		C0FE00000000000000000113 /* CurfewKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000103 /* CurfewKit */; };
+		C0FE00000000000000000118 /* CurfewAtmosphere in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000108 /* CurfewAtmosphere */; };
+		C0FE00000000000000000119 /* CurfewAtmosphere in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000109 /* CurfewAtmosphere */; };
 		C0FE00000000000000000114 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000105 /* Sparkle */; };
 		CF5A00000000000000000006 = { isa = PBXBuildFile; fileRef = CF5A00000000000000000003; };
 		CF5A00000000000000000007 = { isa = PBXBuildFile; fileRef = CF5A00000000000000000002; };
@@ -198,6 +200,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C0FE00000000000000000113 /* CurfewKit in Frameworks */,
+				C0FE00000000000000000119 /* CurfewAtmosphere in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -213,6 +216,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C0FE00000000000000000112 /* CurfewKit in Frameworks */,
+				C0FE00000000000000000118 /* CurfewAtmosphere in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -342,6 +346,7 @@
 			name = CurfewTests;
 			packageProductDependencies = (
 				C0FE00000000000000000103 /* CurfewKit */,
+				C0FE00000000000000000109 /* CurfewAtmosphere */,
 			);
 			productName = CurfewTests;
 			productReference = 9BD3FB912F4D4587007B2E95 /* CurfewTests.xctest */;
@@ -386,6 +391,7 @@
 			name = CurfewWidget;
 			packageProductDependencies = (
 				C0FE00000000000000000102 /* CurfewKit */,
+				C0FE00000000000000000108 /* CurfewAtmosphere */,
 			);
 			productName = CurfewWidget;
 			productReference = C0FE00000000000000000004 /* CurfewWidget.appex */;
@@ -497,6 +503,14 @@
 		C0FE00000000000000000103 /* CurfewKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = CurfewKit;
+		};
+		C0FE00000000000000000108 /* CurfewAtmosphere */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CurfewAtmosphere;
+		};
+		C0FE00000000000000000109 /* CurfewAtmosphere */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CurfewAtmosphere;
 		};
 		C0FE00000000000000000105 /* Sparkle */ = {
 			isa = XCSwiftPackageProductDependency;

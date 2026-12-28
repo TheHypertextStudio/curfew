@@ -55,6 +55,45 @@ struct WidgetSharedStateStoreTests {
         #expect(store.loadEnforcement() == snapshot)
     }
 
+    @Test("Widget enforcement snapshot round-trips palette and defaults legacy JSON to sundown")
+    func enforcementSnapshotPaletteRoundTrips() throws {
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+
+        let enforcementURL = tempRoot.appendingPathComponent("widget-enforcement.json")
+        let store = WidgetSharedStateStore(
+            settingsURL: tempRoot.appendingPathComponent("widget-settings.json"),
+            enforcementURL: enforcementURL
+        )
+
+        for palette in [RestAppearancePreferences.Palette.warmAmber, .coolTwilight] {
+            let snapshot = WidgetEnforcementSnapshot(
+                phase: "working",
+                minutesRemaining: 90,
+                canRequestExtension: true,
+                lockDate: Date(timeIntervalSince1970: 1_700_005_400),
+                unlockDate: Date(timeIntervalSince1970: 1_700_030_000),
+                updatedAt: Date(timeIntervalSince1970: 1_700_000_000),
+                palette: palette
+            )
+            try store.sync(enforcement: snapshot)
+            #expect(store.loadEnforcement()?.palette == palette)
+        }
+
+        let legacyJSON = """
+        {
+          "phase": "working",
+          "minutesRemaining": 45,
+          "canRequestExtension": true,
+          "updatedAt": "2026-12-28T20:00:00Z"
+        }
+        """
+        try Data(legacyJSON.utf8).write(to: enforcementURL, options: .atomic)
+        #expect(store.loadEnforcement()?.palette == .sundown)
+    }
+
     @Test("Activity database migrates once from the shared container, then never again")
     func activityMigrationIsOneTime() throws {
         let tempRoot = FileManager.default.temporaryDirectory

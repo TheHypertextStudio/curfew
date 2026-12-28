@@ -1,3 +1,4 @@
+import CurfewKit
 import Foundation
 import WidgetKit
 
@@ -19,8 +20,10 @@ struct CurfewWidgetEntry: TimelineEntry {
     let countdownRange: Range<Date>?
     /// True when an hours-based countdown is paused while the user is idle.
     let isCountdownPaused: Bool
+    /// The sky palette mirrored from Settings.
+    let palette: RestAppearancePreferences.Palette
 
-    init(_ moment: CurfewWidgetMoment) {
+    init(_ moment: CurfewWidgetMoment, palette: RestAppearancePreferences.Palette = .sundown) {
         self.date = moment.date
         self.phase = moment.phase
         self.minutesRemaining = moment.minutesRemaining
@@ -29,6 +32,7 @@ struct CurfewWidgetEntry: TimelineEntry {
         self.dayMinutes = moment.dayMinutes
         self.countdownRange = moment.countdownRange
         self.isCountdownPaused = moment.isCountdownPaused
+        self.palette = palette
     }
 
     static var placeholder: CurfewWidgetEntry {
