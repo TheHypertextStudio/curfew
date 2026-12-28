@@ -123,8 +123,9 @@ final class WidgetUpgradeCoordinator {
         let terminated = terminateExtensions(extensionBundleIdentifier, appBundleURL)
         reloadWidgets()
         defaults.set(currentBundleVersion, forKey: Self.versionKey)
+        let version = currentBundleVersion
         widgetUpgradeLogger.info(
-            "reconciled widget extension for version \(self.currentBundleVersion, privacy: .public) (stopped \(terminated))"
+            "reconciled widget extension for version \(version, privacy: .public) (stopped \(terminated))"
         )
         return WidgetUpgradeReport(
             reconciled: true,
@@ -180,13 +181,11 @@ final class WidgetUpgradeCoordinator {
             guard pid > 0, pid != selfPID else { continue }
             let length = proc_pidpath(pid, &pathBuffer, UInt32(pathBuffer.count))
             guard length > 0 else { continue }
-            let path = pathBuffer.withUnsafeBufferPointer { buffer in
-                String(
-                    decoding: buffer.prefix(Int(length)).map { UInt8(bitPattern: $0) },
-                    as: UTF8.self
-                )
+            let path = pathBuffer.withUnsafeBufferPointer { buffer -> String? in
+                let bytes = buffer.prefix(Int(length)).map { UInt8(bitPattern: $0) }
+                return String(bytes: bytes, encoding: .utf8)
             }
-            guard path.hasSuffix(executableSuffix) else { continue }
+            guard let path, path.hasSuffix(executableSuffix) else { continue }
             let appexPath = String(path.dropLast("/Contents/MacOS/CurfewWidget".count))
             let bundleID = Bundle(url: URL(fileURLWithPath: appexPath))?.bundleIdentifier
             let matchesExpected = appexPath.hasPrefix(expectedBundlePath + "/")

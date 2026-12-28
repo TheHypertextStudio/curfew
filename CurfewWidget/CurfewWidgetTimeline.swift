@@ -145,44 +145,41 @@ struct CurfewWidgetForecast {
                 countdownRange: date ..< deadline
             )
         case .countdown(let deadline, let unlock):
-            return CurfewWidgetMoment(
-                date: date,
-                phase: "locked",
-                minutesRemaining: 0,
-                lockDate: deadline,
-                unlockDate: unlock,
-                dayMinutes: dayMinutes(endingAt: deadline)
+            return Self.staticMoment(
+                date: date, phase: "locked", lockDate: deadline,
+                unlockDate: unlock, dayMinutes: dayMinutes(endingAt: deadline)
             )
         case .paused(let minutes, let deadline, let unlock):
-            return CurfewWidgetMoment(
+            return Self.staticMoment(
                 date: date,
                 phase: minutes <= warnsWithin ? "warning" : "working",
                 minutesRemaining: max(0, minutes),
                 lockDate: deadline,
                 unlockDate: unlock,
                 dayMinutes: dayMinutes(endingAt: deadline),
-                countdownRange: nil,
                 isCountdownPaused: true
             )
         case .released(let until):
-            return CurfewWidgetMoment(
-                date: date,
-                phase: "released",
-                minutesRemaining: 0,
-                lockDate: nil,
-                unlockDate: until,
-                dayMinutes: Self.fallbackDayMinutes
-            )
+            return Self.staticMoment(date: date, phase: "released", unlockDate: until)
         case .dayOff:
-            return CurfewWidgetMoment(
-                date: date,
-                phase: "day_off",
-                minutesRemaining: 0,
-                lockDate: nil,
-                unlockDate: nil,
-                dayMinutes: Self.fallbackDayMinutes
-            )
+            return Self.staticMoment(date: date, phase: "day_off")
         }
+    }
+
+    private static func staticMoment(
+        date: Date,
+        phase: String,
+        minutesRemaining: Int = 0,
+        lockDate: Date? = nil,
+        unlockDate: Date? = nil,
+        dayMinutes: Int = fallbackDayMinutes,
+        isCountdownPaused: Bool = false
+    ) -> CurfewWidgetMoment {
+        CurfewWidgetMoment(
+            date: date, phase: phase, minutesRemaining: minutesRemaining,
+            lockDate: lockDate, unlockDate: unlockDate, dayMinutes: dayMinutes,
+            countdownRange: nil, isCountdownPaused: isCountdownPaused
+        )
     }
 
     /// The next coarse timeline entry after `date`: every 15 minutes during
