@@ -14,6 +14,9 @@ extension CurfewAppModel {
     func completeInitialization() {
         guard !isDemoSession else { return }
         widgetMirror?.observeSystemEvents()
+        if featureFlags.widgetKitEnabled, !RuntimeEnvironment.isUnitTestHost {
+            WidgetUpgradeCoordinator.live().reconcileAfterLaunchIfNeeded()
+        }
 
         idleWatcher.onIdleStateChanged = { [weak self] idle in
             self?.setIdleState(idle)
