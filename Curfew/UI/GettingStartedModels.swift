@@ -59,7 +59,7 @@ enum GettingStartedCopy {
     static let accountLine = "Your schedule and questions come with you."
     /// The account offer: what signing in adds, then what staying local keeps.
     static let accountLines: [(symbol: String, text: String)] = [
-        ("arrow.triangle.2.circlepath", "Your schedule and questions on every Mac."),
+        ("arrow.triangle.2.circlepath", "Your schedule and questions on every device."),
         ("iphone", "Lock this Mac from your phone."),
         ("lock.laptopcomputer", "Or keep everything on this Mac.")
     ]
