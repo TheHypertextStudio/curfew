@@ -1,4 +1,7 @@
+import CurfewAtmosphere
+import CurfewKit
 import SwiftUI
+import WidgetKit
 
 /// What the widget says for one moment, free of WidgetKit so it can be
 /// tested and rendered anywhere.
@@ -11,6 +14,7 @@ struct CurfewWidgetPresentation: Equatable {
         case dayOff = "day_off"
     }
 
+    let phase: Phase
     /// Big rounded numerals: "2:30" before curfew, otherwise a short word.
     let headline: String
     /// Whether the headline is a countdown (numerals) or words.
@@ -25,6 +29,14 @@ struct CurfewWidgetPresentation: Equatable {
     /// Live countdown interval rendered by WidgetKit when the countdown is
     /// actively running; `nil` falls back to the static `headline` string.
     let liveCountdownRange: ClosedRange<Date>?
+    /// True when an hours-based countdown is paused while the user is idle.
+    let isPaused: Bool
+    /// Sky palette mirrored from Settings.
+    let palette: RestAppearancePreferences.Palette
+    /// SF Symbol shown beside the ground status line.
+    let statusSymbol: String
+    /// Visual sky mood derived from phase, sun height, and pause state.
+    let skyMood: CurfewWidgetSkyMood
 
     /// The day the sun's height is measured against when the waking day's
     /// length is unknown.
@@ -38,20 +50,20 @@ struct CurfewWidgetPresentation: Equatable {
         dayMinutes: Int = dayLengthMinutes,
         countdownRange: Range<Date>? = nil,
         isCountdownPaused: Bool = false,
+        palette: RestAppearancePreferences.Palette = .sundown,
         timeFormatter: (Date) -> String = { $0.formatted(date: .omitted, time: .shortened) }
     ) {
         let phase = Phase(rawValue: rawPhase) ?? .working
+        self.phase = phase
+        self.isPaused = isCountdownPaused
+        self.palette = palette
+
         switch phase {
         case .working, .warning:
             let minutes = max(0, minutesRemaining)
-            let countdown = Self.countdown(minutes: minutes)
-            self.headline = countdown
+            self.headline = Self.countdown(minutes: minutes)
             self.headlineIsCountdown = true
-            if let lockDate {
-                self.line = "until curfew at \(timeFormatter(lockDate))"
-            } else {
-                self.line = "until curfew"
-            }
+            self.line = lockDate.map { "until curfew at \(timeFormatter($0))" } ?? "until curfew"
             self.sunHeight = min(1, Double(minutes) / Double(max(1, dayMinutes)))
             self.accessibilityLabel = "\(Self.spokenDuration(minutes: minutes)) \(line)."
             if !isCountdownPaused,
@@ -61,6 +73,7 @@ struct CurfewWidgetPresentation: Equatable {
             } else {
                 self.liveCountdownRange = nil
             }
+            self.statusSymbol = isCountdownPaused ? "pause.circle" : "sunset"
         case .locked:
             self.headline = "That's the day."
             self.headlineIsCountdown = false
@@ -68,6 +81,7 @@ struct CurfewWidgetPresentation: Equatable {
             self.sunHeight = nil
             self.accessibilityLabel = "Locked. \(line)."
             self.liveCountdownRange = nil
+            self.statusSymbol = unlockDate == nil ? "moon.stars" : "sunrise"
         case .released:
             self.headline = "Unlocked"
             self.headlineIsCountdown = false
@@ -75,6 +89,7 @@ struct CurfewWidgetPresentation: Equatable {
             self.sunHeight = 1
             self.accessibilityLabel = "Unlocked. \(line)."
             self.liveCountdownRange = nil
+            self.statusSymbol = "lock.open"
         case .dayOff:
             self.headline = "Day off"
             self.headlineIsCountdown = false
@@ -82,7 +97,14 @@ struct CurfewWidgetPresentation: Equatable {
             self.sunHeight = 1
             self.accessibilityLabel = "Day off. No curfew today."
             self.liveCountdownRange = nil
+            self.statusSymbol = "sun.max"
         }
+
+        self.skyMood = CurfewWidgetSkyMood(
+            phase: phase,
+            sunHeight: sunHeight,
+            isPaused: isCountdownPaused
+        )
     }
 
     /// Hours and minutes as the app shows them: "2:30", "0:05".
@@ -145,55 +167,9 @@ struct CurfewControlPresentation: Equatable {
     }
 }
 
-/// The app's ember accent. The widget cannot import the app's theme, so the
-/// two values are repeated here and kept identical to `CurfewTheme.accent`.
-enum CurfewWidgetPalette {
-    static let ember = Color(nsColor: NSColor(name: nil) { appearance in
-        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        return dark
-            ? NSColor(srgbRed: 0.800, green: 0.545, blue: 0.408, alpha: 1)
-            : NSColor(srgbRed: 0.608, green: 0.310, blue: 0.188, alpha: 1)
-    })
-}
-
-/// A sun over a line. The sun sits lower as curfew nears and is gone while
-/// this Mac is locked, leaving only the line. Uses pure SwiftUI shapes rather
-/// than `Canvas` so WidgetKit archives each timeline entry quickly.
-struct CurfewHorizonGlyph: View {
-    let sunHeight: Double?
-
-    var body: some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width
-            let height = proxy.size.height
-            let lineY = height * 0.78
-            let lineWidth = max(1.5, height * 0.06)
-            let radius = height * 0.22
-            let lowest = lineY - radius * 0.35
-            let highest = radius + lineWidth
-            let clipHeight = max(0, lineY - lineWidth / 2)
-
-            ZStack(alignment: .topLeading) {
-                if let sunHeight {
-                    let centerY = lowest - (lowest - highest) * sunHeight
-                    Circle()
-                        .fill(CurfewWidgetPalette.ember)
-                        .frame(width: radius * 2, height: radius * 2)
-                        .position(x: width / 2, y: centerY)
-                        .frame(width: width, height: clipHeight, alignment: .top)
-                        .clipped()
-                }
-                Capsule(style: .continuous)
-                    .fill(.secondary)
-                    .frame(width: width, height: lineWidth)
-                    .position(x: width / 2, y: lineY)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// The widget's face for the small and medium sizes.
+/// The widget's face for the small and medium sizes, aligned with
+/// ``CurfewWidgetSky`` so the headline sits above the horizon line and the
+/// status line rests inside the dark ground band below it.
 struct CurfewWidgetFace: View {
     enum Size {
         case small
@@ -202,75 +178,152 @@ struct CurfewWidgetFace: View {
 
     let presentation: CurfewWidgetPresentation
     let size: Size
+    var isFullColor = true
+    var includesBackground = false
+
+    private var isMedium: Bool {
+        size == .medium
+    }
+
+    private var horizontalPadding: CGFloat {
+        isMedium ? 18 : 14
+    }
 
     var body: some View {
-        switch size {
-        case .small: small
-        case .medium: medium
-        }
-    }
-
-    private var small: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            CurfewHorizonGlyph(sunHeight: presentation.sunHeight)
-                .frame(width: 64, height: 40)
-            Spacer(minLength: 6)
-            headline(.largeTitle)
-            Text(presentation.line)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(presentation.accessibilityLabel)
-    }
-
-    private var medium: some View {
-        HStack(alignment: .bottom, spacing: 16) {
-            VStack(alignment: .leading, spacing: 2) {
-                Spacer(minLength: 0)
-                headline(.system(size: 48, weight: .semibold, design: .rounded), scales: true)
-                Text(presentation.line)
-                    .font(.headline.weight(.regular))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+        ZStack {
+            if includesBackground {
+                CurfewWidgetSky(
+                    mood: presentation.skyMood,
+                    palette: presentation.palette,
+                    isMedium: isMedium,
+                    isFullColor: isFullColor
+                )
             }
-            Spacer(minLength: 0)
-            CurfewHorizonGlyph(sunHeight: presentation.sunHeight)
-                .frame(width: 112, height: 72)
+            content
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(presentation.accessibilityLabel)
+    }
+
+    private var content: some View {
+        GeometryReader { proxy in
+            let height = proxy.size.height
+            let groundHeight = height * CurfewWidgetSky.groundRatio
+            let skyHeight = height - groundHeight
+
+            VStack(spacing: 0) {
+                skyZone(width: proxy.size.width)
+                    .frame(height: skyHeight)
+                groundZone
+                    .frame(height: groundHeight)
+            }
+        }
+    }
+
+    private func skyZone(width: CGFloat) -> some View {
+        let trailingClearance = isMedium ? width * 0.28 : 22
+        return VStack(alignment: .leading, spacing: 0) {
+            if presentation.isPaused {
+                pausedBadge
+                    .padding(.top, isMedium ? 14 : 12)
+            }
+            Spacer(minLength: 4)
+            headline
+                .padding(.bottom, isMedium ? 10 : 9)
+        }
+        .padding(.leading, horizontalPadding)
+        .padding(.trailing, trailingClearance)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+    }
+
+    private var pausedBadge: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "pause.fill")
+                .font(.system(size: 8.5, weight: .bold))
+            Text("Paused")
+                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+        }
+        .foregroundStyle(isFullColor ? AtmospherePalette.warmWhite : .primary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3.5)
+        .background(
+            isFullColor ? AtmospherePalette.warmWhite.opacity(0.18) : Color.primary.opacity(0.12),
+            in: Capsule()
+        )
+        .overlay(
+            Capsule().stroke(
+                isFullColor ? AtmospherePalette.warmWhite.opacity(0.28) : Color.primary
+                    .opacity(0.20),
+                lineWidth: 0.75
+            )
+        )
     }
 
     @ViewBuilder
-    private func headline(_ style: Font, scales: Bool = false) -> some View {
-        let countdownFont = scales ? style : .system(.largeTitle, design: .rounded)
-            .weight(.semibold)
+    private var headline: some View {
+        let countdownSize: CGFloat = isMedium ? 54 : 38
+        let statementSize: CGFloat = isMedium ? 30 : 21
+        let countdownFont = Font.system(size: countdownSize, weight: .semibold, design: .rounded)
+        let textColor: Color = isFullColor ? AtmospherePalette.warmWhite : .primary
+        let shadowColor: Color = isFullColor ? Color.black.opacity(0.24) : .clear
+
         if let liveRange = presentation.liveCountdownRange {
             Text(timerInterval: liveRange, countsDown: true, showsHours: true)
                 .font(countdownFont)
                 .monospacedDigit()
-                .foregroundStyle(.primary)
+                .tracking(-0.02 * countdownSize)
+                .foregroundStyle(textColor)
+                .shadow(color: shadowColor, radius: 3, y: 1)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .modifier(WidgetAccentModifier(enabled: !isFullColor))
         } else if presentation.headlineIsCountdown {
             Text(presentation.headline)
                 .font(countdownFont)
                 .monospacedDigit()
-                .foregroundStyle(.primary)
+                .tracking(-0.02 * countdownSize)
+                .foregroundStyle(textColor)
+                .shadow(color: shadowColor, radius: 3, y: 1)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .modifier(WidgetAccentModifier(enabled: !isFullColor))
         } else {
             Text(presentation.headline)
-                .font(.system(.title2, design: .rounded).weight(.semibold))
-                .foregroundStyle(.primary)
+                .font(.system(size: statementSize, weight: .semibold, design: .rounded))
+                .foregroundStyle(textColor)
+                .shadow(color: shadowColor, radius: 3, y: 1)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
+        }
+    }
+
+    private var groundZone: some View {
+        let fontSize: CGFloat = isMedium ? 13 : 11.5
+        return HStack(spacing: 5) {
+            Image(systemName: presentation.statusSymbol)
+                .font(.system(size: fontSize - 0.5, weight: .semibold))
+            Text(presentation.line)
+                .font(.system(size: fontSize, weight: .medium, design: .rounded))
+                .lineLimit(isMedium ? 1 : 2)
+                .minimumScaleFactor(0.85)
+        }
+        .foregroundStyle(
+            isFullColor ? AtmospherePalette.warmWhite.opacity(0.94) : .secondary
+        )
+        .padding(.horizontal, horizontalPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}
+
+private struct WidgetAccentModifier: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.widgetAccentable()
+        } else {
+            content
         }
     }
 }

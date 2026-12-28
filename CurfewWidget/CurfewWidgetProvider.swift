@@ -6,6 +6,12 @@ import WidgetKit
 /// app mirrors into the App Group container and hands them to
 /// ``CurfewWidgetTimeline``, which decides every entry and the reload time.
 struct CurfewWidgetProvider: TimelineProvider {
+    private struct MirroredState {
+        let settings: CurfewSettings
+        let live: CurfewWidgetLiveState?
+        let palette: RestAppearancePreferences.Palette
+    }
+
     /// Returns the safe placeholder entry rendered in the widget
     /// gallery and during data-loading transitions.
     func placeholder(in _: Context) -> CurfewWidgetEntry {
@@ -16,20 +22,27 @@ struct CurfewWidgetProvider: TimelineProvider {
     /// settings so the gallery mirrors the user's real schedule.
     func getSnapshot(in _: Context, completion: @escaping (CurfewWidgetEntry) -> Void) {
         let now = Date()
-        completion(CurfewWidgetEntry(Self.forecast(at: now).moment(at: now)))
+        let state = Self.mirroredState()
+        let forecast = CurfewWidgetForecast(
+            now: now,
+            schedule: state.settings.schedule,
+            warningIntervals: state.settings.warningIntervals,
+            live: state.live
+        )
+        completion(CurfewWidgetEntry(forecast.moment(at: now), palette: state.palette))
     }
 
     func getTimeline(in _: Context, completion: @escaping (Timeline<CurfewWidgetEntry>) -> Void) {
         let now = Date()
-        let (settings, live) = Self.mirroredState()
+        let state = Self.mirroredState()
         let timeline = CurfewWidgetTimeline(
             now: now,
-            schedule: settings.schedule,
-            warningIntervals: settings.warningIntervals,
-            live: live
+            schedule: state.settings.schedule,
+            warningIntervals: state.settings.warningIntervals,
+            live: state.live
         )
         completion(Timeline(
-            entries: timeline.moments.map(CurfewWidgetEntry.init),
+            entries: timeline.moments.map { CurfewWidgetEntry($0, palette: state.palette) },
             policy: .after(timeline.reloadDate)
         ))
     }
@@ -37,18 +50,19 @@ struct CurfewWidgetProvider: TimelineProvider {
     /// What the widget shows at any moment, from the state the app last
     /// mirrored. The Control Center control reads the same.
     static func forecast(at now: Date) -> CurfewWidgetForecast {
-        let (settings, live) = mirroredState()
+        let state = mirroredState()
         return CurfewWidgetForecast(
             now: now,
-            schedule: settings.schedule,
-            warningIntervals: settings.warningIntervals,
-            live: live
+            schedule: state.settings.schedule,
+            warningIntervals: state.settings.warningIntervals,
+            live: state.live
         )
     }
 
-    private static func mirroredState() -> (CurfewSettings, CurfewWidgetLiveState?) {
+    private static func mirroredState() -> MirroredState {
         let store = WidgetSharedStateStore()
-        let live = store.loadEnforcement().map {
+        let snapshot = store.loadEnforcement()
+        let live = snapshot.map {
             CurfewWidgetLiveState(
                 phase: $0.phase,
                 minutesRemaining: $0.minutesRemaining,
@@ -60,6 +74,10 @@ struct CurfewWidgetProvider: TimelineProvider {
                 isCountdownPaused: $0.isCountdownPaused
             )
         }
-        return (store.loadSettings(), live)
+        return MirroredState(
+            settings: store.loadSettings(),
+            live: live,
+            palette: snapshot?.palette ?? .sundown
+        )
     }
 }

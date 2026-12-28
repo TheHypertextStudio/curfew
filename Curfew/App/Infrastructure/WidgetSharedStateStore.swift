@@ -27,6 +27,8 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
     public var overrideUntil: Date?
     /// True when an hours-based countdown is paused while the user is idle.
     public var isCountdownPaused: Bool
+    /// The sky palette chosen in Settings so the desktop widget matches the app.
+    public var palette: RestAppearancePreferences.Palette
 
     public init(
         phase: String,
@@ -37,7 +39,8 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         updatedAt: Date,
         deadline: Date? = nil,
         overrideUntil: Date? = nil,
-        isCountdownPaused: Bool = false
+        isCountdownPaused: Bool = false,
+        palette: RestAppearancePreferences.Palette = .sundown
     ) {
         self.phase = phase
         self.minutesRemaining = minutesRemaining
@@ -48,6 +51,7 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         self.deadline = deadline
         self.overrideUntil = overrideUntil
         self.isCountdownPaused = isCountdownPaused
+        self.palette = palette
     }
 
     public init(from decoder: any Decoder) throws {
@@ -63,6 +67,9 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         self.isCountdownPaused = try container.decodeIfPresent(
             Bool.self, forKey: .isCountdownPaused
         ) ?? false
+        self.palette = try container.decodeIfPresent(
+            RestAppearancePreferences.Palette.self, forKey: .palette
+        ) ?? .sundown
     }
 }
 

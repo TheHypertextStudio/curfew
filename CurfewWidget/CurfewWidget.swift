@@ -26,6 +26,7 @@ struct CurfewWidget: Widget {
         .configurationDisplayName("Curfew")
         .description("Time left until curfew.")
         .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
     }
 }
 

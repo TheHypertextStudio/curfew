@@ -253,6 +253,35 @@ struct WidgetMirrorTests {
         #expect(try #require(sink.snapshots.last).isCountdownPaused == false)
     }
 
+    @Test("Changing the sky palette triggers a desktop timeline reload")
+    func paletteChangeReloads() throws {
+        let sink = RecordingWidgetMirrorSink()
+        let mirror = WidgetMirror(sink: sink)
+        let eval = working(until: at(22, 0))
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: eval, deadline: at(22, 0),
+            palette: .sundown, enforcementRunning: true,
+            now: at(14, 0), calendar: calendar
+        ))
+        #expect(sink.reloads == 1)
+        #expect(try #require(sink.snapshots.last).palette == .sundown)
+
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: eval, deadline: at(22, 0),
+            palette: .warmAmber, enforcementRunning: true,
+            now: at(14, 0), calendar: calendar
+        ))
+        #expect(sink.reloads == 2)
+        #expect(try #require(sink.snapshots.last).palette == .warmAmber)
+
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: eval, deadline: at(22, 0),
+            palette: .warmAmber, enforcementRunning: true,
+            now: at(14, 0, 30), calendar: calendar
+        ))
+        #expect(sink.reloads == 2)
+    }
+
     @Test("Waking from sleep or a clock change republishes on the next tick")
     func invalidationRepublishes() {
         let sink = RecordingWidgetMirrorSink()
