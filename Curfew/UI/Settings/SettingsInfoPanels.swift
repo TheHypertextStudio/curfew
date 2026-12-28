@@ -21,7 +21,7 @@ struct SettingsIntegrationsPanel: View {
             PlusGate(feature: "Widgets", description: "See your curfew at a glance.") {
                 SettingsGroup(
                     "Widgets",
-                    footer: "Add a Curfew widget from your Mac's widget gallery."
+                    footer: "Add Curfew from your Mac's widget gallery or Control Center."
                 ) {
                     EmptyView()
                 }
