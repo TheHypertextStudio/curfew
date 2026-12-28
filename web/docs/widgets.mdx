@@ -17,7 +17,9 @@ description: Add a Curfew widget to your desktop, Notification Center, or Contro
 4. Choose a **small** or **medium** widget and add it to your desktop or
    Notification Center.
 
-The widget shows Curfew's current phase, countdown, and lock/unlock times.
+The widget shows Curfew's current phase, live countdown, the sun above the
+horizon line, and lock/unlock times. During an override past curfew it shows
+**Unlocked** until the override ends.
 
 ## Add the Control Center widget
 
@@ -25,12 +27,16 @@ Curfew also includes a **Control Center** widget for quick status checks. Open
 Control Center, choose **Edit Controls**, search for **Curfew**, and add it to
 your menu bar or Control Center grid.
 
+The control tracks the same live countdown, **Locked**, **Unlocked**, and
+**Day off** states as the desktop widget, and opens Curfew when clicked.
+
 ## If the widget is missing or stale
 
-Open Curfew once after installing or updating it, and look in the widget
-gallery again. If a widget is already present, compare it with **Today** in the
-app.
+Open Curfew once after installing or updating it, and compare the widget with
+**Today** in the app. Curfew automatically refreshes the widget and Control
+Center when schedules, extensions, overrides, or app versions change, and pauses
+hours-mode countdowns while your Mac is idle.
 
-The countdown updates every minute and matches the app. Curfew asks macOS to
-refresh the widget the moment more time, an override, or a schedule change takes
-effect.
+If a desktop widget stays frozen after updating Curfew on a Mac that keeps
+older backup copies or development builds of Curfew, remove the duplicate app
+copies and reopen `/Applications/Curfew.app`.
