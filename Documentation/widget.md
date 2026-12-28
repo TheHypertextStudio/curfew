@@ -1,18 +1,36 @@
 # Desktop widget and Control Center control
 
 The Curfew desktop widget shows the time left until curfew, the curfew time,
-and a sun over a line. The sun's height is the share of the waking day that is
-still left. The waking day runs from the unlock that began it to curfew, or
-from midnight when the day before was a day off. While the Mac is locked the
-widget says "That's the day." and names the unlock time. While an override or
-release keeps the Mac unlocked past curfew without re-locking tonight the
-widget says "Unlocked" and names when it ends. On a day off it says
-"No curfew today."
+and a full-bleed Horizon sky above a dark horizon ground band. Both the sky
+and ground are drawn with pure SwiftUI vector shapes from
+`CurfewAtmosphere.HorizonPalette`, mirroring the palette chosen in Settings
+(`Sundown`, `Desert`, or `Polar`). Concentric stepped light bands radiate from
+the sun or crescent moon as the waking day progresses:
 
-The Control Center control reads the same forecast and opens Curfew when
-tapped. It displays a live countdown during active working and warning windows,
-"Locked" while locked, "Unlocked" during a release past curfew, and "Day off"
-on a day off.
+- During active `working` hours, the sky shifts from bright daylight into a
+  warm last-hour palette as the sun descends toward the horizon.
+- During the `warning` window, the sky deepens into dusk and the sun rests on
+  and slips behind the horizon line.
+- When an hours-based countdown is idle, a quiet "Paused" pill appears in the
+  upper-leading sky while the remaining `H:MM` holds steady.
+- While locked, the sky turns starry night with an even-odd crescent moon, the
+  headline says "That's the day.", and the ground names the unlock time.
+- While an override or release keeps the Mac unlocked past curfew without
+  re-locking tonight, a warm open twilight sky shows "Unlocked" and names when
+  it ends.
+- On a day off, a bright high-sun sky with an outer sunlit ring says "Day off"
+  and "No curfew today."
+
+In macOS tinted, clear, and monochrome desktop widget modes, the widget
+switches to a translucent horizon with muted concentric rings, `.secondary`
+ground copy, and `.widgetAccentable()` highlights on the countdown and
+celestial body.
+
+The Control Center control reads the same forecast, opens Curfew when tapped,
+and applies a subtle phase-aware tint (warm ember while working or warning,
+indigo while locked, and warm gold when released or on a day off). It displays
+a live countdown during active working and warning windows, "Locked" while
+locked, "Unlocked" during a release past curfew, and "Day off" on a day off.
 
 ## How the timeline stays live and lean
 
@@ -35,15 +53,24 @@ only at:
   day-off midnight)
 
 A full 24-hour timeline fits well under 100 entries instead of archiving about
-1,450 per-minute snapshots. `CurfewHorizonGlyph` uses pure SwiftUI shapes
-(`Capsule` and `Circle`) instead of `Canvas` so each entry archives quickly.
+1,450 per-minute snapshots. `CurfewWidgetSky` uses pure SwiftUI vector shapes
+(`Circle`, `Rectangle`, `Capsule`, and custom `Path` shapes) instead of `Canvas`
+or raster bitmaps so each entry archives quickly and stays sharp at any scale.
+The widget uses `.contentMarginsDisabled()` so `.containerBackground(for: .widget)`
+aligns edge-to-edge with the 72% sky / 28% ground split of `CurfewWidgetFace`.
 WidgetKit asks for a new timeline after six hours, leaving a wide margin inside
 the 24-hour horizon.
 
 ## Overrides, releases, and hours-mode idle pause
 
-The live state snapshot carries two optional fields added for accuracy and
-budget discipline:
+The live state snapshot carries three optional fields added for accuracy,
+budget discipline, and theme consistency:
+
+- `palette`: The sky palette selected in Settings (`sundown`, `warmAmber` for
+  Desert, or `coolTwilight` for Polar). `handleRestAppearanceChange(from:)`
+  republishes whenever the palette changes, and `WidgetPublication.drawsLike(_:)`
+  triggers a desktop timeline reload when it differs. Legacy snapshots missing
+  `palette` decode as `sundown`.
 
 - `overrideUntil`: When an override, break-glass unlock, or morning release
   keeps the Mac unlocked past scheduled unlock without re-locking tonight,
@@ -61,8 +88,8 @@ budget discipline:
   the user returns from idle, `isCountdownPaused` flips back to `false` and a
   single reload restores the live countdown.
 
-Both fields default cleanly during JSON decoding, so older snapshots remain
-readable.
+All three fields default cleanly during JSON decoding, so older snapshots
+remain readable.
 
 ## How the app keeps the widget and control current
 
@@ -117,7 +144,7 @@ and exact phase boundaries.
 ## Risk and rollback
 
 The desktop widget reloads only when what it draws changes, and `hours`-mode
-idle no longer consumes a reload per idle minute. The live-state JSON gains
-optional `overrideUntil` and `isCountdownPaused` fields that older widgets
-ignore and new widgets default safely when absent. To roll back, revert the
+idle no longer consumes a reload per idle minute. The live-state JSON gains optional `overrideUntil`, `isCountdownPaused`, and
+`palette` fields that older widgets ignore and new widgets default safely when
+absent. To roll back, revert the
 branch commits.
