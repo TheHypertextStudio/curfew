@@ -21,20 +21,54 @@
         func testRenderCurrentMarketingScreens() throws {
             let directory = try Self.snapshotsDirectory()
             let model = Self.demoModel()
+            model.automaticScheduleEnabled = true
+            var varied = WeeklySchedule.standardNineToFive
+            if var friday = varied.rules[.friday] {
+                friday.lockMinutes = 16 * 60
+                varied.rules[.friday] = friday
+            }
+            if var wednesday = varied.rules[.wednesday] {
+                wednesday.lockMinutes = 17 * 60 + 30
+                varied.rules[.wednesday] = wednesday
+            }
+            model.settings.schedule = varied
             try renderHosted(
                 JournalView().environment(model),
                 named: "marketing-journal", width: 1080, height: 720, to: directory
             )
+            let scheduleSurface = ScheduleContent()
+                .environment(model)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .background(CurfewTheme.canvas)
             try renderHosted(
-                ScheduleView().environment(model),
-                named: "marketing-schedule", width: 1080, height: 720, to: directory
+                scheduleSurface,
+                named: "marketing-schedule-light", width: 1080, height: 720,
+                appearance: .aqua, to: directory
+            )
+            try renderHosted(
+                scheduleSurface,
+                named: "marketing-schedule-dark", width: 1080, height: 720,
+                appearance: .darkAqua, to: directory
+            )
+            let night = try XCTUnwrap(
+                Calendar.current.date(from: DateComponents(
+                    year: 2026,
+                    month: 11,
+                    day: 16,
+                    hour: 21,
+                    minute: 41
+                ))
+            )
+            let locked = LockSnapshotTests.lockedModel(now: night)
+            try renderHosted(
+                LockSnapshotTests.lockWindow(locked),
+                named: "marketing-lockout-dark", width: 1280, height: 960,
+                appearance: .darkAqua, to: directory
             )
             try render(
-                LockSnapshotTests.lockWindow(LockSnapshotTests.lockedModel(
-                    now: model.currentTime
-                        .addingTimeInterval(7 * 3600)
-                )),
-                named: "marketing-lockout", width: 960, height: 600, to: directory
+                LockSnapshotTests.lockWindow(locked),
+                named: "marketing-og", width: 600, height: 315,
+                appearance: .darkAqua, to: directory
             )
         }
 
