@@ -7,14 +7,43 @@ struct CurfewWidgetPresentationTests {
 
     @Test("Before curfew the widget shows hours and minutes and the curfew time")
     func working() {
+        let now = Date()
+        let lock = now.addingTimeInterval(150 * 60)
         let presentation = CurfewWidgetPresentation(
-            phase: "working", minutesRemaining: 150, lockDate: Date(), unlockDate: nil,
-            timeFormatter: clock
+            phase: "working", minutesRemaining: 150, lockDate: lock, unlockDate: nil,
+            countdownRange: now ..< lock, timeFormatter: clock
         )
         #expect(presentation.headline == "2:30")
         #expect(presentation.headlineIsCountdown)
+        #expect(presentation.liveCountdownRange == now ... lock)
         #expect(presentation.line == "until curfew at 6:00 PM")
         #expect(presentation.accessibilityLabel == "2 hours 30 minutes until curfew at 6:00 PM.")
+    }
+
+    @Test("Live countdown range is cleared for paused, locked, released, and day off faces")
+    func liveCountdownRangeGating() {
+        let now = Date()
+        let lock = now.addingTimeInterval(600)
+        let paused = CurfewWidgetPresentation(
+            phase: "working", minutesRemaining: 10, lockDate: lock, unlockDate: nil,
+            countdownRange: now ..< lock, isCountdownPaused: true
+        )
+        #expect(paused.liveCountdownRange == nil)
+        let locked = CurfewWidgetPresentation(
+            phase: "locked", minutesRemaining: 0, lockDate: nil, unlockDate: lock,
+            countdownRange: now ..< lock
+        )
+        #expect(locked.liveCountdownRange == nil)
+        let released = CurfewWidgetPresentation(
+            phase: "released", minutesRemaining: 0, lockDate: nil, unlockDate: lock,
+            countdownRange: now ..< lock
+        )
+        #expect(released.liveCountdownRange == nil)
+        let dayOff = CurfewWidgetPresentation(
+            phase: "day_off", minutesRemaining: 0, lockDate: nil, unlockDate: nil,
+            countdownRange: now ..< lock
+        )
+        #expect(dayOff.liveCountdownRange == nil)
     }
 
     @Test("The sun sits lower as curfew nears")

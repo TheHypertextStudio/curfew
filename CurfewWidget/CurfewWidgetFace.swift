@@ -22,6 +22,9 @@ struct CurfewWidgetPresentation: Equatable {
     let sunHeight: Double?
     /// One sentence VoiceOver reads for the whole widget.
     let accessibilityLabel: String
+    /// Live countdown interval rendered by WidgetKit when the countdown is
+    /// actively running; `nil` falls back to the static `headline` string.
+    let liveCountdownRange: ClosedRange<Date>?
 
     /// The day the sun's height is measured against when the waking day's
     /// length is unknown.
@@ -33,6 +36,8 @@ struct CurfewWidgetPresentation: Equatable {
         lockDate: Date?,
         unlockDate: Date?,
         dayMinutes: Int = dayLengthMinutes,
+        countdownRange: Range<Date>? = nil,
+        isCountdownPaused: Bool = false,
         timeFormatter: (Date) -> String = { $0.formatted(date: .omitted, time: .shortened) }
     ) {
         let phase = Phase(rawValue: rawPhase) ?? .working
@@ -49,24 +54,34 @@ struct CurfewWidgetPresentation: Equatable {
             }
             self.sunHeight = min(1, Double(minutes) / Double(max(1, dayMinutes)))
             self.accessibilityLabel = "\(Self.spokenDuration(minutes: minutes)) \(line)."
+            if !isCountdownPaused,
+               let range = countdownRange,
+               range.lowerBound < range.upperBound {
+                self.liveCountdownRange = range.lowerBound ... range.upperBound
+            } else {
+                self.liveCountdownRange = nil
+            }
         case .locked:
             self.headline = "That's the day."
             self.headlineIsCountdown = false
             self.line = unlockDate.map { "Unlocks at \(timeFormatter($0))" } ?? "Locked"
             self.sunHeight = nil
             self.accessibilityLabel = "Locked. \(line)."
+            self.liveCountdownRange = nil
         case .released:
             self.headline = "Unlocked"
             self.headlineIsCountdown = false
             self.line = unlockDate.map { "Until \(timeFormatter($0))" } ?? "No curfew tonight."
             self.sunHeight = 1
             self.accessibilityLabel = "Unlocked. \(line)."
+            self.liveCountdownRange = nil
         case .dayOff:
             self.headline = "Day off"
             self.headlineIsCountdown = false
             self.line = "No curfew today."
             self.sunHeight = 1
             self.accessibilityLabel = "Day off. No curfew today."
+            self.liveCountdownRange = nil
         }
     }
 
@@ -102,37 +117,37 @@ enum CurfewWidgetPalette {
 }
 
 /// A sun over a line. The sun sits lower as curfew nears and is gone while
-/// this Mac is locked, leaving only the line.
+/// this Mac is locked, leaving only the line. Uses pure SwiftUI shapes rather
+/// than `Canvas` so WidgetKit archives each timeline entry quickly.
 struct CurfewHorizonGlyph: View {
     let sunHeight: Double?
 
     var body: some View {
-        Canvas { context, size in
-            let lineY = size.height * 0.78
-            let lineWidth = max(1.5, size.height * 0.06)
-            var line = Path()
-            line.move(to: CGPoint(x: 0, y: lineY))
-            line.addLine(to: CGPoint(x: size.width, y: lineY))
-            context.stroke(line, with: .color(.secondary), style: StrokeStyle(
-                lineWidth: lineWidth, lineCap: .round
-            ))
-            guard let sunHeight else { return }
-            let radius = size.height * 0.22
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let height = proxy.size.height
+            let lineY = height * 0.78
+            let lineWidth = max(1.5, height * 0.06)
+            let radius = height * 0.22
             let lowest = lineY - radius * 0.35
             let highest = radius + lineWidth
-            let centerY = lowest - (lowest - highest) * sunHeight
-            let sun = Path(ellipseIn: CGRect(
-                x: size.width / 2 - radius, y: centerY - radius,
-                width: radius * 2, height: radius * 2
-            ))
-            // The line hides whatever part of the sun has set below it.
-            context.clip(to: Path(CGRect(
-                x: 0,
-                y: 0,
-                width: size.width,
-                height: lineY - lineWidth / 2
-            )))
-            context.fill(sun, with: .color(CurfewWidgetPalette.ember))
+            let clipHeight = max(0, lineY - lineWidth / 2)
+
+            ZStack(alignment: .topLeading) {
+                if let sunHeight {
+                    let centerY = lowest - (lowest - highest) * sunHeight
+                    Circle()
+                        .fill(CurfewWidgetPalette.ember)
+                        .frame(width: radius * 2, height: radius * 2)
+                        .position(x: width / 2, y: centerY)
+                        .frame(width: width, height: clipHeight, alignment: .top)
+                        .clipped()
+                }
+                Capsule(style: .continuous)
+                    .fill(.secondary)
+                    .frame(width: width, height: lineWidth)
+                    .position(x: width / 2, y: lineY)
+            }
         }
         .accessibilityHidden(true)
     }
@@ -194,9 +209,18 @@ struct CurfewWidgetFace: View {
 
     @ViewBuilder
     private func headline(_ style: Font, scales: Bool = false) -> some View {
-        if presentation.headlineIsCountdown {
+        let countdownFont = scales ? style : .system(.largeTitle, design: .rounded)
+            .weight(.semibold)
+        if let liveRange = presentation.liveCountdownRange {
+            Text(timerInterval: liveRange, countsDown: true, showsHours: true)
+                .font(countdownFont)
+                .monospacedDigit()
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        } else if presentation.headlineIsCountdown {
             Text(presentation.headline)
-                .font(scales ? style : .system(.largeTitle, design: .rounded).weight(.semibold))
+                .font(countdownFont)
                 .monospacedDigit()
                 .foregroundStyle(.primary)
                 .lineLimit(1)
