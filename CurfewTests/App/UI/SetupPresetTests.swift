@@ -182,7 +182,7 @@ struct GettingStartedCopyTests {
     @Test("The account screen lists what signing in adds without overpromising phone controls")
     func accountLines() {
         #expect(GettingStartedCopy.accountLines.map(\.text) == [
-            "Your schedule and questions on every Mac.",
+            "Your schedule and questions on every device.",
             "Lock this Mac from your phone.",
             "Or keep everything on this Mac."
         ])
