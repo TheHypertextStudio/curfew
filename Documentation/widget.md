@@ -29,11 +29,35 @@ the sky bitmap for a translucent `.fill.tertiary` container and switches to a
 clean native SF Symbol and typography hierarchy with `.widgetAccentable()`
 highlights on the top symbol and countdown.
 
-The Control Center control reads the same forecast, opens Curfew when tapped,
-and applies a subtle phase-aware tint (warm ember while working or warning,
-indigo while locked, and warm gold when released or on a day off). It displays
-a live countdown during active working and warning windows, "Locked" while
-locked, "Unlocked" during a release past curfew, and "Day off" on a day off.
+The Control Center bundle ships two controls:
+
+- `CurfewControlWidget` reads the same forecast, opens Curfew when tapped, and
+  applies a phase-aware tint (warm ember while working or warning, indigo while
+  locked, and warm gold when released or on a day off). It displays a live
+  countdown during active working and warning windows, "Locked" while locked,
+  "Unlocked" during a release past curfew, and "Day off" on a day off.
+- `CurfewMoreTimeControlWidget` triggers `WidgetRequestExtensionIntent`, which
+  opens Today in Curfew via the flavor-scoped `more-time` URL so the user
+  confirms any extension with the app's hold-to-confirm control.
+
+## Per-widget sky palette and interactive warning action
+
+`CurfewWidget` uses `AppIntentConfiguration` with
+`CurfewWidgetConfigurationIntent` so each desktop widget instance can follow the
+app palette (`Match app`, the default) or pin `Sundown`, `Desert`, or `Polar`
+independently in Edit Widget.
+
+During an active (non-paused) `warning` window, the Medium desktop widget shows
+a compact "More time" capsule in the quiet ground band (top-trailing in tinted
+mode) outside the summary's accessibility container so VoiceOver users can
+activate it directly. Both the pill and `CurfewMoreTimeControlWidget` run
+`WidgetRequestExtensionIntent`, which returns an `OpenURLIntent` for
+`curfew://more-time` (`curfew-dev://more-time` in Debug). Because the widget
+extension stays sandboxed with only its App Group entitlement and cannot write
+directly to the host app's Application Support queue, routing through the
+flavor-scoped URL keeps the sandbox narrow and avoids any auto-grant path.
+`CurfewAppModel.handleIncomingURL(_:)` routes `.moreTime` to Today without
+changing `extensionMinutesGrantedToday`.
 
 ## How the timeline stays live and lean
 

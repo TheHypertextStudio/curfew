@@ -11,4 +11,8 @@ public enum CurfewWidgetIdentity {
     /// can reload the control alongside the widget.
     public static let controlKind =
         "studio.hypertext.curfew\(CurfewFlavor.current.storageIdentifierSuffix).control"
+
+    /// Control Center control `kind` for requesting more time during a warning.
+    public static let moreTimeControlKind =
+        "studio.hypertext.curfew\(CurfewFlavor.current.storageIdentifierSuffix).control.more-time"
 }

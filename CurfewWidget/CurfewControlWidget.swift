@@ -50,6 +50,37 @@ struct CurfewControlWidget: ControlWidget {
     }
 }
 
+/// Control Center button (macOS 15+) that opens Today in Curfew to request
+/// more time through the app's hold-to-confirm control.
+struct CurfewMoreTimeControlWidget: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: CurfewWidgetIdentity.moreTimeControlKind) {
+            ControlWidgetButton(action: WidgetRequestExtensionIntent()) {
+                Label {
+                    Text(
+                        CurfewWidgetStrings.string(
+                            "More Time",
+                            comment: "Control Center label for requesting more time."
+                        )
+                    )
+                } icon: {
+                    Image(systemName: "clock.badge.plus")
+                }
+            }
+            .tint(Color(red: 0.88, green: 0.46, blue: 0.24))
+        }
+        .displayName(
+            CurfewWidgetStrings.resource("More Time", comment: "Control Center display name.")
+        )
+        .description(
+            CurfewWidgetStrings.resource(
+                "Ask for more time before curfew.",
+                comment: "Control Center description for requesting more time."
+            )
+        )
+    }
+}
+
 /// Stable Control Center widget `kind`, shared with the app so it can reload
 /// the control.
 enum CurfewControlIdentity {
