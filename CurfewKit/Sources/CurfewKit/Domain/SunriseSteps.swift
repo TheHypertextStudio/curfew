@@ -14,17 +14,37 @@ public enum SunriseVoice {
     public static let greeting = VoicePack.standard.gateHeadline
     public static let question = VoicePack.standard.gateQuestion
     public static let startTheDay = VoicePack.standard.gateAction
-    public static let next = "Next"
-    public static let skip = "Skip"
+    public static let next = String(
+        localized: "Next",
+        bundle: .module,
+        comment: "Sunrise gate advance button."
+    )
+    public static let skip = String(
+        localized: "Skip",
+        bundle: .module,
+        comment: "Sunrise gate skip button."
+    )
     /// Said when someone presses the main button before a required answer.
-    public static let typeFirst = "Type an answer to go on."
-    public static let pickFirst = "Pick an answer to go on."
+    public static let typeFirst = String(
+        localized: "Type an answer to go on.",
+        bundle: .module,
+        comment: "Validation message when a required text answer is empty."
+    )
+    public static let pickFirst = String(
+        localized: "Pick an answer to go on.",
+        bundle: .module,
+        comment: "Validation message when a required choice is unselected."
+    )
     public static let lastNightPrefix = VoicePack.standard.lastNightPrefix
-    public static let readiness = "How ready do you feel?"
+    public static let readiness = String(
+        localized: "How ready do you feel?",
+        bundle: .module,
+        comment: "Default morning readiness prompt."
+    )
 
     /// "Last night you left: (their words)".
     public static func lastNight(_ note: String) -> String {
-        "\(lastNightPrefix) \(note)"
+        VoicePack.standard.lastNight(note)
     }
 }
 

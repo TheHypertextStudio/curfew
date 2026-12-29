@@ -29,6 +29,7 @@ let curfewProtocolsDependency: Package.Dependency = if let localPath =
 /// reachable only to the app/widget targets.
 let package = Package(
     name: "CurfewTools",
+    defaultLocalization: "en",
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "CurfewKit", targets: ["CurfewKit"]),
@@ -82,6 +83,9 @@ let package = Package(
             name: "CurfewKit",
             dependencies: [],
             path: "Sources/CurfewKit",
+            resources: [
+                .process("Resources")
+            ],
             linkerSettings: [
                 .linkedLibrary("sqlite3")
             ]

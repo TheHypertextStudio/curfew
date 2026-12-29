@@ -26,13 +26,29 @@ public enum CopyDeck {
     /// `CurfewKit.phaseName(_:)` so structured output stays stable.
     public enum Phase {
         /// `.working` — user inside permitted hours, no overlay active.
-        public static let working = "Working"
+        public static let working = String(
+            localized: "Working",
+            bundle: .module,
+            comment: "Curfew phase label while inside permitted work hours."
+        )
         /// `.warning` — approaching lock time; dim overlay is shown.
-        public static let warning = "Warning"
+        public static let warning = String(
+            localized: "Warning",
+            bundle: .module,
+            comment: "Curfew phase label while approaching lock time."
+        )
         /// `.locked` — full-screen lockout is active.
-        public static let locked = "Locked"
+        public static let locked = String(
+            localized: "Locked",
+            bundle: .module,
+            comment: "Curfew phase label while full-screen lockout is active."
+        )
         /// `.dayOff` — today has no enforcement window (weekend / holiday).
-        public static let dayOff = "Day off"
+        public static let dayOff = String(
+            localized: "Day off",
+            bundle: .module,
+            comment: "Curfew phase label when today has no enforcement window."
+        )
     }
 
     // MARK: - Warning-stage labels
@@ -41,17 +57,41 @@ public enum CopyDeck {
     /// notifications, menu bar tooltips, and the CLI `status` output.
     public enum Warning {
         /// T-30 — thirty minutes until lockout; snooze offered.
-        public static let thirty = "30 minutes until lockout"
+        public static let thirty = String(
+            localized: "30 minutes until lockout",
+            bundle: .module,
+            comment: "Warning stage label 30 minutes before lockout."
+        )
         /// T-15 — fifteen minutes until lockout; snooze offered.
-        public static let fifteen = "15 minutes until lockout"
+        public static let fifteen = String(
+            localized: "15 minutes until lockout",
+            bundle: .module,
+            comment: "Warning stage label 15 minutes before lockout."
+        )
         /// T-5 — five minutes until lockout; floating timer appears.
-        public static let five = "5 minutes until lockout"
+        public static let five = String(
+            localized: "5 minutes until lockout",
+            bundle: .module,
+            comment: "Warning stage label 5 minutes before lockout."
+        )
         /// T-2 — two minutes until lockout; final audible warning.
-        public static let two = "2 minutes until lockout"
+        public static let two = String(
+            localized: "2 minutes until lockout",
+            bundle: .module,
+            comment: "Warning stage label 2 minutes before lockout."
+        )
         /// T-1 — one minute until lockout; save-now prompt.
-        public static let one = "1 minute until lockout"
+        public static let one = String(
+            localized: "1 minute until lockout",
+            bundle: .module,
+            comment: "Warning stage label 1 minute before lockout."
+        )
         /// T-0 — lockout firing; overlay is being presented.
-        public static let zero = "Lockout starting now"
+        public static let zero = String(
+            localized: "Lockout starting now",
+            bundle: .module,
+            comment: "Warning stage label when lockout begins."
+        )
     }
 
     // MARK: - Override flow
@@ -59,14 +99,23 @@ public enum CopyDeck {
     /// The prompt shown in the "Need to get back in?" entry on the
     /// lockout screen and in the `curfew-ctl override` error path when a
     /// reason is missing.
-    public static let overrideEntryPrompt = "Need to get back in?"
+    public static let overrideEntryPrompt = String(
+        localized: "Need to get back in?",
+        bundle: .module,
+        comment: "Prompt inviting the user to open the override request flow."
+    )
 
     /// Human-readable description of why overrides have friction — used
     /// verbatim in the onboarding flow and referenced by the MCP tool
     /// description so AI assistants echo the same framing.
-    public static let overrideFrictionRationale =
-        "To request an override, wait 5 minutes, type a reason of at least 50 characters, " +
-        "then hold the confirmation button for 3 seconds."
+    public static let overrideFrictionRationale = String(
+        localized: """
+        To request an override, wait 5 minutes, type a reason of at least 50 \
+        characters, then hold the confirmation button for 3 seconds.
+        """,
+        bundle: .module,
+        comment: "Description of the override confirmation policy."
+    )
 
     // MARK: - Onboarding
 
@@ -75,11 +124,17 @@ public enum CopyDeck {
     /// same commitment-framing appears everywhere.
     public enum Onboarding {
         /// Primary heading on the first-launch Getting Started window.
-        public static let welcomeTitle = "Welcome to Curfew"
+        public static let welcomeTitle = String(
+            localized: "Welcome to Curfew",
+            bundle: .module,
+            comment: "Primary heading on the first-launch onboarding screen."
+        )
         /// Schedule and lockout behavior below the welcome title.
-        public static let welcomeSubtitle =
-            "Choose your work hours. Curfew warns you before lockout " +
-            "and blocks access when work ends."
+        public static let welcomeSubtitle = String(
+            localized: "Choose your work hours. Curfew warns you before lockout and blocks access when work ends.",
+            bundle: .module,
+            comment: "Subtitle explaining schedule and lockout behavior during onboarding."
+        )
     }
 
     // MARK: - Schedule summary
@@ -100,8 +155,20 @@ public enum CopyDeck {
         extensionsUsed: Int,
         overridesUsed: Int
     ) -> String {
-        "\(daysHeld)/7 days with lockout, "
-            + "\(extensionsUsed) extension\(extensionsUsed == 1 ? "" : "s"), "
-            + "\(overridesUsed) override\(overridesUsed == 1 ? "" : "s") this week."
+        let extensionsText = String(
+            localized: "\(extensionsUsed) extension(s)",
+            bundle: .module,
+            comment: "Pluralized extension count for weekly summary."
+        )
+        let overridesText = String(
+            localized: "\(overridesUsed) override(s)",
+            bundle: .module,
+            comment: "Pluralized override count for weekly summary."
+        )
+        return String(
+            localized: "\(daysHeld)/7 days with lockout, \(extensionsText), \(overridesText) this week.",
+            bundle: .module,
+            comment: "Weekly retrospective sentence combining held days, extensions, and overrides."
+        )
     }
 }

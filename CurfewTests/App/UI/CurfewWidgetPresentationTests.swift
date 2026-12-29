@@ -11,7 +11,8 @@ struct CurfewWidgetPresentationTests {
         let lock = now.addingTimeInterval(150 * 60)
         let presentation = CurfewWidgetPresentation(
             phase: "working", minutesRemaining: 150, lockDate: lock, unlockDate: nil,
-            countdownRange: now ..< lock, timeFormatter: clock
+            countdownRange: now ..< lock, locale: Locale(identifier: "en_US"),
+            timeFormatter: clock
         )
         #expect(presentation.headline == "2:30")
         #expect(presentation.headlineIsCountdown)
@@ -65,6 +66,7 @@ struct CurfewWidgetPresentationTests {
             timeFormatter: { _ in "7:00 AM" }
         )
         #expect(presentation.sunHeight == nil)
+        #expect(presentation.headline == "Still up, are we?")
         #expect(presentation.line == "Unlocks at 7:00 AM")
         #expect(!presentation.headlineIsCountdown)
     }
@@ -147,6 +149,34 @@ struct CurfewWidgetPresentationTests {
                 for banned in ["enforcement", "Warning", "T-", "streak", "lockout"] {
                     #expect(!text.contains(banned), "\(text)")
                 }
+            }
+        }
+    }
+
+    @Test("Widget presentation and spoken duration format cleanly across locales")
+    func multiLocaleSmokeTest() {
+        let now = Date(timeIntervalSince1970: 1_763_316_000)
+        let lock = now.addingTimeInterval(150 * 60)
+        let locales = ["en_US", "en_GB", "de_DE", "ja_JP", "ar_SA"].map(Locale.init(identifier:))
+        for locale in locales {
+            let presentation = CurfewWidgetPresentation(
+                phase: "working",
+                minutesRemaining: 150,
+                lockDate: lock,
+                unlockDate: nil,
+                countdownRange: now ..< lock,
+                locale: locale
+            )
+            #expect(!presentation.headline.isEmpty)
+            #expect(!presentation.line.isEmpty)
+            #expect(!presentation.accessibilityLabel.isEmpty)
+            let spoken = CurfewWidgetPresentation.spokenDuration(minutes: 150, locale: locale)
+            if locale.identifier == "de_DE" || locale.identifier == "ja_JP" || locale
+                .identifier == "ar_SA" {
+                #expect(
+                    !spoken.contains("hours"),
+                    "Expected localized duration for \(locale.identifier), got \(spoken)"
+                )
             }
         }
     }

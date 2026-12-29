@@ -311,7 +311,11 @@ private enum ProtectedWorkLockError: LocalizedError {
     case unsafeEntry
 
     var errorDescription: String? {
-        "The protected-work lock must be a regular file with one link."
+        String(
+            localized: "The protected-work lock must be a regular file with one link.",
+            bundle: .module,
+            comment: "Error when protected-work lock file is unsafe."
+        )
     }
 }
 
@@ -321,7 +325,14 @@ private enum ProtectedWorkWriteError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .recordTooLarge(let maximumBytes):
-            "Protected-work claims exceed \(maximumBytes) encoded bytes. Shorten labels or release existing claims."
+            String(
+                localized: """
+                Protected-work claims exceed \(maximumBytes) encoded byte(s). \
+                Shorten labels or release existing claims.
+                """,
+                bundle: .module,
+                comment: "Error when encoded protected-work claims exceed maximum size."
+            )
         }
     }
 }

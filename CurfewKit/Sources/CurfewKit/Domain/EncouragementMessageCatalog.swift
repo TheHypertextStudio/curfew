@@ -68,76 +68,97 @@ public struct VoicePack: Equatable, Sendable, Identifiable {
     /// The default voice: dry, firm and short.
     public static let standard = VoicePack(
         id: "default",
-        name: "Firm",
-        summary: "Short and certain.",
-        thirtyMinuteLine: "Start wrapping up.",
-        fifteenMinuteLine: "Finish this task. Don't start another.",
-        fiveMinuteLine: "Save all your work.",
-        lastMinuteLine: "Save now. This Mac is about to lock.",
-        presenceTitle: "Still with it?",
-        presenceBody: "You're at this Mac but haven't touched it in a while. "
-            + "Back to work, or call it a break.",
-        lockedHeadline: "That's the day.",
-        overrideQuestion: "What can't wait?",
-        released: "Curfew's over. Welcome back.",
-        closeOutTitle: "Close out the day",
-        closeOutSubtitle: "Two minutes now, a head start tomorrow.",
-        oneThingQuestion: "Did you do the one thing?",
-        noQuestionsTitle: "No questions tonight.",
-        noQuestionsDetail: "Add some in Journal once you're back.",
-        leadInHeadline: "Nearly morning.",
-        gateHeadline: "Morning.",
-        gateQuestion: "What is today for?"
-    )
-
-    /// Warm and unhurried, and just as certain about the stop.
-    public static let gentle = VoicePack(
-        id: "gentle",
-        name: "Gentle",
-        summary: "Warm and unhurried.",
-        thirtyMinuteLine: "Choose what to finish. The rest can wait.",
-        fifteenMinuteLine: "Find a good place to stop.",
-        fiveMinuteLine: "Save your work.",
-        lastMinuteLine: "Time to rest.",
-        presenceTitle: "Still here?",
-        presenceBody: "You're at this Mac but haven't touched it in a while. "
-            + "Pick it back up, or take a proper break.",
-        lockedHeadline: "That's enough for today.",
-        overrideQuestion: "What do you need to finish?",
-        released: "Curfew's over. Good to see you.",
-        closeOutTitle: "Before you go",
-        closeOutSubtitle: "A few minutes now make tomorrow easier.",
-        oneThingQuestion: "Did you get to the one thing?",
-        noQuestionsTitle: "Nothing to answer tonight.",
-        noQuestionsDetail: "You can add questions in Journal later.",
-        leadInHeadline: "Morning is close.",
-        gateHeadline: "Good morning.",
-        gateQuestion: "What matters most today?"
-    )
-
-    /// Wry, with a straight face. The joke is how sure it is.
-    public static let playful = VoicePack(
-        id: "playful",
-        name: "Playful",
-        summary: "Wry, with a straight face.",
-        thirtyMinuteLine: "Half an hour. Pick your battles.",
-        fifteenMinuteLine: "Land the plane. No new flights.",
-        fiveMinuteLine: "Save it. Then save it again.",
-        lastMinuteLine: "Pencils down.",
-        presenceTitle: "Hello?",
-        presenceBody: "You're at this Mac but haven't touched it in a while. "
-            + "Back to it, or make the break official.",
-        lockedHeadline: "Closed for the night.",
-        overrideQuestion: "What's on fire?",
-        released: "Curfew's over. This Mac is yours again.",
-        closeOutTitle: "Before lights out",
-        closeOutSubtitle: "Leave a note for tomorrow's you.",
-        oneThingQuestion: "Did the one thing happen?",
-        noQuestionsTitle: "No homework tonight.",
-        noQuestionsDetail: "Add questions in Journal when you're back.",
-        leadInHeadline: "Almost time.",
-        gateHeadline: "New day.",
-        gateQuestion: "What's the one thing today?"
+        name: String(localized: "Firm", bundle: .module, comment: "Voice pack display name."),
+        summary: String(
+            localized: "Short and certain.",
+            bundle: .module,
+            comment: "Firm voice summary."
+        ),
+        thirtyMinuteLine: String(
+            localized: "Start wrapping up.",
+            bundle: .module,
+            comment: "Firm 30-minute warning line."
+        ),
+        fifteenMinuteLine: String(
+            localized: "Finish this task. Don't start another.",
+            bundle: .module,
+            comment: "Firm 15-minute warning line."
+        ),
+        fiveMinuteLine: String(
+            localized: "Save all your work.",
+            bundle: .module,
+            comment: "Firm 5-minute warning line."
+        ),
+        lastMinuteLine: String(
+            localized: "Save now. This Mac is about to lock.",
+            bundle: .module,
+            comment: "Firm 1-minute warning line."
+        ),
+        presenceTitle: String(
+            localized: "Still with it?",
+            bundle: .module,
+            comment: "Firm presence nudge title."
+        ),
+        presenceBody: String(
+            localized: "You're at this Mac but haven't touched it in a while. Back to work, or call it a break.",
+            bundle: .module,
+            comment: "Firm presence nudge body."
+        ),
+        lockedHeadline: String(
+            localized: "That's the day.",
+            bundle: .module,
+            comment: "Firm lock screen headline."
+        ),
+        overrideQuestion: String(
+            localized: "What can't wait?",
+            bundle: .module,
+            comment: "Firm override prompt."
+        ),
+        released: String(
+            localized: "Curfew's over. Welcome back.",
+            bundle: .module,
+            comment: "Firm message after curfew lifts."
+        ),
+        closeOutTitle: String(
+            localized: "Close out the day",
+            bundle: .module,
+            comment: "Firm evening close-out title."
+        ),
+        closeOutSubtitle: String(
+            localized: "Two minutes now, a head start tomorrow.",
+            bundle: .module,
+            comment: "Firm evening close-out subtitle."
+        ),
+        oneThingQuestion: String(
+            localized: "Did you do the one thing?",
+            bundle: .module,
+            comment: "Firm evening one-thing question."
+        ),
+        noQuestionsTitle: String(
+            localized: "No questions tonight.",
+            bundle: .module,
+            comment: "Firm empty evening reflection title."
+        ),
+        noQuestionsDetail: String(
+            localized: "Add some in Journal once you're back.",
+            bundle: .module,
+            comment: "Firm empty evening reflection detail."
+        ),
+        leadInHeadline: String(
+            localized: "Nearly morning.",
+            bundle: .module,
+            comment: "Firm sunrise lead-in headline."
+        ),
+        gateHeadline: String(
+            localized: "Morning.",
+            bundle: .module,
+            comment: "Firm sunrise gate headline."
+        ),
+        gateQuestion: String(
+            localized: "What is today for?",
+            bundle: .module,
+            comment: "Firm sunrise gate question."
+        )
     )
 
     /// Every voice Curfew ships, in the order the editor lists them.
@@ -152,7 +173,7 @@ public struct VoicePack: Equatable, Sendable, Identifiable {
         }
     }
 
-    private init(
+    init(
         id: String, name: String, summary: String,
         thirtyMinuteLine: String, fifteenMinuteLine: String, fiveMinuteLine: String,
         lastMinuteLine: String, presenceTitle: String, presenceBody: String,

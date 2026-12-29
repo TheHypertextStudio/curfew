@@ -21,8 +21,18 @@ public enum ReflectionGate: String, Equatable, Hashable, CaseIterable, Codable, 
     /// command line. The morning is always Sunrise.
     public var displayName: String {
         switch self {
-        case .morning: "Sunrise"
-        case .evening: "Evening"
+        case .morning:
+            String(
+                localized: "Sunrise",
+                bundle: .module,
+                comment: "Display name for the morning reflection gate."
+            )
+        case .evening:
+            String(
+                localized: "Evening",
+                bundle: .module,
+                comment: "Display name for the evening reflection gate."
+            )
         }
     }
 }
@@ -286,7 +296,19 @@ public func reflectionValueText(_ value: ReflectionValue) -> String {
     switch value {
     case .text(let string): string
     case .rating(let rating, let scale): "\(rating)/\(scale)"
-    case .mood(let mood): mood.rawValue.capitalized
+    case .mood(let mood):
+        switch mood {
+        case .rough:
+            String(localized: "Rough", bundle: .module, comment: "Reflection mood label.")
+        case .low:
+            String(localized: "Low", bundle: .module, comment: "Reflection mood label.")
+        case .neutral:
+            String(localized: "Neutral", bundle: .module, comment: "Reflection mood label.")
+        case .good:
+            String(localized: "Good", bundle: .module, comment: "Reflection mood label.")
+        case .great:
+            String(localized: "Great", bundle: .module, comment: "Reflection mood label.")
+        }
     }
 }
 
@@ -326,17 +348,29 @@ public enum ReflectionDefaults {
         [
             ReflectionPrompt(
                 id: UUID(uuidString: "B0000000-0000-0000-0000-000000000001")!,
-                text: "What did you finish today?",
+                text: String(
+                    localized: "What did you finish today?",
+                    bundle: .module,
+                    comment: "Default evening reflection prompt."
+                ),
                 kind: .text
             ),
             ReflectionPrompt(
                 id: leftForNextTimePromptID,
-                text: "What would you like to continue next time?",
+                text: String(
+                    localized: "What would you like to continue next time?",
+                    bundle: .module,
+                    comment: "Default evening reflection prompt for tomorrow's note."
+                ),
                 kind: .text
             ),
             ReflectionPrompt(
                 id: UUID(uuidString: "B0000000-0000-0000-0000-000000000003")!,
-                text: "How did today go?",
+                text: String(
+                    localized: "How did today go?",
+                    bundle: .module,
+                    comment: "Default evening rating prompt."
+                ),
                 kind: .rating
             )
         ]
