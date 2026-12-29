@@ -155,9 +155,9 @@ public extension VoicePack {
 
     var lastNightPrefix: String {
         String(
-            localized: "Last night you left:",
+            localized: "Evening note:",
             bundle: .module,
-            comment: "Prefix introducing last night's reflection note."
+            comment: "Prefix introducing the note saved from an earlier evening reflection."
         )
     }
 

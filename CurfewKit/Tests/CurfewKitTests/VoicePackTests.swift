@@ -94,7 +94,7 @@ struct VoicePackTests {
         #expect(voice.gateQuestion == "What is today for?")
         #expect(voice.gateAction == "Start the day")
         #expect(voice.lastNight("pick up at the retry test.")
-            == "Last night you left: pick up at the retry test.")
+            == "Evening note: pick up at the retry test.")
         #expect(voice.moreTime(minutes: 15) == "15 more minutes")
         #expect(voice.moreTime(minutes: 1) == "1 more minute")
         #expect(voice.callItADay == "End day")

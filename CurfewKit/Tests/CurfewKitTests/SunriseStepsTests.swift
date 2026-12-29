@@ -301,6 +301,52 @@ struct SunriseDayTests {
         #expect(SunriseNote.lastNight(in: [], now: now) == nil)
     }
 
+    @Test("Latest evening note extracts timestamp, rating, mood, and real day label")
+    func latestNoteMetadataAndDayLabel() throws {
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = utc
+        let locale = Locale(identifier: "en_US")
+        let monday = date("2026-11-16T07:15:00Z")
+        let fridayTime = date("2026-11-13T18:02:00Z")
+        let sundayTime = date("2026-11-15T18:02:00Z")
+        let reflection = Reflection(timestamp: sundayTime, gate: .evening, answers: [
+            ReflectionAnswer(
+                promptID: ReflectionDefaults.leftForNextTimePromptID,
+                promptTextSnapshot: "What would you like to continue next time?",
+                value: .text("Pick up the retry test.")
+            ),
+            ReflectionAnswer(
+                promptID: UUID(),
+                promptTextSnapshot: "How did today go?",
+                value: .rating(value: 4, scale: 5)
+            ),
+            ReflectionAnswer(
+                promptID: UUID(),
+                promptTextSnapshot: "Mood",
+                value: .mood(.good)
+            )
+        ])
+        let note = SunriseNote.latest(in: [reflection], now: monday)
+        #expect(note?.text == "Pick up the retry test.")
+        #expect(note?.recordedAt == sundayTime)
+        #expect(note?.ratingValue == 4)
+        #expect(note?.ratingScale == 5)
+        #expect(note?.mood == .good)
+        let yesterdayLabel = note?.dayLabel(
+            relativeTo: monday, calendar: calendar, locale: locale, timeZone: utc
+        ).replacingOccurrences(of: "\u{202F}", with: " ")
+        #expect(yesterdayLabel == "Yesterday · 6:02 PM")
+
+        let fridayNote = SunriseEveningNote(text: "Check logs", recordedAt: fridayTime)
+        let fridayLabel = fridayNote.dayLabel(
+            relativeTo: monday, calendar: calendar, locale: locale, timeZone: utc
+        ).replacingOccurrences(of: "\u{202F}", with: " ")
+        #expect(fridayLabel == "Friday · 6:02 PM")
+
+        #expect(SunriseEveningNote(text: "Undated").dayLabel(relativeTo: monday) == "Evening note")
+    }
+
     @Test("Today's one thing is the latest morning answer today")
     func oneThingToday() {
         let now = date("2026-11-17T09:00:00-08:00")

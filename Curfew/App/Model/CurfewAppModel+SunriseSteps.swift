@@ -48,7 +48,7 @@ extension CurfewAppModel {
     func sunriseStepTitle(_ kind: SunriseStepKind) -> String {
         let prompts = reflectionConfiguration.morningPrompts
         switch kind {
-        case .lastNightNote: return "Last night's note"
+        case .lastNightNote: return "Evening note"
         case .oneThing: return voice.gateQuestion
         case .readiness:
             return prompts.first { $0.id == JournalPromptIDs.readiness }?.text ?? SunriseVoice

@@ -43,7 +43,7 @@ These are the default lines for the moments people see most.
 | Override question          | What can't wait?                                            |
 | Sunrise lead-in            | Nearly morning. / Unlocks in 12 minutes                     |
 | Sunrise gate               | Morning. / What is today for? / Start the day               |
-| Last night's note          | Last night you left: (their words)                          |
+| Evening note               | Evening note: (their words)                                 |
 | Buttons on Today           | 15 more minutes / Call it a day                             |
 | While holding              | Keep holding. 2 left this week / Added / No extensions left |
 | Curfew off                 | Curfew is off. / Nothing locks until you turn it back on.   |

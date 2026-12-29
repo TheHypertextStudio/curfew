@@ -4,16 +4,9 @@ import SwiftUI
 
 /// The Sunrise gate, laid out on the full-bleed Horizon sky by
 /// ``HorizonSceneLayout`` across every preset. The hero slot holds the shared
-/// clock and "Morning."; the composer card floats in Liquid Glass with last
-/// night's note, the prompt, and "Start the day".
+/// clock and "Morning."; the composer card floats in Liquid Glass with the
+/// expandable evening note, the prompt well, and "Start the day".
 struct SunriseGateView: View {
-    /// A still page for previews: nothing takes focus, nothing can be pressed,
-    /// nothing is answered or recorded.
-    struct Preview {
-        let page: SunriseGatePage?
-        let isLastPage: Bool
-    }
-
     var preview: Preview?
     var clockNamespace: Namespace.ID?
 
@@ -22,7 +15,9 @@ struct SunriseGateView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.coveringInput) private var coveringInput
     @FocusState private var fieldFocused: Bool
+    @Namespace private var noteGlass
     @State private var previewDraft = ReflectionDraft(prompts: [])
+    @State private var isNoteExpanded = false
     /// The page whose main button was pressed before its required answer.
     @State private var pageAskedToAnswer: Int?
 
@@ -46,32 +41,6 @@ struct SunriseGateView: View {
 
     private var isLastPage: Bool {
         preview?.isLastPage ?? model.isLastSunrisePage
-    }
-
-    /// The headline as VoiceOver reads it without a trailing full stop.
-    static func spokenHeadline(_ headline: String) -> String {
-        headline.hasSuffix(".") ? String(headline.dropLast()) : headline
-    }
-
-    /// Constraint-based layout frames for Sunrise across all four presets.
-    static func sceneFrames(
-        in size: CGSize,
-        preset: RestAppearancePreferences.SceneLayout,
-        dynamicTypeScale: CGFloat = 1.0
-    ) -> HorizonSceneFrames {
-        let heroWidth = min(560, size.width * 0.72)
-        let heroHeight = min(196, max(152, size.height * 0.25))
-        let panelWidth = min(680, size.width * 0.84)
-        let panelHeight = min(240, max(190, size.height * 0.30))
-        return HorizonSceneLayout.solve(HorizonSceneLayout.Constraints(
-            viewport: size,
-            dynamicTypeScale: dynamicTypeScale,
-            preset: preset,
-            slots: HorizonSceneSlots(
-                hero: CGSize(width: heroWidth, height: heroHeight),
-                panel: CGSize(width: panelWidth, height: panelHeight)
-            )
-        ))
     }
 
     var body: some View {
@@ -106,6 +75,11 @@ struct SunriseGateView: View {
                 CurfewMotion.animation(.clockMorph, reduceMotion: reduceMotion),
                 value: preset
             )
+        }
+        .onAppear {
+            if let preview, preview.isNoteExpanded {
+                isNoteExpanded = true
+            }
         }
         .allowsHitTesting(preview == nil)
         .accessibilityElement(children: .contain)
@@ -177,21 +151,39 @@ struct SunriseGateView: View {
     }
 
     private var ground: some View {
-        VStack(alignment: .leading, spacing: CurfewSpacing.large) {
-            if let note = page?.note {
-                Label(model.voice.lastNight(note), horizonSymbol: .lastNight)
-                    .sundownFont(.strong, size: 15)
-                    .foregroundStyle(SundownPalette.supportingText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("sunrise-last-night")
-            }
-            if let prompt = page?.prompt {
-                promptBody(prompt)
-            } else {
-                actions(inline: false)
+        GlassEffectContainer(spacing: CurfewSpacing.medium) {
+            VStack(alignment: .leading, spacing: CurfewSpacing.medium) {
+                if let eveningNote = page?.eveningNote {
+                    SunriseEveningNoteCard(
+                        note: eveningNote,
+                        now: model.currentTime,
+                        canApplyToPrompt: page?.prompt?.kind == .text,
+                        glassNamespace: noteGlass,
+                        isExpanded: $isNoteExpanded,
+                        onUseToday: useNoteForToday,
+                        onClose: {
+                            isNoteExpanded = false
+                            Task { await refocusField() }
+                        }
+                    )
+                }
+                if !isNoteExpanded {
+                    if let prompt = page?.prompt {
+                        promptBody(prompt)
+                    } else {
+                        actions(inline: false)
+                    }
+                }
             }
         }
+    }
+
+    private func useNoteForToday(_ text: String) {
+        if let prompt = page?.prompt, prompt.kind == .text {
+            draft.values[prompt.id] = .text(text)
+        }
+        isNoteExpanded = false
+        Task { await refocusField() }
     }
 }
 
@@ -262,24 +254,35 @@ extension SunriseGateView {
     }
 
     private func answerField(_ prompt: ReflectionPrompt) -> some View {
-        VStack(spacing: CurfewSpacing.small) {
-            TextField(
-                "", text: textBinding(prompt.id),
-                prompt: Text(prompt.text).foregroundStyle(SundownPalette.warmWhite.opacity(0.6))
+        let fieldShape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return TextField(
+            "", text: textBinding(prompt.id),
+            prompt: Text(prompt.text).foregroundStyle(SundownPalette.warmWhite.opacity(0.56))
+        )
+        .textFieldStyle(.plain)
+        .sundownFont(.title, size: 28)
+        .foregroundStyle(SundownPalette.warmWhite)
+        .focused($fieldFocused)
+        .onSubmit { pressPrimary() }
+        .padding(.horizontal, CurfewSpacing.medium)
+        .padding(.vertical, CurfewSpacing.medium)
+        .background(
+            SundownPalette.warmWhite.opacity(fieldFocused ? 0.11 : 0.07),
+            in: fieldShape
+        )
+        .overlay {
+            fieldShape.strokeBorder(
+                SundownPalette.warmWhite.opacity(fieldFocused ? 0.34 : 0.14),
+                lineWidth: 1
             )
-            .textFieldStyle(.plain)
-            .sundownFont(.display, size: 48)
-            .foregroundStyle(SundownPalette.warmWhite)
-            .focused($fieldFocused)
-            .onSubmit { pressPrimary() }
-            .accessibilityLabel(prompt.text)
-            .accessibilityIdentifier("sunrise-answer")
-            .coveringControl()
-            Rectangle()
-                .fill(SundownPalette.warmWhite.opacity(fieldFocused ? 0.8 : 0.5))
-                .frame(height: 2)
-                .accessibilityHidden(true)
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: fieldFocused
+        )
+        .accessibilityLabel(prompt.text)
+        .accessibilityIdentifier("sunrise-answer")
+        .coveringControl()
     }
 
     private func actions(inline: Bool) -> some View {
