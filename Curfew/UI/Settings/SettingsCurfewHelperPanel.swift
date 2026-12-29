@@ -35,10 +35,10 @@ struct CurfewHelperStatus: Equatable {
 
         var title: String {
             switch self {
-            case .allowInSystemSettings: "Allow in System Settings…"
-            case .setUp: "Set up the Curfew helper"
+            case .allowInSystemSettings: "Open Settings…"
+            case .setUp: "Set up helper"
             case .reconnect: "Reconnect"
-            case .reopenCurfew: "Quit and reopen Curfew"
+            case .reopenCurfew: "Reopen Curfew"
             }
         }
     }
