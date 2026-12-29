@@ -1,13 +1,12 @@
-import Combine
 import CurfewKit
 import SwiftUI
 
 /// Local drafts stay inactive until device restrictions are configured.
 struct CommitmentSettingsPanel: View {
-    @StateObject private var controller = CommitmentSetupController(
+    @State private var controller = CommitmentSetupController(
         store: CommitmentTimeGoalStore(), connection: DocketTimeGoalConnection()
     )
-    @StateObject private var sharing = CommitmentSharingController()
+    @State private var sharing = CommitmentSharingController()
     @State private var showsEditor = false
     @State private var editing: CommitmentTimeGoal?
     @State private var pendingRemoval: CommitmentTimeGoal?
@@ -78,9 +77,15 @@ struct CommitmentSettingsPanel: View {
             controller.load()
             sharing.refreshPreparedGoals()
             await controller.refreshCategories()
-        }
-        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
-            sharing.refreshPreparedGoals()
+            let clock = ContinuousClock()
+            while !Task.isCancelled {
+                do {
+                    try await clock.sleep(for: .seconds(60), tolerance: .seconds(5))
+                } catch {
+                    break
+                }
+                sharing.refreshPreparedGoals()
+            }
         }
         .alert(
             "Delete this draft?",

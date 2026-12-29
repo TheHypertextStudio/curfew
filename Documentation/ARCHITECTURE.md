@@ -60,7 +60,7 @@ Curfew.app
 │   └── WorkTimeAggregator        Per-day work-minute aggregation from ActivityStore
 │
 ├── Curfew/App/           @MainActor orchestration
-│   ├── CurfewAppModel            Central ObservableObject: tick loop, state, actions
+│   ├── CurfewAppModel            Central @Observable model: tick loop, state, actions
 │   ├── CurfewAppModel+Actions    User-initiated mutations (override, extension, schedule)
 │   ├── CurfewAppModel+Lifecycle  Reactions to state changes, day rollover, shutdown
 │   ├── CurfewAppModel+Presentation  Menu bar symbol, status line, snapshot shape

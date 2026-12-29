@@ -45,14 +45,10 @@ final class WorkBlockEndpointServer {
         let handler = WorkBlockEndpointHandler(
             token: token,
             apply: { request in
-                DispatchQueue.main.sync {
-                    MainActor.assumeIsolated { coordinator.start(request, at: Date()) }
-                }
+                await MainActor.run { coordinator.start(request, at: Date()) }
             },
             applyProviderEvent: { event in
-                DispatchQueue.main.sync {
-                    MainActor.assumeIsolated { coordinator.applyProviderEvent(event) }
-                }
+                await MainActor.run { coordinator.applyProviderEvent(event) }
             }
         )
         listener.newConnectionHandler = { [queue] connection in
@@ -118,10 +114,16 @@ final class WorkBlockEndpointServer {
                     receive(connection, buffer: data, handler: handler)
                     return
                 }
-                let response = handler.respond(to: data, from: remoteHost(of: connection))
-                connection.send(content: response.serialized, completion: .contentProcessed { _ in
-                    connection.cancel()
-                })
+                let host = remoteHost(of: connection)
+                Task {
+                    let response = await handler.respond(to: data, from: host)
+                    connection.send(
+                        content: response.serialized,
+                        completion: .contentProcessed { _ in
+                            connection.cancel()
+                        }
+                    )
+                }
             }
     }
 

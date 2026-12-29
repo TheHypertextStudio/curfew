@@ -192,7 +192,7 @@ final class CurfewAppModel: NSObject {
     @ObservationIgnored var workBlockCalendarTrigger: WorkBlockCalendarTrigger?
     @ObservationIgnored var workBlockEndpoint: WorkBlockEndpointServer?
     @ObservationIgnored var workBlockPluginHost: WorkBlockPluginHost?
-    @ObservationIgnored var workBlockInboxTimer: Timer?
+    @ObservationIgnored var workBlockInboxTask: Task<Void, Never>?
     let taskBrowserEnforcement: TaskBrowserEnforcementController
     /// Unix-socket fast path for in-app MCP writes.
     let mcpSocketServer: MCPSocketServer

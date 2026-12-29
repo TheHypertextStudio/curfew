@@ -152,14 +152,14 @@ struct WorkBlockProviderTests {
     }
 
     @Test("The endpoint takes provider events with the token")
-    func endpoint() {
+    func endpoint() async {
         let token = String(repeating: "b", count: 64)
-        var applied: [WorkBlockProviderEvent] = []
+        let recorder = ProviderEventRecorder()
         let handler = WorkBlockEndpointHandler(
             token: token,
             apply: { _ in .failure(.malformedRequest) },
             applyProviderEvent: { event in
-                applied.append(event)
+                await recorder.append(event)
                 return true
             }
         )
@@ -170,10 +170,13 @@ struct WorkBlockProviderTests {
                     + "Authorization: \(auth)\r\nContent-Length: \(body.count)\r\n\r\n"
             ).utf8) + body
         }
-        #expect(handler.respond(to: request("Bearer \(token)"), from: "127.0.0.1").status == 200)
-        #expect(handler.respond(to: request("Bearer nope"), from: "127.0.0.1").status == 401)
-        #expect(handler.respond(to: request("Bearer \(token)"), from: "10.0.0.2").status == 403)
-        #expect(applied.count == 1)
+        #expect(await handler.respond(to: request("Bearer \(token)"), from: "127.0.0.1")
+            .status == 200)
+        #expect(await handler.respond(to: request("Bearer nope"), from: "127.0.0.1")
+            .status == 401)
+        #expect(await handler.respond(to: request("Bearer \(token)"), from: "10.0.0.2")
+            .status == 403)
+        #expect(await recorder.count == 1)
     }
 
     @Test("Explicit source keeps Docket blocks and health separate from hooks")
@@ -214,5 +217,14 @@ struct WorkBlockProviderTests {
         )
         #expect(ended)
         #expect(engine.policy(at: observedDate.addingTimeInterval(3)) == nil)
+    }
+}
+
+private actor ProviderEventRecorder {
+    private(set) var events: [WorkBlockProviderEvent] = []
+    var count: Int { events.count }
+
+    func append(_ event: WorkBlockProviderEvent) {
+        events.append(event)
     }
 }

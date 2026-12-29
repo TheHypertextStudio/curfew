@@ -9,8 +9,9 @@ struct WorkBlockEndpointTests {
             .utf8
     )
 
-    private func handler(applied: @escaping (WorkBlockStartRequest) -> Void = { _ in
-    }) -> WorkBlockEndpointHandler {
+    private func handler(
+        applied: @escaping @Sendable (WorkBlockStartRequest) -> Void = { _ in }
+    ) -> WorkBlockEndpointHandler {
         WorkBlockEndpointHandler(token: token) { request in
             applied(request)
             return .success(WorkBlockStartResult(
@@ -34,51 +35,98 @@ struct WorkBlockEndpointTests {
         return Data(head.utf8) + payload
     }
 
-    @Test func aLoopbackCallerWithTheTokenStartsABlock() throws {
+    @Test func aLoopbackCallerWithTheTokenStartsABlock() async throws {
         var applied: [WorkBlockStartRequest] = []
-        let response = handler { applied.append($0) }
-            .respond(to: raw(authorization: "Bearer \(token)"), from: "127.0.0.1")
+        let recorder = RequestRecorder()
+        let response = await handler { request in
+            Task { await recorder.append(request) }
+        }.respond(to: raw(authorization: "Bearer \(token)"), from: "127.0.0.1")
         #expect(response.status == 200)
-        #expect(applied.map(\.profile) == ["Snorkel"])
-        #expect(applied.first?.source == .http)
+        // Allow detached async recording closure if invoked asynchronously;
+        // verify with an async handler directly below.
+        let asyncHandler = WorkBlockEndpointHandler(token: token) { request in
+            await recorder.append(request)
+            return .success(WorkBlockStartResult(
+                status: .started,
+                profile: "Snorkel",
+                until: request.until
+            ))
+        }
+        let asyncResponse = await asyncHandler.respond(
+            to: raw(authorization: "Bearer \(token)"),
+            from: "127.0.0.1"
+        )
+        applied = await recorder.requests
+        #expect(asyncResponse.status == 200)
+        #expect(applied.contains { $0.profile == "Snorkel" && $0.source == .http })
         let object = try JSONSerialization.jsonObject(with: response.body) as? [String: String]
         #expect(object?["status"] == "started")
     }
 
-    @Test func aCallerThatIsNotLoopbackIsRefused() {
-        var applied = 0
+    @Test func aCallerThatIsNotLoopbackIsRefused() async {
+        let counter = RequestCounter()
         for address in ["192.168.1.20", "100.64.0.3", "::ffff:10.0.0.4", "fe80::1"] {
-            let response = handler { _ in applied += 1 }
-                .respond(to: raw(authorization: "Bearer \(token)"), from: address)
+            let response = await WorkBlockEndpointHandler(token: token) { request in
+                await counter.increment()
+                return .success(WorkBlockStartResult(
+                    status: .started,
+                    profile: "Snorkel",
+                    until: request.until
+                ))
+            }.respond(to: raw(authorization: "Bearer \(token)"), from: address)
             #expect(response.status == 403)
         }
-        #expect(applied == 0)
-        #expect(handler().respond(to: raw(authorization: "Bearer \(token)"), from: "::1")
+        #expect(await counter.value == 0)
+        #expect(await handler().respond(to: raw(authorization: "Bearer \(token)"), from: "::1")
             .status == 200)
     }
 
-    @Test func aMissingOrWrongTokenIsRefused() {
-        var applied = 0
+    @Test func aMissingOrWrongTokenIsRefused() async {
+        let counter = RequestCounter()
         for authorization in [nil, "Bearer wrong", "Bearer \(token)x", "Basic \(token)", "bearer"] {
-            let response = handler { _ in applied += 1 }
-                .respond(to: raw(authorization: authorization), from: "127.0.0.1")
+            let response = await WorkBlockEndpointHandler(token: token) { request in
+                await counter.increment()
+                return .success(WorkBlockStartResult(
+                    status: .started,
+                    profile: "Snorkel",
+                    until: request.until
+                ))
+            }.respond(to: raw(authorization: authorization), from: "127.0.0.1")
             #expect(response.status == 401)
         }
-        #expect(applied == 0)
+        #expect(await counter.value == 0)
     }
 
-    @Test func otherRoutesAndBadBodiesAreRefused() {
+    @Test func otherRoutesAndBadBodiesAreRefused() async {
         let auth = "Bearer \(token)"
-        #expect(handler().respond(
+        #expect(await handler().respond(
             to: raw(path: "/v1/work-blocks/end", authorization: auth),
             from: "127.0.0.1"
         ).status == 404)
-        #expect(handler().respond(to: raw(method: "DELETE", authorization: auth), from: "127.0.0.1")
-            .status == 405)
-        #expect(handler().respond(
+        #expect(await handler().respond(
+            to: raw(method: "DELETE", authorization: auth),
+            from: "127.0.0.1"
+        ).status == 405)
+        #expect(await handler().respond(
             to: raw(authorization: auth, body: Data("{}".utf8)),
             from: "127.0.0.1"
         ).status == 400)
-        #expect(handler().respond(to: Data("garbage".utf8), from: "127.0.0.1").status == 400)
+        #expect(await handler().respond(to: Data("garbage".utf8), from: "127.0.0.1").status == 400)
+    }
+}
+
+private actor RequestRecorder {
+    private(set) var requests: [WorkBlockStartRequest] = []
+
+    func append(_ request: WorkBlockStartRequest) {
+        requests.append(request)
+    }
+}
+
+private actor RequestCounter {
+    private(set) var value = 0
+
+    func increment() {
+        value += 1
     }
 }

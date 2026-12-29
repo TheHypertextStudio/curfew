@@ -37,7 +37,7 @@ final class WorkBlockCalendarTrigger {
     private(set) var needsAccessRepair = false
     @ObservationIgnored private let coordinator: WorkBlockCoordinator
     @ObservationIgnored private let source: WorkBlockCalendarSource
-    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var observer: NSObjectProtocol?
 
     static let refreshInterval: TimeInterval = 60
@@ -99,20 +99,31 @@ final class WorkBlockCalendarTrigger {
     }
 
     func start(center: NotificationCenter = .default) {
-        guard timer == nil else { return }
+        guard refreshTask == nil else { return }
         sync(at: Date())
         observer = center
             .addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated { [weak self] in self?.sync(at: Date()) }
             }
-        timer = Timer.scheduledTimer(withTimeInterval: Self.refreshInterval, repeats: true) { _ in
-            MainActor.assumeIsolated { [weak self] in self?.sync(at: Date()) }
+        refreshTask = Task { [weak self] in
+            let clock = ContinuousClock()
+            while !Task.isCancelled {
+                do {
+                    try await clock.sleep(
+                        for: .seconds(Self.refreshInterval),
+                        tolerance: .seconds(10)
+                    )
+                } catch {
+                    break
+                }
+                self?.sync(at: Date())
+            }
         }
     }
 
     func stop(center: NotificationCenter = .default) {
-        timer?.invalidate()
-        timer = nil
+        refreshTask?.cancel()
+        refreshTask = nil
         if let observer { center.removeObserver(observer) }
         observer = nil
     }

@@ -83,8 +83,17 @@ extension CurfewAppModel {
             browserNativeRuntime.refreshWorkBlockPolicy(at: now)
         }
         tick()
-        workBlockInboxTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
-            MainActor.assumeIsolated { tick() }
+        workBlockInboxTask?.cancel()
+        workBlockInboxTask = Task {
+            let clock = ContinuousClock()
+            while !Task.isCancelled {
+                do {
+                    try await clock.sleep(for: .seconds(1), tolerance: .milliseconds(200))
+                } catch {
+                    break
+                }
+                tick()
+            }
         }
         let endpoint = WorkBlockEndpointServer(coordinator: workBlocks)
         endpoint.start()
@@ -97,8 +106,8 @@ extension CurfewAppModel {
     }
 
     func stopWorkBlockTriggers() {
-        workBlockInboxTimer?.invalidate()
-        workBlockInboxTimer = nil
+        workBlockInboxTask?.cancel()
+        workBlockInboxTask = nil
         workBlockEndpoint?.stop()
         workBlockEndpoint = nil
         workBlockPluginHost?.stop()

@@ -1,12 +1,13 @@
-import Combine
 import CurfewKit
 import CurfewProtocolBridge
 import CurfewProtocols
 import Foundation
+import Observation
 
 /// Prepares one window for review on the owner's other enrolled devices.
 @MainActor
-final class CommitmentSharingController: ObservableObject {
+@Observable
+final class CommitmentSharingController {
     struct Preview {
         let goal: CommitmentTimeGoal
         let enrollment: CurfewKit.AccountDeviceEnrollment
@@ -15,10 +16,10 @@ final class CommitmentSharingController: ObservableObject {
         let reviewedDevices: [CurfewProtocols.AccountDeviceEnrollment]
     }
 
-    @Published private(set) var busy = false
-    @Published private(set) var messages: [UUID: String] = [:]
-    @Published private(set) var preparedGoalIDs: Set<UUID> = []
-    @Published private(set) var statusUnavailable = false
+    private(set) var busy = false
+    private(set) var messages: [UUID: String] = [:]
+    private(set) var preparedGoalIDs: Set<UUID> = []
+    private(set) var statusUnavailable = false
     private let goals = CommitmentTimeGoalStore()
     private let occurrences = CommitmentOccurrenceStore()
     private let transport = NativeAccountSyncTransport()
