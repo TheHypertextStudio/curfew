@@ -157,7 +157,7 @@ public extension VoicePack {
             comment: "Playful evening close-out title."
         ),
         closeOutSubtitle: String(
-            localized: "Leave a note for tomorrow's you.",
+            localized: "Write where to start next time.",
             bundle: .module,
             comment: "Playful evening close-out subtitle."
         ),

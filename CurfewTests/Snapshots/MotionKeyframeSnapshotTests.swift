@@ -84,49 +84,68 @@
             )
         }
 
-        func testRenderSunrisePresets() throws {
-            let directory = try Self.snapshotsDirectory()
-            let now = Self.layoutTime(7, 15, nextDay: true)
+        private static func sampleSunriseNote() -> SunriseEveningNote {
+            SunriseEveningNote(
+                text: "Pick up the billing migration at the retry test. "
+                    + "Check the backoff cap before deploying.",
+                recordedAt: layoutTime(18, 2),
+                ratingValue: 4,
+                ratingScale: 5,
+                mood: .good
+            )
+        }
+
+        private static func sunriseScene(
+            preset: RestAppearancePreferences.SceneLayout,
+            isNoteExpanded: Bool
+        ) -> some View {
+            let now = layoutTime(7, 15, nextDay: true)
             let skySize = HorizonGeometry.fullBleedSkySize(for: CGSize(width: 1080, height: 720))
             let dayFrame = HorizonMoment(
-                now: now, dayStart: Self.layoutTime(7, 0, nextDay: true),
-                curfew: Self.layoutTime(18, 0, nextDay: true),
-                nextUnlock: Self.layoutTime(7, 0, nextDay: true).addingTimeInterval(86400)
+                now: now, dayStart: layoutTime(7, 0, nextDay: true),
+                curfew: layoutTime(18, 0, nextDay: true),
+                nextUnlock: layoutTime(7, 0, nextDay: true).addingTimeInterval(86400)
             ).frame.framedForInteractiveFloor()
-            for preset in RestAppearancePreferences.SceneLayout.allCases {
-                let model = Self.demoModel()
-                model.currentTime = now
-                model.updateTheme { $0.sceneLayout = preset }
-                let preview = SunriseGateView.Preview(
-                    page: SunriseGatePage(
-                        note: "Finished the shader legibility pass.",
-                        prompt: ReflectionPrompt(text: "What is today for?", kind: .text),
-                        isRequired: false
-                    ),
-                    isLastPage: true
-                )
-                let scene = ZStack(alignment: .top) {
-                    HorizonSkyView(frame: dayFrame, isDayRunning: false) { _ in
-                        let frames = SunriseGateView.sceneFrames(
-                            in: CGSize(width: 1080, height: 720), preset: preset
-                        )
-                        let (block, needs) = frames.legibility(
-                            in: CGSize(width: 1080, height: 720), skySize: skySize, padding: 14
-                        )
-                        return HorizonLegibility.hush(
-                            for: dayFrame, size: skySize, block: block, needs: needs
-                        )
-                    }
-                    .frame(width: skySize.width, height: skySize.height)
-                    .frame(width: 1080, height: 720, alignment: .top)
-                    .clipped()
-                    SunriseGateView(preview: preview)
-                        .frame(width: 1080, height: 720)
-                        .environment(model)
-                        .environment(\._accessibilityReduceTransparency, true)
+            let model = demoModel()
+            model.currentTime = now
+            model.updateTheme { $0.sceneLayout = preset }
+            let preview = SunriseGateView.Preview(
+                page: SunriseGatePage(
+                    eveningNote: sampleSunriseNote(),
+                    prompt: ReflectionPrompt(text: "What is today for?", kind: .text),
+                    isRequired: false
+                ),
+                isLastPage: true,
+                isNoteExpanded: isNoteExpanded
+            )
+            return ZStack(alignment: .top) {
+                HorizonSkyView(frame: dayFrame, isDayRunning: false) { _ in
+                    let frames = SunriseGateView.sceneFrames(
+                        in: CGSize(width: 1080, height: 720), preset: preset
+                    )
+                    let (block, needs) = frames.legibility(
+                        in: CGSize(width: 1080, height: 720), skySize: skySize, padding: 14
+                    )
+                    return HorizonLegibility.hush(
+                        for: dayFrame, size: skySize, block: block, needs: needs
+                    )
                 }
-                .frame(width: 1080, height: 720)
+                .frame(width: skySize.width, height: skySize.height)
+                .frame(width: 1080, height: 720, alignment: .top)
                 .clipped()
+                SunriseGateView(preview: preview)
+                    .frame(width: 1080, height: 720)
+                    .environment(model)
+                    .environment(\._accessibilityReduceTransparency, true)
+            }
+            .frame(width: 1080, height: 720)
+            .clipped()
+        }
+
+        func testRenderSunrisePresets() throws {
+            let directory = try Self.snapshotsDirectory()
+            for preset in RestAppearancePreferences.SceneLayout.allCases {
+                let scene = Self.sunriseScene(preset: preset, isNoteExpanded: false)
                 try renderHosted(
                     scene.transaction { $0.disablesAnimations = true },
                     named: "preset-sunrise-\(preset.rawValue)",
@@ -134,6 +153,17 @@
                     appearance: .darkAqua, to: directory
                 )
             }
+        }
+
+        func testRenderSunriseNoteExpanded() throws {
+            let directory = try Self.snapshotsDirectory()
+            let scene = Self.sunriseScene(preset: .cornerAnchor, isNoteExpanded: true)
+            try renderHosted(
+                scene.transaction { $0.disablesAnimations = true },
+                named: "preset-sunrise-cornerAnchor-note-expanded",
+                width: 1080, height: 720, settlingTime: 0.6,
+                appearance: .darkAqua, to: directory
+            )
         }
 
         func testRenderLockoutArrivalFilmstrip() throws {

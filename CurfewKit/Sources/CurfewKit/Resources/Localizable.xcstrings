@@ -702,6 +702,28 @@
         }
       }
     },
+    "Evening note:": {
+      "comment": "Prefix introducing the note saved from an earlier evening reflection.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening note:"
+          }
+        }
+      }
+    },
+    "Evening note: %@": {
+      "comment": "Morning display of the note saved in an earlier evening reflection.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening note: %@"
+          }
+        }
+      }
+    },
     "Find a good place to stop.": {
       "comment": "Gentle 15-minute warning line.",
       "localizations": {
@@ -897,39 +919,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Land the plane. No new flights."
-          }
-        }
-      }
-    },
-    "Last night you left:": {
-      "comment": "Prefix introducing last night's reflection note.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last night you left:"
-          }
-        }
-      }
-    },
-    "Last night you left: %@": {
-      "comment": "Morning display of the note saved the previous evening.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last night you left: %@"
-          }
-        }
-      }
-    },
-    "Leave a note for tomorrow's you.": {
-      "comment": "Playful evening close-out subtitle.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leave a note for tomorrow's you."
           }
         }
       }
@@ -1912,6 +1901,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Working"
+          }
+        }
+      }
+    },
+    "Write where to start next time.": {
+      "comment": "Playful evening close-out subtitle.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write where to start next time."
           }
         }
       }

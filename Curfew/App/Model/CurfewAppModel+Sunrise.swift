@@ -230,20 +230,25 @@ extension CurfewAppModel {
 
 @MainActor
 extension CurfewAppModel {
-    /// Last night's "left for next time" answer, if one is recent enough.
-    var sunriseLastNightNote: String? {
+    /// Latest evening reflection note with timestamp and context, if recent enough.
+    var sunriseEveningNote: SunriseEveningNote? {
         let from = currentTime.addingTimeInterval(-SunriseNote.maximumAge)
         guard from <= currentTime else { return nil }
-        return SunriseNote.lastNight(
+        return SunriseNote.latest(
             in: reflectionState.recorder.reflections(in: from ... currentTime), now: currentTime
         )
+    }
+
+    /// Last night's note text, if one is recent enough.
+    var sunriseLastNightNote: String? {
+        sunriseEveningNote?.text
     }
 
     /// The pages the gate would show right now.
     func currentSunrisePages() -> [SunriseGatePage] {
         SunriseGate.pages(
             steps: sunriseSteps, morningPrompts: reflectionConfiguration.morningPrompts,
-            lastNightNote: sunriseLastNightNote, question: voice.gateQuestion
+            eveningNote: sunriseEveningNote, question: voice.gateQuestion
         )
     }
 

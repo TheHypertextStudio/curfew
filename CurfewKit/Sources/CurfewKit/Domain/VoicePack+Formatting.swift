@@ -103,9 +103,9 @@ public extension VoicePack {
 
     func lastNight(_ note: String, locale: Locale = .autoupdatingCurrent) -> String {
         Self.localized(
-            "Last night you left: \(note)",
+            "Evening note: \(note)",
             locale: locale,
-            comment: "Morning display of the note saved the previous evening."
+            comment: "Morning display of the note saved in an earlier evening reflection."
         )
     }
 
