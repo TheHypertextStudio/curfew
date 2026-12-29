@@ -177,9 +177,6 @@ importers:
       '@thehypertextstudio/web-config':
         specifier: 0.0.3
         version: 0.0.3(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@playwright/test@1.62.1)(eslint@10.9.1(jiti@1.21.7)(supports-color@10.2.2))(prettier@3.9.10)(supports-color@10.2.2)(typescript@6.0.3)
-      '@thehypertextstudio/web-docs':
-        specifier: 0.0.1
-        version: 0.0.1(mint@4.2.854(@base-ui/react@1.9.0(@types/react@19.3.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@types/node@26.6.5)(@types/react@19.3.0)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))
       '@thehypertextstudio/web-tokens':
         specifier: 0.0.1
         version: 0.0.1
@@ -1762,13 +1759,6 @@ packages:
       eslint: 10.9.1
       prettier: 3.9.10
       typescript: 6.0.3
-
-  '@thehypertextstudio/web-docs@0.0.1':
-    resolution: {integrity: sha512-wnYvw8jNpFdowdaEARNoEyTVlcMLpQ+eZ+5dUX8BdYsBsKWJxLsL+xHkKbAJXtCmxhj75xaz3j6wXBmCS/PqnA==, tarball: https://npm.pkg.github.com/download/@thehypertextstudio/web-docs/0.0.1/463bd77a12a745a023dbd49c739fb16462c05453}
-    engines: {node: '>=24 <25'}
-    hasBin: true
-    peerDependencies:
-      mint: 4.2.854
 
   '@thehypertextstudio/web-tokens@0.0.1':
     resolution: {integrity: sha512-9yTS5O29M50soj8ot4RZjXVt1axUbOri2hzZxEff06adr3XRWJH7pgvB9Tkggvdzj+46c7sOeQ7YhQWlhAcDPA==, tarball: https://npm.pkg.github.com/download/@thehypertextstudio/web-tokens/0.0.1/9ed5a65d3eb29aa53fab0b9c0566d37b51fd4cf5}
@@ -7615,10 +7605,6 @@ snapshots:
       - '@emnapi/core'
       - '@emnapi/runtime'
       - supports-color
-
-  '@thehypertextstudio/web-docs@0.0.1(mint@4.2.854(@base-ui/react@1.9.0(@types/react@19.3.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@types/node@26.6.5)(@types/react@19.3.0)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))':
-    dependencies:
-      mint: 4.2.854(@base-ui/react@1.9.0(@types/react@19.3.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@types/node@26.6.5)(@types/react@19.3.0)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
 
   '@thehypertextstudio/web-tokens@0.0.1': {}
 

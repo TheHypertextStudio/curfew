@@ -24,7 +24,7 @@ not authorize a site, appcast, account, license-service, or billing cutover.
 
 Publishing uses the existing Mintlify Git integration. Current published routes
 `install`, `schedules`, `accounts`, `mcp-guide`, `cli`, and `licensing` are retained.
-`docs.site.json` owns navigation; regenerate `docs.json` with `pnpm docs:config`.
+`docs.json` owns navigation and branding directly.
 The first-party `/docs/licensing` path proxies the published Mintlify guide.
 Verify both the product-site path and Mintlify host after docs publication;
 the product-site proxy is a separate deployment from publishing Mintlify docs.
