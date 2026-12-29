@@ -23,12 +23,16 @@ extension GettingStartedCopy {
         localized: "When should warnings start?",
         comment: "Onboarding warnings step title."
     )
-    static func warningsLine(_ intervals: WarningIntervals) -> String {
+    static func warningsLine(
+        _ intervals: WarningIntervals,
+        locale: Locale = .current
+    ) -> String {
         let minutes = WarningPreset.minutes(intervals)
-            .map { $0.formatted(.number.grouping(.never)) }
-        let list = minutes.formatted(.list(type: .and))
+            .map { $0.formatted(.number.grouping(.never).locale(locale)) }
+        let list = minutes.formatted(.list(type: .and).locale(locale))
         return String(
             localized: "Warnings at \(list) minutes before curfew.",
+            locale: locale,
             comment: "Onboarding warning thresholds summary."
         )
     }

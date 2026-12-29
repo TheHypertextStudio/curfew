@@ -24,8 +24,8 @@ enum ShutdownPanelState: Equatable {
 
     static let unavailableMessage = String(
         localized: """
-        Automatic shutdown isn't available in this version of Curfew. Install Curfew from the \
-        official website to use it.
+        Automatic shutdown isn't available in this version of Curfew. \
+        Install Curfew from the official website to use it.
         """,
         comment: "Message when auto shutdown entitlement is unavailable."
     )
