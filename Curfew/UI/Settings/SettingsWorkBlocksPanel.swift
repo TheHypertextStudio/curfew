@@ -173,7 +173,7 @@ struct SettingsWorkBlocksPanel: View {
                     : workBlocks.canRequestBreak(at: date)
                     ? "Everything opens for 15 minutes. Each block has one break."
                     : "This block's break is used.",
-                actionTitle: "Take a 15-minute break",
+                actionTitle: "15-minute break",
                 identifier: "work-block-break"
             ) {
                 workBlocks.requestBreak(at: Date())

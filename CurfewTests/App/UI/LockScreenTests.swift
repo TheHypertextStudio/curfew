@@ -154,7 +154,7 @@ struct LockScreenTests {
         )
         #expect(ready.coolingOff == nil)
         #expect(ready.canHold)
-        #expect(ready.holdLabel == "Hold to unlock for 15 minutes")
+        #expect(ready.holdLabel == "Hold to unlock")
         #expect(OverrideComposerState(
             characters: 60,
             cooldown: 0,

@@ -60,7 +60,7 @@ struct VoicePackTests {
         #expect(voice.lockedHeadline == "That's the day.")
         #expect(plain(voice.unlocksAt(time(7, 0), locale: locale, timeZone: utc)) ==
             "Unlocks at 7:00 AM")
-        #expect(voice.overrideEntry == "Need to get back in?")
+        #expect(voice.overrideEntry == "Unlock Mac")
         #expect(voice.overrideQuestion == "What can't wait?")
         #expect(voice.released == "Curfew's over. Welcome back.")
         #expect(voice.noOverridesLeft == "No overrides left this week")
@@ -74,7 +74,7 @@ struct VoicePackTests {
         #expect(voice.overrideProgress(count: 32, minimum: 50) == "32 of 50 characters")
         #expect(voice.overrideCoolingOff(seconds: 299) == "You can unlock in 4:59")
         #expect(voice.overrideCoolingOff(seconds: 5) == "You can unlock in 0:05")
-        #expect(voice.overrideHold(minutes: 15) == "Hold to unlock for 15 minutes")
+        #expect(voice.overrideHold(minutes: 15) == "Hold to unlock")
         #expect(voice.overrideHolding == "Keep holding.")
     }
 
@@ -97,8 +97,8 @@ struct VoicePackTests {
             == "Last night you left: pick up at the retry test.")
         #expect(voice.moreTime(minutes: 15) == "15 more minutes")
         #expect(voice.moreTime(minutes: 1) == "1 more minute")
-        #expect(voice.callItADay == "Call it a day")
-        #expect(voice.holdingWithRemaining(2) == "Keep holding. 2 left this week")
+        #expect(voice.callItADay == "End day")
+        #expect(voice.holdingWithRemaining(2) == "Hold (2 left)")
         #expect(voice.added == "Added")
         #expect(voice.noExtensionsLeft == "No extensions left")
         #expect(voice.curfewOff == "Curfew is off.")
@@ -168,6 +168,23 @@ struct VoicePackTests {
             }
             for line in pack.voiceLines where line != pack.presenceBody {
                 #expect(line.count <= 48, "\(pack.name): \(line) is long")
+            }
+        }
+    }
+
+    @Test("Every VoicePack button label stays within three words")
+    func buttonLabelsStayConcise() {
+        for pack in VoicePack.all {
+            let labels = [
+                pack.callItADay, pack.turnOn, pack.keepHolding,
+                pack.overrideEntry, pack.overrideHold(minutes: 30),
+                pack.holdingWithRemaining(2), pack.moreTime(minutes: 15),
+                pack.closeOutSave, pack.closeOutSkip, pack.oneThingYes,
+                pack.oneThingNo, pack.gateAction
+            ]
+            for label in labels {
+                let words = label.split(whereSeparator: \.isWhitespace).count
+                #expect(words <= 3, "\(pack.name): button label '\(label)' has \(words) words")
             }
         }
     }

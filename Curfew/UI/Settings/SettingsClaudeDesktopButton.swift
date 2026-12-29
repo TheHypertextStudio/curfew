@@ -22,7 +22,7 @@ struct SettingsClaudeDesktopButton: View {
             SettingsActionRow(
                 title: "Claude Desktop",
                 detail: "Lets Claude read your schedule and ask for changes.",
-                actionTitle: "Add to Claude Desktop"
+                actionTitle: "Add to Claude"
             ) {
                 runClaudeDesktopRegister()
             }

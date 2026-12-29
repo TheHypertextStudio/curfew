@@ -35,7 +35,7 @@ struct HorizonGlassTests {
             for contrast in [ColorSchemeContrast.standard, .increased] {
                 let view = HStack {
                     Button("15 more minutes") {}.buttonStyle(.horizonGlass)
-                    Button("Call it a day") {}.buttonStyle(.horizonGlassProminent)
+                    Button("End day") {}.buttonStyle(.horizonGlassProminent)
                     Text("Panel").padding().horizonGlassPanel()
                 }
                 .environment(\._accessibilityReduceTransparency, reduce)

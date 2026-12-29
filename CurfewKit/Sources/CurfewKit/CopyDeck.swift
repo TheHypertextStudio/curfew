@@ -96,11 +96,11 @@ public enum CopyDeck {
 
     // MARK: - Override flow
 
-    /// The prompt shown in the "Need to get back in?" entry on the
+    /// The prompt shown in the "Unlock Mac" entry on the
     /// lockout screen and in the `curfew-ctl override` error path when a
     /// reason is missing.
     public static let overrideEntryPrompt = String(
-        localized: "Need to get back in?",
+        localized: "Unlock Mac",
         bundle: .module,
         comment: "Prompt inviting the user to open the override request flow."
     )

@@ -17,7 +17,7 @@ struct AccountOnboardingControlsView: View {
             SettingsActionRow(
                 title: "Not signed in",
                 detail: "Sign in to sync your schedule and allow remote control.",
-                actionTitle: "Sign in and enroll this Mac"
+                actionTitle: "Sign in"
             ) {
                 Task { await accountEnrollment.signIn() }
             }
@@ -36,7 +36,7 @@ struct AccountOnboardingControlsView: View {
                 detail: enrollmentRetryDetail ?? "You’re signed in, but this Mac isn’t "
                     + "connected yet.",
                 tone: .warning,
-                actionTitle: "Finish connecting this Mac"
+                actionTitle: "Finish connecting"
             ) {
                 Task { await accountEnrollment.signIn() }
             }
@@ -48,7 +48,7 @@ struct AccountOnboardingControlsView: View {
                     : "You’re signed in, but this Mac isn’t connected yet."),
                 tone: .warning,
                 actionTitle: accountEnrollment.requiresReauthorization
-                    ? "Sign in again to finish connecting"
+                    ? "Sign in"
                     : "Finish connecting this Mac"
             ) {
                 Task {
@@ -74,7 +74,7 @@ struct AccountOnboardingControlsView: View {
                     + "recovery setup before you turn on remote control."),
                 tone: .warning,
                 actionTitle: accountEnrollment.requiresReauthorization
-                    ? "Sign in again to finish recovery setup"
+                    ? "Sign in"
                     : "Finish recovery setup"
             ) {
                 Task {
@@ -106,7 +106,7 @@ struct AccountOnboardingControlsView: View {
                 title: "Couldn't connect this Mac",
                 detail: message,
                 tone: .warning,
-                actionTitle: "Try account enrollment again"
+                actionTitle: "Try again"
             ) {
                 Task { await accountEnrollment.signIn() }
             }
@@ -154,7 +154,7 @@ struct AccountOnboardingControlsView: View {
                 .foregroundStyle(CurfewTheme.mutedInk)
                 .accessibilityAddTraits(.updatesFrequently)
         }
-        Button("I saved the Recovery Key") {
+        Button("Key saved") {
             Task {
                 if let enrollment = await accountEnrollment.acknowledgeSavedRecoveryKey() {
                     model.settings.accountSync.enrollment = enrollment
@@ -179,7 +179,7 @@ struct AccountOnboardingControlsView: View {
             .font(CurfewTypography.bodyEmphasis(13))
             .foregroundStyle(CurfewTheme.warning)
             .fixedSize(horizontal: false, vertical: true)
-            Button("Sign in again to restore") {
+            Button("Sign in") {
                 Task { await accountEnrollment.reauthorizeSavedEnrollment() }
             }
             .buttonStyle(CurfewPrimaryButtonStyle())
@@ -251,7 +251,7 @@ struct AccountStorageUnavailableView: View {
             detail: "Your schedule still works on this Mac. If this keeps happening, "
                 + "contact Curfew support.",
             tone: .warning,
-            actionTitle: "Check saved connection again",
+            actionTitle: "Check again",
             identifier: "settings-retry-saved-account-connection"
         ) {
             accountEnrollment.reloadSavedEnrollment()
@@ -293,7 +293,7 @@ struct AccountPortalLinkButton: View {
         SettingsActionRow(
             title: "Macs and remote control",
             detail: "Managed in your Curfew Account online.",
-            actionTitle: "Manage devices and remote control"
+            actionTitle: "Manage devices"
         ) {
             NSWorkspace.shared.open(CurfewServiceEndpoints.current.accountPortal)
         }

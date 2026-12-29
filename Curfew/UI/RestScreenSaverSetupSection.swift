@@ -21,7 +21,7 @@ struct RestScreenSaverSetupSection: View {
                 Text(statusText)
             }
             LabeledContent {
-                Button("Open Screen Saver Settings…") {
+                Button("Screen Saver…") {
                     state = installation.openSystemSettings()
                 }
                 .accessibilityIdentifier("rest-saver-settings")
@@ -41,7 +41,7 @@ struct RestScreenSaverSetupSection: View {
                 .accessibilityIdentifier("rest-saver-use-selected")
             }
             if canRemove {
-                Button("Remove Curfew's screen saver…", role: .destructive) {
+                Button("Remove saver…", role: .destructive) {
                     confirmingRemoval = true
                 }
                 .buttonStyle(.link)
