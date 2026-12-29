@@ -92,14 +92,28 @@ struct MainWindowView: View {
             .navigationTitle("Curfew")
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
-            // Off Today the sidebar is one opaque adaptive surface, as before.
-            // On Today it is only the system glass, over the sky the detail
-            // extends beneath it; no custom material sits under it, so nothing
-            // from behind the window can show through the selected row.
+            // Off Today the sidebar sits on the opaque adaptive canvas. On
+            // Today the system sidebar glass refracts the extended sky, with a
+            // gentle dark veil in Dark Mode so unselected labels keep contrast.
             .background {
                 if !showsSky {
                     CurfewTheme.canvasStrong.ignoresSafeArea()
                 }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Button {
+                    openSettings()
+                } label: {
+                    Label("Settings…", systemImage: "gearshape")
+                        .font(CurfewTypography.bodyEmphasis(13))
+                        .foregroundStyle(CurfewTheme.ink.opacity(0.75))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, CurfewSpacing.large)
+                        .padding(.vertical, CurfewSpacing.medium)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens Curfew Settings.")
             }
             .navigationSplitViewColumnWidth(min: 220, ideal: 248, max: 340)
         } detail: {

@@ -37,9 +37,20 @@ extension View {
         let tint: Color? = prominent ? CurfewTheme.accentFill : nil
         Group {
             if look.usesSystemGlass {
-                glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
+                if prominent {
+                    // Rich ember backing under Liquid Glass keeps the primary CTA
+                    // warm and readable over dark indigo dusk skies instead of
+                    // washing into neutral slate.
+                    background(SundownPalette.emberDeep.opacity(0.88), in: shape)
+                        .glassEffect(
+                            .regular.tint(SundownPalette.ember).interactive(interactive),
+                            in: shape
+                        )
+                } else {
+                    glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
+                }
             } else if prominent {
-                background(CurfewTheme.accentFill, in: shape)
+                background(SundownPalette.emberDeep, in: shape)
             } else {
                 background { HorizonSolidPanel(shape: shape) }
             }

@@ -7,6 +7,9 @@ struct HoldToConfirmTimer: Equatable {
     let duration: TimeInterval
     private(set) var pressedAt: Date?
     private(set) var isConfirmed = false
+    /// True after a press is released before reaching `duration`, so the button
+    /// can show an in-place hold hint instead of failing silently on a click.
+    private(set) var lastReleaseWasIncomplete = false
 
     init(duration: TimeInterval) {
         self.duration = max(duration, 0.05)
@@ -20,6 +23,7 @@ struct HoldToConfirmTimer: Equatable {
     mutating func press(at date: Date) {
         guard pressedAt == nil else { return }
         isConfirmed = false
+        lastReleaseWasIncomplete = false
         pressedAt = date
     }
 
@@ -29,8 +33,10 @@ struct HoldToConfirmTimer: Equatable {
     /// ``update(at:)`` between a long press and its release.
     @discardableResult
     mutating func release(at date: Date) -> Bool {
+        let wasHolding = isHolding
         let confirmedByRelease = update(at: date)
         pressedAt = nil
+        lastReleaseWasIncomplete = wasHolding && !confirmedByRelease
         return confirmedByRelease
     }
 
@@ -62,6 +68,7 @@ struct HoldToConfirmTimer: Equatable {
     mutating func reset() {
         pressedAt = nil
         isConfirmed = false
+        lastReleaseWasIncomplete = false
     }
 }
 
@@ -105,6 +112,8 @@ struct HoldToConfirmButton: View {
 
     @State private var timer: HoldToConfirmTimer
     @State private var confirmations = 0
+    @State private var isHovered = false
+    @State private var showHoldHint = false
     @FocusState private var isFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.horizonButtonFillsWidth) private var fillsWidth
@@ -134,8 +143,19 @@ struct HoldToConfirmButton: View {
             content(progress: timer.progress(at: context.date))
         }
         .horizonGlassBackground(in: Capsule(), look: look, prominent: prominent)
+        .overlay {
+            Capsule()
+                .strokeBorder(
+                    SundownPalette.warmWhite.opacity(
+                        isHovered && isEnabled ? 0.34 : (prominent ? 0.24 : 0.16)
+                    ),
+                    lineWidth: 0.75
+                )
+        }
+        .brightness(isHovered && isEnabled && !timer.isHolding ? 0.05 : 0)
         .contentShape(Capsule())
         .opacity(isEnabled ? 1 : 0.45)
+        .onHover { isHovered = $0 }
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in begin() }
@@ -164,6 +184,11 @@ struct HoldToConfirmButton: View {
                 try? await Task.sleep(for: .milliseconds(16))
             }
         }
+        .task(id: showHoldHint) {
+            guard showHoldHint else { return }
+            try? await Task.sleep(for: .seconds(1.6))
+            showHoldHint = false
+        }
         .sensoryFeedback(.levelChange, trigger: confirmations)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -177,12 +202,22 @@ struct HoldToConfirmButton: View {
         }
     }
 
+    private var displayedLabel: String {
+        if timer.isHolding {
+            return holdingLabel
+        }
+        if showHoldHint {
+            return "Hold to confirm"
+        }
+        return label
+    }
+
     private func content(progress: Double) -> some View {
         HStack(spacing: size == .regular ? CurfewSpacing.small : 6) {
             if let symbol {
                 symbol.image
             }
-            Text(timer.isHolding ? holdingLabel : label)
+            Text(displayedLabel)
                 .lineLimit(1)
                 .contentTransition(.opacity)
         }
@@ -192,7 +227,7 @@ struct HoldToConfirmButton: View {
         .background(alignment: .leading) {
             GeometryReader { proxy in
                 Capsule()
-                    .fill(SundownPalette.warmWhite.opacity(0.22))
+                    .fill(SundownPalette.warmWhite.opacity(prominent ? 0.28 : 0.22))
                     .frame(width: proxy.size.width * progress)
             }
         }
@@ -201,6 +236,7 @@ struct HoldToConfirmButton: View {
 
     private func begin() {
         guard isEnabled, !timer.isHolding else { return }
+        showHoldHint = false
         if timer.isConfirmed {
             timer.reset()
         }
@@ -209,11 +245,14 @@ struct HoldToConfirmButton: View {
 
     private func end() {
         let confirmedByRelease = timer.release(at: Date())
+        let incomplete = timer.lastReleaseWasIncomplete
         if timer.isConfirmed {
             timer.reset()
         }
         if confirmedByRelease {
             confirm()
+        } else if incomplete {
+            showHoldHint = true
         }
     }
 

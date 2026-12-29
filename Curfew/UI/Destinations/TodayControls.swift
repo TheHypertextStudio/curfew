@@ -34,7 +34,7 @@ struct TodayActions: View {
                 }
                 if presentation.callsItADay {
                     HoldToConfirmButton(
-                        voice.callItADay, holdingLabel: voice.keepHolding, symbol: .curfew,
+                        voice.callItADay, holdingLabel: voice.keepHolding, symbol: .lastNight,
                         duration: holdDuration, prominent: true, size: size,
                         action: onCallItADay
                     )
@@ -109,35 +109,64 @@ struct OneThingView: View {
     var onDone: (Bool) -> Void
     var onSave: (String) -> Bool
     @State private var draft = ""
+    @State private var isEditing = false
+    @State private var isHovered = false
     @FocusState private var fieldFocused: Bool
 
     var body: some View {
-        if let oneThing {
-            Button { onDone(!oneThing.isDone) } label: {
-                HStack(alignment: .firstTextBaseline, spacing: size * 0.5) {
-                    Image(
-                        systemName: oneThing.isDone
-                            ? HorizonSymbol.oneThingDone.systemName : HorizonSymbol.oneThing
-                            .systemName
-                    )
-                    .contentTransition(.symbolEffect(.replace))
-                    Text(oneThing.text)
-                        .strikethrough(oneThing.isDone)
-                        .opacity(oneThing.isDone ? 0.6 : 1)
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                        .fixedSize(horizontal: false, vertical: true)
+        if let oneThing, !isEditing {
+            HStack(alignment: .firstTextBaseline, spacing: CurfewSpacing.medium) {
+                Button { onDone(!oneThing.isDone) } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: size * 0.5) {
+                        Image(
+                            systemName: oneThing.isDone
+                                ? HorizonSymbol.oneThingDone.systemName : HorizonSymbol.oneThing
+                                .systemName
+                        )
+                        .background {
+                            Circle()
+                                .fill(
+                                    SundownPalette.warmWhite.opacity(
+                                        isHovered && !oneThing.isDone ? 0.14 : 0
+                                    )
+                                )
+                        }
+                        .contentTransition(.symbolEffect(.replace))
+                        Text(oneThing.text)
+                            .strikethrough(oneThing.isDone)
+                            .opacity(oneThing.isDone ? 0.6 : 1)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .sundownFont(.title, size: size)
+                    .foregroundStyle(SundownPalette.warmWhite)
+                    .contentShape(Rectangle())
                 }
-                .sundownFont(.title, size: size)
-                .foregroundStyle(SundownPalette.warmWhite)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .animation(.smooth(duration: 0.3), value: oneThing.isDone)
+                .accessibilityLabel(oneThing.text)
+                .accessibilityValue(oneThing.isDone ? "Done" : "Not done")
+                .accessibilityHint(oneThing.isDone ? "Marks it not done." : "Marks it done.")
+
+                Button {
+                    draft = oneThing.text
+                    isEditing = true
+                    fieldFocused = true
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.system(size: max(13, size * 0.72), weight: .medium))
+                        .foregroundStyle(SundownPalette.warmWhite.opacity(0.68))
+                        .padding(CurfewSpacing.xSmall)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .opacity(isHovered ? 1 : 0.001)
+                .animation(.easeOut(duration: 0.15), value: isHovered)
+                .accessibilityLabel("Edit today's one thing")
             }
-            .buttonStyle(.plain)
-            .animation(.smooth(duration: 0.3), value: oneThing.isDone)
-            .accessibilityLabel(oneThing.text)
-            .accessibilityValue(oneThing.isDone ? "Done" : "Not done")
-            .accessibilityHint(oneThing.isDone ? "Marks it not done." : "Marks it done.")
+            .onHover { isHovered = $0 }
         } else {
             TextField(
                 voice.gateQuestion, text: $draft,
@@ -158,7 +187,12 @@ struct OneThingView: View {
             .onSubmit {
                 if onSave(draft) {
                     draft = ""
+                    isEditing = false
                 }
+            }
+            .onExitCommand {
+                draft = ""
+                isEditing = false
             }
             .frame(maxWidth: 420)
             .accessibilityLabel(voice.gateQuestion)

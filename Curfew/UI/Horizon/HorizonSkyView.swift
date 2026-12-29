@@ -104,7 +104,7 @@ struct HorizonSkyView: View {
             .float(frame.moonPhase),
             .float(scale),
             .float4(shape[0], shape[1], shape[2], shape[3]),
-            .float3(tone[0], tone[1], tone[2]),
+            .float4(tone[0], tone[1], tone[2], tone[3]),
             .floatArray(palette.shaderTable)
         )
     }
