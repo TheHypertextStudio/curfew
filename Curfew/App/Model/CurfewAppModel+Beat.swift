@@ -29,7 +29,7 @@ extension CurfewAppModel {
         inputs.isEnforcingLockout = isEnforcingLockout
         inputs.isDaybreakPresented = reflectionState.isDaybreakPresented
         inputs.isEveningReflectionPending = reflectionState.isEveningReflectionPending
-        inputs.hasEveningDraft = !reflectionState.eveningDraft.values.isEmpty
+        inputs.hasEveningDraft = reflectionState.eveningDraft.hasMeaningfulContent
         inputs.isTemporaryRestRelease = isTemporaryRestRelease
         inputs.isOverrideComposerVisible = isOverrideComposerVisible && isEnforcingLockout
         inputs.isHandoffAmbient = restHandoffIsAmbient

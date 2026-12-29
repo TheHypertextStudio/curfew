@@ -134,12 +134,18 @@ struct RestScreenView: View {
     }
 
     /// The lock's sky at `date`: the night the lock shows, reached from the
-    /// sky the person was looking at over the arrival's first seconds.
+    /// sky the person was looking at over the arrival's first seconds. On
+    /// Sunrise, always resolve from the live morning/daytime Horizon moment so
+    /// waking late or relaunching never falls back to a midnight moon sky.
     func lockFrame(fallback: HorizonFrame, at date: Date) -> HorizonFrame {
         if let preview {
             return preview.frame
         }
-        guard !showsMorning else { return fallback }
+        if showsMorning {
+            var moment = model.horizonMoment()
+            moment.now = date
+            return moment.frame
+        }
         var moment = model.horizonMoment()
         moment.now = date
         moment.curfew = scene.anchoredCurfew(moment.curfew)
@@ -206,6 +212,7 @@ struct RestScreenView: View {
                         HorizonSkyView(frame: resolved, isDayRunning: drifts) { size in
                             lockSkyHush(for: resolved, in: size, at: date, palette: palette)
                         }
+                        .environment(\.areDisplaysAsleep, !display.isVisible)
                     }
                 }
                 .ignoresSafeArea()
