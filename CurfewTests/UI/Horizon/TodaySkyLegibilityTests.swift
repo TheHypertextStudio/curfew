@@ -37,16 +37,19 @@ struct TodaySkyLegibilityTests {
 
     private static let surfaces = [
         Surface(
-            name: "detail beside the sidebar", size: CGSize(width: 832, height: 720),
-            metrics: .window(CGSize(width: 832, height: 720))
+            name: "detail beside the sidebar",
+            size: TodaySundownView.skySize(for: CGSize(width: 832, height: 720)),
+            metrics: .window(TodaySundownView.skySize(for: CGSize(width: 832, height: 720)))
         ),
         Surface(
-            name: "smallest window", size: CGSize(width: 732, height: 660),
-            metrics: .window(CGSize(width: 732, height: 660))
+            name: "smallest window",
+            size: TodaySundownView.skySize(for: CGSize(width: 732, height: 660)),
+            metrics: .window(TodaySundownView.skySize(for: CGSize(width: 732, height: 660)))
         ),
         Surface(
-            name: "full bleed", size: CGSize(width: 1440, height: 900),
-            metrics: .window(CGSize(width: 1440, height: 900))
+            name: "full bleed",
+            size: TodaySundownView.skySize(for: CGSize(width: 1440, height: 900)),
+            metrics: .window(TodaySundownView.skySize(for: CGSize(width: 1440, height: 900)))
         ),
         Surface(
             name: "tallest menu bar status card",
@@ -186,7 +189,7 @@ struct TodaySkyLegibilityTests {
         arguments: HorizonPalette.all
     )
     func renderedSkyIsLegible(palette: HorizonPalette) throws {
-        let size = CGSize(width: 832, height: 720)
+        let size = TodaySundownView.skySize(for: CGSize(width: 832, height: 720))
         let regions = TodayMetrics.window(size).textRegions(in: size)
         for minute in [150.0, 330, 510, 648, 658] {
             let frame = Self.frame(minute: minute)
