@@ -108,7 +108,7 @@ private struct AccountEnrollmentControlsView: View {
                 title: "Unlock without internet",
                 detail: "Curfew can't use your local network.",
                 tone: .warning,
-                actionTitle: "Allow in System Settings…"
+                actionTitle: "Open Settings…"
             ) {
                 if let url = URL(
                     string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork"
@@ -133,7 +133,7 @@ private struct AccountEnrollmentControlsView: View {
             } else if helper.daemonStatus == .requiresApproval {
                 SettingsActionRow(
                     title: "Remote locks", detail: "They need the Curfew helper.",
-                    tone: .warning, actionTitle: "Allow the Curfew helper…"
+                    tone: .warning, actionTitle: "Allow helper…"
                 ) {
                     if !model.isDemoSession {
                         SMAppService.openSystemSettingsLoginItems()
@@ -142,12 +142,12 @@ private struct AccountEnrollmentControlsView: View {
             } else if helper.daemonStatus == .enabled {
                 SettingsActionRow(
                     title: "Remote locks", detail: "They need the Curfew helper.",
-                    tone: .warning, actionTitle: "Check the Curfew helper"
+                    tone: .warning, actionTitle: "Check helper"
                 ) { selection = .general }
             } else {
                 SettingsActionRow(
                     title: "Remote locks", detail: "They need the Curfew helper.",
-                    tone: .warning, actionTitle: "Set up the Curfew helper…"
+                    tone: .warning, actionTitle: "Set up helper…"
                 ) {
                     Task { await helper.installAndConnectDaemon() }
                 }
@@ -166,7 +166,7 @@ private struct AccountEnrollmentControlsView: View {
                     detail: accountEnrollment.enrollmentRetryError
                         ?? "Use the same Curfew account to reconnect this Mac.",
                     tone: .warning,
-                    actionTitle: "Sign in again to reconnect this Mac"
+                    actionTitle: "Sign in"
                 ) {
                     if let enrollment = model.settings.accountSync.enrollment {
                         Task {

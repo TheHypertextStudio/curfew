@@ -15,7 +15,7 @@ public extension VoicePack {
 
     var callItADay: String {
         String(
-            localized: "Call it a day",
+            localized: "End day",
             bundle: .module,
             comment: "Button label to end the workday early."
         )
@@ -75,7 +75,7 @@ public extension VoicePack {
 
     var overrideEntry: String {
         String(
-            localized: "Need to get back in?",
+            localized: "Unlock Mac",
             bundle: .module,
             comment: "Button opening the override request flow."
         )

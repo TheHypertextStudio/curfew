@@ -243,12 +243,13 @@ struct RestScreenView: View {
     /// still take a click, and one whose clicks are lost can still take the key.
     private var leaveButton: some View {
         HoldToConfirmButton(
-            "Hold here or hold Esc to leave", holdingLabel: "Keep holding",
+            "Hold to leave", holdingLabel: "Keep holding",
             duration: EscapeHold.duration, size: .compact
         ) {
             model.leaveGate()
         }
         .coveringControl()
+        .accessibilityHint("Hold this button or hold Escape to leave.")
         .accessibilityIdentifier("gate-leave")
         .padding(.bottom, CurfewSpacing.large)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -325,7 +326,7 @@ struct RestSaverControl: View {
 
     var body: some View {
         if model.canRestNow {
-            QuietLockButton(title: "Start the screen saver", symbol: .lastNight) {
+            QuietLockButton(title: "Screen saver", symbol: .lastNight) {
                 model.restNow()
             }
             .accessibilityIdentifier("rest-now")
@@ -339,8 +340,8 @@ struct RestSaverControl: View {
 
     static func setupTitle(for missing: RestSaverChoice.Missing) -> String {
         switch missing {
-        case .curfewSaverNotSelected: "Set up Curfew's screen saver"
-        case .curfewSaverNotProven: "Finish setting up Curfew's screen saver"
+        case .curfewSaverNotSelected: "Set up saver"
+        case .curfewSaverNotProven: "Finish saver setup"
         }
     }
 }

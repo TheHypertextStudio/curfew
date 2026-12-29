@@ -92,10 +92,10 @@ public extension VoicePack {
         )
     }
 
-    /// While holding for more time: "Keep holding. 2 left this week".
+    /// While holding for more time: "Hold (2 left)".
     func holdingWithRemaining(_ remaining: Int, locale: Locale = .autoupdatingCurrent) -> String {
         Self.localized(
-            "Keep holding. \(remaining) left this week",
+            "Hold (\(remaining) left)",
             locale: locale,
             comment: "Hold-to-confirm progress showing remaining weekly extensions."
         )
@@ -188,11 +188,10 @@ public extension VoicePack {
         )
     }
 
-    /// The override's hold to confirm: "Hold to unlock for 15 minutes".
-    func overrideHold(minutes: Int, locale: Locale = .autoupdatingCurrent) -> String {
-        let duration = Self.minutes(minutes, locale: locale)
-        return Self.localized(
-            "Hold to unlock for \(duration)",
+    /// The override's hold to confirm: "Hold to unlock".
+    func overrideHold(minutes _: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        Self.localized(
+            "Hold to unlock",
             locale: locale,
             comment: "Override hold-to-confirm button label."
         )

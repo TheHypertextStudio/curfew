@@ -102,6 +102,7 @@ struct OverrideComposer: View {
                     model.confirmOverride()
                 }
                 .disabled(!state.canHold)
+                .accessibilityHint("Unlocks for \(state.minutes) minutes.")
                 .accessibilityIdentifier("override-hold-confirm")
                 Button("Not now") {
                     model.isOverrideComposerVisible = false

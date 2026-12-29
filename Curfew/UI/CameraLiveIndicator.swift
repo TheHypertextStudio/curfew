@@ -49,7 +49,7 @@ struct CameraLiveIndicator: View {
                         .foregroundStyle(CurfewTheme.mutedInk)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Button("Turn off presence detection", action: onTurnOff)
+                    Button("Turn off", action: onTurnOff)
                         .buttonStyle(CurfewSecondaryButtonStyle())
                 }
             }

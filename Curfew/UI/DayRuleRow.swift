@@ -93,7 +93,7 @@ struct DayRuleRow: View {
                 Spacer()
 
                 if !dayRule.isDayOff {
-                    Button("Use for every day") {
+                    Button("Apply daily") {
                         model.applyTimesToAllDays(
                             lockMinutes: dayRule.lockMinutes,
                             unlockMinutes: dayRule.unlockMinutes

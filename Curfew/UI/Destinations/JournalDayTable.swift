@@ -41,7 +41,7 @@ struct JournalDayTable: View {
                 }
             }
             if let showAllTitle {
-                Button(showsAll ? "Show the latest 12" : showAllTitle) {
+                Button(showsAll ? "Show latest" : showAllTitle) {
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
                         showsAll.toggle()
                     }

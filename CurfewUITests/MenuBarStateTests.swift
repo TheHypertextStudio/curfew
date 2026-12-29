@@ -61,7 +61,7 @@ extension CurfewUITests {
         let app = launchFixture("menu-bar", state: "menu-off-warning")
         let popover = MenuBarProbe.open(app)
         MenuBarProbe.assertOffWithoutMoreTime(popover)
-        XCTAssertFalse(popover.buttons["Call it a day"].exists)
+        XCTAssertFalse(popover.buttons["End day"].exists)
     }
 }
 

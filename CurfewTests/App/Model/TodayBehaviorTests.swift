@@ -83,7 +83,7 @@ struct TodayBehaviorTests {
             extensionsLeft: 0
         ))
         #expect(exhausted.moreTime == .exhausted)
-        #expect(VoicePack.standard.holdingWithRemaining(2) == "Keep holding. 2 left this week")
+        #expect(VoicePack.standard.holdingWithRemaining(2) == "Hold (2 left)")
         #expect(VoicePack.standard.added == "Added")
         #expect(VoicePack.standard.noExtensionsLeft == "No extensions left")
     }

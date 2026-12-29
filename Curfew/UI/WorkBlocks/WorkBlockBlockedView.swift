@@ -142,7 +142,7 @@ struct WorkBlockBlockedView: View {
     private var actions: some View {
         HStack(spacing: CurfewSpacing.large) {
             if state.reasonPrompt != nil {
-                Button("Allow until block ends", action: add)
+                Button("Allow temporarily", action: add)
                     .buttonStyle(.horizonGlassProminent)
                     .disabled(!state.reasonIsLongEnough)
                     .accessibilityIdentifier("work-block-add")

@@ -115,7 +115,7 @@ final class CurfewUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(
             format: "label CONTAINS %@ OR value CONTAINS %@", "until curfew at", "until curfew at"
         )).firstMatch.exists)
-        XCTAssertFalse(app.buttons["Call it a day"].exists)
+        XCTAssertFalse(app.buttons["End day"].exists)
     }
 
     @MainActor

@@ -157,7 +157,7 @@ struct JournalScreen {
         )
         if period.range == .year, rows.count > 12 {
             self.collapsedRowLimit = 12
-            self.showAllTitle = "Show all \(rows.count) days"
+            self.showAllTitle = "Show all \(rows.count)"
         } else {
             self.collapsedRowLimit = period.range == .year ? 12 : nil
             self.showAllTitle = nil

@@ -414,17 +414,6 @@
         }
       }
     },
-    "Call it a day": {
-      "comment": "Button label to end the workday early.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Call it a day"
-          }
-        }
-      }
-    },
     "Check status, act on Today, read the Journal, and change your schedule and limits from Terminal.": {
       "comment": "Summary describing the curfew-ctl command line tool.",
       "localizations": {
@@ -691,6 +680,17 @@
         }
       }
     },
+    "End day": {
+      "comment": "Button label to end the workday early.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End day"
+          }
+        }
+      }
+    },
     "Evening": {
       "comment": "Display name for the evening reflection gate.",
       "localizations": {
@@ -801,13 +801,36 @@
         }
       }
     },
-    "Hold to unlock for %@": {
+    "Hold (%lld left)": {
+      "comment": "Hold-to-confirm progress showing remaining weekly extensions.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Hold (%lld left)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Hold (%lld left)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Hold to unlock": {
       "comment": "Override hold-to-confirm button label.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hold to unlock for %@"
+            "value": "Hold to unlock"
           }
         }
       }
@@ -863,29 +886,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keep holding."
-          }
-        }
-      }
-    },
-    "Keep holding. %lld left this week": {
-      "comment": "Hold-to-confirm progress showing remaining weekly extensions.",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Keep holding. %lld left this week"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Keep holding. %lld left this week"
-                }
-              }
-            }
           }
         }
       }
@@ -1018,17 +1018,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nearly morning."
-          }
-        }
-      }
-    },
-    "Need to get back in?": {
-      "comment": "Button opening the override request flow.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Need to get back in?"
           }
         }
       }
@@ -1758,6 +1747,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uninstall is available once curfew lifts."
+          }
+        }
+      }
+    },
+    "Unlock Mac": {
+      "comment": "Button opening the override request flow.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock Mac"
           }
         }
       }
