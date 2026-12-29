@@ -72,9 +72,13 @@ final class DuskBackdropLayer {
         window.contentView = NSHostingView(rootView: CurfewStageView(layer: .backdrop(state)))
         window.alphaValue = 0
         environment.orderFront(window)
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.2
-            window.animator().alphaValue = 1
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            window.alphaValue = 1
+        } else {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.2
+                window.animator().alphaValue = 1
+            }
         }
         return window
     }

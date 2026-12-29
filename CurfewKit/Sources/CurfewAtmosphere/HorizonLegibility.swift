@@ -125,7 +125,7 @@ public enum HorizonLegibility {
     private static func discOverlapsAnyNeed(
         frame: HorizonFrame, aspect: Double, needs: [Need]
     ) -> Bool {
-        let margin = 0.015
+        let margin = 0.004
         func overlaps(center: HorizonPoint, radius: Double) -> Bool {
             let limit = radius + margin
             for need in needs {

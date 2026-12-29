@@ -128,6 +128,10 @@ final class LockScene {
     /// The sky the person was looking at as the lock began.
     private(set) var startingFrame: HorizonFrame?
 
+    /// True once the arrival move has completed, observed by the lock timeline
+    /// so animation pauses deterministically at t = arrivalDuration.
+    private(set) var isSettled = false
+
     func begin(at date: Date, startingFrame: HorizonFrame) {
         guard began == nil else { return }
         began = date
@@ -136,10 +140,16 @@ final class LockScene {
 
     func seen(at date: Date, reduceMotion: Bool) {
         timeline.seen(at: date, reduceMotion: reduceMotion)
+        isSettled = timeline.stage(at: date) == .settled
     }
 
     func settle(at date: Date) {
         timeline.settle(at: date)
+        isSettled = true
+    }
+
+    func markSettled() {
+        isSettled = true
     }
 
     func release(at date: Date, reduceMotion: Bool) {

@@ -145,9 +145,25 @@ private struct OneThingQuestion: View {
     /// filled ember, the only accent.
     private func choice(_ title: String, value: Bool) -> some View {
         let chosen = value == answer
-        return Button(title) { choose(value) }
-            .buttonStyle(SceneChoiceButtonStyle(chosen: chosen, capsule: true))
-            .accessibilityAddTraits(chosen ? .isSelected : [])
-            .accessibilityLabel("\(title), \(voice.oneThingQuestion)")
+        return Button {
+            choose(value)
+        } label: {
+            HStack(spacing: 4) {
+                if chosen {
+                    Image(systemName: "checkmark")
+                        .font(.caption.weight(.bold))
+                }
+                Text(title)
+            }
+        }
+        .buttonStyle(SceneChoiceButtonStyle(chosen: chosen, capsule: true))
+        .overlay {
+            Capsule().strokeBorder(
+                chosen ? SundownPalette.warmWhite : SundownPalette.warmWhite.opacity(0.28),
+                lineWidth: chosen ? 1.5 : 1
+            )
+        }
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .accessibilityLabel("\(title), \(voice.oneThingQuestion)")
     }
 }

@@ -187,19 +187,23 @@ final class CoveringLayer {
     /// a change. The regular check gives the focus back. A control reached
     /// with Tab or VoiceOver has the focus itself and is left alone.
     func restoreTyping() {
-        guard focus.hold == .gate, canHoldKeyboard, asksForWords,
+        let acceptsTyping = focus.hold == .gate || (focus.hold == .lock && beat.panel != .none)
+        guard acceptsTyping, canHoldKeyboard, asksForWords,
               let key = windows.windows.values.first(where: environment.isKey),
               key.firstResponder == nil || key.firstResponder === key else { return }
         focusField(in: key)
     }
 
-    /// Whether the gate now shows a question answered by typing.
+    /// Whether the active covering surface waits for typed words.
     private var asksForWords: Bool {
         guard let model else { return false }
         if beat.isSunrise {
             return model.currentSunrisePage?.prompt?.kind == .text
         }
-        return beat.isEvening
+        if beat.panel == .overrideComposer {
+            return true
+        }
+        return (beat.isEvening || beat.panel == .eveningReflection)
             && model.reflectionState.eveningDraft.prompts.contains { $0.kind == .text }
     }
 
@@ -262,7 +266,6 @@ final class CoveringLayer {
     /// are settled.
     private func currentScene(model: CurfewAppModel) -> LockScene {
         if let scene {
-            scene.relock()
             return scene
         }
         let scene = LockScene()

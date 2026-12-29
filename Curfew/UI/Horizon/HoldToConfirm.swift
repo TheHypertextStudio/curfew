@@ -80,6 +80,10 @@ extension EnvironmentValues {
     /// Hold and glass buttons stretch to the width they are offered, so a
     /// pair splits a column evenly and a single action spans it.
     @Entry var horizonButtonFillsWidth = false
+    /// Suppresses the initial focus ring only inside compact menu popovers
+    /// where the button is auto-focused on open; Tab navigation on Today and
+    /// Lockout keeps a visible keyboard focus ring.
+    @Entry var suppressHoldFocusRing = false
 }
 
 struct HoldToConfirmButton: View {
@@ -117,6 +121,7 @@ struct HoldToConfirmButton: View {
     @FocusState private var isFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.horizonButtonFillsWidth) private var fillsWidth
+    @Environment(\.suppressHoldFocusRing) private var suppressFocusRing
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -162,11 +167,14 @@ struct HoldToConfirmButton: View {
                 .onEnded { _ in end() }
         )
         .focusable(isEnabled)
-        // In the menu bar menu the button is the first focusable view, so the
-        // system ring would draw around it the moment the menu opens. The
-        // fill and label change already show a keyboard hold.
-        .focusEffectDisabled()
+        .focusEffectDisabled(suppressFocusRing)
         .focused($isFocused)
+        .overlay {
+            if isFocused, !suppressFocusRing {
+                Capsule()
+                    .strokeBorder(SundownPalette.warmWhite.opacity(0.9), lineWidth: 2)
+            }
+        }
         .onKeyPress(keys: [.space, .return], phases: [.down, .up]) { press in
             if press.phase == .up {
                 end()
@@ -253,6 +261,7 @@ struct HoldToConfirmButton: View {
             confirm()
         } else if incomplete {
             showHoldHint = true
+            CurfewAccessibilityAnnouncer.shared.announce("Hold to confirm.")
         }
     }
 

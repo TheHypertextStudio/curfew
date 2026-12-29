@@ -1,13 +1,11 @@
+import CurfewAtmosphere
 import CurfewKit
 import SwiftUI
 
-/// The Sunrise gate, drawn on the Horizon sky by ``RestScreenView`` under its
-/// small clock. The sky holds "Morning."; the ground holds what the person
-/// does: last night's note, the question, and "Start the day".
-///
-/// One page at a time. A required step cannot be skipped, any non-empty
-/// answer satisfies it, and a page that cannot be read leaves only "Start the
-/// day", so the person is never trapped. Return moves on.
+/// The Sunrise gate, laid out on the full-bleed Horizon sky by
+/// ``HorizonSceneLayout`` across every preset. The hero slot holds the shared
+/// clock and "Morning."; the composer card floats in Liquid Glass with last
+/// night's note, the prompt, and "Start the day".
 struct SunriseGateView: View {
     /// A still page for previews: nothing takes focus, nothing can be pressed,
     /// nothing is answered or recorded.
@@ -17,9 +15,11 @@ struct SunriseGateView: View {
     }
 
     var preview: Preview?
+    var clockNamespace: Namespace.ID?
 
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.coveringInput) private var coveringInput
     @FocusState private var fieldFocused: Bool
     @State private var previewDraft = ReflectionDraft(prompts: [])
@@ -48,44 +48,64 @@ struct SunriseGateView: View {
         preview?.isLastPage ?? model.isLastSunrisePage
     }
 
-    /// What ``RestScreenView`` stacks above this view: its top padding, the
-    /// small clock and the spacing after it. Used to place the ground block
-    /// just below the horizon, where the prototype puts it.
-    static let chromeAbove: CGFloat = 32 + 78 + 18
-    private static let chromeBelow: CGFloat = 32
-
-    /// The headline as VoiceOver reads it. A one-word line such as "Morning."
-    /// reads the same without its full stop, and without it the label is not
-    /// mistaken for an identifier.
+    /// The headline as VoiceOver reads it without a trailing full stop.
     static func spokenHeadline(_ headline: String) -> String {
         headline.hasSuffix(".") ? String(headline.dropLast()) : headline
     }
 
+    /// Constraint-based layout frames for Sunrise across all four presets.
+    static func sceneFrames(
+        in size: CGSize,
+        preset: RestAppearancePreferences.SceneLayout,
+        dynamicTypeScale: CGFloat = 1.0
+    ) -> HorizonSceneFrames {
+        let heroWidth = min(560, size.width * 0.72)
+        let heroHeight = min(196, max(152, size.height * 0.25))
+        let panelWidth = min(680, size.width * 0.84)
+        let panelHeight = min(240, max(190, size.height * 0.30))
+        return HorizonSceneLayout.solve(HorizonSceneLayout.Constraints(
+            viewport: size,
+            dynamicTypeScale: dynamicTypeScale,
+            preset: preset,
+            slots: HorizonSceneSlots(
+                hero: CGSize(width: heroWidth, height: heroHeight),
+                panel: CGSize(width: panelWidth, height: panelHeight)
+            )
+        ))
+    }
+
     var body: some View {
         GeometryReader { geometry in
-            let screen = geometry.size.height + Self.chromeAbove + Self.chromeBelow
-            VStack(spacing: 0) {
-                Color.clear.frame(height: max(0, screen * 0.19 - Self.chromeAbove))
-                Text(model.voice.gateHeadline)
-                    .sundownFont(.title, size: 76)
-                    .foregroundStyle(SundownPalette.warmWhite)
-                    .accessibilityLabel(Self.spokenHeadline(model.voice.gateHeadline))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: CurfewSpacing.xLarge)
-                ground
-                    .frame(maxWidth: min(880, geometry.size.width * 0.66), alignment: .leading)
+            let size = geometry.size
+            let preset = model.restAppearance.sceneLayout
+            let typeScale: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1.6 : 1.0
+            let frames = Self.sceneFrames(
+                in: size, preset: preset, dynamicTypeScale: typeScale
+            )
+            let leading = frames.effectivePreset == .editorialLeft
+                || frames.effectivePreset == .cornerAnchor
+                || frames.effectivePreset == .quietSplit
+            ZStack(alignment: .topLeading) {
+                hero(leading: leading)
                     .frame(
-                        minHeight: max(
-                            0,
-                            geometry.size.height - (screen * 0.775 - Self.chromeAbove)
-                        ),
-                        alignment: .top
+                        width: frames.hero.width, height: frames.hero.height,
+                        alignment: leading ? .leading : .center
                     )
+                    .position(x: frames.hero.midX, y: frames.hero.midY)
+
+                promptContainer
+                    .frame(
+                        width: frames.panel.width,
+                        height: frames.panel.height,
+                        alignment: .bottom
+                    )
+                    .position(x: frames.panel.midX, y: frames.panel.midY)
             }
-            .frame(width: geometry.size.width)
-        }
-        .containerRelativeFrame(.vertical) { length, _ in
-            max(320, length - Self.chromeAbove - Self.chromeBelow)
+            .frame(width: size.width, height: size.height)
+            .animation(
+                CurfewMotion.animation(.clockMorph, reduceMotion: reduceMotion),
+                value: preset
+            )
         }
         .allowsHitTesting(preview == nil)
         .accessibilityElement(children: .contain)
@@ -94,65 +114,114 @@ struct SunriseGateView: View {
         .accessibilityIdentifier("sunrise-gate")
     }
 
+    private func hero(leading: Bool) -> some View {
+        VStack(alignment: leading ? .leading : .center, spacing: CurfewSpacing.xSmall) {
+            HorizonClockView(
+                date: model.currentTime,
+                design: model.restAppearance.clockStyle.fontDesign,
+                baseFontSize: 48,
+                namespace: clockNamespace,
+                reduceMotion: reduceMotion
+            )
+            .foregroundStyle(SundownPalette.warmWhite.opacity(0.92))
+            Text(model.voice.gateHeadline)
+                .sundownFont(.display, size: 60)
+                .foregroundStyle(SundownPalette.warmWhite)
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
+                .accessibilityLabel(Self.spokenHeadline(model.voice.gateHeadline))
+                .accessibilityAddTraits(.isHeader)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .multilineTextAlignment(leading ? .leading : .center)
+    }
+
+    /// Parent wrapper holds `.animation` so SwiftUI animates the `.id(...)`
+    /// replacement on every Sunrise page advance (including under Reduce Motion).
+    private var promptContainer: some View {
+        ground
+            .padding(CurfewSpacing.xLarge)
+            .nightPanel(cornerRadius: CurfewRadius.panel)
+            .id(model.sunriseRuntime.pageIndex)
+            .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion))
+            .animation(
+                CurfewMotion.animation(.pageAdvance, reduceMotion: reduceMotion),
+                value: model.sunriseRuntime.pageIndex
+            )
+            .task(id: model.sunriseRuntime.pageIndex) {
+                guard preview == nil else { return }
+                let pageIndex = model.sunriseRuntime.pageIndex
+                let total = max(1, model.sunriseRuntime.pages.count)
+                if let prompt = page?.prompt {
+                    CurfewAccessibilityAnnouncer.shared.announce(
+                        "Page \(pageIndex + 1) of \(total). \(prompt.text)"
+                    )
+                }
+                if pageIndex > 0 {
+                    // Window is already key after page 1; focus immediately so
+                    // fast typists never lose keystrokes.
+                    if coveringInput?.takesKeyboard ?? true {
+                        fieldFocused = true
+                    }
+                } else {
+                    try? await Task.sleep(for: .milliseconds(150))
+                    if coveringInput?.takesKeyboard ?? true {
+                        fieldFocused = true
+                    }
+                }
+            }
+            .onKeyboardReturn {
+                guard preview == nil else { return }
+                await refocusField()
+            }
+    }
+
     private var ground: some View {
         VStack(alignment: .leading, spacing: CurfewSpacing.large) {
             if let note = page?.note {
                 Label(model.voice.lastNight(note), horizonSymbol: .lastNight)
-                    .sundownFont(.strong, size: 17)
+                    .sundownFont(.strong, size: 15)
                     .foregroundStyle(SundownPalette.supportingText)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("sunrise-last-night")
             }
             if let prompt = page?.prompt {
-                switch prompt.kind {
-                case .text:
-                    HStack(alignment: .center, spacing: CurfewSpacing.large) {
-                        answerField(prompt)
-                        actions(inline: true)
-                    }
-                    .overlay(alignment: .bottomLeading) { answerReminder(prompt) }
-                case .rating, .mood:
-                    Text(prompt.text)
-                        .sundownFont(.display, size: 44)
-                        .foregroundStyle(SundownPalette.warmWhite)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(alignment: .center, spacing: CurfewSpacing.large) {
-                        Group {
-                            if prompt.kind == .rating {
-                                SunriseRatingPicker(prompt: prompt, draft: draft)
-                            } else {
-                                SunriseMoodPicker(prompt: prompt, draft: draft)
-                            }
-                        }
-                        .coveringControl()
-                        Spacer(minLength: CurfewSpacing.large)
-                        actions(inline: true)
-                    }
-                    .overlay(alignment: .bottomLeading) { answerReminder(prompt) }
-                }
+                promptBody(prompt)
             } else {
                 actions(inline: false)
             }
         }
-        .id(model.sunriseRuntime.pageIndex)
-        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 12)))
-        .animation(
-            reduceMotion ? nil : .easeOut(duration: 0.3),
-            value: model.sunriseRuntime.pageIndex
-        )
-        .task(id: model.sunriseRuntime.pageIndex) {
-            guard preview == nil else { return }
-            // The window becomes key a moment after it is ordered in.
-            try? await Task.sleep(for: .milliseconds(150))
-            // Asking for focus takes it from the window being typed in.
-            if coveringInput?.takesKeyboard ?? true {
-                fieldFocused = true
+    }
+}
+
+extension SunriseGateView {
+    @ViewBuilder
+    private func promptBody(_ prompt: ReflectionPrompt) -> some View {
+        switch prompt.kind {
+        case .text:
+            VStack(alignment: .leading, spacing: CurfewSpacing.medium) {
+                answerField(prompt)
+                actions(inline: false)
             }
-        }
-        .onKeyboardReturn {
-            guard preview == nil else { return }
-            await refocusField()
+            .overlay(alignment: .bottomLeading) { answerReminder(prompt) }
+        case .rating, .mood:
+            Text(prompt.text)
+                .sundownFont(.title, size: 28)
+                .foregroundStyle(SundownPalette.warmWhite)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: CurfewSpacing.medium) {
+                Group {
+                    if prompt.kind == .rating {
+                        SunriseRatingPicker(prompt: prompt, draft: draft)
+                    } else {
+                        SunriseMoodPicker(prompt: prompt, draft: draft)
+                    }
+                }
+                .coveringControl()
+                actions(inline: false)
+            }
+            .overlay(alignment: .bottomLeading) { answerReminder(prompt) }
         }
     }
 
@@ -302,79 +371,5 @@ struct SunriseGateView: View {
             },
             set: { draft.values[id] = .text($0) }
         )
-    }
-}
-
-/// A 1…N rating on the ground: one circle per value, the chosen one ember.
-private struct SunriseRatingPicker: View {
-    let prompt: ReflectionPrompt
-    @Bindable var draft: ReflectionDraft
-    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 52
-
-    var body: some View {
-        let scale = max(2, prompt.ratingMax)
-        let chosen: Int = if case .rating(let value, _) = draft.values[prompt.id] {
-            value
-        } else {
-            0
-        }
-        HStack(spacing: CurfewSpacing.small) {
-            ForEach(1 ... scale, id: \.self) { value in
-                Button {
-                    draft.values[prompt.id] = .rating(value: value, scale: scale)
-                } label: {
-                    Text("\(value)")
-                        .sundownFont(.button, size: 20)
-                        .frame(width: size, height: size)
-                        .background(
-                            value == chosen ? CurfewTheme.accentFill : SundownPalette.warmWhite
-                                .opacity(0.14),
-                            in: Circle()
-                        )
-                        .foregroundStyle(SundownPalette.warmWhite)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(value) out of \(scale)")
-                .accessibilityAddTraits(value == chosen ? .isSelected : [])
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(prompt.text)
-    }
-}
-
-/// A five-point mood pick on the ground.
-private struct SunriseMoodPicker: View {
-    let prompt: ReflectionPrompt
-    @Bindable var draft: ReflectionDraft
-
-    var body: some View {
-        let chosen: ReflectionMood? = if case .mood(let mood) = draft.values[prompt.id] {
-            mood
-        } else {
-            nil
-        }
-        HStack(spacing: CurfewSpacing.small) {
-            ForEach(ReflectionMood.allCases, id: \.self) { mood in
-                Button {
-                    draft.values[prompt.id] = .mood(mood)
-                } label: {
-                    Text(ReflectionFormView.moodLabel(mood))
-                        .sundownFont(.button, size: 14)
-                        .padding(.horizontal, CurfewSpacing.medium)
-                        .padding(.vertical, CurfewSpacing.small)
-                        .background(
-                            mood == chosen ? CurfewTheme.accentFill : SundownPalette.warmWhite
-                                .opacity(0.14),
-                            in: Capsule()
-                        )
-                        .foregroundStyle(SundownPalette.warmWhite)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(mood == chosen ? .isSelected : [])
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(prompt.text)
     }
 }

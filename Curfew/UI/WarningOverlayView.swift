@@ -255,7 +255,7 @@ struct ImmersiveWarningOverlayView: View {
 
     private func updateFinalBorderPulse() {
         guard isPulsingFinalBorder else {
-            withAnimation(.default) {
+            withAnimation(CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion)) {
                 pulsePhase = false
             }
             return

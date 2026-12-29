@@ -14,6 +14,7 @@ struct TodaySundownView: View {
     var presentation: TodayPresentation
     var oneThing: TodayOneThing?
     var voice: VoicePack = .standard
+    var sceneLayout: RestAppearancePreferences.SceneLayout = .centered
     var holdDuration: TimeInterval = CurfewAppModel.extensionConfirmationHoldSeconds
     var showAccessibilityWarning = false
     /// True for the brief window after Accessibility trust is granted.
@@ -25,6 +26,8 @@ struct TodaySundownView: View {
     var onSaveOneThing: (String) -> Bool = { _ in true }
     var onResolveAccessibility: () -> Void = {}
     @Environment(\.horizonPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -34,8 +37,16 @@ struct TodaySundownView: View {
             GeometryReader { proxy in
                 let skySize = Self.skySize(for: proxy.size)
                 HorizonSkyView(
-                    today: horizon, isDayRunning: isDayRunning, palette: palette,
-                    metrics: TodayMetrics.window
+                    today: horizon.framedForInteractiveFloor(), isDayRunning: isDayRunning,
+                    palette: palette,
+                    regions: { fullSky in
+                        Self.legibilityRegions(
+                            visibleSize: proxy.size, skySize: fullSky,
+                            preset: sceneLayout,
+                            showsOneThing: presentation.showsOneThing,
+                            dynamicTypeScale: dynamicTypeSize.isAccessibilitySize ? 1.6 : 1.0
+                        )
+                    }
                 )
                 .frame(width: skySize.width, height: skySize.height)
             }
@@ -54,42 +65,155 @@ struct TodaySundownView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
-        .animation(.easeOut(duration: 0.4), value: showAccessibilityGranted)
-        .animation(.easeOut(duration: 0.4), value: showAccessibilityWarning)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: showAccessibilityGranted
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: showAccessibilityWarning
+        )
     }
 
     /// The full Horizon canvas tall enough that the horizon line falls on the
     /// window's bottom edge, leaving only stepped sky across Today.
     static func skySize(for visibleSize: CGSize) -> CGSize {
-        CGSize(
-            width: visibleSize.width,
-            height: visibleSize.height / (1 - HorizonGeometry.horizon)
+        HorizonGeometry.fullBleedSkySize(for: visibleSize)
+    }
+
+    static func sceneFrames(
+        in size: CGSize,
+        preset: RestAppearancePreferences.SceneLayout,
+        showsOneThing: Bool,
+        dynamicTypeScale: CGFloat = 1.0
+    ) -> HorizonSceneFrames {
+        let sky = skySize(for: size)
+        let metrics = TodayMetrics.window(sky)
+        let heroHeight = metrics.numeral * 1.15
+        let heroWidth = min(size.width * 0.68, metrics.numeral * 2.55)
+        let lineHeight = metrics.line * 1.5
+        let actionsHeight: CGFloat = 46
+        let oneThingHeight: CGFloat = showsOneThing ? 56 : 0
+        let slots = HorizonSceneSlots(
+            hero: CGSize(width: heroWidth, height: heroHeight),
+            supporting: CGSize(width: min(size.width * 0.7, 420), height: lineHeight),
+            actions: CGSize(width: min(size.width * 0.65, 360), height: actionsHeight),
+            oneThing: showsOneThing
+                ? CGSize(width: min(metrics.groundWidth, 480), height: oneThingHeight)
+                : .zero
+        )
+        return HorizonSceneLayout.solve(HorizonSceneLayout.Constraints(
+            viewport: size,
+            dynamicTypeScale: dynamicTypeScale,
+            preset: preset,
+            slots: slots
+        ))
+    }
+
+    static func legibilityRegions(
+        visibleSize: CGSize,
+        skySize: CGSize,
+        preset: RestAppearancePreferences.SceneLayout,
+        showsOneThing: Bool,
+        dynamicTypeScale: CGFloat = 1.0
+    ) -> TodayTextRegions {
+        let frames = sceneFrames(
+            in: visibleSize, preset: preset, showsOneThing: showsOneThing,
+            dynamicTypeScale: dynamicTypeScale
+        )
+        let (_, needs) = frames.legibility(in: visibleSize, skySize: skySize, padding: 12)
+        let fallback = HorizonUnitRegion(minX: 0.35, maxX: 0.65, minY: 0.45, maxY: 0.65)
+        let bySlot = Dictionary(
+            uniqueKeysWithValues: zip(frames.visibleFrames.map(\.0), needs.map(\.region))
+        )
+        return TodayTextRegions(
+            numerals: bySlot[.hero] ?? fallback,
+            line: bySlot[.supporting] ?? fallback,
+            oneThing: bySlot[.oneThing],
+            actions: bySlot[.actions] ?? fallback
         )
     }
 
     private func layout(in size: CGSize) -> some View {
         let metrics = TodayMetrics.window(Self.skySize(for: size))
-        return ZStack {
-            TodayHero(
-                presentation: presentation, metrics: metrics, voice: voice,
-                holdDuration: holdDuration, onTurnOn: onTurnOn, onMoreTime: onMoreTime,
+        let frames = Self.sceneFrames(
+            in: size, preset: sceneLayout, showsOneThing: presentation.showsOneThing,
+            dynamicTypeScale: dynamicTypeSize.isAccessibilitySize ? 1.6 : 1.0
+        )
+        let leading = frames.effectivePreset != .centered
+        return ZStack(alignment: .topLeading) {
+            if frames.hero.height > 0 {
+                headlineView(metrics: metrics, leading: leading)
+                    .frame(
+                        width: frames.hero.width, height: frames.hero.height,
+                        alignment: leading ? .leading : .center
+                    )
+                    .position(x: frames.hero.midX, y: frames.hero.midY)
+                    .accessibilitySortPriority(3)
+            }
+            if let line = presentation.line, frames.supporting.height > 0 {
+                TodayLine(text: line, symbol: presentation.lineSymbol, size: metrics.line)
+                    .foregroundStyle(SundownPalette.warmWhite)
+                    .frame(
+                        width: frames.supporting.width, height: frames.supporting.height,
+                        alignment: leading ? .leading : .center
+                    )
+                    .position(x: frames.supporting.midX, y: frames.supporting.midY)
+                    .accessibilityHidden(true)
+            }
+            lowerLayers(frames: frames, metrics: metrics, leading: leading)
+        }
+        .frame(width: size.width, height: size.height)
+        .animation(
+            CurfewMotion.animation(.clockMorph, reduceMotion: reduceMotion),
+            value: sceneLayout
+        )
+    }
+
+    @ViewBuilder
+    private func lowerLayers(
+        frames: HorizonSceneFrames, metrics: TodayMetrics, leading: Bool
+    ) -> some View {
+        if frames.actions.height > 0 {
+            let align: Alignment = frames.effectivePreset == .cornerAnchor
+                ? .trailing : (leading ? .leading : .center)
+            TodayActions(
+                presentation: presentation, voice: voice, holdDuration: holdDuration,
+                stacked: metrics.stacksActions, onTurnOn: onTurnOn, onMoreTime: onMoreTime,
                 onCallItADay: onCallItADay
             )
-            .padding(.bottom, metrics.actionsToHorizon)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .frame(width: frames.actions.width, height: frames.actions.height, alignment: align)
+            .position(x: frames.actions.midX, y: frames.actions.midY)
+            .accessibilitySortPriority(1)
+        }
+        if presentation.showsOneThing, frames.oneThing.height > 0 {
+            OneThingView(
+                oneThing: oneThing, size: metrics.oneThing, voice: voice,
+                onDone: onOneThingDone, onSave: onSaveOneThing
+            )
+            .frame(width: frames.oneThing.width, alignment: leading ? .leading : .center)
+            .position(x: frames.oneThing.midX, y: frames.oneThing.midY)
+            .accessibilitySortPriority(2)
+        }
+    }
 
-            if presentation.showsOneThing {
-                OneThingView(
-                    oneThing: oneThing, size: metrics.oneThing, voice: voice,
-                    onDone: onOneThingDone, onSave: onSaveOneThing
-                )
-                .frame(maxWidth: metrics.groundWidth)
-                .padding(.bottom, metrics.horizonToGround)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .accessibilitySortPriority(2)
+    private func headlineView(metrics: TodayMetrics, leading: Bool) -> some View {
+        Group {
+            switch presentation.headline {
+            case .countdown(let value):
+                TodayCountdown(value: value, size: metrics.numeral)
+            case .statement(let text):
+                Text(text)
+                    .sundownFont(.headline, size: metrics.statement)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, CurfewSpacing.xLarge)
+        .foregroundStyle(SundownPalette.warmWhite)
+        .multilineTextAlignment(leading ? .leading : .center)
+        .accessibilityRepresentation {
+            Text(presentation.spokenTime)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
     }
 }
 

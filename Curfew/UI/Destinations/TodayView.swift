@@ -15,6 +15,7 @@ struct TodayView: View {
             presentation: model.todayPresentation,
             oneThing: model.todaysOneThing,
             voice: model.voice,
+            sceneLayout: model.restAppearance.sceneLayout,
             showAccessibilityWarning: model.showsHealthWarnings && !model.isAccessibilityTrusted,
             showAccessibilityGranted: model.accessibilityJustGranted,
             onTurnOn: {

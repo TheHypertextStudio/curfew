@@ -43,15 +43,15 @@ extension SunriseGateTests {
         #expect(!model.shouldPresentRestScreen)
     }
 
-    @Test("An unfinished evening carries into the morning behind Sunrise")
+    @Test("An unfinished evening carries into the morning ahead of Sunrise")
     func eveningCarriesBehindSunrise() throws {
         let model = try makeModel()
         let prompt = try #require(model.reflectionState.eveningDraft.prompts.first)
         model.reflectionState.eveningDraft.values[prompt.id] = .text("Keep this thought")
         model.reflectionState.isEveningReflectionPending = true
-        #expect(model.beat.isSunrise)
-        model.skipReflection(gate: .morning)
         #expect(model.beat.isEvening)
         #expect(model.beat.panel == .eveningReflection)
+        model.skipReflection(gate: .evening)
+        #expect(model.beat.isSunrise)
     }
 }

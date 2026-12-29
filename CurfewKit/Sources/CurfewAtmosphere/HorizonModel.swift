@@ -19,6 +19,14 @@ public enum HorizonGeometry {
     public static let moonRadius = 0.04
     /// Number of hard-edged brightness steps.
     public static let bandCount = 14
+
+    /// The full Horizon canvas tall enough that the horizon line falls on the
+    /// bottom edge of `visibleSize`, leaving stepped sky across the whole view.
+    public static func fullBleedSkySize(for visibleSize: CGSize) -> CGSize {
+        let width = max(visibleSize.width, 1)
+        let height = max(visibleSize.height, 1)
+        return CGSize(width: width, height: height / (1 - horizon))
+    }
 }
 
 /// A point in the unit scene frame (y up).
@@ -89,6 +97,26 @@ public struct HorizonFrame: Equatable, Sendable {
         self.moonWeight = moonWeight
         self.elevation = elevation
         self.moonPhase = moonPhase
+    }
+
+    /// Remaps sun and moon altitude into the upper sky dome (`0.58...0.89`
+    /// in unit Horizon coordinates) for full-bleed interactive scenes so a
+    /// rising or setting sun never appears below grounded buttons or cards
+    /// while the stepped sky fills the entire viewport without a ground bar.
+    public func framedForInteractiveFloor() -> HorizonFrame {
+        let rawHorizon = HorizonGeometry.horizon
+        let rawZenith = 0.5 * rawHorizon + 0.5 * HorizonGeometry.controlHeight
+        let floorAltitude = 0.58
+        let zenithAltitude = 0.89
+        let scale = (zenithAltitude - floorAltitude) / (rawZenith - rawHorizon)
+        return HorizonFrame(
+            sun: HorizonPoint(x: sun.x, y: floorAltitude + (sun.y - rawHorizon) * scale),
+            sunWeight: sunWeight,
+            moon: HorizonPoint(x: moon.x, y: floorAltitude + (moon.y - rawHorizon) * scale),
+            moonWeight: moonWeight,
+            elevation: elevation,
+            moonPhase: moonPhase
+        )
     }
 }
 
