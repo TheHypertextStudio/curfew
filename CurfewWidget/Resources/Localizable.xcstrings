@@ -12,6 +12,28 @@
         }
       }
     },
+    "Ask for more time before curfew.": {
+      "comment": "Control Center description for requesting more time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask for more time before curfew."
+          }
+        }
+      }
+    },
+    "Choose the sky palette for this Curfew widget.": {
+      "comment": "Widget configuration intent description.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the sky palette for this Curfew widget."
+          }
+        }
+      }
+    },
     "Curfew": {
       "comment": "Widget gallery display name.",
       "localizations": {
@@ -34,6 +56,17 @@
         }
       }
     },
+    "Desert": {
+      "comment": "Widget palette option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desert"
+          }
+        }
+      }
+    },
     "Locked. %@.": {
       "comment": "Widget VoiceOver announcement while locked.",
       "localizations": {
@@ -41,6 +74,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Locked. %@."
+          }
+        }
+      }
+    },
+    "Match app": {
+      "comment": "Widget palette option following the app setting.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match app"
+          }
+        }
+      }
+    },
+    "More Time": {
+      "comment": "Control Center display name and button label for requesting more time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Time"
+          }
+        }
+      }
+    },
+    "More time": {
+      "comment": "Medium warning widget button and intent title asking for more time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More time"
           }
         }
       }
@@ -67,6 +133,17 @@
         }
       }
     },
+    "Opens Curfew to ask for more time before curfew.": {
+      "comment": "App Intent description for requesting more time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens Curfew to ask for more time before curfew."
+          }
+        }
+      }
+    },
     "Paused": {
       "comment": "Badge indicating an hours-based countdown is paused.",
       "localizations": {
@@ -78,6 +155,28 @@
         }
       }
     },
+    "Polar": {
+      "comment": "Widget palette option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polar"
+          }
+        }
+      }
+    },
+    "Sky Palette": {
+      "comment": "Edit Widget configuration parameter title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sky Palette"
+          }
+        }
+      }
+    },
     "Still up, are we?": {
       "comment": "Widget headline while the Mac is locked.",
       "localizations": {
@@ -85,6 +184,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Still up, are we?"
+          }
+        }
+      }
+    },
+    "Sundown": {
+      "comment": "Widget palette option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sundown"
           }
         }
       }

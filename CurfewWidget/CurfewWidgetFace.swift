@@ -3,20 +3,36 @@ import CurfewKit
 import SwiftUI
 import WidgetKit
 
+/// Size variant for ``CurfewWidgetFace``.
+enum CurfewWidgetFaceSize {
+    case small
+    case medium
+}
+
 /// The widget's face for the small and medium sizes. In full-color mode the
 /// countdown and status line form one tight lockup above Curfew's quiet
 /// horizon ground; in tinted mode it switches to a clean native symbol-and-type
 /// hierarchy.
-struct CurfewWidgetFace: View {
-    enum Size {
-        case small
-        case medium
-    }
-
+struct CurfewWidgetFace<MoreTimeAction: View>: View {
     let presentation: CurfewWidgetPresentation
-    let size: Size
-    var isFullColor = true
-    var includesBackground = false
+    let size: CurfewWidgetFaceSize
+    let isFullColor: Bool
+    let includesBackground: Bool
+    private let moreTimeAction: () -> MoreTimeAction
+
+    init(
+        presentation: CurfewWidgetPresentation,
+        size: CurfewWidgetFaceSize,
+        isFullColor: Bool = true,
+        includesBackground: Bool = false,
+        @ViewBuilder moreTimeAction: @escaping () -> MoreTimeAction
+    ) {
+        self.presentation = presentation
+        self.size = size
+        self.isFullColor = isFullColor
+        self.includesBackground = includesBackground
+        self.moreTimeAction = moreTimeAction
+    }
 
     private var isMedium: Bool {
         size == .medium
@@ -26,7 +42,23 @@ struct CurfewWidgetFace: View {
         isMedium ? 18 : 14
     }
 
+    private var showsAction: Bool {
+        presentation.showsMoreTimeAction(isMedium: isMedium)
+    }
+
     var body: some View {
+        ZStack {
+            faceContent
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(presentation.accessibilityLabel)
+            if showsAction {
+                moreTimeOverlay
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var faceContent: some View {
         ZStack {
             if includesBackground {
                 CurfewWidgetSky(
@@ -43,9 +75,21 @@ struct CurfewWidgetFace: View {
                 tintedContent
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(presentation.accessibilityLabel)
+    }
+
+    private var moreTimeOverlay: some View {
+        GeometryReader { proxy in
+            let groundHeight = proxy.size.height * HorizonGeometry.horizon
+            let alignment: Alignment = isFullColor ? .bottomLeading : .topTrailing
+            let bottomPadding = isFullColor ? max(8, (groundHeight - 24) / 2) : 0
+            let topPadding: CGFloat = isFullColor ? 0 : 18
+            moreTimeAction()
+                .padding(.leading, isFullColor ? horizontalPadding : 0)
+                .padding(.trailing, isFullColor ? 0 : 18)
+                .padding(.bottom, bottomPadding)
+                .padding(.top, topPadding)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+        }
     }
 
     private var fullColorContent: some View {
@@ -186,6 +230,62 @@ struct CurfewWidgetFace: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.88)
         }
+    }
+}
+
+extension CurfewWidgetFace where MoreTimeAction == EmptyView {
+    init(
+        presentation: CurfewWidgetPresentation,
+        size: CurfewWidgetFaceSize,
+        isFullColor: Bool = true,
+        includesBackground: Bool = false
+    ) {
+        self.init(
+            presentation: presentation,
+            size: size,
+            isFullColor: isFullColor,
+            includesBackground: includesBackground
+        ) {
+            EmptyView()
+        }
+    }
+}
+
+/// Compact capsule label used by the Medium warning action button.
+/// Kept outside `AppIntents` so unit and snapshot tests can render it directly.
+struct CurfewMoreTimePillLabel: View {
+    let isFullColor: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "plus.circle")
+                .font(.system(size: 11, weight: .semibold))
+            Text(
+                CurfewWidgetStrings.string(
+                    "More time",
+                    comment: "Medium warning widget button asking for more time."
+                )
+            )
+            .font(.system(size: 11.5, weight: .semibold))
+        }
+        .foregroundStyle(isFullColor ? AtmospherePalette.warmWhite.opacity(0.95) : .primary)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(
+            isFullColor
+                ? AnyShapeStyle(AtmospherePalette.warmWhite.opacity(0.16))
+                : AnyShapeStyle(.fill.tertiary),
+            in: Capsule()
+        )
+        .overlay(
+            Capsule().strokeBorder(
+                isFullColor
+                    ? AtmospherePalette.warmWhite.opacity(0.24)
+                    : Color.secondary.opacity(0.25),
+                lineWidth: 0.75
+            )
+        )
+        .modifier(WidgetAccentModifier(enabled: !isFullColor))
     }
 }
 

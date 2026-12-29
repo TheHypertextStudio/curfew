@@ -138,6 +138,7 @@
 				CurfewWidget.entitlements,
 				CurfewWidget.swift,
 				CurfewWidgetEntry.swift,
+				CurfewWidgetIntents.swift,
 				CurfewWidgetProvider.swift,
 				CurfewWidgetView.swift,
 				Info.plist,

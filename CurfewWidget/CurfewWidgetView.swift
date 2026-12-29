@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -37,7 +38,12 @@ struct CurfewWidgetView: View {
             presentation: model,
             size: isMedium ? .medium : .small,
             isFullColor: isFullColor
-        )
+        ) {
+            Button(intent: WidgetRequestExtensionIntent()) {
+                CurfewMoreTimePillLabel(isFullColor: isFullColor)
+            }
+            .buttonStyle(.plain)
+        }
         .containerBackground(for: .widget) {
             if isFullColor {
                 CurfewWidgetSky(

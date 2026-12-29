@@ -173,7 +173,7 @@ import CurfewKit
 
         private static func widgetCard(
             _ presentation: CurfewWidgetPresentation,
-            size: CurfewWidgetFace.Size,
+            size: CurfewWidgetFaceSize,
             isFullColor: Bool = true,
             tintedLight: Bool = false
         ) -> some View {
@@ -189,7 +189,9 @@ import CurfewKit
                 size: size,
                 isFullColor: isFullColor,
                 includesBackground: true
-            )
+            ) {
+                CurfewMoreTimePillLabel(isFullColor: isFullColor)
+            }
             .frame(width: width, height: 158)
             .background(fill)
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))

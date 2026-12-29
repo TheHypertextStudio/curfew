@@ -3,6 +3,25 @@ import CurfewKit
 import SwiftUI
 import WidgetKit
 
+/// Per-widget sky palette choice stored by Edit Widget configuration.
+enum CurfewWidgetPaletteChoice: String, CaseIterable, Sendable {
+    case matchApp
+    case sundown
+    case warmAmber
+    case coolTwilight
+
+    func resolvedPalette(
+        appPalette: RestAppearancePreferences.Palette
+    ) -> RestAppearancePreferences.Palette {
+        switch self {
+        case .matchApp: appPalette
+        case .sundown: .sundown
+        case .warmAmber: .warmAmber
+        case .coolTwilight: .coolTwilight
+        }
+    }
+}
+
 /// What the widget says for one moment, free of WidgetKit so it can be
 /// tested and rendered anywhere.
 struct CurfewWidgetPresentation: Equatable {
@@ -39,6 +58,12 @@ struct CurfewWidgetPresentation: Equatable {
     let skyMood: CurfewWidgetSkyMood
     /// Instant this entry represents, used for tonight's real moon phase.
     let date: Date
+
+    /// Shows the compact "More time" action only on Medium widgets during an
+    /// active (non-paused) warning window.
+    func showsMoreTimeAction(isMedium: Bool) -> Bool {
+        isMedium && phase == .warning && !isPaused
+    }
 
     /// The day the sun's height is measured against when the waking day's
     /// length is unknown.

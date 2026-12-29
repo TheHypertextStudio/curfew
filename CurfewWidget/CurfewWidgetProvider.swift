@@ -2,10 +2,10 @@ import CurfewKit
 import Foundation
 import WidgetKit
 
-/// WidgetKit `TimelineProvider` that reads the settings and live state the
-/// app mirrors into the App Group container and hands them to
-/// ``CurfewWidgetTimeline``, which decides every entry and the reload time.
-struct CurfewWidgetProvider: TimelineProvider {
+/// WidgetKit `AppIntentTimelineProvider` that reads the settings and live state
+/// the app mirrors into the App Group container, applies any per-widget palette
+/// override, and hands them to ``CurfewWidgetTimeline``.
+struct CurfewWidgetProvider: AppIntentTimelineProvider {
     private struct MirroredState {
         let settings: CurfewSettings
         let live: CurfewWidgetLiveState?
@@ -20,31 +20,39 @@ struct CurfewWidgetProvider: TimelineProvider {
 
     /// Single-shot snapshot for the widget picker preview. Reads live
     /// settings so the gallery mirrors the user's real schedule.
-    func getSnapshot(in _: Context, completion: @escaping (CurfewWidgetEntry) -> Void) {
+    func snapshot(
+        for configuration: CurfewWidgetConfigurationIntent,
+        in _: Context
+    ) async -> CurfewWidgetEntry {
         let now = Date()
         let state = Self.mirroredState()
+        let palette = configuration.palette.resolvedPalette(appPalette: state.palette)
         let forecast = CurfewWidgetForecast(
             now: now,
             schedule: state.settings.schedule,
             warningIntervals: state.settings.warningIntervals,
             live: state.live
         )
-        completion(CurfewWidgetEntry(forecast.moment(at: now), palette: state.palette))
+        return CurfewWidgetEntry(forecast.moment(at: now), palette: palette)
     }
 
-    func getTimeline(in _: Context, completion: @escaping (Timeline<CurfewWidgetEntry>) -> Void) {
+    func timeline(
+        for configuration: CurfewWidgetConfigurationIntent,
+        in _: Context
+    ) async -> Timeline<CurfewWidgetEntry> {
         let now = Date()
         let state = Self.mirroredState()
+        let palette = configuration.palette.resolvedPalette(appPalette: state.palette)
         let timeline = CurfewWidgetTimeline(
             now: now,
             schedule: state.settings.schedule,
             warningIntervals: state.settings.warningIntervals,
             live: state.live
         )
-        completion(Timeline(
-            entries: timeline.moments.map { CurfewWidgetEntry($0, palette: state.palette) },
+        return Timeline(
+            entries: timeline.moments.map { CurfewWidgetEntry($0, palette: palette) },
             policy: .after(timeline.reloadDate)
-        ))
+        )
     }
 
     /// What the widget shows at any moment, from the state the app last
