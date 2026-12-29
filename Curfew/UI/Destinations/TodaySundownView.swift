@@ -174,9 +174,10 @@ struct TodaySundownView: View {
     private func lowerLayers(
         frames: HorizonSceneFrames, metrics: TodayMetrics, leading: Bool
     ) -> some View {
+        let trailing = frames.effectivePreset == .cornerAnchor
+            || frames.effectivePreset == .quietSplit
+        let align: Alignment = trailing ? .trailing : (leading ? .leading : .center)
         if frames.actions.height > 0 {
-            let align: Alignment = frames.effectivePreset == .cornerAnchor
-                ? .trailing : (leading ? .leading : .center)
             TodayActions(
                 presentation: presentation, voice: voice, holdDuration: holdDuration,
                 stacked: metrics.stacksActions, onTurnOn: onTurnOn, onMoreTime: onMoreTime,
@@ -191,7 +192,7 @@ struct TodaySundownView: View {
                 oneThing: oneThing, size: metrics.oneThing, voice: voice,
                 onDone: onOneThingDone, onSave: onSaveOneThing
             )
-            .frame(width: frames.oneThing.width, alignment: leading ? .leading : .center)
+            .frame(width: frames.oneThing.width, alignment: align)
             .position(x: frames.oneThing.midX, y: frames.oneThing.midY)
             .accessibilitySortPriority(2)
         }

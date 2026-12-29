@@ -66,7 +66,7 @@ enum RestAppearanceCopy {
         switch layout {
         case .centered: String(localized: "Centered", comment: "Scene layout preset name.")
         case .editorialLeft: String(localized: "Editorial", comment: "Scene layout preset name.")
-        case .cornerAnchor: String(localized: "Corner", comment: "Scene layout preset name.")
+        case .cornerAnchor: String(localized: "Lower left", comment: "Scene layout preset name.")
         case .quietSplit: String(localized: "Split", comment: "Scene layout preset name.")
         }
     }

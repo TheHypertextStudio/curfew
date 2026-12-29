@@ -172,7 +172,8 @@ public enum HorizonSceneLayout {
         contentWidth: CGFloat,
         dynamicTypeScale: CGFloat
     ) -> RestAppearancePreferences.SceneLayout {
-        if requested == .quietSplit, contentWidth < 680 || dynamicTypeScale >= 1.5 {
+        if requested == .quietSplit || requested == .cornerAnchor,
+           contentWidth < 680 || dynamicTypeScale >= 1.5 {
             return .centered
         }
         if requested == .editorialLeft, contentWidth < 520 {

@@ -10,6 +10,7 @@ struct HorizonClockView: View {
     var design: Font.Design = .rounded
     var baseFontSize: CGFloat = 120
     var scale: CGFloat = 1.0
+    var scaleAnchor: UnitPoint = .center
     var progress: Double = 1.0
     var namespace: Namespace.ID?
     var reduceMotion = false
@@ -37,7 +38,7 @@ struct HorizonClockView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.4)
             .contentTransition(.numericText())
-            .scaleEffect(scale * (0.9 + 0.1 * progress))
+            .scaleEffect(scale * (0.9 + 0.1 * progress), anchor: scaleAnchor)
             .animation(
                 reduceMotion ? nil : CurfewMotion.animation(.microFeedback, reduceMotion: false),
                 value: numerals
