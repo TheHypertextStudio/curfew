@@ -47,7 +47,7 @@ final class WorkBlockAppEnforcer {
     private var lastFrontBundleID: String?
     private var frontSince = Date.distantPast
     private var observers: [NSObjectProtocol] = []
-    private var timer: Timer?
+    private var backstopTask: Task<Void, Never>?
 
     init(
         system: System,
@@ -71,16 +71,25 @@ final class WorkBlockAppEnforcer {
                 MainActor.assumeIsolated { [weak self] in self?.check(at: Date()) }
             })
         }
-        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
-            MainActor.assumeIsolated { [weak self] in self?.check(at: Date()) }
+        backstopTask?.cancel()
+        backstopTask = Task { [weak self] in
+            let clock = ContinuousClock()
+            while !Task.isCancelled {
+                do {
+                    try await clock.sleep(for: .seconds(2), tolerance: .milliseconds(250))
+                } catch {
+                    break
+                }
+                self?.check(at: Date())
+            }
         }
     }
 
     func stop(center: NotificationCenter = NSWorkspace.shared.notificationCenter) {
         observers.forEach(center.removeObserver)
         observers = []
-        timer?.invalidate()
-        timer = nil
+        backstopTask?.cancel()
+        backstopTask = nil
     }
 
     func check(at date: Date) {

@@ -68,7 +68,7 @@ final class DeviceRegistry {
     /// burn CloudKit quota for no user-visible gain.
     static let heartbeatIntervalSeconds: TimeInterval = 60
 
-    @ObservationIgnored private var heartbeatTimer: Timer?
+    @ObservationIgnored private var heartbeatTask: Task<Void, Never>?
     private let idleWatcher: IdleWatcher
     private let deviceID: String
     private let deviceName: String
@@ -102,22 +102,22 @@ final class DeviceRegistry {
     }
 
     deinit {
-        heartbeatTimer?.invalidate()
+        heartbeatTask?.cancel()
         pendingRegistration?.cancel()
     }
 
     /// Attaches the CloudKit adapter before `start()`. Called by the app
     /// model when sync arms so the registry can write `Device` records and
-    /// fold in other Macs. A no-op once the heartbeat timer is running so a
+    /// fold in other Macs. A no-op once the heartbeat loop is running so a
     /// re-arm mid-session doesn't swap the store under a live cadence.
     func attachStore(_ store: DeviceRecordSyncing) {
-        guard heartbeatTimer == nil else { return }
+        guard heartbeatTask == nil else { return }
         self.store = store
     }
 
     /// Starts periodic heartbeats. Idempotent — no-op on repeat calls.
     func start() {
-        guard heartbeatTimer == nil else { return }
+        guard heartbeatTask == nil else { return }
         deviceLogger.info("DeviceRegistry starting heartbeat cadence")
         // Seed `activeDevices` with the local device immediately so the
         // Settings → Devices panel isn't blank for the first 60 seconds.
@@ -137,23 +137,28 @@ final class DeviceRegistry {
         }
         sendHeartbeat()
         Task { await refreshRemoteDevices() }
-        let timer = Timer.scheduledTimer(
-            withTimeInterval: Self.heartbeatIntervalSeconds,
-            repeats: true
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.sendHeartbeat()
-                await self?.refreshRemoteDevices()
+        heartbeatTask = Task { [weak self] in
+            let clock = ContinuousClock()
+            while !Task.isCancelled {
+                do {
+                    try await clock.sleep(
+                        for: .seconds(Self.heartbeatIntervalSeconds),
+                        tolerance: .seconds(10)
+                    )
+                } catch {
+                    break
+                }
+                guard let self else { break }
+                sendHeartbeat()
+                await refreshRemoteDevices()
             }
         }
-        timer.tolerance = 10
-        heartbeatTimer = timer
     }
 
-    /// Cancels the heartbeat timer. Safe to call when already stopped.
+    /// Cancels the heartbeat loop. Safe to call when already stopped.
     func stop() {
-        heartbeatTimer?.invalidate()
-        heartbeatTimer = nil
+        heartbeatTask?.cancel()
+        heartbeatTask = nil
         deviceLogger.info("DeviceRegistry stopped")
     }
 

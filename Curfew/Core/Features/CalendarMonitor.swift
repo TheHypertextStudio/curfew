@@ -38,7 +38,7 @@ final class CalendarMonitor {
     private let source: CalendarEventSource
     private let authorization: (@Sendable () -> EKAuthorizationStatus)?
     private let notificationCenter: NotificationCenter
-    @ObservationIgnored private var refreshTimer: Timer?
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
     private var activationObserver: AnyCancellable?
     @ObservationIgnored private var permissionRequest: Task<Void, Never>?
     private var sessionID = UUID()
@@ -59,7 +59,7 @@ final class CalendarMonitor {
     }
 
     deinit {
-        refreshTimer?.invalidate()
+        refreshTask?.cancel()
         permissionRequest?.cancel()
     }
 
@@ -105,8 +105,8 @@ final class CalendarMonitor {
         sessionID = UUID()
         permissionRequest?.cancel()
         permissionRequest = nil
-        refreshTimer?.invalidate()
-        refreshTimer = nil
+        refreshTask?.cancel()
+        refreshTask = nil
         activationObserver = nil
         clearEvents()
     }
@@ -217,14 +217,18 @@ final class CalendarMonitor {
     }
 
     private func scheduleRefresh() {
-        refreshTimer?.invalidate()
-        let timer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
+        refreshTask?.cancel()
+        refreshTask = Task { [weak self] in
+            let clock = ContinuousClock()
+            while !Task.isCancelled {
+                do {
+                    try await clock.sleep(for: .seconds(300), tolerance: .seconds(60))
+                } catch {
+                    break
+                }
                 self?.sync()
             }
         }
-        timer.tolerance = 60
-        refreshTimer = timer
     }
 
     private struct EventSignature: Equatable {

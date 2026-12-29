@@ -1,5 +1,5 @@
-import Combine
 import Foundation
+import Observation
 
 /// The Docket operations needed to configure and check a personal time goal.
 @MainActor
@@ -14,14 +14,15 @@ public protocol CommitmentDocketConnecting: AnyObject {
 
 /// Owns local time-goal drafts and reports the result of explicit progress checks.
 @MainActor
-public final class CommitmentSetupController: ObservableObject {
-    @Published public private(set) var goals: [CommitmentTimeGoal] = []
-    @Published public private(set) var categories: [DocketTimeCategories.Category] = []
-    @Published public private(set) var categoriesTruncated = false
-    @Published public private(set) var connected = false
-    @Published public private(set) var busy = false
-    @Published public private(set) var message: String?
-    @Published public private(set) var evaluations: [UUID: CommitmentTimeGoal.Evaluation] = [:]
+@Observable
+public final class CommitmentSetupController {
+    public private(set) var goals: [CommitmentTimeGoal] = []
+    public private(set) var categories: [DocketTimeCategories.Category] = []
+    public private(set) var categoriesTruncated = false
+    public private(set) var connected = false
+    public private(set) var busy = false
+    public private(set) var message: String?
+    public private(set) var evaluations: [UUID: CommitmentTimeGoal.Evaluation] = [:]
 
     private let store: CommitmentTimeGoalStore
     private let connection: any CommitmentDocketConnecting
