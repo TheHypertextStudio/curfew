@@ -71,7 +71,7 @@ public enum HorizonField {
         palette.fieldColor(
             at: point,
             level: brightness(at: point, aspect: canvas.aspect, frame: frame, hush: hush),
-            canvas: canvas, frame: frame, bands: bands
+            canvas: canvas, frame: frame, bands: bands, hush: hush
         )
     }
 }
@@ -81,7 +81,7 @@ extension HorizonPalette {
     /// this palette.
     func fieldColor(
         at point: HorizonPoint, level: Double, canvas: HorizonField.Canvas, frame: HorizonFrame,
-        bands: HorizonField.Bands
+        bands: HorizonField.Bands, hush: HorizonHush = .none
     ) -> HorizonRGB {
         if point.y < HorizonGeometry.horizon {
             return ground(elevation: frame.elevation)
@@ -90,12 +90,13 @@ extension HorizonPalette {
         let step = HorizonField.quantised(level, bandPhase: bands.phase, edgeWidth: bands.edgeWidth)
         var color = ramp(step, elevation: frame.elevation + (step - 0.5) * 0.24)
         let edge = 1.5 / max(canvas.pixelHeight, 1)
+        let visibility = hush.discVisibility(at: point, aspect: aspect)
 
         // The sun disc, in the brightest stop of a slightly higher sky.
         let toSun = hypot((point.x - frame.sun.x) * aspect, point.y - frame.sun.y)
         let radius = HorizonGeometry.sunRadius
         let disc = (1 - smoothstep(radius - edge, radius + edge, toSun))
-            * (frame.sunWeight >= 0.01 ? 1 : 0)
+            * (frame.sunWeight >= 0.01 ? 1 : 0) * visibility
         let sunColor = ramp(1, elevation: frame.elevation + 0.12)
             .scaled(1.02).offset(0.03)
         color = color.mixed(with: sunColor, disc)
@@ -108,7 +109,7 @@ extension HorizonPalette {
             cos(frame.moonPhase)
         let face = terminator >= 0 ? moonLit : moonDark
         let moonDisc = (1 - smoothstep(1 - edge * 40, 1 + edge * 40, squared))
-            * smoothstep(0, 0.25, frame.moonWeight)
+            * smoothstep(0, 0.25, frame.moonWeight) * visibility
         return color.mixed(with: face, moonDisc)
     }
 }

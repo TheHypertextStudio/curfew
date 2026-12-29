@@ -106,6 +106,8 @@ struct TodayMetrics: Equatable {
 
     static func window(_ size: CGSize) -> TodayMetrics {
         let numeral = min(max(size.width * 0.135, 64), min(size.height * 0.2, 150))
+        let skyHeight = size.height * (1 - HorizonGeometry.horizon)
+        let actionsToHorizon = min(max((skyHeight * 0.20).rounded(), CurfewSpacing.xLarge), 116)
         return TodayMetrics(
             numeral: numeral,
             statement: (numeral * 0.34).rounded(),
@@ -115,7 +117,7 @@ struct TodayMetrics: Equatable {
             // into it so the visible gap is the prototype's eighth of an em.
             headlineToLine: -(numeral * 0.1).rounded(),
             lineToActions: size.height < 560 ? CurfewSpacing.xLarge : CurfewSpacing.xxLarge,
-            actionsToHorizon: size.height < 560 ? CurfewSpacing.xLarge : CurfewSpacing.xxLarge,
+            actionsToHorizon: actionsToHorizon,
             horizonToGround: min(max(size.height * 0.095, CurfewSpacing.xLarge), 72),
             groundWidth: min(560, size.width * 0.62),
             stacksActions: false
@@ -201,7 +203,7 @@ struct TodayCountdown: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Text(value)
+        countdownText
             .sundownFont(.display, size: size)
             .monospacedDigit()
             .tracking(-0.03 * size)
@@ -212,6 +214,16 @@ struct TodayCountdown: View {
             .minimumScaleFactor(0.6)
             .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
             .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: value)
+    }
+
+    /// Softens the colon slightly so a countdown reads distinctly from a static
+    /// wall clock without changing the spoken or tested string format.
+    private var countdownText: Text {
+        let parts = value.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2 else { return Text(value) }
+        return Text(parts[0])
+            + Text(":").foregroundStyle(SundownPalette.warmWhite.opacity(0.65))
+            + Text(parts[1])
     }
 }
 

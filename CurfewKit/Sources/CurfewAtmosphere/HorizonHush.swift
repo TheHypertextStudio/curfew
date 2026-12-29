@@ -28,10 +28,13 @@ public struct HorizonHush: Equatable, Sendable {
     public var scale: Double
     /// The brightness up to which ``scale`` applies.
     public var knee: Double
+    /// How strongly the sun and moon discs are suppressed inside the text
+    /// block core, 0 to 1. 0 leaves both discs untouched.
+    public var discMask: Double
 
     public init(
         centre: HorizonPoint, radiusX: Double, radiusY: Double, glow: Double, scale: Double,
-        knee: Double
+        knee: Double, discMask: Double = 0
     ) {
         self.centre = centre
         self.radiusX = radiusX
@@ -39,16 +42,18 @@ public struct HorizonHush: Equatable, Sendable {
         self.glow = glow
         self.scale = scale
         self.knee = knee
+        self.discMask = discMask
     }
 
     /// Leaves the sky exactly as the model draws it.
     public static let none = HorizonHush(
-        centre: HorizonPoint(x: 0.5, y: 0.5), radiusX: 1, radiusY: 1, glow: 0, scale: 1, knee: 1
+        centre: HorizonPoint(x: 0.5, y: 0.5), radiusX: 1, radiusY: 1, glow: 0, scale: 1, knee: 1,
+        discMask: 0
     )
 
     /// True when the hush changes nothing.
     public var isNone: Bool {
-        glow <= 0 && scale >= 1
+        glow <= 0 && scale >= 1 && discMask <= 0
     }
 
     /// How strongly the glow is removed at a point: 1 from the centre down to
@@ -58,6 +63,18 @@ public struct HorizonHush: Equatable, Sendable {
         let across = (point.x - centre.x) * aspect / radiusX
         let above = max(point.y - centre.y, 0) / radiusY
         return exp(-(across * across + above * above))
+    }
+
+    /// Visibility multiplier for the sun and moon discs at `point` (1 outside
+    /// the text block, tapering smoothly to `1 - discMask` inside it).
+    public func discVisibility(at point: HorizonPoint, aspect: Double) -> Double {
+        guard discMask > 0, radiusX > 0, radiusY > 0 else { return 1 }
+        let coreX = radiusX / HorizonLegibility.reach.across
+        let coreY = radiusY / HorizonLegibility.reach.above
+        let deltaX = max(abs((point.x - centre.x) * aspect) - coreX, 0) / max(coreX, 1e-4)
+        let deltaY = max(abs(point.y - centre.y) - coreY, 0) / max(coreY, 1e-4)
+        let outside = hypot(deltaX, deltaY)
+        return mix(1 - discMask, 1, smoothstep(0, 0.55, outside))
     }
 
     /// The tone remap applied to a brightness level.
@@ -71,12 +88,12 @@ public struct HorizonHush: Equatable, Sendable {
     }
 
     /// The values the shader reads: the dome's shape (centre x, centre y,
-    /// radius x, radius y) and its tone (glow, scale, knee).
+    /// radius x, radius y) and its tone (glow, scale, knee, discMask).
     public var shaderShape: [Float] {
         [Float(centre.x), Float(centre.y), Float(radiusX), Float(radiusY)]
     }
 
     public var shaderTone: [Float] {
-        [Float(glow), Float(scale), Float(knee)]
+        [Float(glow), Float(scale), Float(knee), Float(discMask)]
     }
 }

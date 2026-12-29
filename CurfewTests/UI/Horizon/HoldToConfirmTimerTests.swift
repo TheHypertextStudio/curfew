@@ -82,4 +82,18 @@ struct HoldToConfirmTimerTests {
         timer.press(at: start)
         #expect(timer.update(at: start.addingTimeInterval(0.2)) == true)
     }
+
+    @Test("Early release flags an incomplete hold so the button can teach the gesture")
+    func earlyReleaseFlagsIncompleteHold() {
+        var timer = HoldToConfirmTimer(duration: 1.1)
+        timer.press(at: start)
+        #expect(!timer.lastReleaseWasIncomplete)
+        #expect(timer.release(at: start.addingTimeInterval(0.15)) == false)
+        #expect(timer.lastReleaseWasIncomplete)
+
+        timer.press(at: start.addingTimeInterval(1.0))
+        #expect(!timer.lastReleaseWasIncomplete)
+        #expect(timer.release(at: start.addingTimeInterval(2.2)) == true)
+        #expect(!timer.lastReleaseWasIncomplete)
+    }
 }

@@ -201,10 +201,11 @@ struct RestScreenView: View {
                         clockSize: max(20, min(geometry.size.width, geometry.size.height) * 0.10),
                         clockNamespace: clockTransition
                     ) { frame, drifts in
-                        HorizonSkyView(
-                            frame: lockFrame(fallback: frame, at: date),
-                            isDayRunning: drifts
-                        )
+                        let resolved = lockFrame(fallback: frame, at: date)
+                        let palette = HorizonPalette(model.restAppearance.palette)
+                        HorizonSkyView(frame: resolved, isDayRunning: drifts) { size in
+                            lockSkyHush(for: resolved, in: size, at: date, palette: palette)
+                        }
                     }
                 }
                 .ignoresSafeArea()
@@ -333,6 +334,38 @@ struct RestScreenView: View {
                 coverOpacity = 0
             }
         }
+    }
+}
+
+extension RestScreenView {
+    /// Computes the Horizon hush for the active lockout text regions so bright
+    /// horizon glow and overlapping celestial discs stay legible behind the
+    /// clock, headline, unlock line, supporting notice, or open panel.
+    func lockSkyHush(
+        for frame: HorizonFrame, in size: CGSize, at date: Date, palette: HorizonPalette
+    ) -> HorizonHush {
+        guard !isAmbient, !showsMorning else { return .none }
+        let isCompact = preview == nil && beat.panel != .none
+        let lockContent = LockScreenContent.resolve(
+            status: preview.map { .lockedUntil($0.unlock) } ?? model.restRestrictionStatus,
+            now: date,
+            leadMinutes: model.restAppearance.sunriseLeadMinutes,
+            voice: model.voice
+        )
+        let layout = LockTextLayout.resolve(
+            size: size,
+            content: LockTextContent(
+                clock: LockClockText.numerals(date),
+                period: LockClockText.period(date),
+                headline: lockContent.headline,
+                line: lockContent.line
+            ),
+            compact: isCompact
+        )
+        let (block, needs) = layout.textRegions(in: size, compact: isCompact)
+        return HorizonLegibility.hush(
+            for: frame, size: size, block: block, needs: needs, palette: palette
+        )
     }
 }
 

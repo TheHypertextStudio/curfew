@@ -57,42 +57,95 @@ public enum HorizonLegibility {
         guard size.width > 0, size.height > 0 else { return .none }
         let aspect = Double(size.width / size.height)
         let shape = dome(for: block, aspect: aspect)
-        let limits = needs.map { need in
-            Limit(
-                points: grid(in: need.region),
-                level: brightestPosition(for: frame, ratio: need.ratio, palette: palette) - margin
-            )
-        }
+        let limits = buildLimits(for: frame, needs: needs, palette: palette)
         func measure(glow: Double) -> Measure {
             var trial = shape
             trial.glow = glow
             return Measure(limits: limits, frame: frame, aspect: aspect, hush: trial)
         }
+        let needsDiscMask = discOverlapsAnyNeed(frame: frame, aspect: aspect, needs: needs)
         if measure(glow: 0).scale >= 1 {
-            return .none
+            guard needsDiscMask else { return .none }
+            var masked = shape
+            masked.discMask = 1
+            return masked
         }
         var result = shape
-        if measure(glow: 1).scale < 1 {
-            result.glow = 1
-        } else {
-            var low = 0.0
-            var high = 1.0
-            for _ in 0 ..< 14 {
-                let middle = (low + high) / 2
-                if measure(glow: middle).scale >= 1 {
-                    high = middle
-                } else {
-                    low = middle
-                }
-            }
-            result.glow = high
-        }
+        result.discMask = needsDiscMask ? 1 : 0
+        result.glow = solveGlow(measure: measure)
         let measured = measure(glow: result.glow)
         if measured.scale < 1 {
             result.scale = measured.scale
             result.knee = measured.brightest
         }
         return result
+    }
+
+    private static func buildLimits(
+        for frame: HorizonFrame, needs: [Need], palette: HorizonPalette
+    ) -> [Limit] {
+        needs.map { need in
+            var points = grid(in: need.region)
+            if frame.sunWeight >= 0.01 {
+                points.append(HorizonPoint(
+                    x: min(max(frame.sun.x, need.region.minX), need.region.maxX),
+                    y: min(max(frame.sun.y, need.region.minY), need.region.maxY)
+                ))
+            }
+            if frame.moonWeight >= 0.01 {
+                points.append(HorizonPoint(
+                    x: min(max(frame.moon.x, need.region.minX), need.region.maxX),
+                    y: min(max(frame.moon.y, need.region.minY), need.region.maxY)
+                ))
+            }
+            return Limit(
+                points: points,
+                level: brightestPosition(for: frame, ratio: need.ratio, palette: palette) - margin
+            )
+        }
+    }
+
+    private static func solveGlow(measure: (Double) -> Measure) -> Double {
+        if measure(1).scale < 1 {
+            return 1
+        }
+        var low = 0.0
+        var high = 1.0
+        for _ in 0 ..< 14 {
+            let middle = (low + high) / 2
+            if measure(middle).scale >= 1 {
+                high = middle
+            } else {
+                low = middle
+            }
+        }
+        return high
+    }
+
+    private static func discOverlapsAnyNeed(
+        frame: HorizonFrame, aspect: Double, needs: [Need]
+    ) -> Bool {
+        let margin = 0.015
+        func overlaps(center: HorizonPoint, radius: Double) -> Bool {
+            let limit = radius + margin
+            for need in needs {
+                let deltaX = max(need.region.minX - center.x, 0, center.x - need.region.maxX)
+                    * aspect
+                let deltaY = max(need.region.minY - center.y, 0, center.y - need.region.maxY)
+                if hypot(deltaX, deltaY) <= limit {
+                    return true
+                }
+            }
+            return false
+        }
+        if frame.sunWeight >= 0.01, overlaps(center: frame.sun, radius: HorizonGeometry.sunRadius) {
+            return true
+        }
+        if frame.moonWeight >= 0.01,
+           overlaps(center: frame.moon, radius: HorizonGeometry.moonRadius) {
+            return true
+        }
+        return false
     }
 
     /// The brightest ramp position whose colour still gives warm white

@@ -46,7 +46,8 @@ public enum HorizonRenderer {
                     bands: HorizonField.Bands(
                         phase: bandPhase,
                         edgeWidth: HorizonField.edgeWidth(levelChangePerPixel: change)
-                    )
+                    ),
+                    hush: hush
                 )
                 let channels = color.bytes
                 let offset = (outputRow * pixelWidth + column) * 4
