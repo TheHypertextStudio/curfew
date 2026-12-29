@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 enum CLIProfileWriter {
-    private static let fileManager = FileManager.default
+    private static var fileManager: FileManager { FileManager.default }
 
     static func write(_ data: Data, to url: URL, replacing expected: Data) throws {
         try validateSnapshot(expected, at: url)

@@ -8,7 +8,7 @@ import Foundation
 /// exists only to say so: the owner ends a block early with break-glass, and
 /// otherwise it runs to its planned end.
 struct BlockCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "block",
         abstract: "Start or extend a work block. A block cannot be ended early from here.",
         subcommands: [BlockStartCommand.self, BlockEndCommand.self]
@@ -16,7 +16,7 @@ struct BlockCommand: ParsableCommand {
 }
 
 struct BlockStartCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "start",
         abstract: "Start a work block for a saved profile, or extend the one running.",
         discussion: """
@@ -94,7 +94,7 @@ struct BlockStartCommand: ParsableCommand {
 }
 
 struct BlockEndCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "end",
         abstract: "Explain why a work block cannot be ended from here."
     )

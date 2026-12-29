@@ -6,7 +6,7 @@ import Foundation
 /// next tick, so the CLI works without the app's window or consent sheet while
 /// the same cooldown rules still decide when the edit takes effect.
 struct ScheduleSetCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "set",
         abstract: "Change weekday rules, or apply a preset to the whole week.",
         discussion: """

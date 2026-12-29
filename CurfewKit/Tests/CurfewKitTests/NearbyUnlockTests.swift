@@ -266,7 +266,8 @@ struct NearbyUnlockLinkTests {
         try sender.open { _ in }
         let packet = try NearbyUnlockPacket.seal(.record(record), accountRootKey: rootKey)
         try sender.send(packet)
-        #expect(await packets.first { _ in true } == packet)
+        let received = await packets.first(where: { @Sendable _ in true })
+        #expect(received == packet)
         receiver.close()
         sender.close()
     }

@@ -6,7 +6,7 @@ import Foundation
 /// The classification drives both the cooldown duration and the copy shown in
 /// the pending-change banner: weaker changes require a 24-hour wall-clock
 /// cooldown; stricter changes take effect at the next calendar midnight.
-public enum ScheduleChangeClassification: String, Equatable, Codable {
+public enum ScheduleChangeClassification: String, Equatable, Codable, Sendable {
     /// The proposed schedule allows more screen time on at least one day
     /// (later lock, earlier unlock, or a day turned off). Requires a 24-hour
     /// cooldown from the moment of the request.
@@ -31,7 +31,7 @@ public enum ScheduleChangeClassification: String, Equatable, Codable {
 ///
 /// `CurfewAppModel` holds one instance and calls
 /// ``classifyChange(from:to:)`` before persisting a ``PendingScheduleChange``.
-public struct SchedulePolicyEngine {
+public struct SchedulePolicyEngine: Sendable {
     private let calendar: Calendar
 
     /// Creates a policy engine. `calendar` pins the reference clock for

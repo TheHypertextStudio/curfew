@@ -12,7 +12,7 @@ import Foundation
 /// Lives in its own file (split out of `ScheduleModels.swift` once mode
 /// and exception support arrived) so the line-count stays inside the lint
 /// budget and callers can grep for `DayRule` by filename.
-public struct DayRule: Equatable, Codable {
+public struct DayRule: Equatable, Codable, Sendable {
     /// When `true` no enforcement window is active on this day. The user
     /// can still store `lockMinutes` / `unlockMinutes` so switching a day
     /// back on retains the previous times.
@@ -123,7 +123,7 @@ public struct DayRule: Equatable, Codable {
 /// `.hours` — lock fires once the user has accumulated `hoursLimitMinutes`
 /// of active work today (across devices when sync is on).
 /// `.combined` — locks at whichever comes first.
-public enum CurfewMode: String, Codable, CaseIterable {
+public enum CurfewMode: String, Codable, CaseIterable, Sendable {
     /// Wall-clock lockout at `lockMinutes`.
     case time
     /// Hours-worked lockout at `hoursLimitMinutes`.
@@ -163,7 +163,7 @@ public enum CurfewMode: String, Codable, CaseIterable {
 /// exceptions land they gain fields here (date range, one-off
 /// `lockMinutes`/`unlockMinutes` override, "holiday" label) without
 /// changing any of the enclosing APIs.
-public struct DayRuleException: Equatable, Codable {
+public struct DayRuleException: Equatable, Codable, Sendable {
     /// Empty initialiser. The struct carries no fields today; kept
     /// explicit so adding them later is an additive change only.
     public init() {}

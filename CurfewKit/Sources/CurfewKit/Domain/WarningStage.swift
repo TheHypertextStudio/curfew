@@ -10,7 +10,7 @@ import Foundation
 ///
 /// Always use ``normalized`` before comparing values — raw user input may
 /// violate the ordering invariant.
-public struct WarningIntervals: Codable, Equatable {
+public struct WarningIntervals: Codable, Equatable, Sendable {
     /// Minutes remaining when the T-30 stage fires.
     public var thirtyMinutes: Int
 
@@ -95,7 +95,7 @@ public struct WarningIntervals: Codable, Equatable {
 ///
 /// ``stage(forMinutesRemaining:intervals:)`` is the canonical constructor.
 /// All other properties are derived from the case and carry no extra state.
-public enum WarningStage: Equatable {
+public enum WarningStage: Equatable, Sendable {
     /// No warning is active. The device is well within its working window.
     case none
 

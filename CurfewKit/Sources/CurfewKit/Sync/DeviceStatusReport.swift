@@ -294,12 +294,12 @@ public struct DeviceStatusReport: Equatable {
 
     /// Fixed to UTC and to `.withInternetDateTime` so the output can never
     /// acquire a numeric offset, which the schema's pattern rejects.
-    private static let instantFormatter: ISO8601DateFormatter = {
+    private static var instantFormatter: ISO8601DateFormatter {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         formatter.timeZone = TimeZone(identifier: "UTC")
         return formatter
-    }()
+    }
 }
 
 private extension String {

@@ -7,7 +7,7 @@ import OSLog
 /// and consumed by ``CurfewEnforcementEngine`` to determine the current phase.
 /// Dates are absolute (not minutes-from-midnight) so DST transitions and
 /// calendar arithmetic are handled by `Calendar` rather than by the engine.
-public struct ScheduleWindow: Equatable {
+public struct ScheduleWindow: Equatable, Sendable {
     /// When the device locks today. May be after midnight if the user has a
     /// late curfew (e.g. 02:00 the next day).
     public var lockDate: Date
@@ -21,7 +21,7 @@ public struct ScheduleWindow: Equatable {
 ///
 /// Raw values match `Calendar.component(.weekday, from:)` so `Weekday` can
 /// be round-tripped through `Calendar` without a mapping table.
-public enum Weekday: Int, CaseIterable, Identifiable, Codable {
+public enum Weekday: Int, CaseIterable, Identifiable, Codable, Sendable {
     /// ISO weekday 2.
     case monday = 2
     /// ISO weekday 3.
@@ -98,7 +98,7 @@ public enum Weekday: Int, CaseIterable, Identifiable, Codable {
 /// - ``standardNineToFive`` — 18:00 lock, weekends off
 /// - ``startupHours`` — 20:00 lock, weekends off
 /// - ``halfDay`` — 13:00 lock, weekends off
-public struct WeeklySchedule: Equatable, Codable {
+public struct WeeklySchedule: Equatable, Codable, Sendable {
     /// Per-day rules keyed by weekday. Missing keys fall back to
     /// ``DayRule/weekdayDefault`` via ``rule(for:)-8b8m4``.
     public var rules: [Weekday: DayRule]

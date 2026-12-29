@@ -6,7 +6,7 @@ import Foundation
 /// icon colour, and lockout window presentation. It is intentionally coarse
 /// — fine-grained warning timing lives in ``WarningStage``, which is
 /// orthogonal to phase.
-public enum EnforcementPhase: Equatable {
+public enum EnforcementPhase: Equatable, Sendable {
     /// The user is within their permitted working window. No overlay is shown.
     case working
 
@@ -30,7 +30,7 @@ public enum EnforcementPhase: Equatable {
 /// The MCP `get_time_remaining` tool surfaces this so AI assistants can
 /// phrase the answer correctly ("you have 14 minutes before your 6 PM
 /// curfew" vs. "you have 14 minutes of work hours left today").
-public enum EnforcementTrigger: String, Equatable, Codable {
+public enum EnforcementTrigger: String, Equatable, Codable, Sendable {
     /// Wall-clock schedule drove the countdown / lockout (e.g. "curfew
     /// is 22:00"). Used for `.time` and `.combined` modes when the wall
     /// deadline is the closer one.
@@ -49,7 +49,7 @@ public enum EnforcementTrigger: String, Equatable, Codable {
 /// Two convenience factories cover the most common non-computed cases:
 /// ``dayOff`` for days without an enforcement window, and ``locked(lockDate:unlockDate:)``
 /// for the lockout phase.
-public struct CurfewEvaluation: Equatable {
+public struct CurfewEvaluation: Equatable, Sendable {
     /// Broad enforcement state for this tick.
     public var phase: EnforcementPhase
 

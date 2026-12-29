@@ -82,7 +82,7 @@ public enum ReflectionMood: String, Equatable, Hashable, CaseIterable, Codable, 
 /// Prompts live in ``ReflectionConfiguration`` (user-editable, with defaults)
 /// and are snapshotted into each ``ReflectionAnswer`` at capture time so later
 /// edits to the prompt set never orphan or misattribute historical answers.
-public struct ReflectionPrompt: Identifiable, Equatable, Hashable, Codable {
+public struct ReflectionPrompt: Identifiable, Equatable, Hashable, Codable, Sendable {
     /// Stable identifier. Preserved across edits so reordering or rewording a
     /// prompt keeps its identity (and links saved answers back to it).
     public let id: UUID

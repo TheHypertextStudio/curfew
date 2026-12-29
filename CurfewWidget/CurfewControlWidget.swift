@@ -103,10 +103,10 @@ struct CurfewControlValueProvider: ControlValueProvider {
 /// Opens Curfew when the control is tapped. Lives in the widget extension so
 /// the control can reference it; `openAppWhenRun` brings the host app forward.
 struct OpenCurfewControlIntent: AppIntent {
-    static var title: LocalizedStringResource = "Open Curfew"
+    static let title: LocalizedStringResource = "Open Curfew"
 
     /// Tapping the control should foreground the app.
-    static var openAppWhenRun = true
+    static let openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
         .result()

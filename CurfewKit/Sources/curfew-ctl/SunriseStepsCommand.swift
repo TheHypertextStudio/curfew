@@ -3,7 +3,7 @@ import CurfewKit
 import Foundation
 
 struct SunriseStepsCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "steps",
         abstract: "Inspect or reorder Sunrise morning steps.",
         subcommands: [SunriseStepsListCommand.self, SunriseStepsSetCommand.self],
@@ -12,7 +12,7 @@ struct SunriseStepsCommand: ParsableCommand {
 }
 
 struct SunriseStepsListCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "list",
         abstract: "List resolved Sunrise steps in order."
     )
@@ -65,7 +65,7 @@ struct SunriseStepsListCommand: ParsableCommand {
 }
 
 struct SunriseStepsSetCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "set",
         abstract: "Enable, require, or reorder a Sunrise step."
     )

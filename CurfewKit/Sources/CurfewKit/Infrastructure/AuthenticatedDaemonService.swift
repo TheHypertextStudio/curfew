@@ -2,8 +2,9 @@ import Foundation
 
 /// Serializes authenticated mutations and policy application. Network discovery
 /// runs separately so a coordinator outage cannot stall local XPC replies.
+/// All mutable state is serialized on `queue`.
 public final class AuthenticatedDaemonService: NSObject, CurfewDaemonXPCProtocol,
-    NSXPCListenerDelegate {
+    NSXPCListenerDelegate, @unchecked Sendable {
     private let queue = DispatchQueue(label: "studio.hypertext.curfew.daemon.state")
     private let discoveryQueue = DispatchQueue(label: "studio.hypertext.curfew.daemon.discovery")
     private let store: PrivilegedDaemonStateStore

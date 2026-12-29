@@ -6,7 +6,7 @@ import Foundation
 /// refusals as the Schedule window's turn-on button. It deliberately has no
 /// off switch: the app offers none after setup, so the terminal must not.
 struct ScheduleAutoCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "auto",
         abstract: "Start locking this Mac on the saved weekly schedule.",
         discussion: """

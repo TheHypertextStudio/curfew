@@ -3,7 +3,7 @@ import CurfewKit
 import Foundation
 
 struct SetupCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "setup",
         abstract: "Install the bundled command on PATH. Preview changes unless --apply is given."
     )

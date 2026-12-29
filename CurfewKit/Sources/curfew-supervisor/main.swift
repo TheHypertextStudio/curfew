@@ -96,7 +96,7 @@ private final class Supervisor {
         #endif
         NSWorkspace.shared
             .openApplication(at: appURL, configuration: configuration) { [weak self] _, error in
-                DispatchQueue.main.async {
+                Task { @MainActor [weak self] in
                     self?.completeLaunch(launch, error: error)
                 }
             }
