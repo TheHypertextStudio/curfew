@@ -141,6 +141,7 @@
 				CurfewWidgetProvider.swift,
 				CurfewWidgetView.swift,
 				Info.plist,
+				Resources/PrivacyInfo.xcprivacy,
 			);
 			target = 9BD3FB902F4D4587007B2E95 /* CurfewTests */;
 		};

@@ -143,6 +143,14 @@ entry ("15:00") until 9:30 PM. 0.0.26–0.5.4 emitted one entry per minute for
 24 hours. The timeline now uses native live countdowns with coarse sun steps
 and exact phase boundaries.
 
+## Privacy manifest
+
+`CurfewWidget/Resources/PrivacyInfo.xcprivacy` declares zero tracking, zero
+collected data types, `UserDefaults` (`CA92.1` and `1C8F.1`) for shared App
+Group reads, and file timestamps (`C617.1`) for snapshot freshness checks.
+`CurfewTests/App/PrivacyManifestTests.swift` asserts the manifest ships inside
+`CurfewWidget.appex/Contents/Resources/` with those declarations.
+
 ## Risk and rollback
 
 The desktop widget reloads only when what it draws changes, and `hours`-mode
