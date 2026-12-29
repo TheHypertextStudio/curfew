@@ -342,28 +342,15 @@ extension ThemeConsistencyTests {
     }
 }
 
-private struct AccentAsset: Decodable {
-    let colors: [AccentEntry]
-}
-
+private struct AccentAsset: Decodable { let colors: [AccentEntry] }
 private struct AccentEntry: Decodable {
     let color: AccentValue
     let appearances: [AccentAppearance]?
 }
 
-private struct AccentAppearance: Decodable {
-    let value: String
-}
-
-private struct AccentValue: Decodable {
-    let components: AccentComponents
-}
-
-private struct AccentComponents: Decodable {
-    let red: String
-    let green: String
-    let blue: String
-}
+private struct AccentAppearance: Decodable { let value: String }
+private struct AccentValue: Decodable { let components: AccentComponents }
+private struct AccentComponents: Decodable { let red, green, blue: String }
 
 extension ThemeConsistencyTests {
     @Test("The menu bar draws the live glyph and its menu is native under the status card")
@@ -392,10 +379,7 @@ extension ThemeConsistencyTests {
         let hold = try source("Curfew/UI/Horizon/HoldToConfirm.swift")
         #expect(hold.contains(".focusEffectDisabled(suppressFocusRing)"))
         #expect(card.contains(#".environment(\.suppressHoldFocusRing, true)"#))
-
-        let label = try String(contentsOf: root.appendingPathComponent(
-            "Curfew/UI/CurfewMenuBarLabel.swift"
-        ), encoding: .utf8)
+        let label = try source("Curfew/UI/CurfewMenuBarLabel.swift")
         #expect(label.contains("curfew-status-item"))
         #expect(label.contains("HorizonMenuBarGlyph(state: model.menuBarGlyphState)"))
         #expect(label.contains(".accessibilityLabel(model.menuBarAccessibilityLabel)"))
