@@ -67,13 +67,21 @@ struct AuditLineEncoderTests {
 
     @Test("The timestamp carries an explicit offset rather than normalising to UTC")
     func timestampKeepsOffset() throws {
-        let encoded = try AuditLineEncoder.encode(
+        let negative = try AuditLineEncoder.encode(
             record(),
             previousHash: auditGenesisHash,
             timeZone: #require(TimeZone(secondsFromGMT: -5 * 3600))
         )
-        let parsed = try #require(AuditTestSupport.parse(encoded.line))
-        #expect(parsed["ts"] as? String == "2025-11-24T11:00:00.000-05:00")
+        let negativeParsed = try #require(AuditTestSupport.parse(negative.line))
+        #expect(negativeParsed["ts"] as? String == "2025-11-24T11:00:00.000-05:00")
+
+        let positive = try AuditLineEncoder.encode(
+            record(),
+            previousHash: auditGenesisHash,
+            timeZone: #require(TimeZone(secondsFromGMT: 9 * 3600))
+        )
+        let positiveParsed = try #require(AuditTestSupport.parse(positive.line))
+        #expect(positiveParsed["ts"] as? String == "2025-11-25T01:00:00.000+09:00")
     }
 
     @Test("Absent transition fields and empty detail are omitted, not written as null")
