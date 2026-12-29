@@ -31,6 +31,8 @@ struct OverrideComposerState: Equatable {
 /// "What can't wait?" The reason, progress toward the minimum, the cooling
 /// off, and a hold to confirm with keyboard and VoiceOver paths.
 struct OverrideComposer: View {
+    var glassID: String?
+    var glassNamespace: Namespace.ID?
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @FocusState private var editorFocused: Bool
@@ -112,7 +114,7 @@ struct OverrideComposer: View {
         .foregroundStyle(SundownPalette.warmWhite)
         .padding(CurfewSpacing.xLarge)
         .frame(maxWidth: 520, alignment: .leading)
-        .nightPanel()
+        .nightPanel(glassID: glassID, glassNamespace: glassNamespace)
         .onAppear { editorFocused = coveringInput?.takesKeyboard ?? true }
         .onChange(of: state.canHold) { wasReady, isReady in
             if !wasReady, isReady {

@@ -68,6 +68,22 @@
             }
         }
 
+        func testRenderLockoutOverrideExpanded() throws {
+            let directory = try Self.snapshotsDirectory()
+            let model = LockSnapshotTests.lockedModel(now: Self.layoutTime(21, 41))
+            model.updateTheme { $0.sceneLayout = .cornerAnchor }
+            model.isOverrideComposerVisible = true
+            try renderHosted(
+                LockSnapshotTests.lockWindow(model)
+                    .curfewTheme(model)
+                    .environment(\._accessibilityReduceTransparency, true)
+                    .transaction { $0.disablesAnimations = true },
+                named: "preset-lock-cornerAnchor-override",
+                width: 1080, height: 720, settlingTime: 0.6,
+                appearance: .darkAqua, to: directory
+            )
+        }
+
         func testRenderSunrisePresets() throws {
             let directory = try Self.snapshotsDirectory()
             let now = Self.layoutTime(7, 15, nextDay: true)

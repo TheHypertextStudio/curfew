@@ -14,6 +14,7 @@ struct LockoutScreenView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.curfewBeat) private var stageBeat
     @AccessibilityFocusState private var clockFocused: Bool
+    @Namespace private var overrideGlass
 
     var scene: LockScene?
     /// The instant the scene is drawn for; the timeline's progress reads it.
@@ -76,40 +77,6 @@ struct LockoutScreenView: View {
         scene?.timeline.words(at: date) ?? 1
     }
 
-    /// Constraint-based layout frames for Lockout across all four presets.
-    static func sceneFrames(
-        in size: CGSize,
-        preset: RestAppearancePreferences.SceneLayout,
-        compact: Bool,
-        dynamicTypeScale: CGFloat = 1.0
-    ) -> HorizonSceneFrames {
-        let baseClock = min(size.width * 0.14, size.height * 0.22)
-        let usesSidePanel = compact
-            && preset == .quietSplit
-            && size.width >= 900
-        let clockScale: CGFloat = compact && !usesSidePanel ? 0.42 : (usesSidePanel ? 0.68 : 1.0)
-        let heroHeight = baseClock * clockScale * 1.05
-        let heroWidth = min(size.width * (usesSidePanel ? 0.44 : 0.8), baseClock * clockScale * 3.6)
-        let headlineSize = compact && !usesSidePanel
-            ? min(24, size.height * 0.036)
-            : min(44, max(26, size.height * 0.056))
-        let supportHeight = compact ? headlineSize * 1.3 : headlineSize * 1.3 + 42
-        let panelSize = compact
-            ? CGSize(width: min(520, size.width * 0.88), height: min(410, size.height * 0.56))
-            : .zero
-        return HorizonSceneLayout.solve(HorizonSceneLayout.Constraints(
-            viewport: size,
-            dynamicTypeScale: dynamicTypeScale,
-            preset: preset,
-            slots: HorizonSceneSlots(
-                hero: CGSize(width: heroWidth, height: heroHeight),
-                supporting: CGSize(width: min(520, size.width * 0.8), height: supportHeight),
-                panel: panelSize,
-                footer: compact ? .zero : CGSize(width: min(460, size.width * 0.8), height: 42)
-            )
-        ))
-    }
-
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
@@ -133,13 +100,15 @@ struct LockoutScreenView: View {
     private func sceneLayer(frames: HorizonSceneFrames, size: CGSize) -> some View {
         let baseClock = min(size.width * 0.14, size.height * 0.22)
         let usesSidePanel = isCompact
-            && (frames.effectivePreset == .editorialLeft || frames.effectivePreset == .quietSplit)
+            && (frames.effectivePreset == .cornerAnchor || frames.effectivePreset == .quietSplit)
+            && size.width >= 900
         let clockScale: CGFloat = isCompact && !usesSidePanel ? 0.42 : (usesSidePanel ? 0.68 : 1.0)
         let leading = frames.effectivePreset != .centered
         return ZStack(alignment: .topLeading) {
             HorizonClockView(
                 date: now, design: clockDesign, baseFontSize: baseClock,
-                scale: clockScale, progress: clockProgress,
+                scale: clockScale, scaleAnchor: leading ? .leading : .center,
+                progress: clockProgress,
                 namespace: clockNamespace, reduceMotion: reduceMotion
             )
             .foregroundStyle(SundownPalette.warmWhite)
@@ -175,27 +144,40 @@ struct LockoutScreenView: View {
 
     @ViewBuilder
     private func lowerLayer(frames: HorizonSceneFrames, leading: Bool) -> some View {
-        if isCompact, frames.panel.height > 0 {
-            ScrollView {
-                panel.frame(maxWidth: .infinity)
+        let trailing = frames.effectivePreset == .cornerAnchor
+            || frames.effectivePreset == .quietSplit
+        let align: Alignment = trailing ? .trailing : (leading ? .leading : .center)
+        let panelAnchor: UnitPoint = trailing
+            ? .bottomTrailing : (leading ? .bottomLeading : .bottom)
+        GlassEffectContainer(spacing: CurfewSpacing.xLarge) {
+            if isCompact, frames.panel.height > 0 {
+                ScrollView {
+                    panel.frame(maxWidth: .infinity)
+                }
+                .defaultScrollAnchor(.bottom)
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(width: frames.panel.width, height: frames.panel.height)
+                .position(x: frames.panel.midX, y: frames.panel.midY)
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .scale(scale: 0.94, anchor: panelAnchor).combined(with: .opacity)
+                )
+            } else if frames.footer.height > 0 {
+                ground
+                    .frame(
+                        width: frames.footer.width, height: frames.footer.height,
+                        alignment: align
+                    )
+                    .position(x: frames.footer.midX, y: frames.footer.midY)
+                    .opacity(wordsProgress)
             }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(width: frames.panel.width, height: frames.panel.height)
-            .position(x: frames.panel.midX, y: frames.panel.midY)
-            .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion))
-        } else if frames.footer.height > 0 {
-            let align: Alignment = frames.effectivePreset == .cornerAnchor
-                ? .trailing : (leading ? .leading : .center)
-            ground
-                .frame(width: frames.footer.width, height: frames.footer.height, alignment: align)
-                .position(x: frames.footer.midX, y: frames.footer.midY)
-                .opacity(wordsProgress)
         }
     }
 
     private func statusCluster(leading: Bool) -> some View {
-        VStack(alignment: leading ? .leading : .center, spacing: CurfewSpacing.small) {
+        VStack(alignment: leading ? .leading : .center, spacing: CurfewSpacing.xSmall) {
             Text(content.headline)
                 .sundownFont(.headline, size: isCompact ? 22 : 34)
                 .lineLimit(1)
@@ -206,8 +188,10 @@ struct LockoutScreenView: View {
                     Text(line)
                 } icon: {
                     content.symbol.image
+                        .font(.system(size: 12, weight: .medium))
                 }
-                .sundownFont(.strong, size: 16)
+                .sundownFont(.body, size: 14)
+                .foregroundStyle(SundownPalette.supportingText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .contentTransition(.opacity)
@@ -232,14 +216,20 @@ struct LockoutScreenView: View {
     private var ground: some View {
         HStack(spacing: CurfewSpacing.large) {
             if preview != nil {
-                QuietLockButton(title: voice.overrideEntry, symbol: .override) {}
+                QuietLockButton(
+                    title: voice.overrideEntry, symbol: .override,
+                    glassID: "override-dialog", glassNamespace: overrideGlass
+                ) {}
                     .allowsHitTesting(false)
             } else if beat.scene.isCurfew {
                 if model.overridesRemaining == 0 {
                     Text(voice.noOverridesLeft)
                         .foregroundStyle(SundownPalette.supportingText)
                 } else {
-                    QuietLockButton(title: voice.overrideEntry, symbol: .override) {
+                    QuietLockButton(
+                        title: voice.overrideEntry, symbol: .override,
+                        glassID: "override-dialog", glassNamespace: overrideGlass
+                    ) {
                         model.beginOverrideRequest()
                     }
                     .accessibilityIdentifier("override-entry")
@@ -256,7 +246,7 @@ struct LockoutScreenView: View {
     private var panel: some View {
         switch beat.panel {
         case .overrideComposer:
-            OverrideComposer()
+            OverrideComposer(glassID: "override-dialog", glassNamespace: overrideGlass)
         case .eveningReflection:
             EveningReflectionCard(usesSolidPanels: reduceTransparency)
         case .none:
@@ -281,82 +271,38 @@ struct LockoutScreenView: View {
     }
 }
 
-/// The surface under panels that float over the sky or the desktop: system
-/// glass tinted toward night so warm white text reads over any wallpaper,
-/// a solid night panel under Reduce Transparency, and an outline under
-/// Increase Contrast.
-struct NightPanelSurface: ViewModifier {
-    var cornerRadius = CurfewRadius.panel
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.horizonPalette) private var palette
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        let fill = HorizonGlassLook.solidFill(palette)
-        Group {
-            if reduceTransparency {
-                content.background(fill.opacity(0.94), in: shape)
-            } else {
-                // The glass sits behind the panel rather than around it, so
-                // a click still reaches the close-out's text field and gives
-                // it keyboard focus.
-                content.background {
-                    Color.clear.glassEffect(.regular.tint(fill.opacity(0.55)), in: shape)
-                }
-            }
-        }
-        .overlay {
-            if contrast == .increased {
-                shape.stroke(HorizonGlassLook.outline, lineWidth: 1)
-            }
-        }
-    }
-}
-
-extension View {
-    func nightPanel(cornerRadius: CGFloat = CurfewRadius.panel) -> some View {
-        modifier(NightPanelSurface(cornerRadius: cornerRadius))
-    }
-}
-
-/// The lock's secondary control: a quiet Liquid Glass capsule at the bottom
-/// edge that stays subordinate to the clock while feeling tactile on hover.
-struct QuietLockButton: View {
-    let title: String
-    let symbol: HorizonSymbol
-    let action: () -> Void
-    @State private var isHovered = false
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    var body: some View {
-        let look = HorizonGlassLook.resolve(
-            reduceTransparency: reduceTransparency, increaseContrast: contrast == .increased
-        )
-        Button(action: action) {
-            Label {
-                Text(title)
-            } icon: {
-                symbol.image
-            }
-            .sundownFont(.button, size: 13)
-            .padding(.horizontal, CurfewSpacing.large)
-            .padding(.vertical, CurfewSpacing.small)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(SundownPalette.warmWhite.opacity(isHovered ? 0.96 : 0.84))
-        .background {
-            Color.clear.horizonGlassBackground(in: Capsule(), look: look, interactive: true)
-        }
-        .overlay {
-            Capsule()
-                .strokeBorder(
-                    SundownPalette.warmWhite.opacity(isHovered ? 0.28 : 0.14),
-                    lineWidth: 0.75
-                )
-        }
-        .contentShape(Capsule())
-        .onHover { isHovered = $0 }
+extension LockoutScreenView {
+    /// Constraint-based layout frames for Lockout across all four presets.
+    static func sceneFrames(
+        in size: CGSize,
+        preset: RestAppearancePreferences.SceneLayout,
+        compact: Bool,
+        dynamicTypeScale: CGFloat = 1.0
+    ) -> HorizonSceneFrames {
+        let baseClock = min(size.width * 0.14, size.height * 0.22)
+        let usesSidePanel = compact
+            && (preset == .cornerAnchor || preset == .quietSplit)
+            && size.width >= 900
+        let clockScale: CGFloat = compact && !usesSidePanel ? 0.42 : (usesSidePanel ? 0.68 : 1.0)
+        let heroHeight = baseClock * clockScale * 1.05
+        let heroWidth = min(size.width * (usesSidePanel ? 0.44 : 0.8), baseClock * clockScale * 3.6)
+        let headlineSize = compact && !usesSidePanel
+            ? min(24, size.height * 0.036)
+            : min(44, max(26, size.height * 0.056))
+        let supportHeight = compact ? headlineSize * 1.3 : headlineSize * 1.3 + 42
+        let panelSize = compact
+            ? CGSize(width: min(520, size.width * 0.88), height: min(410, size.height * 0.56))
+            : .zero
+        return HorizonSceneLayout.solve(HorizonSceneLayout.Constraints(
+            viewport: size,
+            dynamicTypeScale: dynamicTypeScale,
+            preset: preset,
+            slots: HorizonSceneSlots(
+                hero: CGSize(width: heroWidth, height: heroHeight),
+                supporting: CGSize(width: min(520, size.width * 0.8), height: supportHeight),
+                panel: panelSize,
+                footer: compact ? .zero : CGSize(width: min(460, size.width * 0.8), height: 42)
+            )
+        ))
     }
 }
