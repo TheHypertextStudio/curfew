@@ -1,34 +1,34 @@
 import Foundation
 import XCTest
 
+private struct PrivacyManifest: Decodable {
+    let tracking: Bool
+    let trackingDomains: [String]
+    let collectedDataTypes: [[String: String]]
+    let accessedAPITypes: [PrivacyManifestAPIType]
+
+    enum CodingKeys: String, CodingKey {
+        case tracking = "NSPrivacyTracking"
+        case trackingDomains = "NSPrivacyTrackingDomains"
+        case collectedDataTypes = "NSPrivacyCollectedDataTypes"
+        case accessedAPITypes = "NSPrivacyAccessedAPITypes"
+    }
+}
+
+private struct PrivacyManifestAPIType: Decodable, Equatable {
+    let category: String
+    let reasons: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case category = "NSPrivacyAccessedAPIType"
+        case reasons = "NSPrivacyAccessedAPITypeReasons"
+    }
+}
+
 /// Verifies that both the app bundle and the embedded widget extension carry
 /// valid Apple privacy manifests declaring every Required Reason API used at
 /// runtime.
 final class PrivacyManifestTests: XCTestCase {
-    private struct Manifest: Decodable {
-        struct AccessedAPIType: Decodable, Equatable {
-            let category: String
-            let reasons: [String]
-
-            enum CodingKeys: String, CodingKey {
-                case category = "NSPrivacyAccessedAPIType"
-                case reasons = "NSPrivacyAccessedAPITypeReasons"
-            }
-        }
-
-        let tracking: Bool
-        let trackingDomains: [String]
-        let collectedDataTypes: [[String: String]]
-        let accessedAPITypes: [AccessedAPIType]
-
-        enum CodingKeys: String, CodingKey {
-            case tracking = "NSPrivacyTracking"
-            case trackingDomains = "NSPrivacyTrackingDomains"
-            case collectedDataTypes = "NSPrivacyCollectedDataTypes"
-            case accessedAPITypes = "NSPrivacyAccessedAPITypes"
-        }
-    }
-
     func testAppPrivacyManifestDeclaresRequiredReasonAPIs() throws {
         let manifest = try loadManifest(from: Bundle.main, label: "Curfew.app")
         XCTAssertFalse(manifest.tracking)
@@ -67,17 +67,17 @@ final class PrivacyManifestTests: XCTestCase {
         )
     }
 
-    private func loadManifest(from bundle: Bundle, label: String) throws -> Manifest {
+    private func loadManifest(from bundle: Bundle, label: String) throws -> PrivacyManifest {
         let url = try XCTUnwrap(
             bundle.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"),
             "Expected PrivacyInfo.xcprivacy inside \(label)."
         )
         let data = try Data(contentsOf: url)
-        return try PropertyListDecoder().decode(Manifest.self, from: data)
+        return try PropertyListDecoder().decode(PrivacyManifest.self, from: data)
     }
 
     private func assertManifest(
-        _ manifest: Manifest,
+        _ manifest: PrivacyManifest,
         declares expected: [String: [String]],
         file: StaticString = #filePath,
         line: UInt = #line
