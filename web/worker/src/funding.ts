@@ -7,20 +7,6 @@ export const stripeID = (value: unknown): string =>
     : typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'string'
       ? value.id
       : '';
-interface InvoiceFact {
-  id: string;
-  subscriptionID: string;
-  email: string;
-  periodEnd: number;
-  amountPaid: number;
-  currency: string;
-}
-interface Allocation {
-  paymentIntent: string;
-  amountPaid: number;
-  currency: string;
-}
-
 export async function recordCheckoutFunding(session: StripeObject, env: Env): Promise<void> {
   const pi = stripeID(session.payment_intent);
   const invoice = stripeID(session.invoice);
@@ -28,7 +14,6 @@ export async function recordCheckoutFunding(session: StripeObject, env: Env): Pr
   if (session.mode === 'subscription' && invoice)
     await env.LICENSE_KV.put(`order-invoice:${session.id}`, invoice);
 }
-
 export async function recordInvoiceFunding(
   invoice: StripeObject,
   fact: InvoiceFact,
@@ -145,6 +130,21 @@ export async function fullRefund(event: StripeEvent, env: Env): Promise<boolean>
   if (!pi || charge?.refunded !== true) return false;
   await env.LICENSE_KV.put(`refund:${pi}`, '1');
   return true;
+}
+
+interface InvoiceFact {
+  id: string;
+  subscriptionID: string;
+  email: string;
+  periodEnd: number;
+  amountPaid: number;
+  currency: string;
+}
+
+interface Allocation {
+  paymentIntent: string;
+  amountPaid: number;
+  currency: string;
 }
 
 export type { InvoiceFact };

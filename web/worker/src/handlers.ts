@@ -105,6 +105,18 @@ export async function handleInvoicePayment(event: StripeEvent, env: Env): Promis
   return true;
 }
 
+export async function handleSubscriptionDeleted(event: StripeEvent, env: Env): Promise<boolean> {
+  const subscriptionID = stripeID(event.data?.object?.id);
+  if (!subscriptionID) return false;
+  const token = await env.LICENSE_KV.get(`subtoken:${subscriptionID}`);
+  if (token) await env.LICENSE_KV.put(`subidentity:${subscriptionID}`, token);
+  await env.LICENSE_KV.put(`subcancel:${subscriptionID}`, '1');
+  await env.LICENSE_KV.delete(`subtoken:${subscriptionID}`);
+  await env.LICENSE_KV.delete(`subpending:${subscriptionID}`);
+  if (token) await env.LICENSE_KV.delete(`refresh:${token}`);
+  return true;
+}
+
 async function reconcileSubscription(subscriptionID: string, env: Env): Promise<void> {
   let token =
     (await env.LICENSE_KV.get(`subidentity:${subscriptionID}`)) ??
@@ -151,16 +163,4 @@ async function reconcileSubscription(subscriptionID: string, env: Env): Promise<
     await env.LICENSE_KV.put(`session:${sessionID}`, latest.key);
     await env.LICENSE_KV.put(`refresh:${token}`, latest.key);
   }
-}
-
-export async function handleSubscriptionDeleted(event: StripeEvent, env: Env): Promise<boolean> {
-  const subscriptionID = stripeID(event.data?.object?.id);
-  if (!subscriptionID) return false;
-  const token = await env.LICENSE_KV.get(`subtoken:${subscriptionID}`);
-  if (token) await env.LICENSE_KV.put(`subidentity:${subscriptionID}`, token);
-  await env.LICENSE_KV.put(`subcancel:${subscriptionID}`, '1');
-  await env.LICENSE_KV.delete(`subtoken:${subscriptionID}`);
-  await env.LICENSE_KV.delete(`subpending:${subscriptionID}`);
-  if (token) await env.LICENSE_KV.delete(`refresh:${token}`);
-  return true;
 }

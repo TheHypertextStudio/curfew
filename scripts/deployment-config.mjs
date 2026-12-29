@@ -108,17 +108,6 @@ export async function loadEnvironment(mode = 'production') {
   return resolveEnvironment(manifest.environments[mode], mode);
 }
 
-// The shared pipeline builds services on the exact commit it ships, so a build
-// given no artifact makes one from that commit. Only the manifest as committed
-// counts, which keeps the artifact naming the reviewed source revision.
-async function committedArtifact(root) {
-  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
-  if (git('status', '--porcelain', '--', 'deployment/environments.json'))
-    throw new Error('Deployment manifest must be committed before a service build');
-  const manifest = JSON.parse(git('show', 'HEAD:deployment/environments.json'));
-  return createArtifact(manifest, git('rev-parse', 'HEAD'));
-}
-
 export async function loadDeploymentArtifact(
   mode,
   {
@@ -250,6 +239,17 @@ export async function setChromeExtensionIdentity(
     JSON.stringify(identity, null, 2) + '\n',
   );
   await generateDeployment(root);
+}
+
+// The shared pipeline builds services on the exact commit it ships, so a build
+// given no artifact makes one from that commit. Only the manifest as committed
+// counts, which keeps the artifact naming the reviewed source revision.
+async function committedArtifact(root) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  if (git('status', '--porcelain', '--', 'deployment/environments.json'))
+    throw new Error('Deployment manifest must be committed before a service build');
+  const manifest = JSON.parse(git('show', 'HEAD:deployment/environments.json'));
+  return createArtifact(manifest, git('rev-parse', 'HEAD'));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

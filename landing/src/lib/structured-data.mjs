@@ -1,25 +1,3 @@
-// Search engines read the FAQ from this JSON-LD, so build it from the same
-// <details> blocks visitors see. A separate copy would drift the first time
-// someone edited an answer on the page.
-function faqFromContent(content) {
-  return [
-    ...content.matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g),
-  ].map(([, summary, answer]) => ({
-    '@type': 'Question',
-    name: plainText(summary.replace(/<svg[\s\S]*?<\/svg>/g, '')),
-    acceptedAnswer: { '@type': 'Answer', text: plainText(answer) },
-  }));
-}
-
-function plainText(html) {
-  return html
-    .replace(/<\/?(?:a|p|span|strong|em)(?:\s[^>]*)?>/g, '')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll('&amp;', '&')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 /**
  * The home page's schema.org graph: the app itself and its FAQ.
  *
@@ -57,4 +35,26 @@ export function homeStructuredData({ siteOrigin, content }) {
     ],
   };
   return JSON.stringify(graph).replaceAll('<', '\\u003c');
+}
+
+// Search engines read the FAQ from this JSON-LD, so build it from the same
+// <details> blocks visitors see. A separate copy would drift the first time
+// someone edited an answer on the page.
+function faqFromContent(content) {
+  return [
+    ...content.matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g),
+  ].map(([, summary, answer]) => ({
+    '@type': 'Question',
+    name: plainText(summary.replace(/<svg[\s\S]*?<\/svg>/g, '')),
+    acceptedAnswer: { '@type': 'Answer', text: plainText(answer) },
+  }));
+}
+
+function plainText(html) {
+  return html
+    .replace(/<\/?(?:a|p|span|strong|em)(?:\s[^>]*)?>/g, '')
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll('&amp;', '&')
+    .replace(/\s+/g, ' ')
+    .trim();
 }

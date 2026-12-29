@@ -28,32 +28,6 @@ const invalidJustificationReason = 'Justification must contain 20 to 1,000 chara
 const invalidChallengeAnswerReason = 'Challenge answer must contain 1 to 1,000 characters.';
 const textEncoder = new TextEncoder();
 
-interface StoredBrowserRequest {
-  id: string;
-  tabId: number;
-  /** The tab that holds the page, when it was left open and `tabId` shows the blocked page. */
-  keptTabId?: number;
-  originalURL: string;
-  destination: NormalizedDestination;
-  sessionID: string;
-  task: BrowserPolicySnapshot['task'];
-  workBlock?: BrowserWorkBlock;
-  challengeIssued: boolean;
-  /** Why the on-device judge kept this site closed, when it decided. */
-  judgeReason?: string;
-  challengeQuestion?: string;
-  originalJustification?: string;
-  createdAt: string;
-  expiresAt: string;
-}
-
-interface PreparedBrowserReview {
-  request: StoredBrowserRequest;
-  nativeRequestID: string;
-  nativeRequest: Record<string, unknown>;
-  justification: string;
-}
-
 export interface BrowserStorageDependency {
   get(keys: string | string[] | null): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
@@ -152,23 +126,6 @@ export interface NavigationCommitted {
   url: string;
 }
 
-interface StoredWorkBlockDenial {
-  scope: BrowserDestinationScope;
-  reason?: string;
-}
-
-interface StoredWorkBlockDenials {
-  sessionID: string;
-  entries: StoredWorkBlockDenial[];
-}
-
-interface NavigationOwnership {
-  url?: string;
-  /** The site of a loaded page that is still being judged. */
-  judgedOrigin?: string;
-  requestID?: string;
-}
-
 export type BrowserReviewOutcome =
   | { status: 'grant' }
   | { status: 'challenge'; question: string }
@@ -177,186 +134,6 @@ export type BrowserReviewOutcome =
   | { status: 'host_failure' }
   | { status: 'expired' }
   | { status: 'invalid_answer'; reason: string };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function hasValidDate(value: unknown): value is string {
-  return typeof value === 'string' && Number.isFinite(Date.parse(value));
-}
-
-function normalizedAnswer(value: string, minimumCharacters: number): string | null {
-  const answer = value.trim();
-  if (
-    answer.length < minimumCharacters ||
-    answer.length > maximumAnswerCharacters ||
-    textEncoder.encode(answer).byteLength > answerLimitBytes
-  ) {
-    return null;
-  }
-  return answer;
-}
-
-function isScope(value: unknown): value is BrowserDestinationScope {
-  if (!isRecord(value) || typeof value.origin !== 'string') {
-    return false;
-  }
-  let destination: NormalizedDestination;
-  try {
-    destination = normalizeDestination(value.origin);
-  } catch {
-    return false;
-  }
-  if (destination.origin !== value.origin || destination.path !== '/') {
-    return false;
-  }
-  if (value.kind === 'origin') {
-    return !('path' in value);
-  }
-  if (
-    value.kind !== 'path_prefix' ||
-    typeof value.path !== 'string' ||
-    !value.path.startsWith('/')
-  ) {
-    return false;
-  }
-  try {
-    const normalized = normalizeDestination(value.origin + value.path);
-    return normalized.origin === value.origin && normalized.path === value.path;
-  } catch {
-    return false;
-  }
-}
-
-function isWorkBlock(value: unknown): value is BrowserWorkBlock {
-  return (
-    isRecord(value) &&
-    typeof value.title === 'string' &&
-    (value.endsAt === undefined || hasValidDate(value.endsAt)) &&
-    (value.startedAt === undefined || hasValidDate(value.startedAt)) &&
-    (value.canTakeBreak === undefined || typeof value.canTakeBreak === 'boolean')
-  );
-}
-
-function isPolicy(value: unknown): value is BrowserPolicySnapshot {
-  if (
-    !isRecord(value) ||
-    value.schemaVersion !== 'browser-policy/1' ||
-    typeof value.sessionID !== 'string' ||
-    !isRecord(value.task) ||
-    typeof value.task.id !== 'string' ||
-    typeof value.task.title !== 'string' ||
-    !['running', 'paused', 'idle'].includes(String(value.tracking)) ||
-    !Array.isArray(value.scopes) ||
-    !value.scopes.every(isScope) ||
-    !Array.isArray(value.grants) ||
-    typeof value.connectionIsHealthy !== 'boolean' ||
-    !hasValidDate(value.generatedAt)
-  ) {
-    return false;
-  }
-  if (value.breakEndsAt !== null && !hasValidDate(value.breakEndsAt)) {
-    return false;
-  }
-  if (value.workBlock !== undefined && !isWorkBlock(value.workBlock)) {
-    return false;
-  }
-  return value.grants.every(
-    (grant) => isRecord(grant) && isScope(grant.scope) && hasValidDate(grant.expiresAt),
-  );
-}
-
-function isStoredWorkBlockDenials(value: unknown): value is StoredWorkBlockDenials {
-  if (!isRecord(value) || typeof value.sessionID !== 'string' || !Array.isArray(value.entries)) {
-    return false;
-  }
-  return value.entries.every(
-    (entry) =>
-      isRecord(entry) &&
-      isScope(entry.scope) &&
-      (entry.reason === undefined || typeof entry.reason === 'string'),
-  );
-}
-
-function isStoredRequest(value: unknown): value is StoredBrowserRequest {
-  if (
-    !isRecord(value) ||
-    typeof value.id !== 'string' ||
-    !Number.isInteger(value.tabId) ||
-    (value.keptTabId !== undefined && !Number.isInteger(value.keptTabId)) ||
-    typeof value.originalURL !== 'string' ||
-    !isRecord(value.destination) ||
-    typeof value.destination.origin !== 'string' ||
-    typeof value.destination.path !== 'string' ||
-    typeof value.sessionID !== 'string' ||
-    !isRecord(value.task) ||
-    typeof value.task.id !== 'string' ||
-    typeof value.task.title !== 'string' ||
-    typeof value.challengeIssued !== 'boolean' ||
-    (value.workBlock !== undefined && !isWorkBlock(value.workBlock)) ||
-    !hasValidDate(value.createdAt) ||
-    !hasValidDate(value.expiresAt)
-  ) {
-    return false;
-  }
-  if (value.challengeIssued) {
-    return (
-      typeof value.challengeQuestion === 'string' &&
-      value.challengeQuestion.trim().length > 0 &&
-      typeof value.originalJustification === 'string' &&
-      normalizedAnswer(value.originalJustification, 20) === value.originalJustification
-    );
-  }
-  return value.challengeQuestion === undefined && value.originalJustification === undefined;
-}
-
-function scopeAllows(scope: BrowserDestinationScope, destination: NormalizedDestination): boolean {
-  if (scope.origin !== destination.origin) {
-    return false;
-  }
-  if (scope.kind === 'origin' || scope.path === '/') {
-    return true;
-  }
-  if (scope.path.endsWith('/')) {
-    return destination.path.startsWith(scope.path);
-  }
-  return destination.path === scope.path || destination.path.startsWith(`${scope.path}/`);
-}
-
-function policyAllows(
-  policy: BrowserPolicySnapshot,
-  destination: NormalizedDestination,
-  now: Date,
-): boolean {
-  if (workBlockHasEnded(policy, now)) {
-    return true;
-  }
-  if (policy.breakEndsAt !== null && Date.parse(policy.breakEndsAt) > now.getTime()) {
-    return true;
-  }
-  if (policy.scopes.some((scope) => scopeAllows(scope, destination))) {
-    return true;
-  }
-  return policy.grants.some(
-    (grant) => Date.parse(grant.expiresAt) > now.getTime() && scopeAllows(grant.scope, destination),
-  );
-}
-
-function nextExpiry(policy: BrowserPolicySnapshot | null, now: Date): Date | null {
-  if (policy === null) {
-    return null;
-  }
-  const candidates = [
-    policy.breakEndsAt,
-    policy.workBlock?.endsAt,
-    ...policy.grants.map((grant) => grant.expiresAt),
-  ]
-    .filter((value): value is string => typeof value === 'string')
-    .map((value) => Date.parse(value))
-    .filter((value) => value > now.getTime());
-  return candidates.length === 0 ? null : new Date(Math.min(...candidates));
-}
 
 export function readNativeResponse(
   value: unknown,
@@ -403,22 +180,6 @@ export function readNativeResponse(
     throw new Error('The native host returned an invalid policy revision');
   }
   return value as unknown as NativeResponse;
-}
-
-function isOnOrigin(url: string, origin: string): boolean {
-  try {
-    return normalizeDestination(url).origin === origin;
-  } catch {
-    return false;
-  }
-}
-
-/** The blocked address without a sign-in name or password, which nobody means to share. */
-function linkToCopy(originalURL: string): string {
-  const url = new URL(originalURL);
-  url.username = '';
-  url.password = '';
-  return url.href;
 }
 
 export class BrowserPolicyController {
@@ -1613,4 +1374,243 @@ export class BrowserPolicyController {
     });
     readNativeResponse(response, requestID, 'heartbeat');
   }
+}
+
+interface StoredBrowserRequest {
+  id: string;
+  tabId: number;
+  /** The tab that holds the page, when it was left open and `tabId` shows the blocked page. */
+  keptTabId?: number;
+  originalURL: string;
+  destination: NormalizedDestination;
+  sessionID: string;
+  task: BrowserPolicySnapshot['task'];
+  workBlock?: BrowserWorkBlock;
+  challengeIssued: boolean;
+  /** Why the on-device judge kept this site closed, when it decided. */
+  judgeReason?: string;
+  challengeQuestion?: string;
+  originalJustification?: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+interface PreparedBrowserReview {
+  request: StoredBrowserRequest;
+  nativeRequestID: string;
+  nativeRequest: Record<string, unknown>;
+  justification: string;
+}
+
+interface StoredWorkBlockDenial {
+  scope: BrowserDestinationScope;
+  reason?: string;
+}
+
+interface StoredWorkBlockDenials {
+  sessionID: string;
+  entries: StoredWorkBlockDenial[];
+}
+
+interface NavigationOwnership {
+  url?: string;
+  /** The site of a loaded page that is still being judged. */
+  judgedOrigin?: string;
+  requestID?: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasValidDate(value: unknown): value is string {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value));
+}
+
+function normalizedAnswer(value: string, minimumCharacters: number): string | null {
+  const answer = value.trim();
+  if (
+    answer.length < minimumCharacters ||
+    answer.length > maximumAnswerCharacters ||
+    textEncoder.encode(answer).byteLength > answerLimitBytes
+  ) {
+    return null;
+  }
+  return answer;
+}
+
+function isScope(value: unknown): value is BrowserDestinationScope {
+  if (!isRecord(value) || typeof value.origin !== 'string') {
+    return false;
+  }
+  let destination: NormalizedDestination;
+  try {
+    destination = normalizeDestination(value.origin);
+  } catch {
+    return false;
+  }
+  if (destination.origin !== value.origin || destination.path !== '/') {
+    return false;
+  }
+  if (value.kind === 'origin') {
+    return !('path' in value);
+  }
+  if (
+    value.kind !== 'path_prefix' ||
+    typeof value.path !== 'string' ||
+    !value.path.startsWith('/')
+  ) {
+    return false;
+  }
+  try {
+    const normalized = normalizeDestination(value.origin + value.path);
+    return normalized.origin === value.origin && normalized.path === value.path;
+  } catch {
+    return false;
+  }
+}
+
+function isWorkBlock(value: unknown): value is BrowserWorkBlock {
+  return (
+    isRecord(value) &&
+    typeof value.title === 'string' &&
+    (value.endsAt === undefined || hasValidDate(value.endsAt)) &&
+    (value.startedAt === undefined || hasValidDate(value.startedAt)) &&
+    (value.canTakeBreak === undefined || typeof value.canTakeBreak === 'boolean')
+  );
+}
+
+function isPolicy(value: unknown): value is BrowserPolicySnapshot {
+  if (
+    !isRecord(value) ||
+    value.schemaVersion !== 'browser-policy/1' ||
+    typeof value.sessionID !== 'string' ||
+    !isRecord(value.task) ||
+    typeof value.task.id !== 'string' ||
+    typeof value.task.title !== 'string' ||
+    !['running', 'paused', 'idle'].includes(String(value.tracking)) ||
+    !Array.isArray(value.scopes) ||
+    !value.scopes.every(isScope) ||
+    !Array.isArray(value.grants) ||
+    typeof value.connectionIsHealthy !== 'boolean' ||
+    !hasValidDate(value.generatedAt)
+  ) {
+    return false;
+  }
+  if (value.breakEndsAt !== null && !hasValidDate(value.breakEndsAt)) {
+    return false;
+  }
+  if (value.workBlock !== undefined && !isWorkBlock(value.workBlock)) {
+    return false;
+  }
+  return value.grants.every(
+    (grant) => isRecord(grant) && isScope(grant.scope) && hasValidDate(grant.expiresAt),
+  );
+}
+
+function isStoredWorkBlockDenials(value: unknown): value is StoredWorkBlockDenials {
+  if (!isRecord(value) || typeof value.sessionID !== 'string' || !Array.isArray(value.entries)) {
+    return false;
+  }
+  return value.entries.every(
+    (entry) =>
+      isRecord(entry) &&
+      isScope(entry.scope) &&
+      (entry.reason === undefined || typeof entry.reason === 'string'),
+  );
+}
+
+function isStoredRequest(value: unknown): value is StoredBrowserRequest {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== 'string' ||
+    !Number.isInteger(value.tabId) ||
+    (value.keptTabId !== undefined && !Number.isInteger(value.keptTabId)) ||
+    typeof value.originalURL !== 'string' ||
+    !isRecord(value.destination) ||
+    typeof value.destination.origin !== 'string' ||
+    typeof value.destination.path !== 'string' ||
+    typeof value.sessionID !== 'string' ||
+    !isRecord(value.task) ||
+    typeof value.task.id !== 'string' ||
+    typeof value.task.title !== 'string' ||
+    typeof value.challengeIssued !== 'boolean' ||
+    (value.workBlock !== undefined && !isWorkBlock(value.workBlock)) ||
+    !hasValidDate(value.createdAt) ||
+    !hasValidDate(value.expiresAt)
+  ) {
+    return false;
+  }
+  if (value.challengeIssued) {
+    return (
+      typeof value.challengeQuestion === 'string' &&
+      value.challengeQuestion.trim().length > 0 &&
+      typeof value.originalJustification === 'string' &&
+      normalizedAnswer(value.originalJustification, 20) === value.originalJustification
+    );
+  }
+  return value.challengeQuestion === undefined && value.originalJustification === undefined;
+}
+
+function scopeAllows(scope: BrowserDestinationScope, destination: NormalizedDestination): boolean {
+  if (scope.origin !== destination.origin) {
+    return false;
+  }
+  if (scope.kind === 'origin' || scope.path === '/') {
+    return true;
+  }
+  if (scope.path.endsWith('/')) {
+    return destination.path.startsWith(scope.path);
+  }
+  return destination.path === scope.path || destination.path.startsWith(`${scope.path}/`);
+}
+
+function policyAllows(
+  policy: BrowserPolicySnapshot,
+  destination: NormalizedDestination,
+  now: Date,
+): boolean {
+  if (workBlockHasEnded(policy, now)) {
+    return true;
+  }
+  if (policy.breakEndsAt !== null && Date.parse(policy.breakEndsAt) > now.getTime()) {
+    return true;
+  }
+  if (policy.scopes.some((scope) => scopeAllows(scope, destination))) {
+    return true;
+  }
+  return policy.grants.some(
+    (grant) => Date.parse(grant.expiresAt) > now.getTime() && scopeAllows(grant.scope, destination),
+  );
+}
+
+function nextExpiry(policy: BrowserPolicySnapshot | null, now: Date): Date | null {
+  if (policy === null) {
+    return null;
+  }
+  const candidates = [
+    policy.breakEndsAt,
+    policy.workBlock?.endsAt,
+    ...policy.grants.map((grant) => grant.expiresAt),
+  ]
+    .filter((value): value is string => typeof value === 'string')
+    .map((value) => Date.parse(value))
+    .filter((value) => value > now.getTime());
+  return candidates.length === 0 ? null : new Date(Math.min(...candidates));
+}
+
+function isOnOrigin(url: string, origin: string): boolean {
+  try {
+    return normalizeDestination(url).origin === origin;
+  } catch {
+    return false;
+  }
+}
+
+/** The blocked address without a sign-in name or password, which nobody means to share. */
+function linkToCopy(originalURL: string): string {
+  const url = new URL(originalURL);
+  url.username = '';
+  url.password = '';
+  return url.href;
 }

@@ -2,6 +2,33 @@ import deployment from '../deployment/generated/environments.mjs';
 import { legacyDomainResponse } from './domain-routing.mjs';
 import { MAC_DOWNLOAD_PATH, macDownloadResponse } from './src/lib/mac-download.mjs';
 
+/** The site delegates public docs only after the existing Mintlify project is connected and accepted. */
+export function docsTarget(url, env) {
+  if (env.DOCS_MODE !== 'mintlify') return null;
+  const isDocs = url.pathname === '/docs' || url.pathname.startsWith('/docs/');
+  const isAsset =
+    url.pathname.startsWith('/_mintlify/') || url.pathname.startsWith('/mintlify-assets/');
+  const isSearch = url.pathname === '/api/request';
+  if (!isDocs && !isAsset && !isSearch) return null;
+  const upstream = new URL(env.DOCS_UPSTREAM);
+  if (
+    upstream.origin !== 'https://curfew.mintlify.site' ||
+    upstream.origin === url.origin ||
+    upstream.username ||
+    upstream.password ||
+    upstream.pathname !== '/' ||
+    upstream.search ||
+    upstream.hash
+  ) {
+    throw new Error('Curfew docs require the verified explicit Mintlify origin');
+  }
+  upstream.pathname = isSearch ? '/_mintlify/api/request' : url.pathname;
+  // Mintlify reserves /mcp; retain the existing public guide URL with an exact alias.
+  if (upstream.pathname === '/docs/mcp') upstream.pathname = '/docs/mcp-guide';
+  upstream.search = url.search;
+  return upstream;
+}
+
 function stagingAccountPath(path) {
   return (
     ['/health', '/mcp'].includes(path) ||
@@ -18,7 +45,6 @@ function stagingAccountPath(path) {
     ].some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
   );
 }
-
 function retiredStagingResponse(request) {
   const url = new URL(request.url);
   if (url.origin !== 'https://curfew-site-staging.hypertext.studio') return null;
@@ -45,32 +71,6 @@ function retiredStagingResponse(request) {
       'cache-control': 'no-store',
     },
   });
-}
-/** The site delegates public docs only after the existing Mintlify project is connected and accepted. */
-export function docsTarget(url, env) {
-  if (env.DOCS_MODE !== 'mintlify') return null;
-  const isDocs = url.pathname === '/docs' || url.pathname.startsWith('/docs/');
-  const isAsset =
-    url.pathname.startsWith('/_mintlify/') || url.pathname.startsWith('/mintlify-assets/');
-  const isSearch = url.pathname === '/api/request';
-  if (!isDocs && !isAsset && !isSearch) return null;
-  const upstream = new URL(env.DOCS_UPSTREAM);
-  if (
-    upstream.origin !== 'https://curfew.mintlify.site' ||
-    upstream.origin === url.origin ||
-    upstream.username ||
-    upstream.password ||
-    upstream.pathname !== '/' ||
-    upstream.search ||
-    upstream.hash
-  ) {
-    throw new Error('Curfew docs require the verified explicit Mintlify origin');
-  }
-  upstream.pathname = isSearch ? '/_mintlify/api/request' : url.pathname;
-  // Mintlify reserves /mcp; retain the existing public guide URL with an exact alias.
-  if (upstream.pathname === '/docs/mcp') upstream.pathname = '/docs/mcp-guide';
-  upstream.search = url.search;
-  return upstream;
 }
 
 const site = {

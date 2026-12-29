@@ -1,8 +1,6 @@
 import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqlite';
 import { readFileSync, existsSync } from 'node:fs';
 
-type SQLiteRow = Record<string, SQLOutputValue>;
-
 export interface SQLiteAllResult {
   results: SQLiteRow[];
   success: boolean;
@@ -91,3 +89,5 @@ export class SQLiteD1 {
     return { count: 0, duration: 0 };
   }
 }
+
+type SQLiteRow = Record<string, SQLOutputValue>;
