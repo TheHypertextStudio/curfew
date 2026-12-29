@@ -1,5 +1,6 @@
 import './repository-root.mjs';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
@@ -10,25 +11,21 @@ const pages = config.navigation.groups.flatMap((group) => group.pages);
 
 test('documentation uses the homepage typefaces with local licensed font assets', async () => {
   const styles = await read('landing/public/site-assets/design/tokens.css');
-  const source = JSON.parse(await read('web/docs/docs.site.json'));
+  assert.equal(existsSync('web/docs/docs.site.json'), false, 'docs.site.json must stay deleted');
+  assert.equal(config.$schema, 'https://mintlify.com/docs.json');
   const family = (role) => styles.match(new RegExp(`--${role}:\\s*['"]([^'"]+)['"]`))?.[1];
   assert.equal(
-    source.fonts?.body?.family,
+    config.fonts?.body?.family,
     family('body'),
     'Docs must select the homepage body font instead of the provider default',
   );
-  assert.equal(source.fonts?.heading?.family, family('display'));
+  assert.equal(config.fonts?.heading?.family, family('display'));
   assert.equal(
-    Object.hasOwn(source.fonts, 'family'),
+    Object.hasOwn(config.fonts, 'family'),
     false,
     'A global family makes the provider discard the heading/body overrides',
   );
-  assert.deepEqual(
-    config.fonts,
-    source.fonts,
-    'Generated typography must match the product configuration',
-  );
-  for (const face of [source.fonts.body, source.fonts.heading]) {
+  for (const face of [config.fonts.body, config.fonts.heading]) {
     assert.equal(face.format, 'woff2');
     const url = new URL(face.source);
     assert.equal(
