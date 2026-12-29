@@ -1,3 +1,6 @@
+import CurfewKit
+import Foundation
+
 /// Pure policy describing whether Curfew's lockout enforcement is fully
 /// operational, and — when it isn't — why and how the user can repair it.
 ///
@@ -115,7 +118,10 @@ enum EnforcementHealth: Equatable {
         case .degradedSecureInput:
             Self.secureInputBannerTitle
         case .degradedHelperUnauthorized:
-            "Can't verify Curfew"
+            String(
+                localized: "Can't verify Curfew",
+                comment: "Health banner title when helper cannot verify app signature."
+            )
         case .degradedHelperUnavailable, .degradedHelperStale, .degradedHelperRegistration:
             Self.helperBannerTitle
         }
@@ -134,14 +140,25 @@ enum EnforcementHealth: Equatable {
         case .degradedSecureInput:
             Self.secureInputBannerDetail
         case .degradedHelperUnavailable:
-            "The Curfew helper isn't connected. Set it up in Settings, under Protection."
+            String(
+                localized: "The Curfew helper isn't connected. Set it up in Settings, under Protection.",
+                comment: "Health detail when helper is disconnected."
+            )
         case .degradedHelperUnauthorized:
-            "The Curfew helper couldn't verify Curfew. "
-                + "Reinstall Curfew from the official website."
+            String(
+                localized: "The Curfew helper couldn't verify Curfew. Reinstall Curfew from the official website.",
+                comment: "Health detail when helper rejects signature."
+            )
         case .degradedHelperStale:
-            "The Curfew helper stopped answering. Quit and reopen Curfew."
+            String(
+                localized: "The Curfew helper stopped answering. Quit and reopen Curfew.",
+                comment: "Health detail when helper stopped answering."
+            )
         case .degradedHelperRegistration:
-            "The Curfew helper couldn't start. Try again in Settings, under Protection."
+            String(
+                localized: "The Curfew helper couldn't start. Try again in Settings, under Protection.",
+                comment: "Health detail when helper registration failed."
+            )
         }
     }
 
@@ -167,19 +184,40 @@ enum EnforcementHealth: Equatable {
         case .active:
             nil
         case .degradedNoAccessibility:
-            "Accessibility access needed to block shortcuts during lockout."
+            String(
+                localized: "Accessibility access needed to block shortcuts during lockout.",
+                comment: "Compact popover warning for missing Accessibility."
+            )
         case .degradedTapDown:
-            "Keyboard shortcut blocking was interrupted. Choose Restore shortcut blocking to retry."
+            String(
+                localized: "Keyboard shortcut blocking was interrupted. Choose Restore shortcut blocking to retry.",
+                comment: "Compact popover warning for downed event tap."
+            )
         case .degradedSecureInput:
-            "Secure Keyboard Entry is pausing shortcut blocking in another app."
+            String(
+                localized: "Secure Keyboard Entry is pausing shortcut blocking in another app.",
+                comment: "Compact popover warning for Secure Input."
+            )
         case .degradedHelperUnavailable:
-            "The Curfew helper isn't connected. Set it up in Settings."
+            String(
+                localized: "The Curfew helper isn't connected. Set it up in Settings.",
+                comment: "Compact popover warning for missing helper."
+            )
         case .degradedHelperUnauthorized:
-            "The Curfew helper can't verify Curfew. Reinstall it from the official website."
+            String(
+                localized: "The Curfew helper can't verify Curfew. Reinstall it from the official website.",
+                comment: "Compact popover warning for unauthorized helper."
+            )
         case .degradedHelperStale:
-            "The Curfew helper stopped answering. Quit and reopen Curfew."
+            String(
+                localized: "The Curfew helper stopped answering. Quit and reopen Curfew.",
+                comment: "Compact popover warning for stale helper."
+            )
         case .degradedHelperRegistration:
-            "The Curfew helper couldn't start. Try again in Settings."
+            String(
+                localized: "The Curfew helper couldn't start. Try again in Settings.",
+                comment: "Compact popover warning for helper registration failure."
+            )
         }
     }
 
@@ -189,7 +227,10 @@ enum EnforcementHealth: Equatable {
     var settingsStatusTitle: String {
         switch self {
         case .active:
-            "Keyboard shortcut blocking is available"
+            String(
+                localized: "Keyboard shortcut blocking is available",
+                comment: "Healthy shortcut blocking status headline."
+            )
         case .degradedNoAccessibility:
             Self.noAccessibilityBannerTitle
         case .degradedTapDown:
@@ -197,7 +238,10 @@ enum EnforcementHealth: Equatable {
         case .degradedSecureInput:
             Self.secureInputBannerTitle
         case .degradedHelperUnauthorized:
-            "Can't verify Curfew"
+            String(
+                localized: "Can't verify Curfew",
+                comment: "Health banner title when helper cannot verify app signature."
+            )
         case .degradedHelperUnavailable, .degradedHelperStale, .degradedHelperRegistration:
             Self.helperBannerTitle
         }
@@ -205,8 +249,10 @@ enum EnforcementHealth: Equatable {
 
     /// Reassurance body shown in the Settings panel when enforcement is
     /// ``active``; the degraded cases use ``bannerDetail`` instead.
-    static let activeSettingsDetail =
-        "Curfew can block shortcuts during lockout."
+    static let activeSettingsDetail = String(
+        localized: "Curfew can block shortcuts during lockout.",
+        comment: "Healthy shortcut blocking detail."
+    )
 
     /// Whether this state should offer the "open Accessibility settings"
     /// fix-it affordance. An interrupted keyboard shield with permission already
@@ -216,38 +262,56 @@ enum EnforcementHealth: Equatable {
     }
 
     /// Headline shown when Accessibility trust is missing.
-    static let noAccessibilityBannerTitle =
-        "Keyboard shortcut blocking is unavailable"
+    static let noAccessibilityBannerTitle = String(
+        localized: "Keyboard shortcut blocking is unavailable",
+        comment: "Health title when Accessibility trust is missing."
+    )
 
     /// Remediation body shown when Accessibility trust is missing.
-    static let noAccessibilityBannerDetail =
-        "Curfew needs Accessibility access to block bypass shortcuts during lockout. "
-            + "In System Settings → Privacy & Security, open Device Control and Data Access "
-            + "or Accessibility, then turn on Curfew and return to the app."
+    static let noAccessibilityBannerDetail = String(
+        localized: """
+        Curfew needs Accessibility access to block bypass shortcuts during lockout. In System \
+        Settings → Privacy & Security, open Device Control and Data Access or Accessibility, then \
+        turn on Curfew and return to the app.
+        """,
+        comment: "Remediation detail when Accessibility trust is missing."
+    )
 
     /// Headline shown when the expected keyboard shield tap is down.
-    static let tapDownBannerTitle =
-        "Keyboard shortcut blocking was interrupted"
+    static let tapDownBannerTitle = String(
+        localized: "Keyboard shortcut blocking was interrupted",
+        comment: "Health title when keyboard event tap is down."
+    )
 
     /// Remediation body shown when the expected keyboard shield tap is down.
-    static let tapDownBannerDetail =
-        "Curfew is no longer blocking bypass shortcuts. Choose Restore shortcut blocking "
-            + "to retry. If access was revoked, grant Accessibility access in System Settings "
-            + "and return to Curfew."
+    static let tapDownBannerDetail = String(
+        localized: """
+        Curfew is no longer blocking bypass shortcuts. Choose Restore shortcut blocking to retry. \
+        If access was revoked, grant Accessibility access in System Settings and return to Curfew.
+        """,
+        comment: "Remediation detail when keyboard event tap is down."
+    )
 
     /// Headline shown when Secure Keyboard Entry pauses shortcut blocking.
-    static let secureInputBannerTitle =
-        "Keyboard shortcut blocking is paused"
+    static let secureInputBannerTitle = String(
+        localized: "Keyboard shortcut blocking is paused",
+        comment: "Health title when Secure Input is enabled."
+    )
 
     /// Remediation body shown when Secure Keyboard Entry is active during lockout.
-    static let secureInputBannerDetail =
-        "Another app has Secure Keyboard Entry on, so macOS is holding keystrokes "
-            + "from Curfew until that app loses focus."
+    static let secureInputBannerDetail = String(
+        localized: """
+        Another app has Secure Keyboard Entry on, so macOS is holding keystrokes from Curfew \
+        until that app loses focus.
+        """,
+        comment: "Remediation detail when Secure Input is enabled."
+    )
 
-    static let helperBannerTitle = "The Curfew helper needs attention"
+    static let helperBannerTitle = String(
+        localized: "The Curfew helper needs attention",
+        comment: "Health title when helper needs setup or repair."
+    )
 
     /// SF Symbol used for every degraded menu-bar badge.
     static let degradedBadgeSymbol = "exclamationmark.triangle.fill"
 }
-
-import CurfewKit

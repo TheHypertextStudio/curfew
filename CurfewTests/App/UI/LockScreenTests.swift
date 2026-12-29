@@ -8,6 +8,33 @@ import Testing
 
 /// The lock's words, the arrival and leaving timeline, the override composer
 /// and the evening close-out, as pure values.
+struct LockClockTextTests {
+    @Test("LockClockText respects locale day-period placement")
+    func clockPeriodPlacement() {
+        let sample = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let usParts = LockClockText.parts(sample, locale: Locale(identifier: "en_US"))
+        #expect(usParts.count == 2)
+        #expect(usParts.first?.isPeriod == false)
+        #expect(usParts.last?.isPeriod == true)
+
+        let koParts = LockClockText.parts(sample, locale: Locale(identifier: "ko_KR"))
+        #expect(koParts.count == 2)
+        #expect(koParts.first?.isPeriod == true)
+        #expect(koParts.last?.isPeriod == false)
+
+        let zhParts = LockClockText.parts(sample, locale: Locale(identifier: "zh_TW"))
+        #expect(zhParts.count == 2)
+        #expect(zhParts.first?.isPeriod == true)
+        #expect(zhParts.last?.isPeriod == false)
+
+        let deParts = LockClockText.parts(sample, locale: Locale(identifier: "de_DE"))
+        #expect(deParts.allSatisfy { !$0.isPeriod })
+
+        let jaParts = LockClockText.parts(sample, locale: Locale(identifier: "ja_JP"))
+        #expect(jaParts.allSatisfy { !$0.isPeriod })
+    }
+}
+
 @MainActor
 struct LockScreenTests {
     private let voice = VoicePack.standard

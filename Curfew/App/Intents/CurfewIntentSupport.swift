@@ -108,22 +108,34 @@ enum CurfewIntentSupport {
     /// "3 hours 30 minutes until curfew at 6:00 PM."
     static func countdownLine(minutes: Int, curfewTime: String?) -> String {
         let duration = durationText(minutes: minutes)
-        guard let curfewTime else { return "\(duration) until curfew." }
-        return "\(duration) until curfew at \(curfewTime)."
+        guard let curfewTime else {
+            return String(
+                localized: "\(duration) until curfew.",
+                comment: "Intent countdown when curfew clock time is unavailable."
+            )
+        }
+        return String(
+            localized: "\(duration) until curfew at \(curfewTime).",
+            comment: "Intent countdown naming curfew time."
+        )
     }
 
     /// Spoken hours and minutes: "3 hours 30 minutes", "1 hour", "45 minutes".
-    static func durationText(minutes: Int) -> String {
-        let hours = max(minutes, 0) / 60
-        let rest = max(minutes, 0) % 60
-        func unit(_ value: Int, _ name: String) -> String {
-            "\(value) \(name)\(value == 1 ? "" : "s")"
+    static func durationText(minutes: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        let clamped = max(minutes, 0)
+        if clamped == 0 {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.locale = locale
+            let formatter = DateComponentsFormatter()
+            formatter.calendar = calendar
+            formatter.unitsStyle = .full
+            formatter.allowedUnits = [.minute]
+            return formatter.string(from: 0) ?? Duration.seconds(0).formatted(
+                .units(allowed: [.minutes], width: .wide).locale(locale)
+            )
         }
-        switch (hours, rest) {
-        case (0, _): return unit(rest, "minute")
-        case (_, 0): return unit(hours, "hour")
-        default: return "\(unit(hours, "hour")) \(unit(rest, "minute"))"
-        }
+        return VoicePack.spokenDuration(TimeInterval(clamped * 60), locale: locale)
+            .replacingOccurrences(of: ", ", with: " ")
     }
 
     /// Locale-sensitive short time string (e.g. `"6:00 PM"`), matching the
@@ -163,20 +175,45 @@ enum CurfewIntentError: Error, CustomLocalizedStringResourceConvertible {
 
 /// Every line Siri and Shortcuts say for Curfew, in the product's words.
 enum IntentCopy {
-    static let notCheckedIn = "Curfew hasn't checked in. Open it to see where things stand."
-    static let dayOff = "Day off. No curfew today."
-    static let moreTimeAsked = "Asked. Approve it in Curfew."
-    static let overrideOpened = "Overrides only happen in Curfew. It's open. Make your case there."
+    static let notCheckedIn = String(
+        localized: "Curfew hasn't checked in. Open it to see where things stand.",
+        comment: "Intent reply when app status is stale or missing."
+    )
+    static let dayOff = String(
+        localized: "Day off. No curfew today.",
+        comment: "Intent reply on a day off."
+    )
+    static let moreTimeAsked = String(
+        localized: "Asked. Approve it in Curfew.",
+        comment: "Intent reply after requesting more time."
+    )
+    static let overrideOpened = String(
+        localized: "Overrides only happen in Curfew. It's open. Make your case there.",
+        comment: "Intent reply after opening app for override."
+    )
 
     static func locked(unlockTime: String?) -> String {
-        guard let unlockTime else { return "Locked." }
-        return "Locked. Unlocks at \(unlockTime)."
+        guard let unlockTime else { return String(
+            localized: "Locked.",
+            comment: "Intent reply while locked without known unlock time."
+        ) }
+        return String(
+            localized: "Locked. Unlocks at \(unlockTime).",
+            comment: "Intent reply while locked with unlock time."
+        )
     }
 
     static func scheduleAsked(weekday: String, curfewTime: String?, isDayOff: Bool) -> String {
         if isDayOff || curfewTime == nil {
-            return "Asked for \(weekday) as a day off. Approve it in Curfew."
+            return String(
+                localized: "Asked for \(weekday) as a day off. Approve it in Curfew.",
+                comment: "Intent reply after requesting a day off."
+            )
         }
-        return "Asked for curfew at \(curfewTime ?? "") on \(weekday). Approve it in Curfew."
+        let time = curfewTime ?? ""
+        return String(
+            localized: "Asked for curfew at \(time) on \(weekday). Approve it in Curfew.",
+            comment: "Intent reply after requesting a schedule change."
+        )
     }
 }

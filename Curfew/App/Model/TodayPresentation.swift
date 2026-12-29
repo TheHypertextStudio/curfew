@@ -92,12 +92,20 @@ struct TodayPresentation: Equatable {
         } else {
             nil
         }
+        let spokenTime = stage.map {
+            String(
+                localized: "\(spokenLeft) until curfew. \($0)",
+                comment: "VoiceOver time remaining announcement during warning window."
+            )
+        } ?? String(
+            localized: "\(spokenLeft) \(curfewLine)",
+            comment: "VoiceOver time remaining announcement combining duration and curfew line."
+        )
         return TodayPresentation(
             headline: .countdown(countdown),
             line: stage ?? curfewLine,
             lineSymbol: stage == nil ? .curfew : nil,
-            spokenTime: stage.map { "\(spokenLeft) until curfew. \($0)" }
-                ?? "\(spokenLeft) \(curfewLine)",
+            spokenTime: spokenTime,
             moreTime: moreTime,
             callsItADay: situation.canCallItADay,
             offersTurnOn: false,

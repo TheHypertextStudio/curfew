@@ -5,7 +5,18 @@ enum CalendarOverlapCopy {
         eventTitle: String, startTime: String, lockTime: String,
         canRequestExtension: Bool
     ) -> String {
-        let timing = "\(eventTitle) starts at \(startTime). Your Mac is scheduled to lock at \(lockTime)."
-        return canRequestExtension ? timing + " You can request an extension in Curfew." : timing
+        if canRequestExtension {
+            return String(
+                localized: """
+                \(eventTitle) starts at \(startTime). Your Mac is scheduled to lock at \
+                \(lockTime). You can request an extension in Curfew.
+                """,
+                comment: "Calendar overlap notification body when extension is available."
+            )
+        }
+        return String(
+            localized: "\(eventTitle) starts at \(startTime). Your Mac is scheduled to lock at \(lockTime).",
+            comment: "Calendar overlap notification body when extension is unavailable."
+        )
     }
 }

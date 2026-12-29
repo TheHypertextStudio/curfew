@@ -37,7 +37,10 @@ extension CurfewAppModel {
         guard presentsEnforcement else { return voice.menuCurfewOff }
         if settings.hasCompletedInitialSetup,
            !automaticScheduleEnabled, state.phase != .locked {
-            return "Automatic schedule off"
+            return String(
+                localized: "Automatic schedule off",
+                comment: "Menu bar status when automatic schedule is disabled."
+            )
         }
         return statusLine
     }
@@ -47,7 +50,10 @@ extension CurfewAppModel {
         let name = "Curfew\(CurfewFlavor.current.displaySuffix)"
         if presentsEnforcement, let curfew = upcomingCurfew {
             let left = VoicePack.spokenDuration(curfew.timeIntervalSince(currentTime))
-            return "\(name), \(left) left"
+            return String(
+                localized: "\(name), \(left) left",
+                comment: "Accessibility label for menu bar status item with time left."
+            )
         }
         return "\(name), \(menuBarHeaderLine)"
     }
@@ -77,7 +83,10 @@ extension CurfewAppModel {
     var statusLine: String {
         if settings.hasCompletedInitialSetup,
            !automaticScheduleEnabled, state.phase != .locked {
-            return "Remote controls only"
+            return String(
+                localized: "Remote controls only",
+                comment: "Status line when automatic schedule is off."
+            )
         }
         return statusLine(for: state.phase)
     }
@@ -197,11 +206,17 @@ extension CurfewAppModel {
     /// no-enforcement message on a day off.
     var scheduleWindowText: String {
         guard let lockDate = state.lockDate, let unlockDate = state.unlockDate else {
-            return "No enforcement window is active today."
+            return String(
+                localized: "No enforcement window is active today.",
+                comment: "Schedule window text on a day off."
+            )
         }
         let lockText = lockDate.formatted(date: .omitted, time: .shortened)
         let unlockText = unlockDate.formatted(date: .omitted, time: .shortened)
-        return "\(lockText) -> \(unlockText)"
+        return String(
+            localized: "\(lockText) -> \(unlockText)",
+            comment: "Today's lock-to-unlock clock window."
+        )
     }
 
     /// `true` when both override gates pass: the reason is long enough and the

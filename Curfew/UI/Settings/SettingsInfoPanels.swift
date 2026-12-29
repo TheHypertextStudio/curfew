@@ -117,7 +117,10 @@ struct SettingsIntegrationsPanel: View {
             let count = model.calendarMonitor.todayEvents.count
             SettingsActionRow(
                 title: "Today's events",
-                detail: count == 1 ? "1 event" : "\(count) events",
+                detail: String(
+                    localized: "\(count) event(s)",
+                    comment: "Count of today's calendar events."
+                ),
                 actionTitle: nil
             )
         case .notDetermined:
