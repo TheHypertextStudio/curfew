@@ -43,25 +43,6 @@ export function buildFailClosedRules(): DynamicRule[] {
   return [blockRule];
 }
 
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function scopeKey(scope: BrowserDestinationScope): string {
-  return `${scope.kind}\u0000${scope.origin}\u0000${scope.kind === 'path_prefix' ? scope.path : ''}`;
-}
-
-function scopeRegex(scope: BrowserDestinationScope): string {
-  const origin = escapeRegex(scope.origin);
-  if (scope.kind === 'origin' || scope.path === '/') {
-    return `^${origin}(/|$)`;
-  }
-  if (scope.path.endsWith('/')) {
-    return `^${origin}${escapeRegex(scope.path)}`;
-  }
-  return `^${origin}${escapeRegex(scope.path)}(/|[?#]|$)`;
-}
-
 /**
  * A block ends at its planned time even when Curfew is gone, so removing the
  * app during a block never leaves Chrome limited for good.
@@ -159,4 +140,23 @@ export function buildDynamicRules(
     })),
   );
   return rules;
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function scopeKey(scope: BrowserDestinationScope): string {
+  return `${scope.kind}\u0000${scope.origin}\u0000${scope.kind === 'path_prefix' ? scope.path : ''}`;
+}
+
+function scopeRegex(scope: BrowserDestinationScope): string {
+  const origin = escapeRegex(scope.origin);
+  if (scope.kind === 'origin' || scope.path === '/') {
+    return `^${origin}(/|$)`;
+  }
+  if (scope.path.endsWith('/')) {
+    return `^${origin}${escapeRegex(scope.path)}`;
+  }
+  return `^${origin}${escapeRegex(scope.path)}(/|[?#]|$)`;
 }

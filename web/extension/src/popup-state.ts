@@ -11,10 +11,6 @@ export interface PopupView {
   action: PopupAction;
 }
 
-function clock(date: string, locale?: string): string {
-  return new Date(date).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
-}
-
 export function popupView(status: ExtensionStatus, locale?: string): PopupView {
   const { connection, limits } = status;
   if (connection !== 'connected') {
@@ -54,4 +50,8 @@ export function popupView(status: ExtensionStatus, locale?: string): PopupView {
         : `Website limits end at ${clock(limits.endsAt, locale)}.`,
     action,
   };
+}
+
+function clock(date: string, locale?: string): string {
+  return new Date(date).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
 }
