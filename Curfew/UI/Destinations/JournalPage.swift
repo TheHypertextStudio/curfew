@@ -142,7 +142,7 @@ struct JournalPage: View {
     private var firstDays: some View {
         VStack(alignment: .leading, spacing: 12) {
             Image(systemName: "book")
-                .font(.system(size: 26, weight: .regular))
+                .sundownFont(.headline, size: 26)
                 .foregroundStyle(JournalStyle.accent)
                 .accessibilityHidden(true)
             Text(JournalScreen.firstDaysTitle)

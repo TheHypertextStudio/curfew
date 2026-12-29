@@ -11,12 +11,47 @@ import SwiftUI
 //    an action is one `SettingsActionRow` with `tone: .warning`.
 // 5. Rows share one height and inset; icon-led rows are not mixed in.
 
+/// Explicit non-color indicator shown for semantic settings row tones.
+struct SettingsDetailCue: Equatable, Sendable {
+    let symbolName: String
+    let prefix: String?
+}
+
 /// How a row's secondary line reads.
 enum SettingsDetailTone {
     case secondary
     case warning
     /// The control is held in place until something ends, such as a work block.
     case locked
+
+    /// Returns the SF Symbol and optional text prefix for this tone. When
+    /// Differentiate Without Color is enabled, a text prefix reinforces hue.
+    func accessibilityCue(differentiateWithoutColor: Bool) -> SettingsDetailCue? {
+        switch self {
+        case .secondary:
+            nil
+        case .warning:
+            SettingsDetailCue(
+                symbolName: "exclamationmark.triangle.fill",
+                prefix: differentiateWithoutColor
+                    ? String(
+                        localized: "Warning:",
+                        comment: "Prefix for warning row details when Differentiate Without Color is on."
+                    )
+                    : nil
+            )
+        case .locked:
+            SettingsDetailCue(
+                symbolName: "lock.fill",
+                prefix: differentiateWithoutColor
+                    ? String(
+                        localized: "Locked:",
+                        comment: "Prefix for locked row details when Differentiate Without Color is on."
+                    )
+                    : nil
+            )
+        }
+    }
 }
 
 /// A titled box of rows with an optional explanatory footer under it.
@@ -58,6 +93,7 @@ struct SettingsRowLabel: View {
     let title: String
     var detail: String?
     var tone: SettingsDetailTone = .secondary
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -66,17 +102,20 @@ struct SettingsRowLabel: View {
                 .foregroundStyle(CurfewTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let detail {
+                let cue = tone.accessibilityCue(
+                    differentiateWithoutColor: differentiateWithoutColor
+                )
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     // The warning hue sits close to the accent, so a problem
                     // also gets a shape that does not depend on colour.
-                    if tone == .warning {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 10, weight: .semibold))
-                            .accessibilityLabel(Text("Warning"))
-                    } else if tone == .locked {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 10, weight: .semibold))
-                            .accessibilityLabel(Text("Locked"))
+                    if let cue {
+                        Image(systemName: cue.symbolName)
+                            .sundownFont(.label, size: 10)
+                            .accessibilityLabel(Text(tone == .warning ? "Warning" : "Locked"))
+                    }
+                    if let prefix = cue?.prefix {
+                        Text(prefix)
+                            .font(CurfewTypography.bodyEmphasis(12))
                     }
                     Text(detail)
                         .font(CurfewTypography.body(12))

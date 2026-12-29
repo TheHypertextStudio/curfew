@@ -60,7 +60,7 @@ struct RestScreenSaverSetupSection: View {
         } header: {
             Text("Screen saver")
         }
-        .onAppear {
+        .task {
             state = installation.inspect()
             selection = RestSaverSelectionReader.live()
         }

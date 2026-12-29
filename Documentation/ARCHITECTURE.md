@@ -10,6 +10,10 @@ The supervisor never computes a schedule. The optional root daemon retains its e
 
 The component diagram and failure/rollback decisions are in [background-enforcement.md](background-enforcement.md). Signed acceptance is required by [RELEASE.md](RELEASE.md).
 
+## Accessibility and Dynamic Type
+
+Standard UI views scale with system text size through `View.sundownFont(_:size:)` or `@ScaledMetric` (keeping fixed proportional sizes only where text is sized to a canvas, widget, or printed card). Color-coded status tones (`SettingsDetailTone`) and Journal offset bars (`JournalOffsetBar`) read `@Environment(\.accessibilityDifferentiateWithoutColor)` to add explicit text prefixes or directional glyphs alongside color. View-scoped data loads use `.task` so SwiftUI cancels work automatically on teardown.
+
 ## Swift concurrency standard
 
 `CurfewKit` (`swift-tools-version: 6.0`) and `CurfewWidget` (`SWIFT_VERSION = 6.0`) compile in Swift 6 language mode. Every target in `Curfew.xcodeproj` sets `SWIFT_STRICT_CONCURRENCY = complete`, so data-race diagnostics are visible on every build while the main `Curfew` app target, screen saver, and test targets remain on `SWIFT_VERSION = 5.0` until the remaining `CurfewProtocols` and AppKit diagnostics are cleared.

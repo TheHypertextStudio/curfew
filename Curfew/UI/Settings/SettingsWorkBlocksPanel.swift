@@ -147,8 +147,7 @@ struct SettingsWorkBlocksPanel: View {
     }
 
     private func commandRow(_ command: String) -> some View {
-        Text(command)
-            .font(.system(size: 12, design: .monospaced))
+        ScaledMonospaceText(command)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 2)
@@ -308,5 +307,20 @@ extension SettingsWorkBlocksPanel {
         let appsText = String(localized: "\(apps) app(s)", comment: "Allowed app count.")
         let sitesText = String(localized: "\(sites) site(s)", comment: "Allowed site count.")
         return "\(appsText) · \(sitesText)"
+    }
+}
+
+/// Monospaced text that scales with the system text size.
+private struct ScaledMonospaceText: View {
+    let text: String
+    @ScaledMetric(relativeTo: .caption) private var fontSize: CGFloat = 12
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: fontSize, design: .monospaced))
     }
 }

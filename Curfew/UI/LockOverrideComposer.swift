@@ -59,7 +59,7 @@ struct OverrideComposer: View {
                 .sundownFont(.title, size: 20)
             TextEditor(text: $model.overrideReasonDraft)
                 .foregroundStyle(SundownPalette.warmWhite)
-                .font(.system(size: 15))
+                .sundownFont(.body, size: 15)
                 .scrollContentBackground(.hidden)
                 .focused($editorFocused)
                 .frame(height: 96)
@@ -90,7 +90,7 @@ struct OverrideComposer: View {
                         .accessibilityIdentifier("override-cooldown")
                 }
             }
-            .font(.system(size: 13))
+            .sundownFont(.body, size: 13)
             .foregroundStyle(SundownPalette.supportingText)
             HStack(spacing: CurfewSpacing.large) {
                 HoldToConfirmButton(
