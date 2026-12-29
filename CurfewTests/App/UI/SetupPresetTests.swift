@@ -150,7 +150,9 @@ struct SetupPresetTests {
             let minutes = WarningPreset.minutes(preset.intervals)
             #expect(minutes == minutes.sorted(by: >))
         }
-        #expect(GettingStartedCopy.warningsLine(.default)
+        #expect(GettingStartedCopy.warningsLine(.default, locale: Locale(identifier: "en_US"))
+            == "Warnings at 30, 15, 5, 2, and 1 minutes before curfew.")
+        #expect(GettingStartedCopy.warningsLine(.default, locale: Locale(identifier: "en_GB"))
             == "Warnings at 30, 15, 5, 2 and 1 minutes before curfew.")
     }
 }
