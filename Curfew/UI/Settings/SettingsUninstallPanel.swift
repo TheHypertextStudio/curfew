@@ -36,14 +36,23 @@ struct SettingsUninstallPanel: View {
         guard !model.uninstallIsBlockedByCurfew else { return }
         let appName = UninstallCoordinator.appBundleURL(for: .current).lastPathComponent
         let alert = NSAlert()
-        alert.messageText = "Uninstall Curfew on this Mac?"
-        alert.informativeText =
-            "Your settings, history, and license key will be deleted from this Mac. " +
-            "Your synced schedule is kept. You will then move Curfew to the Trash. " +
-            "This cannot be undone."
+        alert.messageText = String(
+            localized: "Uninstall Curfew on this Mac?",
+            comment: "Uninstall confirmation alert title."
+        )
+        alert.informativeText = String(
+            localized: """
+            Your settings, history, and license key will be deleted from this Mac. Your synced \
+            schedule is kept. You will then move Curfew to the Trash. This cannot be undone.
+            """,
+            comment: "Uninstall confirmation alert body."
+        )
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Uninstall")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(
+            localized: "Uninstall",
+            comment: "Destructive uninstall confirmation button."
+        ))
+        alert.addButton(withTitle: String(localized: "Cancel", comment: "Cancel button."))
 
         guard alert.runModal() == .alertFirstButtonReturn, !model.isDemoSession,
               !model.uninstallIsBlockedByCurfew else { return }
@@ -69,10 +78,16 @@ struct SettingsUninstallPanel: View {
     private func presentDaemonUninstallFailure() {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Curfew couldn’t be uninstalled."
+        alert.messageText = String(
+            localized: "Curfew couldn’t be uninstalled.",
+            comment: "Uninstall error alert title."
+        )
         alert.informativeText = model.privilegedHelperManager.lastError
-            ?? "The Curfew helper has to be removed before Curfew can delete its saved data."
-        alert.addButton(withTitle: "OK")
+            ?? String(
+                localized: "The Curfew helper has to be removed before Curfew can delete its saved data.",
+                comment: "Uninstall error alert body."
+            )
+        alert.addButton(withTitle: String(localized: "OK", comment: "OK button."))
         alert.runModal()
     }
 
@@ -80,10 +95,18 @@ struct SettingsUninstallPanel: View {
         if outcome.blockedBeforeCleanup {
             let warning = NSAlert()
             warning.alertStyle = .warning
-            warning.messageText = "Curfew Dev could not be uninstalled yet."
-            warning.informativeText = outcome.summary +
-                "\n\nThe app and its saved state were kept. " +
-                "Retry from Settings before moving the app to Trash."
+            warning.messageText = String(
+                localized: "Curfew Dev could not be uninstalled yet.",
+                comment: "Blocked uninstall alert title."
+            )
+            let suffix = String(
+                localized: """
+                The app and its saved state were kept. Retry from Settings before moving the app \
+                to Trash.
+                """,
+                comment: "Blocked uninstall guidance."
+            )
+            warning.informativeText = "\(outcome.summary)\n\n\(suffix)"
             warning.runModal()
             return
         }
@@ -91,12 +114,25 @@ struct SettingsUninstallPanel: View {
         let summary = NSAlert()
         summary.alertStyle = outcome.allSucceeded ? .informational : .warning
         summary.messageText = outcome.allSucceeded
-            ? "Curfew's local state is cleared."
-            : "Uninstall completed with some errors."
-        summary.informativeText = outcome.summary + "\n\n" +
-            "Drag \(appURL.lastPathComponent) from /Applications to the Trash to finish removing the app."
-        summary.addButton(withTitle: "Reveal in Finder")
-        summary.addButton(withTitle: "Done")
+            ? String(
+                localized: "Curfew's local state is cleared.",
+                comment: "Uninstall success alert title."
+            )
+            : String(
+                localized: "Uninstall completed with some errors.",
+                comment: "Uninstall partial failure alert title."
+            )
+        let appBundleName = appURL.lastPathComponent
+        let dragHint = String(
+            localized: "Drag \(appBundleName) from /Applications to the Trash to finish removing the app.",
+            comment: "Post-uninstall Finder instruction."
+        )
+        summary.informativeText = "\(outcome.summary)\n\n\(dragHint)"
+        summary.addButton(withTitle: String(
+            localized: "Reveal in Finder",
+            comment: "Alert button revealing app in Finder."
+        ))
+        summary.addButton(withTitle: String(localized: "Done", comment: "Alert dismiss button."))
 
         if summary.runModal() == .alertFirstButtonReturn {
             NSWorkspace.shared.activateFileViewerSelecting([

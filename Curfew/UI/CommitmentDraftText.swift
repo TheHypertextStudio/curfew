@@ -32,7 +32,7 @@ enum CommitmentDraftText {
     ) -> String {
         let direction = goal.limit == .minimum ? "At least" : "At most"
         let days = Weekday.allCases.filter { goal.schedule.weekdays.contains($0) }
-            .map(\.shortName).joined(separator: ", ")
+            .map { $0.localizedShortName() }.formatted(.list(type: .and))
         let category = goal.filter.categoryID.map { id in
             categories.first(where: { $0.id == id })
                 .map { categoryTitle($0, in: categories) } ?? "Selected category"

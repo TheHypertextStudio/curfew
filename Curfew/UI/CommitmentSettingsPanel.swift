@@ -108,13 +108,17 @@ struct CommitmentSettingsPanel: View {
         } message: { preview in
             let start = preview.window.startsAt.formatted(date: .abbreviated, time: .shortened)
             let end = preview.window.endsAt.formatted(date: .abbreviated, time: .shortened)
-            let devices = preview.targets.count == 1 ? "device" : "devices"
-            Text(
-                "Send \(start)–\(end) to your \(preview.targets.count) other enrolled \(devices). "
-                    + "Each compatible device needs setup. Curfew will check Docket on this Mac "
-                    + "while connected, but won’t block apps here yet. "
-                    + "You can’t change or withdraw this window yet."
+            let targetCount = preview.targets.count
+            let message = String(
+                localized: """
+                Send \(start)–\(end) to your \(targetCount) other enrolled device(s). Each \
+                compatible device needs setup. Curfew will check Docket on this Mac while \
+                connected, but won’t block apps here yet. You can’t change or withdraw this \
+                window yet.
+                """,
+                comment: "Confirmation dialog when sharing a commitment window."
             )
+            Text(message)
         }
     }
 
@@ -204,7 +208,7 @@ private extension CommitmentSettingsPanel {
             LabeledContent("Repeat") {
                 HStack(spacing: 4) {
                     ForEach(Weekday.allCases) { day in
-                        Toggle(day.shortName, isOn: Binding(
+                        Toggle(day.localizedShortName(), isOn: Binding(
                             get: { weekdays.contains(day) },
                             set: { selected in
                                 if selected {

@@ -305,6 +305,8 @@ extension SettingsWorkBlocksPanel {
     static func allowanceSummary(_ allowList: WorkBlockAllowList) -> String {
         let apps = allowList.applicationBundleIDs.count
         let sites = allowList.webScopes.count
-        return "\(apps) \(apps == 1 ? "app" : "apps") · \(sites) \(sites == 1 ? "site" : "sites")"
+        let appsText = String(localized: "\(apps) app(s)", comment: "Allowed app count.")
+        let sitesText = String(localized: "\(sites) site(s)", comment: "Allowed site count.")
+        return "\(appsText) · \(sitesText)"
     }
 }

@@ -49,19 +49,30 @@ struct SettingsClaudeDesktopButton: View {
                 presentRestartAlert(alreadyRegistered: result == .alreadyRegistered)
             case .claudeNotInstalled:
                 let alert = NSAlert()
-                alert.messageText = "Claude Desktop not found."
-                alert.informativeText =
-                    "Install Claude Desktop first, then come back here."
+                alert.messageText = String(
+                    localized: "Claude Desktop not found.",
+                    comment: "Alert title when Claude Desktop is missing."
+                )
+                alert.informativeText = String(
+                    localized: "Install Claude Desktop first, then come back here.",
+                    comment: "Alert detail when Claude Desktop is missing."
+                )
                 alert.runModal()
             default:
                 let alert = NSAlert()
-                alert.messageText = "Claude Desktop updated."
+                alert.messageText = String(
+                    localized: "Claude Desktop updated.",
+                    comment: "Alert title after updating Claude Desktop."
+                )
                 alert.runModal()
             }
         } catch {
             let alert = NSAlert()
             alert.alertStyle = .warning
-            alert.messageText = "Could not update Claude Desktop config."
+            alert.messageText = String(
+                localized: "Could not update Claude Desktop config.",
+                comment: "Alert title when updating Claude Desktop config fails."
+            )
             alert.informativeText = error.localizedDescription
             alert.runModal()
         }
@@ -72,12 +83,26 @@ struct SettingsClaudeDesktopButton: View {
     private func presentRestartAlert(alreadyRegistered: Bool) {
         let alert = NSAlert()
         alert.messageText = alreadyRegistered
-            ? "Curfew is already in Claude's config."
-            : "Curfew added to Claude Desktop."
-        alert.informativeText =
-            "Restart Claude to use Curfew. Any open conversations will remain in Claude."
-        alert.addButton(withTitle: "Restart Claude")
-        alert.addButton(withTitle: "Later")
+            ? String(
+                localized: "Curfew is already in Claude's config.",
+                comment: "Alert title when already registered."
+            )
+            : String(
+                localized: "Curfew added to Claude Desktop.",
+                comment: "Alert title when newly registered."
+            )
+        alert.informativeText = String(
+            localized: "Restart Claude to use Curfew. Any open conversations will remain in Claude.",
+            comment: "Alert body prompting Claude Desktop restart."
+        )
+        alert.addButton(withTitle: String(
+            localized: "Restart Claude",
+            comment: "Alert button relaunching Claude Desktop."
+        ))
+        alert.addButton(withTitle: String(
+            localized: "Later",
+            comment: "Alert button deferring Claude Desktop restart."
+        ))
         if alert.runModal() == .alertFirstButtonReturn {
             relaunchClaudeDesktop()
         }

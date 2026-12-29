@@ -1,0 +1,138 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Am I in ${applicationName}": {
+      "comment": "Siri phrase checking whether Curfew is active.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am I in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Ask ${applicationName} for more time": {
+      "comment": "Siri phrase requesting an extension.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask ${applicationName} for more time"
+          }
+        }
+      }
+    },
+    "Change my ${applicationName} curfew time": {
+      "comment": "Siri phrase updating the curfew time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change my ${applicationName} curfew time"
+          }
+        }
+      }
+    },
+    "Check ${applicationName} status": {
+      "comment": "Siri phrase checking Curfew status.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check ${applicationName} status"
+          }
+        }
+      }
+    },
+    "How long until ${applicationName}": {
+      "comment": "Siri phrase asking time remaining until curfew.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How long until ${applicationName}"
+          }
+        }
+      }
+    },
+    "Override ${applicationName}": {
+      "comment": "Siri phrase requesting an override.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Override ${applicationName}"
+          }
+        }
+      }
+    },
+    "Request a ${applicationName} extension": {
+      "comment": "Siri phrase requesting an extension.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request a ${applicationName} extension"
+          }
+        }
+      }
+    },
+    "Request a ${applicationName} override": {
+      "comment": "Siri phrase requesting an override.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request a ${applicationName} override"
+          }
+        }
+      }
+    },
+    "Set my ${applicationName} schedule": {
+      "comment": "Siri phrase setting the curfew schedule.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set my ${applicationName} schedule"
+          }
+        }
+      }
+    },
+    "Time remaining in ${applicationName}": {
+      "comment": "Siri phrase asking time remaining until curfew.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time remaining in ${applicationName}"
+          }
+        }
+      }
+    },
+    "What's my ${applicationName} status": {
+      "comment": "Siri phrase checking Curfew status.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's my ${applicationName} status"
+          }
+        }
+      }
+    },
+    "When does ${applicationName} lock": {
+      "comment": "Siri phrase asking when curfew locks.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When does ${applicationName} lock"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

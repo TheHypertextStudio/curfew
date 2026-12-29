@@ -30,12 +30,25 @@ extension CurfewAppModel {
         curfewOverlapPromptFiredForEventID = eventID
 
         let content = UNMutableNotificationContent()
-        content.title = "Meeting near curfew"
-        let title = event.title ?? "A meeting"
+        content.title = String(
+            localized: "Meeting near curfew",
+            comment: "Calendar overlap notification title."
+        )
+        let title = event.title ?? String(
+            localized: "A meeting",
+            comment: "Fallback event title when calendar event has no title."
+        )
         let startText = event.startDate.map {
             $0.formatted(date: .omitted, time: .shortened)
-        } ?? "soon"
-        let lockTime = state.lockDate?.formatted(date: .omitted, time: .shortened) ?? "curfew"
+        } ?? String(
+            localized: "soon",
+            comment: "Fallback start time when event date is unavailable."
+        )
+        let lockTime = state.lockDate?.formatted(date: .omitted, time: .shortened)
+            ?? String(
+                localized: "curfew",
+                comment: "Fallback lock time when exact date is unavailable."
+            )
         content.body = CalendarOverlapCopy.body(
             eventTitle: title, startTime: startText, lockTime: lockTime,
             canRequestExtension: state.canRequestExtension

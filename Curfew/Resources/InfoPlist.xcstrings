@@ -1,0 +1,83 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "Application display name shown by macOS.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew"
+          }
+        }
+      }
+    },
+    "NSAccessibilityUsageDescription": {
+      "comment": "Permission prompt explaining Accessibility access.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew uses Accessibility access to block bypass shortcuts during lockout."
+          }
+        }
+      }
+    },
+    "NSAppleEventsUsageDescription": {
+      "comment": "Permission prompt explaining System Events automation for auto shutdown.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew uses System Events to shut down your Mac after lockout when you turn on auto shutdown."
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription": {
+      "comment": "Permission prompt explaining full Calendar access.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew reads today's calendar events to show meetings on the lockout screen and warn you when a meeting overlaps your scheduled lockout. Curfew never edits your calendar."
+          }
+        }
+      }
+    },
+    "NSCalendarsUsageDescription": {
+      "comment": "Permission prompt explaining Calendar access.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew reads today's calendar events to show meetings on the lockout screen and warn you when a meeting overlaps your scheduled lockout. Curfew never edits your calendar."
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "comment": "Permission prompt explaining optional on-device camera presence detection.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew analyses camera frames on this Mac to detect a human shape and estimate your presence. It does not identify people, save images, or send frames elsewhere. You must enable this in Settings."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "comment": "Permission prompt explaining local network access for offline unlock sync.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew uses your local network to unlock your other devices when the internet is down."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

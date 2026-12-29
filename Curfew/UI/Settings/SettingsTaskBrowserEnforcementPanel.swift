@@ -2,15 +2,34 @@ import CurfewKit
 import SwiftUI
 
 nonisolated enum TaskBrowserPanelCopy {
-    static let connectAction = "Connect Docket"
-    static let breakAction = "Take 15-minute break"
-    static let mappingAction = "Add destination"
-    static let selectorKinds = ["Task", "Project", "Label"]
-    static let scopeKinds = ["Origin", "Path prefix"]
+    static let connectAction = String(
+        localized: "Connect Docket",
+        comment: "Button connecting Docket integration."
+    )
+    static let breakAction = String(
+        localized: "Take 15-minute break",
+        comment: "Button starting a Chrome break."
+    )
+    static let mappingAction = String(
+        localized: "Add destination",
+        comment: "Button adding a destination rule."
+    )
+    static let selectorKinds = [
+        String(localized: "Task", comment: "Docket selector kind."),
+        String(localized: "Project", comment: "Docket selector kind."),
+        String(localized: "Label", comment: "Docket selector kind.")
+    ]
+    static let scopeKinds = [
+        String(localized: "Origin", comment: "Web scope kind."),
+        String(localized: "Path prefix", comment: "Web scope kind.")
+    ]
 
     static func availabilityMessage(for flavor: CurfewFlavor) -> String? {
         flavor == .development
-            ? "Docket isn't available in this build."
+            ? String(
+                localized: "Docket isn't available in this build.",
+                comment: "Notice when Docket integration is unavailable."
+            )
             : nil
     }
 }

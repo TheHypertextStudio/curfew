@@ -199,6 +199,25 @@ struct JournalView: View {
         case csv
     }
 
+    private func presentEmptyExportAlert(kind: ExportFormat, label: String) {
+        let alert = NSAlert()
+        alert.messageText = String(
+            localized: "Nothing to export for \(label)",
+            comment: "Journal export empty alert title."
+        )
+        alert.informativeText = kind == .csv
+            ? String(
+                localized: "Curfew recorded no activity in \(label).",
+                comment: "Journal empty CSV export message."
+            )
+            : String(
+                localized: "There are no reflections in \(label).",
+                comment: "Journal empty reflections export message."
+            )
+        alert.addButton(withTitle: String(localized: "OK", comment: "OK button."))
+        alert.runModal()
+    }
+
     private func range(of period: JournalPeriod) -> ClosedRange<Date> {
         period.interval.start ... period.interval.end
     }
@@ -219,13 +238,7 @@ struct JournalView: View {
             hasContent = text.split(separator: "\n", omittingEmptySubsequences: true).count > 1
         }
         guard hasContent else {
-            let alert = NSAlert()
-            alert.messageText = "Nothing to export for \(label)"
-            alert.informativeText = kind == .csv
-                ? "Curfew recorded no activity in \(label)."
-                : "There are no reflections in \(label)."
-            alert.addButton(withTitle: "OK")
-            alert.runModal()
+            presentEmptyExportAlert(kind: kind, label: label)
             return
         }
         let panel = NSSavePanel()

@@ -7,63 +7,93 @@ import SwiftUI
 enum RestAppearanceCopy {
     static func paletteName(_ palette: RestAppearancePreferences.Palette) -> String {
         switch palette {
-        case .sundown: "Sundown"
-        case .warmAmber: "Desert"
-        case .coolTwilight: "Polar"
+        case .sundown: String(localized: "Sundown", comment: "Sky palette name.")
+        case .warmAmber: String(localized: "Desert", comment: "Sky palette name.")
+        case .coolTwilight: String(localized: "Polar", comment: "Sky palette name.")
         }
     }
 
     static func paletteSummary(_ palette: RestAppearancePreferences.Palette) -> String {
         switch palette {
-        case .sundown: "Clear blue days, gold evenings, an indigo night."
-        case .warmAmber: "Dusty days, terracotta evenings, a warm dark night."
-        case .coolTwilight: "Cold teal days, rose evenings, a green-blue night."
+        case .sundown: String(
+                localized: "Clear blue days, gold evenings, an indigo night.",
+                comment: "Sundown palette summary."
+            )
+        case .warmAmber: String(
+                localized: "Dusty days, terracotta evenings, a warm dark night.",
+                comment: "Desert palette summary."
+            )
+        case .coolTwilight: String(
+                localized: "Cold teal days, rose evenings, a green-blue night.",
+                comment: "Polar palette summary."
+            )
         }
     }
 
     static func backgroundName(_ background: RestAppearancePreferences.Background) -> String {
         switch background {
-        case .atmosphere: "The sky"
-        case .solid: "A solid color"
-        case .image: "Your own image"
+        case .atmosphere: String(localized: "The sky", comment: "Rest screen background option.")
+        case .solid: String(localized: "A solid color", comment: "Rest screen background option.")
+        case .image: String(localized: "Your own image", comment: "Rest screen background option.")
         }
     }
 
     static func clockName(_ style: RestAppearancePreferences.ClockStyle) -> String {
         switch style {
-        case .rounded: "Rounded"
-        case .standard: "Standard"
-        case .serif: "Serif"
+        case .rounded: String(localized: "Rounded", comment: "Clock font style name.")
+        case .standard: String(localized: "Standard", comment: "Clock font style name.")
+        case .serif: String(localized: "Serif", comment: "Clock font style name.")
         }
     }
 
     static func positionName(_ position: RestAppearancePreferences.ClockPosition) -> String {
         switch position {
-        case .center: "Center"
-        case .upperCenter: "Top"
-        case .lowerLeft: "Lower left"
+        case .center: String(localized: "Center", comment: "Clock position label.")
+        case .upperCenter: String(localized: "Top", comment: "Clock position label.")
+        case .lowerLeft: String(localized: "Lower left", comment: "Clock position label.")
         }
     }
 
     static func positionPhrase(_ position: RestAppearancePreferences.ClockPosition) -> String {
         switch position {
-        case .center: "in the center"
-        case .upperCenter: "at the top"
-        case .lowerLeft: "in the lower left"
+        case .center: String(localized: "in the center", comment: "Clock position phrase.")
+        case .upperCenter: String(localized: "at the top", comment: "Clock position phrase.")
+        case .lowerLeft: String(localized: "in the lower left", comment: "Clock position phrase.")
         }
     }
 
     /// The moment a line is said, in plain words.
     static func moment(_ line: VoicePack.Line) -> String {
         switch line {
-        case .lockedHeadline: "On the lock"
-        case .thirtyMinutes: "30 minutes before curfew"
-        case .fifteenMinutes: "15 minutes before curfew"
-        case .fiveMinutes: "5 minutes before curfew"
-        case .lastMinute: "In the last minute"
-        case .sunriseGreeting: "Sunrise greeting"
-        case .sunriseQuestion: "Sunrise question"
-        case .overrideQuestion: "Asking for an override"
+        case .lockedHeadline: String(localized: "On the lock", comment: "Voice line moment label.")
+        case .thirtyMinutes: String(
+                localized: "30 minutes before curfew",
+                comment: "Voice line moment label."
+            )
+        case .fifteenMinutes: String(
+                localized: "15 minutes before curfew",
+                comment: "Voice line moment label."
+            )
+        case .fiveMinutes: String(
+                localized: "5 minutes before curfew",
+                comment: "Voice line moment label."
+            )
+        case .lastMinute: String(
+                localized: "In the last minute",
+                comment: "Voice line moment label."
+            )
+        case .sunriseGreeting: String(
+                localized: "Sunrise greeting",
+                comment: "Voice line moment label."
+            )
+        case .sunriseQuestion: String(
+                localized: "Sunrise question",
+                comment: "Voice line moment label."
+            )
+        case .overrideQuestion: String(
+                localized: "Asking for an override",
+                comment: "Voice line moment label."
+            )
         }
     }
 }

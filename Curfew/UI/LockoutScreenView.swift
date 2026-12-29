@@ -2,91 +2,6 @@ import CurfewAtmosphere
 import CurfewKit
 import SwiftUI
 
-/// What the lock says right now, from the restriction status and the voice
-/// pack. Pure, so tests read the words without SwiftUI.
-struct LockScreenContent: Equatable {
-    let headline: String
-    let line: String?
-    let symbol: HorizonSymbol
-    let isLeadIn: Bool
-    /// One sentence for VoiceOver as the lock appears.
-    let accessibilitySummary: String
-
-    static func resolve(
-        status: RestRestrictionStatus, now: Date, leadMinutes: Int, voice: VoicePack
-    ) -> LockScreenContent {
-        switch status {
-        case .lockedUntil(let unlock):
-            let seconds = unlock.timeIntervalSince(now)
-            if leadMinutes > 0, seconds <= TimeInterval(leadMinutes) * 60 {
-                let minutes = Int((seconds / 60).rounded(.up))
-                return LockScreenContent(
-                    headline: voice.leadInHeadline, line: voice.unlocksIn(minutes: minutes),
-                    symbol: .sunrise, isLeadIn: true,
-                    accessibilitySummary: voice.leadInSummary(minutes: minutes)
-                )
-            }
-            return LockScreenContent(
-                headline: voice.lockedHeadline, line: voice.unlocksAt(unlock), symbol: .locked,
-                isLeadIn: false, accessibilitySummary: voice.lockedSummary(until: unlock)
-            )
-        case .stillLocked:
-            return LockScreenContent(
-                headline: voice.lockedHeadline, line: voice.unlockPassed, symbol: .locked,
-                isLeadIn: false, accessibilitySummary: voice.unlockPassed
-            )
-        case .unknown:
-            return LockScreenContent(
-                headline: voice.lockedHeadline, line: voice.unlockUnknown, symbol: .locked,
-                isLeadIn: false, accessibilitySummary: voice.unlockUnknown
-            )
-        case .released:
-            return LockScreenContent(
-                headline: voice.released, line: nil, symbol: .override, isLeadIn: false,
-                accessibilitySummary: voice.released
-            )
-        }
-    }
-}
-
-/// Accessibility-driven visual tuning for the lock screen.
-struct LockoutVisualConfiguration: Equatable {
-    /// When `false`, moves are replaced by short fades.
-    var animateBackground: Bool
-    /// When `true`, translucent panels switch to solid fills.
-    var usesSolidPanels: Bool
-
-    static func resolve(
-        reduceMotion: Bool,
-        reduceTransparency: Bool
-    ) -> LockoutVisualConfiguration {
-        LockoutVisualConfiguration(
-            animateBackground: !reduceMotion,
-            usesSolidPanels: reduceTransparency
-        )
-    }
-}
-
-/// The clock's numerals and day period, split so the period can sit small
-/// beside the numerals as in the prototype.
-enum LockClockText {
-    static func numerals(_ date: Date, locale: Locale = .autoupdatingCurrent) -> String {
-        var style = Date.FormatStyle.dateTime.hour(.defaultDigits(amPM: .omitted))
-            .minute(.twoDigits)
-        style.locale = locale
-        return date.formatted(style)
-    }
-
-    static func period(_ date: Date, locale: Locale = .autoupdatingCurrent) -> String? {
-        let template = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? ""
-        guard template.contains("a") else { return nil }
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.dateFormat = "a"
-        return formatter.string(from: date)
-    }
-}
-
 /// The lock, laid out like the prototype's `lock` phase: the clock centred
 /// in the sky, "That's the day." under it, the unlock line with the lock
 /// symbol, and one quiet text button on the ground, "Need to get back in?".
@@ -248,15 +163,24 @@ struct LockoutScreenView: View {
     }
 
     private func clock(_ layout: LockTextLayout) -> some View {
+        let segments = LockClockText.parts(now)
         let numerals = LockClockText.numerals(now)
-        var text = Text(numerals)
-            .font(.system(size: layout.clockSize, weight: .semibold, design: clockDesign))
-        if let period = LockClockText.period(now) {
-            text = text + Text(" ") + Text(period)
-                .font(.system(
-                    size: layout.clockSize * 0.28, weight: .semibold, design: clockDesign
-                ))
+        let periodFont = Font.system(
+            size: layout.clockSize * 0.28, weight: .semibold, design: clockDesign
+        )
+        let numeralFont = Font.system(
+            size: layout.clockSize,
+            weight: .semibold,
+            design: clockDesign
+        )
+        let text = segments.enumerated().reduce(Text("")) { partial, item in
+            let (index, segment) = item
+            let styled = segment.isPeriod
+                ? Text(segment.text)
+                .font(periodFont)
                 .foregroundStyle(SundownPalette.warmWhite.opacity(0.85))
+                : Text(segment.text).font(numeralFont)
+            return index == 0 ? styled : Text("\(partial) \(styled)")
         }
         return text
             .monospacedDigit()

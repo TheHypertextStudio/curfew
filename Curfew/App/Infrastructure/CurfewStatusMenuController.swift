@@ -12,10 +12,22 @@ enum StatusMenuCommand: Equatable {
 
     var title: String {
         switch self {
-        case .openCurfew: "Open Curfew"
-        case .pauseForToday: "Pause for today\u{2026}"
-        case .settings: "Settings\u{2026}"
-        case .quit: "Quit Curfew"
+        case .openCurfew: String(
+                localized: "Open Curfew",
+                comment: "Status menu command opening the main window."
+            )
+        case .pauseForToday: String(
+                localized: "Pause for today\u{2026}",
+                comment: "Status menu command pausing today's curfew."
+            )
+        case .settings: String(
+                localized: "Settings\u{2026}",
+                comment: "Status menu command opening Settings."
+            )
+        case .quit: String(
+                localized: "Quit Curfew",
+                comment: "Status menu command quitting the app."
+            )
         }
     }
 

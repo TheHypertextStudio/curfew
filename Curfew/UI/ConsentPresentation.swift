@@ -25,18 +25,36 @@ struct ConsentPresentation {
         }
         switch request.tool {
         case .requestExtension:
-            self.summary = "Extend this session by \(extensionMinutes) minutes."
+            self.summary = String(
+                localized: "Extend this session by \(extensionMinutes) minute(s).",
+                comment: "Consent preview summarizing an extension request."
+            )
             if extensionsRemaining <= 0 {
-                self.detail = "No extensions left this week."
+                self.detail = String(
+                    localized: "No extensions left this week.",
+                    comment: "Consent detail when extension budget is empty."
+                )
             } else {
                 self.detail = canRequestExtension
-                    ? "Uses one of your remaining weekly extensions."
-                    : "An extension is no longer available for this session."
+                    ? String(
+                        localized: "Uses one of your remaining weekly extensions.",
+                        comment: "Consent detail explaining extension cost."
+                    )
+                    : String(
+                        localized: "An extension is no longer available for this session.",
+                        comment: "Consent detail when extension is unavailable."
+                    )
             }
             self.canApprove = canRequestExtension && extensionsRemaining > 0
         case .requestOverride:
-            self.summary = "Overrides need your confirmation in Curfew."
-            self.detail = "Open the lockout screen to request an override."
+            self.summary = String(
+                localized: "Overrides need your confirmation in Curfew.",
+                comment: "Consent summary for override requests."
+            )
+            self.detail = String(
+                localized: "Open the lockout screen to request an override.",
+                comment: "Consent detail for override requests."
+            )
             self.canApprove = false
         case .setSchedule:
             self = Self.schedulePreview(args, schedule: schedule, pending: pendingScheduleChange)
@@ -44,8 +62,14 @@ struct ConsentPresentation {
     }
 
     private static let unavailable = ConsentPresentation(
-        summary: "This request can't be reviewed.",
-        detail: "Deny it and ask the assistant to send a new request.",
+        summary: String(
+            localized: "This request can't be reviewed.",
+            comment: "Fallback consent summary for invalid request."
+        ),
+        detail: String(
+            localized: "Deny it and ask the assistant to send a new request.",
+            comment: "Fallback consent detail for invalid request."
+        ),
         canApprove: false
     )
 
@@ -65,32 +89,68 @@ struct ConsentPresentation {
         guard let name = args["weekday"] as? String,
               let weekday = weekdays[name.lowercased()],
               let lockText = args["lock_time"] as? String,
-              let lock = minutes(lockText)
+              let lock = minutes(lockText),
+              let rule = proposedRule(args, current: schedule.rule(for: weekday), lock: lock)
         else { return .unavailable }
         let current = schedule.rule(for: weekday)
-        guard let rule = proposedRule(args, current: current, lock: lock)
-        else { return .unavailable }
         var proposed = schedule
         proposed.rules[weekday] = rule
-        let summary = rule.isDayOff ? "Make \(weekday.shortName) a day off."
-            : "\(weekday.shortName): lock at \(clock(lock)); unlock at \(clock(rule.unlockMinutes))"
-            + (rule.unlockMinutes <= lock ? " the next day." : ".")
+        let summary = scheduleSummary(weekday: weekday, rule: rule, lock: lock)
         let classification = SchedulePolicyEngine().classifyChange(from: schedule, to: proposed)
-        var detail = switch classification {
-        case .weaker: "This change waits at least 24 hours and until any active lockout ends."
-        case .stricter: "This change takes effect at the next midnight."
-        case .noChange: "This matches your current schedule."
-        }
-        detail += pendingDetail(
-            pending,
-            schedule: schedule,
-            proposed: proposed,
-            classification: classification
+        var detail = classificationDetail(classification) + pendingDetail(
+            pending, schedule: schedule, proposed: proposed, classification: classification
         )
         if current.mode != .time, !rule.isDayOff {
-            detail = "Switches this day to a time-based curfew. " + detail
+            let prefix = String(
+                localized: "Switches this day to a time-based curfew.",
+                comment: "Consent prefix when schedule mode switches to time."
+            )
+            detail = "\(prefix) \(detail)"
         }
         return ConsentPresentation(summary: summary, detail: detail, canApprove: true)
+    }
+
+    private static func scheduleSummary(weekday: Weekday, rule: DayRule, lock: Int) -> String {
+        let dayName = weekday.localizedShortName()
+        let lockClock = clock(lock)
+        let unlockClock = clock(rule.unlockMinutes)
+        if rule.isDayOff {
+            return String(
+                localized: "Make \(dayName) a day off.",
+                comment: "Consent summary making a weekday a day off."
+            )
+        }
+        if rule.unlockMinutes <= lock {
+            return String(
+                localized: "\(dayName): lock at \(lockClock); unlock at \(unlockClock) the next day.",
+                comment: "Consent summary for overnight schedule rule."
+            )
+        }
+        return String(
+            localized: "\(dayName): lock at \(lockClock); unlock at \(unlockClock).",
+            comment: "Consent summary for same-day schedule rule."
+        )
+    }
+
+    private static func classificationDetail(_ classification: ScheduleChangeClassification)
+        -> String {
+        switch classification {
+        case .weaker:
+            String(
+                localized: "This change waits at least 24 hours and until any active lockout ends.",
+                comment: "Consent detail for weaker schedule change."
+            )
+        case .stricter:
+            String(
+                localized: "This change takes effect at the next midnight.",
+                comment: "Consent detail for stricter schedule change."
+            )
+        case .noChange:
+            String(
+                localized: "This matches your current schedule.",
+                comment: "Consent detail for no-op schedule change."
+            )
+        }
     }
 
     private static func proposedRule(
@@ -132,12 +192,21 @@ struct ConsentPresentation {
         let discarded = Weekday.allCases.filter {
             pending.proposedSchedule.rule(for: $0) != schedule.rule(for: $0)
                 && pending.proposedSchedule.rule(for: $0) != proposed.rule(for: $0)
-        }.map(\.shortName).joined(separator: ", ")
+        }.map { $0.localizedShortName() }.formatted(.list(type: .and))
         var detail = classification == .noChange
-            ? " Cancels your pending schedule change."
-            : " Replaces your pending schedule change and restarts its waiting period."
+            ? " " + String(
+                localized: "Cancels your pending schedule change.",
+                comment: "Consent detail canceling pending schedule change."
+            )
+            : " " + String(
+                localized: "Replaces your pending schedule change and restarts its waiting period.",
+                comment: "Consent detail replacing pending schedule change."
+            )
         if !discarded.isEmpty {
-            detail += " Discards pending edits for \(discarded)."
+            detail += " " + String(
+                localized: "Discards pending edits for \(discarded).",
+                comment: "Consent detail listing discarded weekday edits."
+            )
         }
         return detail
     }

@@ -22,7 +22,7 @@ struct LocalizationIntegrityTests {
     func curfewKitCatalogExistsAndIsValid() throws {
         let catalogURL = Self.repoRoot
             .appendingPathComponent("CurfewKit/Sources/CurfewKit/Resources/Localizable.xcstrings")
-        try Self.validateCatalog(
+        try CatalogValidator.validate(
             at: catalogURL,
             sourceDirectory: Self.repoRoot.appendingPathComponent("CurfewKit/Sources/CurfewKit"),
             requireReferencedKeys: true
@@ -33,11 +33,66 @@ struct LocalizationIntegrityTests {
     func curfewWidgetCatalogExistsAndIsValid() throws {
         let catalogURL = Self.repoRoot
             .appendingPathComponent("CurfewWidget/Resources/Localizable.xcstrings")
-        try Self.validateCatalog(
+        try CatalogValidator.validate(
             at: catalogURL,
             sourceDirectory: Self.repoRoot.appendingPathComponent("CurfewWidget"),
             requireReferencedKeys: true
         )
+    }
+
+    @Test("Curfew app ships clean Localizable, InfoPlist, and AppShortcuts catalogs")
+    func curfewAppCatalogsExistAndAreValid() throws {
+        let appLocalizable = Self.repoRoot
+            .appendingPathComponent("Curfew/Resources/Localizable.xcstrings")
+        try CatalogValidator.validate(
+            at: appLocalizable,
+            sourceDirectory: Self.repoRoot.appendingPathComponent("Curfew"),
+            requireReferencedKeys: false,
+            rejectManualState: true
+        )
+
+        let infoPlist = Self.repoRoot
+            .appendingPathComponent("Curfew/Resources/InfoPlist.xcstrings")
+        try CatalogValidator.validate(
+            at: infoPlist,
+            sourceDirectory: Self.repoRoot.appendingPathComponent("Curfew"),
+            requireReferencedKeys: false,
+            rejectManualState: true
+        )
+        let infoData = try Data(contentsOf: infoPlist)
+        let infoRoot = try #require(
+            JSONSerialization.jsonObject(with: infoData) as? [String: Any]
+        )
+        let infoStrings = try #require(infoRoot["strings"] as? [String: Any])
+        for requiredKey in [
+            "CFBundleDisplayName",
+            "NSAccessibilityUsageDescription",
+            "NSAppleEventsUsageDescription",
+            "NSCalendarsFullAccessUsageDescription",
+            "NSCalendarsUsageDescription",
+            "NSCameraUsageDescription",
+            "NSLocalNetworkUsageDescription"
+        ] {
+            #expect(
+                infoStrings[requiredKey] != nil,
+                "Missing \(requiredKey) in InfoPlist.xcstrings"
+            )
+        }
+
+        let appShortcuts = Self.repoRoot
+            .appendingPathComponent("Curfew/Resources/AppShortcuts.xcstrings")
+        try CatalogValidator.validate(
+            at: appShortcuts,
+            sourceDirectory: Self.repoRoot.appendingPathComponent("Curfew/App/Intents"),
+            requireReferencedKeys: false,
+            rejectManualState: true
+        )
+        let shortcutsData = try Data(contentsOf: appShortcuts)
+        let shortcutsRoot = try #require(
+            JSONSerialization.jsonObject(with: shortcutsData) as? [String: Any]
+        )
+        let shortcutsStrings = try #require(shortcutsRoot["strings"] as? [String: Any])
+        #expect(shortcutsStrings.keys.contains { $0.contains("${applicationName}") })
     }
 
     @Test("CurfewKit resolves strings from Bundle.module")
@@ -68,10 +123,10 @@ struct LocalizationIntegrityTests {
         // Debug and Release configurations both appear after Info.plist markers or inside their
         // blocks.
         let debugBlock = try #require(
-            Self.buildConfigBlock(in: pbxproj, id: "CF5A0000000000000000000D")
+            CatalogValidator.buildConfigBlock(in: pbxproj, id: "CF5A0000000000000000000D")
         )
         let releaseBlock = try #require(
-            Self.buildConfigBlock(in: pbxproj, id: "CF5A0000000000000000000E")
+            CatalogValidator.buildConfigBlock(in: pbxproj, id: "CF5A0000000000000000000E")
         )
         #expect(screenSaverSections.count == 3)
         for block in [debugBlock, releaseBlock] {
@@ -147,100 +202,5 @@ struct LocalizationIntegrityTests {
             CopyDeck.weekSummary(daysHeld: 3, extensionsUsed: 2, overridesUsed: 1)
                 == "3/7 days with lockout, 2 extensions, 1 override this week."
         )
-    }
-
-    // MARK: - Catalog Validation Helpers
-
-    private static func buildConfigBlock(in pbxproj: String, id: String) -> String? {
-        guard let start = pbxproj.range(of: "\(id) /*"), let end = pbxproj.range(
-            of: "};",
-            range: start.upperBound ..< pbxproj.endIndex
-        ) else {
-            return nil
-        }
-        return String(pbxproj[start.lowerBound ..< end.upperBound])
-    }
-
-    private static func validateCatalog(
-        at catalogURL: URL,
-        sourceDirectory: URL,
-        requireReferencedKeys: Bool
-    ) throws {
-        let data = try Data(contentsOf: catalogURL)
-        let root = try #require(
-            JSONSerialization.jsonObject(with: data) as? [String: Any],
-            "Invalid JSON in \(catalogURL.lastPathComponent)"
-        )
-        #expect(root["sourceLanguage"] as? String == "en")
-        let strings = try #require(root["strings"] as? [String: Any])
-        #expect(!strings.isEmpty, "Catalog \(catalogURL.lastPathComponent) must not be empty")
-        #expect(strings[""] == nil, "Catalog \(catalogURL.lastPathComponent) has empty seed key")
-
-        let sources = requireReferencedKeys ? try swiftSourceContents(in: sourceDirectory) : ""
-
-        let pluralExempt: Set = [
-            "You can unlock in %d:%02d",
-            "%lld of %lld characters",
-            "%lld/7 days with lockout, %@, %@ this week."
-        ]
-        let integerPlaceholderRegex = try NSRegularExpression(
-            pattern: #"%(?:\d+\$)?(?:ll|l|h|hh)?[diu]"#
-        )
-
-        for (key, rawEntry) in strings {
-            guard let entry = rawEntry as? [String: Any] else { continue }
-            let extractionState = entry["extractionState"] as? String
-            #expect(
-                extractionState != "stale",
-                "Stale key '\(key)' in \(catalogURL.lastPathComponent)"
-            )
-            if requireReferencedKeys {
-                // Allow quoted key literal or prefix up to first placeholder for interpolated keys.
-                let needle = firstStaticFragment(of: key)
-                if !needle.isEmpty {
-                    #expect(
-                        sources.contains(needle),
-                        "Key '\(key)' not referenced under \(sourceDirectory.lastPathComponent)"
-                    )
-                }
-            }
-            let range = NSRange(key.startIndex ..< key.endIndex, in: key)
-            let hasIntPlaceholder = integerPlaceholderRegex.firstMatch(in: key, range: range) != nil
-            if hasIntPlaceholder, !pluralExempt.contains(key) {
-                let localizations = entry["localizations"] as? [String: Any]
-                let english = localizations?["en"] as? [String: Any]
-                let variations = english?["variations"] as? [String: Any]
-                let plural = variations?["plural"] as? [String: Any]
-                let message = "Key '\(key)' in \(catalogURL.lastPathComponent) lacks plural variations"
-                #expect(plural?["one"] != nil && plural?["other"] != nil, "\(message)")
-            }
-        }
-    }
-
-    private static func firstStaticFragment(of key: String) -> String {
-        guard let percent = key.range(of: "%") else { return key }
-        return String(key[key.startIndex ..< percent.lowerBound])
-    }
-
-    private static func swiftSourceContents(in directory: URL) throws -> String {
-        let enumerator = FileManager.default.enumerator(
-            at: directory,
-            includingPropertiesForKeys: nil
-        )
-        var chunks: [String] = []
-        while let url = enumerator?.nextObject() as? URL {
-            guard url.pathExtension == "swift" else { continue }
-            let raw = try String(contentsOf: url, encoding: .utf8)
-            let joined = raw.replacingOccurrences(of: "\\\n", with: "")
-                .replacingOccurrences(of: #"\u{201C}"#, with: "\u{201C}")
-                .replacingOccurrences(of: #"\u{201D}"#, with: "\u{201D}")
-            let collapsed = joined.replacingOccurrences(
-                of: #"\s+"#,
-                with: " ",
-                options: .regularExpression
-            )
-            chunks.append(collapsed)
-        }
-        return chunks.joined(separator: "\n")
     }
 }
