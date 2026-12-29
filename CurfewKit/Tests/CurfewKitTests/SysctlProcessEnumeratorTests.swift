@@ -10,7 +10,8 @@ import Testing
 struct SysctlProcessEnumeratorTests {
     /// A table that grows by `growth` entries between every sizing and read,
     /// for the first `growingReads` reads.
-    private final class GrowingTable {
+    /// Single-threaded test fixture mutated synchronously inside one test.
+    private final class GrowingTable: @unchecked Sendable {
         var entries: [(pid: Int32, name: String)]
         let growth: Int
         var growingReads: Int

@@ -4,7 +4,7 @@ import Darwin
 import Foundation
 
 struct AccountCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "account",
         abstract: "Show this Mac's Curfew account connection or connect it over SSH.",
         subcommands: [AccountStatusCommand.self, AccountEnrollCommand.self],
@@ -13,7 +13,7 @@ struct AccountCommand: ParsableCommand {
 }
 
 struct AccountStatusCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "status",
         abstract: "Show whether this Mac is connected to a Curfew account."
     )
@@ -71,7 +71,7 @@ struct AccountStatusCommand: ParsableCommand {
 /// the command hands the terminal to the app bundled with it (`--ssh-enroll`)
 /// instead of reimplementing any of it. The running app adopts the result.
 struct AccountEnrollCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "enroll",
         abstract: "Connect this Mac to a Curfew account from an interactive terminal.",
         discussion: """

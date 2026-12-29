@@ -76,7 +76,7 @@ public struct CommitmentTimeGoal: Codable, Equatable {
         }
     }
 
-    public enum Evaluation: Equatable {
+    public enum Evaluation: Equatable, Sendable {
         case inactive
         case unavailable(shouldRestrict: Bool)
         case measured(elapsedMilliseconds: Int, shouldRestrict: Bool)

@@ -3,7 +3,7 @@ import CurfewKit
 import Foundation
 
 struct LimitsSetCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "set",
         abstract: "Change how many extensions and overrides you get each week, and how long each lasts.",
         discussion: """
@@ -85,7 +85,7 @@ struct LimitsSetCommand: ParsableCommand {
 /// Withdraws waiting raises, keeping each value in force, as the Keep button
 /// beside a waiting limit does in Curfew Settings.
 struct LimitsCancelCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "cancel",
         abstract: "Withdraw waiting raises and keep the limits in force."
     )

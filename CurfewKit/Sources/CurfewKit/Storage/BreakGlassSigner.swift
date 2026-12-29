@@ -97,11 +97,11 @@ private extension ISO8601DateFormatter {
     /// Single formatter reused across sign and verify so the wire string is
     /// stable. Fractional seconds are excluded on purpose — they would not
     /// survive the JSON round-trip identically.
-    static let curfewBreakGlass: ISO8601DateFormatter = {
+    static var curfewBreakGlass: ISO8601DateFormatter {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         return formatter
-    }()
+    }
 }
 
 private extension Data {

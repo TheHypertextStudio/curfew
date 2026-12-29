@@ -8,7 +8,7 @@ struct OverrideCommand: ParsableCommand {
     on the lockout screen. For emergency shutdown recovery, see curfew-ctl break-glass --help.
     """
 
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "override",
         abstract: "Show how to request an override in the Curfew app."
     )

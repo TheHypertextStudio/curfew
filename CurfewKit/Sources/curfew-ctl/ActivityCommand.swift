@@ -7,7 +7,7 @@ import Foundation
 struct ActivityCommand: ParsableCommand {
     /// ArgumentParser command metadata — name, short abstract, and
     /// usage. Read by the parent `curfew-ctl` to build its help output.
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "activity",
         abstract: "Show recent activity, including early unlocks from your other devices."
     )

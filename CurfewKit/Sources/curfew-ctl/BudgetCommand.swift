@@ -5,7 +5,7 @@ import Foundation
 /// The older name for `limits show`, kept so existing scripts still work.
 /// It also owns the persisted usage counters both commands report.
 struct BudgetCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "budget",
         abstract: "Show weekly limits and what remains (same as limits show)."
     )

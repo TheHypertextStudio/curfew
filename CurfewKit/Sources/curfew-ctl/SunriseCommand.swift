@@ -3,7 +3,7 @@ import CurfewKit
 import Foundation
 
 struct SunriseCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "sunrise",
         abstract: "Inspect or update morning Sunrise and wake settings.",
         subcommands: [
@@ -16,7 +16,7 @@ struct SunriseCommand: ParsableCommand {
 }
 
 struct SunriseShowCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "show",
         abstract: "Show current Sunrise and wake settings."
     )
@@ -109,7 +109,7 @@ struct SunriseShowCommand: ParsableCommand {
 }
 
 struct SunriseSetCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "set",
         abstract: "Update Sunrise, wake timing, battery behavior, or morning shortcut."
     )

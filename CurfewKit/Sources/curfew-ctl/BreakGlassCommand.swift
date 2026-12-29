@@ -19,7 +19,7 @@ import Foundation
 /// It does not unlock the display and it does not shorten the curfew. Standing
 /// enforcement's *consequences* down is not the same as ending enforcement.
 struct BreakGlassCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "break-glass",
         abstract: "Emergency release: suspend app termination and shutdown for this lockout.",
         discussion: """

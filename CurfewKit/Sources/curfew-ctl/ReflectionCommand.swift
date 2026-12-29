@@ -5,7 +5,7 @@ import Foundation
 /// Prints recorded reflections (morning intent / evening retrospective) from
 /// the local log. Read-only — reflections are authored in the app.
 struct ReflectionCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "reflections",
         abstract: "Show recorded Sunrise and evening reflections."
     )

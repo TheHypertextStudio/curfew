@@ -8,7 +8,7 @@ import Foundation
 /// A person at a terminal acts directly: these commands ignore the assistant
 /// setting and never pass through the assistant approval queue.
 struct TodayCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "today",
         abstract: "Name or tick today's one thing, take more time, or lock now.",
         subcommands: [
@@ -20,7 +20,7 @@ struct TodayCommand: ParsableCommand {
 }
 
 struct TodayOneThingCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "one-thing",
         abstract: "Show, name, or tick today's one thing."
     )
@@ -118,7 +118,7 @@ struct TodayOneThingCommand: ParsableCommand {
 }
 
 struct TodayMoreTimeCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "more-time",
         abstract: "Take one of this week's extensions, as Today's More time does."
     )
@@ -166,7 +166,7 @@ struct TodayMoreTimeCommand: ParsableCommand {
 /// hard to take back, since ending a lock early needs an override on the
 /// lock screen, so it asks first unless --yes says the person already did.
 struct TodayLockCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "lock",
         abstract: "Call it a day: lock this Mac now until the scheduled unlock.",
         discussion: "Asks for confirmation. Ending the lock early takes an override in Curfew."

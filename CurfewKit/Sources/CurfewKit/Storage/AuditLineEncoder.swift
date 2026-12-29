@@ -42,7 +42,7 @@ enum AuditJSON {
 /// see the local hour the user actually experienced, and the offset is also
 /// the only on-disk evidence of a timezone change mid-window.
 public enum AuditTimestamp {
-    private static let formatter: ISO8601DateFormatter = {
+    private static var formatter: ISO8601DateFormatter {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [
             .withFullDate,
@@ -55,7 +55,7 @@ public enum AuditTimestamp {
         ]
         formatter.timeZone = TimeZone.current
         return formatter
-    }()
+    }
 
     private static let lock = NSLock()
 

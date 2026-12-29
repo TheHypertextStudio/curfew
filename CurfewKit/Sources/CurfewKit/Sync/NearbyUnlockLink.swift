@@ -42,7 +42,8 @@ public final class NearbyUnlockLink {
     /// Devices repeat a record for hours, and checking one can ask the account service.
     static let retryInterval: TimeInterval = 30
 
-    private let carrier: any NearbyUnlockCarrying
+    // `deinit` hops onto `@MainActor` to call `close()`; no other nonisolated access exists.
+    private nonisolated(unsafe) let carrier: any NearbyUnlockCarrying
     private let now: () -> Date
     private var accountRootKey: Data?
     private var offer: (record: Data, ends: Date)?
@@ -65,7 +66,8 @@ public final class NearbyUnlockLink {
 
     deinit {
         sendingTask?.cancel()
-        carrier.close()
+        let closingCarrier = carrier
+        Task { @MainActor in closingCarrier.close() }
     }
 
     public var isRunning: Bool {

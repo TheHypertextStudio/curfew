@@ -2,8 +2,8 @@ import Foundation
 
 /// Records identities and verifier authority for explicitly activated windows.
 /// Reserving an identity does not itself enable or synchronize restrictions.
-public final class CommitmentOccurrenceStore {
-    public struct Occurrence: Codable, Equatable {
+public final class CommitmentOccurrenceStore: Sendable {
+    public struct Occurrence: Codable, Equatable, Sendable {
         public let occurrenceID: UUID
         public let conditionID: UUID
         public let goalID: UUID

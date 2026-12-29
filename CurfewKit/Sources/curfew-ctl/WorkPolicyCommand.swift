@@ -9,7 +9,7 @@ import Foundation
 /// so it reflects the Docket task and grants the reducer settled on rather
 /// than a recomputation that could disagree with the browser.
 struct WorkPolicyCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "policy",
         abstract: "Show the browser work policy: mappings, current task, and allowed sites."
     )

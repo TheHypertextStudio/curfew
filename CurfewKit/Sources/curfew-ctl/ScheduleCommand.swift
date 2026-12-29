@@ -3,7 +3,7 @@ import CurfewKit
 import Foundation
 
 struct ScheduleCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "schedule",
         abstract: "Inspect or change saved weekly rules.",
         subcommands: [
@@ -52,7 +52,7 @@ struct ScheduleCommand: ParsableCommand {
 }
 
 struct ScheduleShowCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "show",
         abstract: "Show saved weekly rules and whether automatic scheduling is enabled."
     )

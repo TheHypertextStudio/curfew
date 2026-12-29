@@ -2,7 +2,7 @@ import Foundation
 
 /// Injectable network boundary. Only the app adapter owns the Foundation socket.
 @MainActor
-public protocol AccountSyncSocketConnection: AnyObject {
+public protocol AccountSyncSocketConnection: AnyObject, Sendable {
     var accessToken: String { get }
     var closeReason: String? { get }
     var failureStatusCode: Int? { get }

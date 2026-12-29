@@ -3,7 +3,7 @@ import CurfewKit
 import Foundation
 
 struct LimitsCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "limits",
         abstract: "Inspect or change weekly extension and override limits.",
         subcommands: [LimitsShowCommand.self, LimitsSetCommand.self, LimitsCancelCommand.self],
@@ -12,7 +12,7 @@ struct LimitsCommand: ParsableCommand {
 }
 
 struct LimitsShowCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "show",
         abstract: "Show weekly limits, what remains this week, and any waiting raise."
     )

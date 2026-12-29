@@ -7,7 +7,7 @@ import Foundation
 /// ``JournalDayBuilder`` the app's Journal and Today use, so the terminal and
 /// the app never disagree about how a day ended.
 struct JournalCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "journal",
         abstract: "Show or export the Journal: how each day ended and what it was for.",
         subcommands: [JournalShowCommand.self, JournalExportCommand.self],
@@ -56,7 +56,7 @@ struct JournalRange: ParsableArguments {
 }
 
 struct JournalShowCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "show",
         abstract: "Show recent Journal days. Defaults to the last seven days."
     )
@@ -85,7 +85,7 @@ struct JournalShowCommand: ParsableCommand {
 }
 
 struct JournalExportCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "export",
         abstract: "Export Journal days as CSV or JSON. Defaults to the last 30 days.",
         discussion: "Prints to standard output unless --output names a new file."
