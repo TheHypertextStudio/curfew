@@ -83,7 +83,7 @@ struct JournalView: View {
         .background(JournalStyle.page.ignoresSafeArea())
         .toolbar { toolbar(screen: screen) }
         .background(JournalRefreshTrigger(reload: reload))
-        .onAppear(perform: reload)
+        .task { reload() }
         .sheet(isPresented: $isEditingPrompts) {
             JournalPromptsSheet()
                 .environment(model)

@@ -164,7 +164,7 @@ struct SettingsView: View {
         ForEach(sections) { section in
             Label {
                 Text(section.title)
-                    .font(.system(size: 13))
+                    .sundownFont(.body, size: 13)
                     .lineLimit(1)
             } icon: {
                 SettingsTile(systemImage: section.icon, tint: section.tileTint, size: 20)

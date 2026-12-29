@@ -67,7 +67,7 @@ struct GettingStartedWarningLine: View {
                     .offset(x: place - 16, y: 2)
                 }
                 Image(systemName: "moon.fill")
-                    .font(.system(size: 14))
+                    .sundownFont(.body, size: 14)
                     .offset(x: width + 6, y: 0)
             }
         }

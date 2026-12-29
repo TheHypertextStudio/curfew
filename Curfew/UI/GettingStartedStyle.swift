@@ -228,7 +228,7 @@ struct GettingStartedChipStyle: ToggleStyle {
 struct GettingStartedStepButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15, weight: .semibold))
+            .sundownFont(.button, size: 15)
             .frame(width: 36, height: 36)
             .foregroundStyle(GettingStartedPalette.ink)
             .background(

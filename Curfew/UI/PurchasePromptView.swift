@@ -44,7 +44,7 @@ struct PurchasePromptView: View {
         Section {
             HStack(spacing: 12) {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 20))
+                    .sundownFont(.title, size: 20)
                     .foregroundStyle(CurfewTheme.mutedInk)
 
                 VStack(alignment: .leading, spacing: 4) {
