@@ -44,10 +44,15 @@ struct RestDisplay: Equatable {
 final class RestWindowStore {
     /// Fades `window` out over `duration` seconds, then calls `completion`.
     typealias Fade = @MainActor (NSWindow, TimeInterval, @escaping @MainActor () -> Void) -> Void
+    /// Morphs `window` down into `target` over `duration` seconds, then calls `completion`.
+    typealias MorphLeave = @MainActor (
+        NSWindow, RestWindowMorphTarget, TimeInterval, @escaping @MainActor () -> Void
+    ) -> Void
 
     private var spaces: SpaceWindows<CGDirectDisplayID, NSWindow>
     private var departing: [ObjectIdentifier: NSWindow] = [:]
     private let fade: Fade
+    private let morphLeave: MorphLeave
     private let isOnActiveSpace: (NSWindow) -> Bool
 
     /// A window that is not on screen yet counts as on the active Space,
@@ -55,9 +60,11 @@ final class RestWindowStore {
     /// from being made again before the coordinator shows it.
     init(
         fade: @escaping Fade = RestWindowStore.animateAlpha,
+        morphLeave: @escaping MorphLeave = RestWindowTransition.animateLeave,
         isOnActiveSpace: @escaping (NSWindow) -> Bool = { !$0.isVisible || $0.isOnActiveSpace }
     ) {
         self.fade = fade
+        self.morphLeave = morphLeave
         self.isOnActiveSpace = isOnActiveSpace
         self.spaces = SpaceWindows(isOnActiveSpace: isOnActiveSpace)
     }
@@ -95,19 +102,28 @@ final class RestWindowStore {
         }
     }
 
-    /// Fades every window to the desktop, then orders it out.
-    func leave(duration: TimeInterval) {
-        for window in spaces.removeAll() {
-            let key = ObjectIdentifier(window)
-            departing[key] = window
-            // The lock has been released; the fading scene must not hold input.
-            window.ignoresMouseEvents = true
-            fade(window, duration) { [weak self] in
-                window.orderOut(nil)
-                window.alphaValue = 1
-                self?.departing.removeValue(forKey: key)
+    /// Fades every window to the desktop (or morphs the display holding
+    /// `morphTarget`), then orders each window out.
+    func leave(duration: TimeInterval, morphTarget: RestWindowMorphTarget? = nil) {
+        for id in spaces.keys {
+            for window in spaces.windows(for: id) {
+                let key = ObjectIdentifier(window)
+                departing[key] = window
+                // The lock has been released; the departing scene must not hold input.
+                window.ignoresMouseEvents = true
+                let complete: @MainActor () -> Void = { [weak self] in
+                    window.orderOut(nil)
+                    window.alphaValue = 1
+                    self?.departing.removeValue(forKey: key)
+                }
+                if let morphTarget, morphTarget.displayID == id {
+                    morphLeave(window, morphTarget, duration, complete)
+                } else {
+                    fade(window, duration, complete)
+                }
             }
         }
+        _ = spaces.removeAll()
     }
 
     /// Fits every window to its display and gives each display a window on

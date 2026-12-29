@@ -49,3 +49,23 @@ zero spatial movement or scaling.
    open under `build/screenshots/curfew-motion-*.png`. `CurfewMotionTests`
    verifies Reduce Motion behavior, `HorizonHush.lerp` continuity, and
    deterministic `LockScene` settling.
+
+## Window ↔ Lockout morph
+
+When Curfew's main window is open, visible, unminimized, on the active Space,
+and showing `Today`, `RestWindowTransition` in
+`Curfew/App/Infrastructure/RestWindowTransition.swift` bridges the covering
+`OverlayPanel` and the `Today` window with a GPU-composited `CAShapeLayer`
+rounded-rect mask:
+
+- **Lock entry (`animateArrive`)**: expands the covering window mask outward
+  from the `Today` window's display-local frame (`cornerRadius: 16`) over
+  `0.38 s`, then restores opaque `.black` backing.
+- **Unlock (`animateLeave`)**: releases focus and mouse events immediately at
+  `t = 0`, flips the departing covering window to non-opaque `.clear`, shrinks
+  the mask down to the `Today` window's frame over `min(duration, 0.42) s`,
+  crossfades opacity over the final 42%, and orders the window out.
+- **Fallback**: when Reduce Motion is enabled, or when no eligible `Today`
+  window sits on that display (including `Schedule`, `Journal`, minimized, or
+  off-Space windows), `RestWindowStore` runs the standard alpha fade instead.
+  Secondary displays always fade independently.

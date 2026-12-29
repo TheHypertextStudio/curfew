@@ -173,6 +173,10 @@ struct MainWindowView: View {
         }
         .onAppear {
             model.appRouter.registerSettingsOpener { openSettings() }
+            model.activeWorkspaceSection = selectedSection
+        }
+        .onChange(of: selectedSection) { _, next in
+            model.activeWorkspaceSection = next
         }
         // Bridges `requestWorkspaceNavigation(to:)` (e.g. Getting Started's
         // "Open Schedule" step) into this window's own sidebar selection.

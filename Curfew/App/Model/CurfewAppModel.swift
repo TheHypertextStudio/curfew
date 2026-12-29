@@ -88,6 +88,10 @@ final class CurfewAppModel: NSObject {
     /// lockout screen.
     var isOverrideComposerVisible = false
 
+    /// Tracks which section the main workspace window is showing so the
+    /// Window ↔ Lockout morph runs only when `Today` sits underneath.
+    var activeWorkspaceSection: MainWorkspaceSection = .today
+
     /// Time the current override request entered its cooling-off period.
     var overrideRequestedAt: Date?
 
