@@ -57,9 +57,26 @@ extension CurfewAppModel {
     /// not re-prompt. Called from `completeInitialization`. One fetch covers
     /// both gates.
     func seedReflectionGatesResolvedToday() {
-        let dayStart = Calendar.current.startOfDay(for: currentTime)
-        for reflection in reflectionState.recorder.reflections(in: dayStart ... currentTime) {
-            reflectionState.gatesResolvedToday.insert(reflection.gate)
+        let calendar = Calendar.current
+        let journal = JournalCalendar(calendar: calendar)
+        let morningDay = journal.workingDay(forMorning: currentTime)
+        let eveningDay = journal.workingDay(forEvening: currentTime)
+        let lookback = min(morningDay, eveningDay)
+        for reflection in reflectionState.recorder.reflections(in: lookback ... currentTime) {
+            switch reflection.gate {
+            case .morning:
+                if calendar.isDate(
+                    journal.workingDay(forMorning: reflection.timestamp), inSameDayAs: morningDay
+                ) {
+                    reflectionState.gatesResolvedToday.insert(.morning)
+                }
+            case .evening:
+                if calendar.isDate(
+                    journal.workingDay(forEvening: reflection.timestamp), inSameDayAs: eveningDay
+                ) {
+                    reflectionState.gatesResolvedToday.insert(.evening)
+                }
+            }
         }
     }
 
@@ -142,14 +159,31 @@ extension CurfewAppModel {
         }
 
         if reflectionConfiguration.eveningEnabled,
-           previousPhase != .locked, state.phase == .locked,
-           !reflectionState.gatesResolvedToday.contains(.evening),
-           state.lockDate == nil || state.lockDate != reflectionState.eveningLockDate {
-            reflectionState.eveningLockDate = state.lockDate
-            reflectionState.eveningDraft = ReflectionDraft(
-                prompts: reflectionConfiguration.eveningPrompts
-            )
-            reflectionState.isEveningReflectionPending = true
+           previousPhase != .locked, state.phase == .locked {
+            let journal = JournalCalendar(calendar: .current)
+            let targetDay = journal.workingDay(forEvening: state.lockDate ?? currentTime)
+            let draftDay = reflectionState.eveningLockDate.map {
+                journal.workingDay(forEvening: $0)
+            }
+            let sameWorkingNight = draftDay == targetDay
+            let preservesDraft = sameWorkingNight
+                && reflectionState.eveningDraft.hasMeaningfulContent
+            if !preservesDraft,
+               !reflectionState.gatesResolvedToday.contains(.evening),
+               state.lockDate == nil || state.lockDate != reflectionState.eveningLockDate {
+                reflectionState.eveningLockDate = state.lockDate
+                reflectionState.eveningDraft = ReflectionDraft(
+                    prompts: reflectionConfiguration.eveningPrompts
+                )
+                reflectionState.isEveningReflectionPending = true
+            }
+        } else if previousPhase == .locked,
+                  state.phase == .working || state.phase == .dayOff,
+                  !isTemporaryRestRelease,
+                  !reflectionState.eveningDraft.hasMeaningfulContent {
+            // Clear untouched evening forms on unlock so stale pending state
+            // never lingers into the next night.
+            reflectionState.isEveningReflectionPending = false
         }
 
         // Leaving the working window with the sunrise overlay still up (e.g.
@@ -202,8 +236,7 @@ extension CurfewAppModel {
     func saveReflection(gate: ReflectionGate, answers: [ReflectionAnswer]) {
         guard isReflectionPending(gate) else { return }
         let reflection = Reflection(
-            timestamp: gate == .evening ? reflectionState
-                .eveningLockDate ?? currentTime : currentTime,
+            timestamp: gate == .evening ? eveningAnchorDate : currentTime,
             gate: gate,
             answers: answers
         )
@@ -239,8 +272,7 @@ extension CurfewAppModel {
     func resolveReflectionGate(_ gate: ReflectionGate) {
         // An evening draft belongs to its lock occurrence, even when resolved
         // after midnight. Its journal timestamp and suppression share that day.
-        let occurrence = gate == .evening ? reflectionState
-            .eveningLockDate ?? currentTime : currentTime
+        let occurrence = gate == .evening ? eveningAnchorDate : currentTime
         if Calendar.current.isDate(occurrence, inSameDayAs: currentTime) {
             reflectionState.gatesResolvedToday.insert(gate)
         }
@@ -250,6 +282,11 @@ extension CurfewAppModel {
             reflectionState.isDaybreakPresented = false
         case .evening:
             reflectionState.isEveningReflectionPending = false
+            // Refresh Sunrise pages so a newly saved "left for next time" note
+            // from carryover appears right away on the waiting morning gate.
+            if reflectionState.isDaybreakPresented, state.phase == .working {
+                prepareSunriseGate(pages: currentSunrisePages())
+            }
         }
         // Closing a form must take its scene down immediately, including while
         // enforcement is disarmed and no enforcement tick will run.

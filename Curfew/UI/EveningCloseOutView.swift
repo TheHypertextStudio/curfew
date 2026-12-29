@@ -48,7 +48,6 @@ struct EveningCloseOut: Equatable {
 struct EveningReflectionCard: View {
     @Environment(CurfewAppModel.self) private var model
     let usesSolidPanels: Bool
-    @State private var closeOut: EveningCloseOut?
     @Environment(\.eveningOneThingPreview) private var previewOneThing
 
     private var voice: VoicePack {
@@ -56,7 +55,11 @@ struct EveningReflectionCard: View {
     }
 
     var body: some View {
-        let closeOut = closeOut ?? EveningCloseOut(oneThing: nil)
+        let draft = model.reflectionDraft(for: .evening)
+        let closeOut = EveningCloseOut(
+            oneThing: previewOneThing ?? draft.oneThingText,
+            oneThingDone: draft.oneThingDone
+        )
         VStack(alignment: .leading, spacing: CurfewSpacing.large) {
             VStack(alignment: .leading, spacing: CurfewSpacing.xSmall) {
                 Text(voice.closeOutTitle)
@@ -67,26 +70,24 @@ struct EveningReflectionCard: View {
             }
             if let oneThing = closeOut.oneThing {
                 OneThingQuestion(
-                    voice: voice, oneThing: oneThing, answer: closeOut.oneThingDone
+                    voice: voice, oneThing: oneThing, answer: draft.oneThingDone
                 ) { done in
-                    var next = closeOut
-                    next.oneThingDone = done
-                    self.closeOut = next
+                    draft.oneThingDone = done
                 }
             }
             ReflectionFormView(
-                draft: model.reflectionDraft(for: .evening),
+                draft: draft,
                 submitLabel: voice.closeOutSave,
                 skipLabel: voice.closeOutSkip,
                 usesSolidPanels: usesSolidPanels,
                 emptyTitle: voice.noQuestionsTitle,
                 emptyDetail: voice.noQuestionsDetail,
-                extraAnswerGiven: closeOut.oneThingDone != nil,
+                extraAnswerGiven: draft.oneThingDone != nil,
                 onSubmit: { answers in
                     model.saveEveningCloseOut(answers: answers, closeOut: closeOut)
                 },
                 onSkip: {
-                    model.saveEveningCloseOut(answers: [], closeOut: closeOut)
+                    model.skipReflection(gate: .evening)
                 }
             )
         }
@@ -98,9 +99,16 @@ struct EveningReflectionCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(voice.closeOutTitle)
         .onAppear {
-            // Read the log once; the card must not query it every tick.
-            if self.closeOut == nil {
-                self.closeOut = EveningCloseOut(oneThing: previewOneThing ?? model.eveningOneThing)
+            // Seed the draft once from the Journal log without overwriting a
+            // choice the user already made on this or another display.
+            guard draft.oneThingText == nil else { return }
+            if let previewOneThing {
+                draft.oneThingText = previewOneThing
+            } else if let status = model.eveningOneThingStatus {
+                draft.oneThingText = status.text
+                if draft.oneThingDone == nil {
+                    draft.oneThingDone = status.done
+                }
             }
         }
     }

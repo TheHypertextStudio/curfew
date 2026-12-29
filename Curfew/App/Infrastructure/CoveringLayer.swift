@@ -301,7 +301,11 @@ extension CoveringLayer {
     }
 
     func displaysHidden() {
-        reconcileVisibility()
+        // Force a fresh reveal on wake even when willSleep fires before
+        // CGDisplayIsAsleep flips true, preventing a stale pre-sleep frame.
+        for presentation in displayStates.values {
+            presentation.isVisible = false
+        }
     }
 
     func displaysWoke() {

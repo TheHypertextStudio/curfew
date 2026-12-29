@@ -213,11 +213,11 @@ enum CurfewBeatResolver {
             ))
             return inputs.isHandoffAmbient ? .ambient(night) : night
         }
-        if inputs.isDaybreakPresented, inputs.phase == .working {
-            return .sunrise(inputs.sunrise)
-        }
         if isCarryingEvening(inputs) {
             return .evening(EveningCarryover(restriction: inputs.restriction))
+        }
+        if inputs.isDaybreakPresented, inputs.phase == .working {
+            return .sunrise(inputs.sunrise)
         }
         if inputs.presentsEnforcement, inputs.phase == .warning {
             let dusk = DuskBeat(
