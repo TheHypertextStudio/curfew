@@ -63,6 +63,7 @@ final class CoveringLayer {
         self.environment = environment
         self.windows = RestWindowStore(
             fade: environment.fade,
+            morphLeave: environment.morphLeave,
             isOnActiveSpace: environment.isOnActiveSpace
         )
     }
@@ -91,6 +92,7 @@ final class CoveringLayer {
     }
 
     func show(_ beat: CurfewBeat, model: CurfewAppModel) {
+        let wasCovering = self.beat.isCovering
         self.beat = beat
         self.model = model
         if stagePresentation.beat != beat {
@@ -102,8 +104,13 @@ final class CoveringLayer {
         for id in displayStates.keys where !connected.contains(id) {
             displayStates.removeValue(forKey: id)
         }
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let arriveTarget: RestWindowMorphTarget? = (
+            !wasCovering && beat.scene.isCurfew && model.activeWorkspaceSection == .today
+        ) ? environment.mainWindowMorphTarget(reduceMotion) : nil
         // A window made while another is being typed in waits its turn.
         let keyboardIsTaken = hasKeyWindow
+        var arrivingWindows: [(NSWindow, RestWindowMorphTarget)] = []
         windows.reconcile(displays: displays) { display in
             let window = OverlayWindowReconciler.makeDaybreakWindow(
                 frame: display.frame,
@@ -122,10 +129,16 @@ final class CoveringLayer {
                 model: model, display: presentation(for: display.id), scene: scene,
                 presentation: stagePresentation, input: (window as? OverlayPanel)?.input
             )
+            if let arriveTarget, arriveTarget.displayID == display.id {
+                arrivingWindows.append((window, arriveTarget))
+            }
             return window
         }
         for window in windows.windows.values where !environment.isOnScreen(window) {
             environment.orderFront(window)
+        }
+        for (window, target) in arrivingWindows {
+            environment.morphArrive(window, target, RestWindowTransition.arriveDuration)
         }
         engageInput(for: beat, model: model)
         reconcileVisibility()
@@ -135,6 +148,7 @@ final class CoveringLayer {
     /// Release fades the scene to the desktop before the windows go, in a
     /// short fade under Reduce Motion. Focus and input return at once.
     func hide() {
+        let isShowingToday = model?.activeWorkspaceSection == .today
         focus.release()
         coverage.release()
         model = nil
@@ -142,8 +156,13 @@ final class CoveringLayer {
         logInput()
         if let scene, !windows.windows.isEmpty {
             let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            let morphTarget = isShowingToday
+                ? environment.mainWindowMorphTarget(reduceMotion) : nil
             scene.release(at: Date(), reduceMotion: reduceMotion)
-            windows.leave(duration: LockSceneTimeline.leavingDuration(reduceMotion: reduceMotion))
+            windows.leave(
+                duration: LockSceneTimeline.leavingDuration(reduceMotion: reduceMotion),
+                morphTarget: morphTarget
+            )
         } else {
             windows.removeAll()
         }
