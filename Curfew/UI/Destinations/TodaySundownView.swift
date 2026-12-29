@@ -28,13 +28,18 @@ struct TodaySundownView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            // Drawn over the same area as the text, so the sky is quieted
-            // exactly behind it; the extension effect carries it on beneath
-            // the system sidebar.
-            HorizonSkyView(
-                today: horizon, isDayRunning: isDayRunning, palette: palette,
-                metrics: TodayMetrics.window
-            )
+            // Drawn full-bleed so the stepped sky fills the entire Today
+            // canvas down to the bottom edge without a dark ground bar; the
+            // extension effect carries it beneath the system sidebar.
+            GeometryReader { proxy in
+                let skySize = Self.skySize(for: proxy.size)
+                HorizonSkyView(
+                    today: horizon, isDayRunning: isDayRunning, palette: palette,
+                    metrics: TodayMetrics.window
+                )
+                .frame(width: skySize.width, height: skySize.height)
+            }
+            .clipped()
             .backgroundExtensionEffect()
             .ignoresSafeArea(.container, edges: .vertical)
             GeometryReader { proxy in
@@ -53,10 +58,18 @@ struct TodaySundownView: View {
         .animation(.easeOut(duration: 0.4), value: showAccessibilityWarning)
     }
 
+    /// The full Horizon canvas tall enough that the horizon line falls on the
+    /// window's bottom edge, leaving only stepped sky across Today.
+    static func skySize(for visibleSize: CGSize) -> CGSize {
+        CGSize(
+            width: visibleSize.width,
+            height: visibleSize.height / (1 - HorizonGeometry.horizon)
+        )
+    }
+
     private func layout(in size: CGSize) -> some View {
-        let metrics = TodayMetrics.window(size)
-        let skyHeight = size.height * (1 - HorizonGeometry.horizon)
-        return VStack(spacing: 0) {
+        let metrics = TodayMetrics.window(Self.skySize(for: size))
+        return ZStack {
             TodayHero(
                 presentation: presentation, metrics: metrics, voice: voice,
                 holdDuration: holdDuration, onTurnOn: onTurnOn, onMoreTime: onMoreTime,
@@ -64,28 +77,25 @@ struct TodaySundownView: View {
             )
             .padding(.bottom, metrics.actionsToHorizon)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .frame(height: skyHeight)
 
-            Group {
-                if presentation.showsOneThing {
-                    OneThingView(
-                        oneThing: oneThing, size: metrics.oneThing, voice: voice,
-                        onDone: onOneThingDone, onSave: onSaveOneThing
-                    )
-                    .frame(maxWidth: metrics.groundWidth)
-                    .accessibilitySortPriority(2)
-                }
+            if presentation.showsOneThing {
+                OneThingView(
+                    oneThing: oneThing, size: metrics.oneThing, voice: voice,
+                    onDone: onOneThingDone, onSave: onSaveOneThing
+                )
+                .frame(maxWidth: metrics.groundWidth)
+                .padding(.bottom, metrics.horizonToGround)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .accessibilitySortPriority(2)
             }
-            .padding(.top, metrics.horizonToGround)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .padding(.horizontal, CurfewSpacing.xLarge)
     }
 }
 
 /// Sizes for one Today surface, from the prototype's proportions: numerals
-/// 13.5% of the width, the line and buttons near the horizon, the one thing
-/// a little below it.
+/// 13.5% of the width, the hero optically centred in the sky, and the one
+/// thing anchored quietly near the lower edge.
 struct TodayMetrics: Equatable {
     var numeral: CGFloat
     var statement: CGFloat
@@ -96,18 +106,22 @@ struct TodayMetrics: Equatable {
     var headlineToLine: CGFloat
     /// The line to the buttons.
     var lineToActions: CGFloat
-    /// The buttons' bottom edge to the horizon.
+    /// The buttons' bottom edge to the window's bottom edge (the horizon).
     var actionsToHorizon: CGFloat
-    /// The horizon to the one thing.
+    /// The one thing's bottom edge to the window's bottom edge.
     var horizonToGround: CGFloat
     var groundWidth: CGFloat
     /// Stacks the two actions vertically where the width is tight.
     var stacksActions: Bool
 
-    static func window(_ size: CGSize) -> TodayMetrics {
-        let numeral = min(max(size.width * 0.135, 64), min(size.height * 0.2, 150))
-        let skyHeight = size.height * (1 - HorizonGeometry.horizon)
-        let actionsToHorizon = min(max((skyHeight * 0.20).rounded(), CurfewSpacing.xLarge), 116)
+    static func window(_ skySize: CGSize) -> TodayMetrics {
+        let visibleHeight = skySize.height * (1 - HorizonGeometry.horizon)
+        let numeral = min(max(skySize.width * 0.135, 64), min(visibleHeight * 0.2, 150))
+        let oneThingBottom = min(max((visibleHeight * 0.095).rounded(), CurfewSpacing.xLarge), 64)
+        let actionsBottom = min(
+            max((visibleHeight * 0.30).rounded(), oneThingBottom + 112),
+            240
+        )
         return TodayMetrics(
             numeral: numeral,
             statement: (numeral * 0.34).rounded(),
@@ -116,10 +130,10 @@ struct TodayMetrics: Equatable {
             // The numerals' line box carries their descender; pull the line up
             // into it so the visible gap is the prototype's eighth of an em.
             headlineToLine: -(numeral * 0.1).rounded(),
-            lineToActions: size.height < 560 ? CurfewSpacing.xLarge : CurfewSpacing.xxLarge,
-            actionsToHorizon: actionsToHorizon,
-            horizonToGround: min(max(size.height * 0.095, CurfewSpacing.xLarge), 72),
-            groundWidth: min(560, size.width * 0.62),
+            lineToActions: visibleHeight < 560 ? CurfewSpacing.xLarge : CurfewSpacing.xxLarge,
+            actionsToHorizon: actionsBottom,
+            horizonToGround: oneThingBottom,
+            groundWidth: min(560, skySize.width * 0.62),
             stacksActions: false
         )
     }

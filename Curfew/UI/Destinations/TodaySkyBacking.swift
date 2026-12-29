@@ -58,6 +58,8 @@ extension TodayMetrics {
                 minX: span.0, maxX: span.1, minY: unitY(bottom), maxY: unitY(top)
             )
         }
+        let oneThingBottom = horizon - Double(horizonToGround)
+        let oneThingTop = oneThingBottom - Double(oneThing) * 2.8
         return TodayTextRegions(
             numerals: region(
                 width: Double(numeral) * 2.8,
@@ -65,7 +67,11 @@ extension TodayMetrics {
                 bottom: numeralsBottom
             ),
             line: region(width: min(width - 32, 420), top: lineTop, bottom: lineBottom),
-            oneThing: nil,
+            oneThing: region(
+                width: min(width - 32, Double(groundWidth)),
+                top: oneThingTop,
+                bottom: oneThingBottom
+            ),
             actions: region(width: min(width - 32, 360), top: actionsTop, bottom: actionsBottom)
         )
     }
