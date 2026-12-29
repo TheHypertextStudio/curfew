@@ -130,7 +130,7 @@ struct CurfewWidgetSky: View {
         let lineHeight = isMedium ? 18.0 : 28.0
         let numeralSize = isMedium ? 52.0 : 40.0
         let gap = isMedium ? -4.0 : -2.0
-        let trailing = isMedium ? inset : max(inset, width * 0.28)
+        let trailing = isMedium ? inset : max(inset, width * 0.16)
         let maxTextWidth = max(1, width - inset - trailing)
 
         let lineBottom = bottomMargin

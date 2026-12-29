@@ -45,12 +45,29 @@ public enum MCPGrantReceiptError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .conflictingIdentity:
-            "This request ID already belongs to a different committed action."
-        case .unsupportedRequest: "Only extension requests can create an extension grant receipt."
+            String(
+                localized: "This request ID already belongs to a different committed action.",
+                bundle: .module,
+                comment: "Error when an MCP request ID collides with a different committed action."
+            )
+        case .unsupportedRequest:
+            String(
+                localized: "Only extension requests can create an extension grant receipt.",
+                bundle: .module,
+                comment: "Error when creating an extension grant receipt for a non-extension request."
+            )
         case .legacyRequest:
-            "This request predates reliable grant tracking. Submit a new request ID."
+            String(
+                localized: "This request predates reliable grant tracking. Submit a new request ID.",
+                bundle: .module,
+                comment: "Error when an MCP request predates grant receipt tracking."
+            )
         case .invalidGrant:
-            "The extension grant contains an invalid duration or budget count."
+            String(
+                localized: "The extension grant contains an invalid duration or budget count.",
+                bundle: .module,
+                comment: "Error when an extension grant contains invalid values."
+            )
         }
     }
 }

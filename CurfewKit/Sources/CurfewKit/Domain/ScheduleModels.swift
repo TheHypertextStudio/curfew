@@ -43,8 +43,9 @@ public enum Weekday: Int, CaseIterable, Identifiable, Codable {
         rawValue
     }
 
-    /// Three-letter English abbreviation used in the schedule editor grid and
-    /// the reset-day picker. English only.
+    /// Three-letter English abbreviation used for machine tokens (such as audit
+    /// logs) and non-localized CLI output. Use ``localizedShortName(in:)`` for
+    /// user-facing display text.
     public var shortName: String {
         switch self {
         case .monday: "Mon"
@@ -268,7 +269,15 @@ public struct WeeklySchedule: Equatable, Codable {
                 calendar: calendar
             )
         else {
-            return "Tomorrow is a day off. No curfew."
+            var resource = LocalizedStringResource(
+                "Tomorrow is a day off. No curfew.",
+                table: "Localizable",
+                locale: locale,
+                bundle: .atURL(Bundle.module.bundleURL),
+                comment: "Schedule summary when tomorrow has no curfew."
+            )
+            resource.locale = locale
+            return String(localized: resource)
         }
 
         var style = Date.FormatStyle(
@@ -281,7 +290,15 @@ public struct WeeklySchedule: Equatable, Codable {
 
         let lockText = style.format(window.lockDate)
         let unlockText = style.format(window.unlockDate)
-        return "Tomorrow, curfew at \(lockText). Unlocks at \(unlockText)."
+        var resource = LocalizedStringResource(
+            "Tomorrow, curfew at \(lockText). Unlocks at \(unlockText).",
+            table: "Localizable",
+            locale: locale,
+            bundle: .atURL(Bundle.module.bundleURL),
+            comment: "Schedule summary naming tomorrow's lock and unlock times."
+        )
+        resource.locale = locale
+        return String(localized: resource)
     }
 
     /// Returns the previous day's schedule window when `date` falls within

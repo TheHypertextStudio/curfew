@@ -16,7 +16,9 @@ readable with no gradient wash or dividing stroke on top:
   the upper-leading sky while the remaining `H:MM` holds steady.
 - While locked, the sky turns night with the real astronomical moon phase for
   that date (`HorizonMoment.moonPhaseAngle(at:)`), the headline says
-  "That's the day.", and the line below names the unlock time.
+  "Still up, are we?", and the line below names the unlock time. (The lock
+  screen and Today view keep `VoicePack.standard.lockedHeadline` as
+  "That's the day.")
 - While an override or release keeps the Mac unlocked past curfew without
   re-locking tonight, a warm twilight sky shows "Unlocked" and names when it
   ends.
@@ -75,7 +77,7 @@ budget discipline, and theme consistency:
 - `overrideUntil`: When an override, break-glass unlock, or morning release
   keeps the Mac unlocked past scheduled unlock without re-locking tonight,
   `CurfewWidgetForecast` returns the `released` phase until `overrideUntil`
-  instead of falling back to the raw schedule and showing "That's the day."
+  instead of falling back to the raw schedule and showing "Still up, are we?"
   Legacy snapshots missing `overrideUntil` that report `working` past curfew
   inside the lock window also stay `released` until scheduled unlock.
 - `isCountdownPaused`: When a user is idle in `hours` or `combined` mode with

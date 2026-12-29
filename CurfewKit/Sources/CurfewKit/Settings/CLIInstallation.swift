@@ -4,8 +4,11 @@ import Foundation
 /// Installs the bundled command without requiring a source checkout or administrator access.
 public struct CLIInstallation {
     /// Describes the command line in Settings and in `curfew-ctl --help` alike.
-    public static let summary = "Check status, act on Today, read the Journal, " +
-        "and change your schedule and limits from Terminal."
+    public static let summary = String(
+        localized: "Check status, act on Today, read the Journal, and change your schedule and limits from Terminal.",
+        bundle: .module,
+        comment: "Summary describing the curfew-ctl command line tool."
+    )
 
     public struct Plan {
         public let commandURL: URL
@@ -37,7 +40,11 @@ public struct CLIInstallation {
     public func plan() throws -> Plan {
         guard fileManager.isExecutableFile(atPath: sourceURL.path) else {
             throw CLIInstallationError(
-                "The bundled curfew-ctl executable is missing. Reinstall Curfew from thecurfew.app."
+                String(
+                    localized: "The bundled curfew-ctl executable is missing. Reinstall Curfew from thecurfew.app.",
+                    bundle: .module,
+                    comment: "CLI install error when bundled binary is missing."
+                )
             )
         }
         let command = commandDirectory.appendingPathComponent("curfew-ctl")
@@ -48,10 +55,22 @@ public struct CLIInstallation {
         let configured = hasPath || (profileData?.contains(pathBlock) == true)
         var changes = [String]()
         if !linked {
-            changes.append("Link \(command.path) to the bundled command.")
+            changes.append(
+                String(
+                    localized: "Link \(command.path) to the bundled command.",
+                    bundle: .module,
+                    comment: "CLI install plan step linking the binary."
+                )
+            )
         }
         if !configured, let profile {
-            changes.append("Add \(commandDirectory.path) to PATH in \(profile.path).")
+            changes.append(
+                String(
+                    localized: "Add \(commandDirectory.path) to PATH in \(profile.path).",
+                    bundle: .module,
+                    comment: "CLI install plan step adding directory to PATH."
+                )
+            )
         }
         return Plan(commandURL: command, profileURL: configured ? nil : profile, changes: changes)
     }
@@ -59,24 +78,20 @@ public struct CLIInstallation {
     public func install() throws {
         guard geteuid() != 0 else {
             throw CLIInstallationError(
-                "Install the command as your normal Mac account without sudo."
+                String(
+                    localized: "Install the command as your normal Mac account without sudo.",
+                    bundle: .module,
+                    comment: "CLI install error when invoked as root."
+                )
             )
         }
         _ = try plan()
         try fileManager.createDirectory(at: commandDirectory, withIntermediateDirectories: true)
-        let lock = commandDirectory.appendingPathComponent(".curfew-cli-install.lock")
-        let descriptor = open(lock.path, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard descriptor >= 0 else { throw Self.posixError() }
-        defer { close(descriptor) }
-        var info = stat()
-        guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
-              info.st_nlink == 1 else {
-            throw CLIInstallationError("The CLI installation lock is not a regular private file.")
+        let descriptor = try acquireInstallLock()
+        defer {
+            flock(descriptor, LOCK_UN)
+            close(descriptor)
         }
-        guard flock(descriptor, LOCK_EX | LOCK_NB) == 0 else {
-            throw CLIInstallationError("Another installation is using the command directory.")
-        }
-        defer { flock(descriptor, LOCK_UN) }
         let current = try plan()
         if try !commandIsInstalled(at: current.commandURL) {
             try fileManager.createSymbolicLink(
@@ -95,6 +110,35 @@ public struct CLIInstallation {
         }
     }
 
+    private func acquireInstallLock() throws -> Int32 {
+        let lock = commandDirectory.appendingPathComponent(".curfew-cli-install.lock")
+        let descriptor = open(lock.path, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard descriptor >= 0 else { throw Self.posixError() }
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
+              info.st_nlink == 1 else {
+            close(descriptor)
+            throw CLIInstallationError(
+                String(
+                    localized: "The CLI installation lock is not a regular private file.",
+                    bundle: .module,
+                    comment: "CLI install error when lock file is unsafe."
+                )
+            )
+        }
+        guard flock(descriptor, LOCK_EX | LOCK_NB) == 0 else {
+            close(descriptor)
+            throw CLIInstallationError(
+                String(
+                    localized: "Another installation is using the command directory.",
+                    bundle: .module,
+                    comment: "CLI install error when lock is held by another process."
+                )
+            )
+        }
+        return descriptor
+    }
+
     private var commandDirectory: URL {
         home.appendingPathComponent(".local/bin", isDirectory: true)
     }
@@ -110,7 +154,14 @@ public struct CLIInstallation {
         guard info.st_mode & S_IFMT == S_IFLNK,
               try fileManager.destinationOfSymbolicLink(atPath: url.path) == sourceURL.path else {
             throw CLIInstallationError(
-                "A different command already exists at \(url.path). Move it before installing Curfew's command."
+                String(
+                    localized: """
+                    A different command already exists at \(url.path). Move it before \
+                    installing Curfew's command.
+                    """,
+                    bundle: .module,
+                    comment: "CLI install error when target path is occupied."
+                )
             )
         }
         return true
@@ -140,10 +191,14 @@ public struct CLIInstallation {
             return base.appendingPathComponent("fish/conf.d/curfew-cli-path.fish")
         default:
             throw CLIInstallationError(
-                """
-                Automatic PATH setup supports zsh, bash, and fish. Select one with --shell, \
-                or add \(commandDirectory.path) to PATH before installing.
-                """
+                String(
+                    localized: """
+                    Automatic PATH setup supports zsh, bash, and fish. Select one with \
+                    --shell, or add \(commandDirectory.path) to PATH before installing.
+                    """,
+                    bundle: .module,
+                    comment: "CLI install error for unsupported shell."
+                )
             )
         }
     }
@@ -163,21 +218,36 @@ public struct CLIInstallation {
             data = try BoundedRegularFileReader.read(url, maximumBytes: 1024 * 1024)
         } catch {
             throw CLIInstallationError(
-                """
-                The shell profile at \(url.path) is unreadable, linked, or too large. \
-                Preserve its contents and configure PATH yourself before installing.
-                """
+                String(
+                    localized: """
+                    The shell profile at \(url.path) is unreadable, linked, or too large. \
+                    Preserve its contents and configure PATH yourself before installing.
+                    """,
+                    bundle: .module,
+                    comment: "CLI install error when shell profile cannot be read safely."
+                )
             )
         }
         guard let data else { return "" }
         guard let text = String(data: data, encoding: .utf8) else {
             throw CLIInstallationError(
-                "The shell profile at \(url.path) is not UTF-8. No shell settings were changed."
+                String(
+                    localized: "The shell profile at \(url.path) is not UTF-8. No shell settings were changed.",
+                    bundle: .module,
+                    comment: "CLI install error when shell profile is not UTF-8."
+                )
             )
         }
         if text.contains("# Curfew command line PATH"), !text.contains(pathBlock) {
             throw CLIInstallationError(
-                "The Curfew PATH entry in \(url.path) was edited. Preserve or remove that entry before automatic setup."
+                String(
+                    localized: """
+                    The Curfew PATH entry in \(url.path) was edited. Preserve or remove \
+                    that entry before automatic setup.
+                    """,
+                    bundle: .module,
+                    comment: "CLI install error when existing PATH block was modified."
+                )
             )
         }
         return text

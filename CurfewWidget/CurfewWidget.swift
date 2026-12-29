@@ -23,8 +23,15 @@ struct CurfewWidget: Widget {
         StaticConfiguration(kind: kind, provider: CurfewWidgetProvider()) { entry in
             CurfewWidgetView(entry: entry)
         }
-        .configurationDisplayName("Curfew")
-        .description("Time left until curfew.")
+        .configurationDisplayName(
+            CurfewWidgetStrings.string("Curfew", comment: "Widget gallery display name.")
+        )
+        .description(
+            CurfewWidgetStrings.string(
+                "Time left until curfew.",
+                comment: "Widget gallery description."
+            )
+        )
         .supportedFamilies([.systemSmall, .systemMedium])
         .contentMarginsDisabled()
     }

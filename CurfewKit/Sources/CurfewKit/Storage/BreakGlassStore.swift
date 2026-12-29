@@ -72,13 +72,32 @@ public enum BreakGlassError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .reasonTooShort(let minimum):
-            "Break-glass needs a reason of at least \(minimum) characters."
+            String(
+                localized: "Break-glass needs a reason of at least \(minimum) character(s).",
+                bundle: .module,
+                comment: "Error when a break-glass reason is too short."
+            )
         case .signingUnavailable:
-            "Could not read or create the break-glass signing key."
+            String(
+                localized: "Could not read or create the break-glass signing key.",
+                bundle: .module,
+                comment: "Error when break-glass signing key cannot be loaded or created."
+            )
         case .recordTooLarge(let maximumBytes):
-            "The break-glass record exceeds \(maximumBytes) encoded bytes. Shorten the reason or issuer."
+            String(
+                localized: """
+                The break-glass record exceeds \(maximumBytes) encoded byte(s). \
+                Shorten the reason or issuer.
+                """,
+                bundle: .module,
+                comment: "Error when encoded break-glass record exceeds maximum size."
+            )
         case .writeFailed(let message):
-            "Could not write the break-glass record: \(message)."
+            String(
+                localized: "Could not write the break-glass record: \(message).",
+                bundle: .module,
+                comment: "Error when persisting break-glass record fails."
+            )
         }
     }
 }

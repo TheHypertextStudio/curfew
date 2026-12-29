@@ -22,6 +22,7 @@ struct CurfewControlWidget: ControlWidget {
                             .monospacedDigit()
                     } else {
                         Text(value.label)
+                            .monospacedDigit()
                     }
                 } icon: {
                     Image(systemName: value.symbolName)
@@ -29,8 +30,15 @@ struct CurfewControlWidget: ControlWidget {
             }
             .tint(Self.tint(for: value.phase))
         }
-        .displayName("Curfew")
-        .description("Time left until curfew. Opens Curfew.")
+        .displayName(
+            CurfewWidgetStrings.resource("Curfew", comment: "Control Center display name.")
+        )
+        .description(
+            CurfewWidgetStrings.resource(
+                "Time left until curfew. Opens Curfew.",
+                comment: "Control Center description."
+            )
+        )
     }
 
     private static func tint(for phase: String) -> Color {
@@ -63,7 +71,12 @@ struct CurfewControlValueProvider: ControlValueProvider {
 
     /// Gallery preview value (no live read).
     var previewValue: Value {
-        Value(phase: "working", label: "Curfew", symbolName: "sun.horizon", liveCountdownRange: nil)
+        Value(
+            phase: "working",
+            label: CurfewWidgetStrings.string("Curfew", comment: "Control Center preview label."),
+            symbolName: "sun.horizon",
+            liveCountdownRange: nil
+        )
     }
 
     /// Live value pulled from the shared snapshot at refresh time, through

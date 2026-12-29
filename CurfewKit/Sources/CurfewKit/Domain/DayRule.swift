@@ -134,9 +134,24 @@ public enum CurfewMode: String, Codable, CaseIterable {
     /// Short label used in the schedule editor toggle.
     public var shortName: String {
         switch self {
-        case .time: "Time"
-        case .hours: "Hours"
-        case .combined: "Both"
+        case .time:
+            String(
+                localized: "Time",
+                bundle: .module,
+                comment: "Curfew mode label for clock-time trigger."
+            )
+        case .hours:
+            String(
+                localized: "Hours",
+                bundle: .module,
+                comment: "Curfew mode label for worked-hours trigger."
+            )
+        case .combined:
+            String(
+                localized: "Both",
+                bundle: .module,
+                comment: "Curfew mode label for combined time and hours trigger."
+            )
         }
     }
 }

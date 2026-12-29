@@ -42,12 +42,30 @@ public struct CurfewObservedStatus: Codable, Equatable, Sendable {
 
     public var availabilityDescription: String {
         switch unavailableReason {
-        case "curfew_off": "Curfew is off."
+        case "curfew_off":
+            String(
+                localized: "Curfew is off.",
+                bundle: .module,
+                comment: "Observed status explanation when enforcement is disabled."
+            )
         case "another_curfew_enforces":
-            "Another Curfew app is enforcing; this build is standing by."
+            String(
+                localized: "Another Curfew app is enforcing; this build is standing by.",
+                bundle: .module,
+                comment: "Observed status explanation when another Curfew instance owns enforcement."
+            )
         case "enforcement_degraded":
-            "Curfew protection is degraded. Check Curfew Settings before relying on a lockout."
-        default: "Curfew has not reported active enforcement recently."
+            String(
+                localized: "Curfew protection is degraded. Check Curfew Settings before relying on a lockout.",
+                bundle: .module,
+                comment: "Observed status explanation when enforcement health is degraded."
+            )
+        default:
+            String(
+                localized: "Curfew has not reported active enforcement recently.",
+                bundle: .module,
+                comment: "Observed status explanation when status is stale or missing."
+            )
         }
     }
 
