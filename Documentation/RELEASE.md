@@ -21,6 +21,15 @@ approval to use a non-0.0.x version. A local build is not distribution proof.
 - Intentionally absent: iCloud container and APS entitlements.
 - App identity: Hypertext Studio, LLC team `T95VDD3A4W`, bundle ID
   `studio.hypertext.apps.curfew`.
+- Privacy manifests: `Curfew/Resources/PrivacyInfo.xcprivacy` and
+  `CurfewWidget/Resources/PrivacyInfo.xcprivacy` declare zero tracking, zero
+  collected data types, and the Required Reason APIs used by each target.
+
+The app manifest declares `UserDefaults` (`CA92.1` and `1C8F.1`), file
+timestamps (`C617.1`), and system boot time (`35F9.1`). The widget manifest
+declares `UserDefaults` (`CA92.1` and `1C8F.1`) and file timestamps (`C617.1`).
+Update the matching manifest and `CurfewTests/App/PrivacyManifestTests.swift`
+whenever a target adopts a new Required Reason API category or reason.
 
 The bundle namespace and preserved storage identities are documented in
 [Curfew app identity](app-identity.md). Older release evidence describes the
