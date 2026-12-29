@@ -96,4 +96,30 @@ public struct HorizonHush: Equatable, Sendable {
     public var shaderTone: [Float] {
         [Float(glow), Float(scale), Float(knee), Float(discMask)]
     }
+
+    /// Linearly interpolates every field between two hushes so transitions
+    /// between Lockout, Sunrise, and Ambient fade smoothly instead of popping
+    /// the sky dome off in a single frame.
+    public static func lerp(from start: HorizonHush, to end: HorizonHush, amount: Double)
+        -> HorizonHush {
+        let clamped = min(max(amount, 0), 1)
+        if clamped <= 0 {
+            return start
+        }
+        if clamped >= 1 {
+            return end
+        }
+        return HorizonHush(
+            centre: HorizonPoint(
+                x: mix(start.centre.x, end.centre.x, clamped),
+                y: mix(start.centre.y, end.centre.y, clamped)
+            ),
+            radiusX: mix(start.radiusX, end.radiusX, clamped),
+            radiusY: mix(start.radiusY, end.radiusY, clamped),
+            glow: mix(start.glow, end.glow, clamped),
+            scale: mix(start.scale, end.scale, clamped),
+            knee: mix(start.knee, end.knee, clamped),
+            discMask: mix(start.discMask, end.discMask, clamped)
+        )
+    }
 }

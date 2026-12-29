@@ -14,6 +14,7 @@ struct TodayActions: View {
     var onMoreTime: () -> Void
     var onCallItADay: () -> Void
     @Environment(\.horizonButtonFillsWidth) private var fillsWidth
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var actionGlass
 
     var body: some View {
@@ -57,8 +58,14 @@ struct TodayActions: View {
                 }
             }
         }
-        .animation(.smooth(duration: 0.3), value: presentation.moreTime)
-        .animation(.smooth(duration: 0.3), value: presentation.callsItADay)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: presentation.moreTime
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: presentation.callsItADay
+        )
     }
 }
 
@@ -114,6 +121,7 @@ struct OneThingView: View {
     @State private var isHovered = false
     @FocusState private var fieldFocused: Bool
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
@@ -142,68 +150,79 @@ struct OneThingView: View {
             )
         }
         .onHover { isHovered = $0 }
-        .animation(.smooth(duration: 0.22), value: isEditing)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion), value: isEditing
+        )
     }
 
     private func readView(_ oneThing: TodayOneThing) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: CurfewSpacing.medium) {
-            Button { onDone(!oneThing.isDone) } label: {
-                HStack(alignment: .firstTextBaseline, spacing: size * 0.48) {
-                    Image(
-                        systemName: oneThing.isDone
-                            ? HorizonSymbol.oneThingDone.systemName : HorizonSymbol.oneThing
-                            .systemName
-                    )
-                    .background {
-                        Circle()
-                            .fill(
-                                SundownPalette.warmWhite.opacity(
-                                    isHovered && !oneThing.isDone ? 0.16 : 0
-                                )
-                            )
-                    }
-                    .contentTransition(.symbolEffect(.replace))
-                    Text(oneThing.text)
-                        .strikethrough(oneThing.isDone)
-                        .opacity(oneThing.isDone ? 0.6 : 1)
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .sundownFont(.title, size: size)
-                .foregroundStyle(SundownPalette.warmWhite)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .animation(.smooth(duration: 0.3), value: oneThing.isDone)
-            .accessibilityLabel(oneThing.text)
-            .accessibilityValue(oneThing.isDone ? "Done" : "Not done")
-            .accessibilityHint(oneThing.isDone ? "Marks it not done." : "Marks it done.")
-            .accessibilityAction(named: "Edit today's one thing") {
-                draft = oneThing.text
-                isEditing = true
-                fieldFocused = true
-            }
-
+            toggleButton(oneThing)
             if isHovered {
-                Button {
-                    draft = oneThing.text
-                    isEditing = true
-                    fieldFocused = true
-                } label: {
-                    Image(systemName: "pencil")
-                        .font(.system(size: max(13, size * 0.72), weight: .medium))
-                        .foregroundStyle(SundownPalette.warmWhite.opacity(0.76))
-                        .padding(CurfewSpacing.xSmall)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .transition(.opacity.combined(with: .scale(scale: 0.85)))
-                .accessibilityLabel("Edit today's one thing")
+                editButton(for: oneThing)
             }
         }
-        .animation(.smooth(duration: 0.18), value: isHovered)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion), value: isHovered
+        )
+    }
+
+    private func toggleButton(_ oneThing: TodayOneThing) -> some View {
+        Button { onDone(!oneThing.isDone) } label: {
+            HStack(alignment: .firstTextBaseline, spacing: size * 0.48) {
+                Image(
+                    systemName: oneThing.isDone
+                        ? HorizonSymbol.oneThingDone.systemName : HorizonSymbol.oneThing
+                        .systemName
+                )
+                .background {
+                    Circle().fill(
+                        SundownPalette.warmWhite.opacity(isHovered && !oneThing.isDone ? 0.16 : 0)
+                    )
+                }
+                .contentTransition(.symbolEffect(.replace))
+                Text(oneThing.text)
+                    .strikethrough(oneThing.isDone)
+                    .opacity(oneThing.isDone ? 0.6 : 1)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .sundownFont(.title, size: size)
+            .foregroundStyle(SundownPalette.warmWhite)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: oneThing.isDone
+        )
+        .accessibilityLabel(oneThing.text)
+        .accessibilityValue(oneThing.isDone ? "Done" : "Not done")
+        .accessibilityHint(oneThing.isDone ? "Marks it not done." : "Marks it done.")
+        .accessibilityAction(named: "Edit today's one thing") {
+            draft = oneThing.text
+            isEditing = true
+            fieldFocused = true
+        }
+    }
+
+    private func editButton(for oneThing: TodayOneThing) -> some View {
+        Button {
+            draft = oneThing.text
+            isEditing = true
+            fieldFocused = true
+        } label: {
+            Image(systemName: "pencil")
+                .font(.system(size: max(13, size * 0.72), weight: .medium))
+                .foregroundStyle(SundownPalette.warmWhite.opacity(0.76))
+                .padding(CurfewSpacing.xSmall)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.85)))
+        .accessibilityLabel("Edit today's one thing")
     }
 
     private var editField: some View {
@@ -253,6 +272,10 @@ struct TodayHealthBanner: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 14)
                 .horizonGlassPanel(cornerRadius: CurfewRadius.panel)
+                .overlay {
+                    RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
+                        .strokeBorder(SundownPalette.glow.opacity(0.45), lineWidth: 1)
+                }
                 .transition(.opacity)
             } else if showWarning {
                 HStack(spacing: 11) {
@@ -274,6 +297,10 @@ struct TodayHealthBanner: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 14)
                 .horizonGlassPanel(cornerRadius: CurfewRadius.panel)
+                .overlay {
+                    RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
+                        .strokeBorder(SundownPalette.glow.opacity(0.55), lineWidth: 1)
+                }
             }
         }
         .padding(.horizontal, 40)

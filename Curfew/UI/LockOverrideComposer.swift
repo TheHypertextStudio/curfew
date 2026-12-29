@@ -114,6 +114,11 @@ struct OverrideComposer: View {
         .frame(maxWidth: 520, alignment: .leading)
         .nightPanel()
         .onAppear { editorFocused = coveringInput?.takesKeyboard ?? true }
+        .onChange(of: state.canHold) { wasReady, isReady in
+            if !wasReady, isReady {
+                CurfewAccessibilityAnnouncer.shared.announce("Hold to unlock is ready.")
+            }
+        }
         .onKeyboardReturn {
             editorFocused = false
             await Task.yield()

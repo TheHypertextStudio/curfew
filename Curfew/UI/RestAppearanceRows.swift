@@ -62,6 +62,15 @@ enum RestAppearanceCopy {
         }
     }
 
+    static func layoutName(_ layout: RestAppearancePreferences.SceneLayout) -> String {
+        switch layout {
+        case .centered: String(localized: "Centered", comment: "Scene layout preset name.")
+        case .editorialLeft: String(localized: "Editorial", comment: "Scene layout preset name.")
+        case .cornerAnchor: String(localized: "Corner", comment: "Scene layout preset name.")
+        case .quietSplit: String(localized: "Split", comment: "Scene layout preset name.")
+        }
+    }
+
     /// The moment a line is said, in plain words.
     static func moment(_ line: VoicePack.Line) -> String {
         switch line {

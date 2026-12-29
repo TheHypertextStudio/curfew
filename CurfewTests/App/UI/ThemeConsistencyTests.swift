@@ -317,7 +317,8 @@ extension ThemeConsistencyTests {
             "Curfew/UI/Destinations/TodaySundownView.swift"
         ), encoding: .utf8)
         #expect(!source.contains("textScrim"))
-        #expect(source.contains("HorizonSkyView(\n                today: horizon"))
+        #expect(source.contains("HorizonSkyView("))
+        #expect(source.contains("today: horizon"))
         #expect(!source.contains(".blur("))
         #expect(!source.contains(".shadow("))
         #expect(!source.contains(".black.opacity(0.32)"))
@@ -385,9 +386,12 @@ extension ThemeConsistencyTests {
         let controller = try source("Curfew/App/Infrastructure/CurfewStatusMenuController.swift")
         #expect(controller.contains("NSStatusBar.system.statusItem"))
         #expect(controller.contains("allowsQuit: model.allowsQuit"))
-        // The hold button keeps keyboard focus but never shows a resting ring.
+        // The hold button keeps keyboard focus and suppresses its resting ring
+        // only inside the menu status card, leaving focus rings visible on
+        // Today and Lockout.
         let hold = try source("Curfew/UI/Horizon/HoldToConfirm.swift")
-        #expect(hold.contains(".focusEffectDisabled()"))
+        #expect(hold.contains(".focusEffectDisabled(suppressFocusRing)"))
+        #expect(card.contains(#".environment(\.suppressHoldFocusRing, true)"#))
 
         let label = try String(contentsOf: root.appendingPathComponent(
             "Curfew/UI/CurfewMenuBarLabel.swift"

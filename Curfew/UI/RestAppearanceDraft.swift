@@ -10,6 +10,7 @@ struct RestAppearanceDraft: Equatable {
     var solidBlue: Double
     var clockStyle: RestAppearancePreferences.ClockStyle
     var clockPosition: RestAppearancePreferences.ClockPosition
+    var sceneLayout: RestAppearancePreferences.SceneLayout
     var staticBackground: Bool
     var voice: RestAppearancePreferences.Voice
     var customLines: VoiceCustomLines
@@ -29,6 +30,7 @@ struct RestAppearanceDraft: Equatable {
         self.solidBlue = value.solidBlue
         self.clockStyle = value.clockStyle
         self.clockPosition = value.clockPosition
+        self.sceneLayout = value.sceneLayout
         self.staticBackground = value.staticBackground
         self.voice = value.voice
         self.customLines = value.customLines
@@ -50,6 +52,7 @@ struct RestAppearanceDraft: Equatable {
             solidBlue: solidBlue,
             clockStyle: clockStyle,
             clockPosition: clockPosition,
+            sceneLayout: sceneLayout,
             staticBackground: staticBackground,
             voice: voice,
             customLines: customLines,

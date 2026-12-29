@@ -157,6 +157,20 @@ struct RestScreenSettingsView: View {
                 Text("Style")
             }
             Picker(selection: Binding(
+                get: { model.restAppearance.sceneLayout },
+                set: { layout in
+                    model.updateTheme { $0.sceneLayout = layout }
+                }
+            )) {
+                ForEach(RestAppearancePreferences.SceneLayout.allCases, id: \.self) { layout in
+                    Text(RestAppearanceCopy.layoutName(layout)).tag(layout)
+                }
+            } label: {
+                Text("Layout")
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("rest-scene-layout")
+            Picker(selection: Binding(
                 get: { model.restAppearance.clockPosition },
                 set: { position in
                     model.updateTheme { $0.clockPosition = position }
