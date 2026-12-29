@@ -301,23 +301,43 @@ extension View {
     }
 }
 
-/// The lock's one kind of secondary control: quiet text over the ground, led
-/// by a symbol. Not glass; it does not compete with the clock.
+/// The lock's secondary control: a quiet Liquid Glass capsule at the bottom
+/// edge that stays subordinate to the clock while feeling tactile on hover.
 struct QuietLockButton: View {
     let title: String
     let symbol: HorizonSymbol
     let action: () -> Void
+    @State private var isHovered = false
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
+        let look = HorizonGlassLook.resolve(
+            reduceTransparency: reduceTransparency, increaseContrast: contrast == .increased
+        )
         Button(action: action) {
             Label {
                 Text(title)
             } icon: {
                 symbol.image
             }
+            .sundownFont(.button, size: 13)
+            .padding(.horizontal, CurfewSpacing.large)
+            .padding(.vertical, CurfewSpacing.small)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(SundownPalette.warmWhite.opacity(0.78))
-        .contentShape(Rectangle())
+        .foregroundStyle(SundownPalette.warmWhite.opacity(isHovered ? 0.96 : 0.84))
+        .background {
+            Color.clear.horizonGlassBackground(in: Capsule(), look: look, interactive: true)
+        }
+        .overlay {
+            Capsule()
+                .strokeBorder(
+                    SundownPalette.warmWhite.opacity(isHovered ? 0.28 : 0.14),
+                    lineWidth: 0.75
+                )
+        }
+        .contentShape(Capsule())
+        .onHover { isHovered = $0 }
     }
 }
