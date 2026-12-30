@@ -9,7 +9,11 @@ const resources = {
     kv: '4313ea07769f4578a8fdd412620a412e',
     database: '45e5213b-bc31-436c-bbd4-8cf63eff0ba3',
   },
-  staging: { worker: 'curfew-issue-license-staging', kv: 'f533e31c946f4960898e09ef285bd743' },
+  staging: {
+    worker: 'curfew-issue-license-staging',
+    kv: 'f533e31c946f4960898e09ef285bd743',
+    database: 'f89b3a65-26c0-4e2b-98c0-99e6a31f7024',
+  },
 };
 
 export default defineConfig(async (ctx) => {
@@ -29,7 +33,7 @@ export default defineConfig(async (ctx) => {
     throw new Error('Staging must not use production license resources');
   const databaseID = production
     ? (process.env.CURFEW_LICENSE_PRODUCTION_DATABASE_ID ?? resources.production.database)
-    : process.env.CURFEW_LICENSE_STAGING_DATABASE_ID;
+    : (process.env.CURFEW_LICENSE_STAGING_DATABASE_ID ?? resources.staging.database);
   if (
     databaseID &&
     !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(databaseID)
