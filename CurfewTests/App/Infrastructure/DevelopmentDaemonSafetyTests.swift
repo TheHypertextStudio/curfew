@@ -37,7 +37,8 @@ struct DevelopmentDaemonSafetyTests {
             now: now,
             deadline: deadline,
             heartbeatAge: .infinity,
-            heartbeatTimeout: 90
+            heartbeatTimeout: 90,
+            autoShutdownEnabled: true
         )
         let owner = makeOwner(flavor: .production, bundleIdentifier: "studio.hypertext.curfew")
 
