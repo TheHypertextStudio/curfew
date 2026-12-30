@@ -103,7 +103,7 @@ final class BackgroundServiceManager {
         if status == .enabled || status == .requiresApproval {
             preferences?.removeObject(forKey: Self.owedKey)
         }
-        refreshSupervisorHealthIfNeeded()
+        refreshSupervisorHealthIfNeeded(checkServiceStatus: false)
         guard status == .enabled, !legacyRetired else { return }
         do {
             try retireLegacyGuard()
@@ -181,19 +181,11 @@ final class BackgroundServiceManager {
         }
     }
 
-    func refreshSupervisorHealthIfNeeded(at now: Date = Date()) {
+    func refreshSupervisorHealthIfNeeded(
+        at now: Date = Date(),
+        checkServiceStatus: Bool = true
+    ) {
         guard isAvailable else { return }
-        status = service.status
-        guard status == .enabled else {
-            enabledSince = nil
-            lastHealthObservationAt = nil
-            supervisorLastCheckedAt = nil
-            supervisorHealthError = nil
-            return
-        }
-        if enabledSince == nil {
-            enabledSince = now
-        }
         if let lastHealthObservationAt, now < lastHealthObservationAt {
             let correction = now.timeIntervalSince(lastHealthObservationAt)
             enabledSince = enabledSince?.addingTimeInterval(correction)
@@ -207,6 +199,19 @@ final class BackgroundServiceManager {
             }
         }
         lastHealthPollAt = now
+        if checkServiceStatus {
+            status = service.status
+        }
+        guard status == .enabled else {
+            enabledSince = nil
+            lastHealthObservationAt = nil
+            supervisorLastCheckedAt = nil
+            supervisorHealthError = nil
+            return
+        }
+        if enabledSince == nil {
+            enabledSince = now
+        }
         do {
             guard let record = try healthStore.load() else {
                 supervisorLastCheckedAt = nil
