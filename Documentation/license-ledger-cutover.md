@@ -112,7 +112,9 @@ mode, namespace and unresolved count. A second import is not a rollback strategy
    explicitly execute `UPDATE curfew_license_meta SET ready=1,revision=revision+1
 WHERE id=1 AND ready=0`. This readiness change is operator execution against
    the reviewed target, not an automatic side effect of a build or import.
-4. Set `CURFEW_LICENSE_STAGING_DATABASE_ID` to that existing UUID and retain the
+4. Set `CURFEW_LICENSE_STAGING_DATABASE_ID` to that existing UUID (pinned
+   by default in `web/worker/cloudflare.config.ts` to `curfew-license-staging`,
+   `f89b3a65-26c0-4e2b-98c0-99e6a31f7024`) and retain the
    existing staging Worker/KV/configuration pins. Retain the approved app
    configuration artifact independently of the newer issuer source revision;
    do not relabel its configuration commit merely to match this code change.
