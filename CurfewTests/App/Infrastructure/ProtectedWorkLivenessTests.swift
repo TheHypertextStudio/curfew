@@ -67,7 +67,8 @@ struct ProtectedWorkLivenessTests {
                 heartbeatAge: heartbeatTimeout + 60,
                 heartbeatTimeout: heartbeatTimeout,
                 hasActiveProtectedWork: stores.hasProtectedWork(now: now, policy: policy),
-                maximumDeferral: policy.maximumDeferral
+                maximumDeferral: policy.maximumDeferral,
+                autoShutdownEnabled: true
             )
         )
     }
