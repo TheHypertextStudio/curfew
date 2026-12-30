@@ -59,6 +59,14 @@ public enum DaemonEnforcementDecision {
         /// Whether this daemon has already fired `/sbin/shutdown` for this
         /// window, so it doesn't fire twice during the one-minute delay.
         public var shutdownAlreadyIssued: Bool
+        /// Whether the user has opted into automatic shutdown during lockout.
+        /// Defaults to `false` so missing heartbeats never power off the Mac
+        /// unless auto-shutdown is enabled.
+        public var autoShutdownEnabled: Bool
+        /// When the daemon process started, used to apply a startup grace
+        /// window of ``heartbeatTimeout`` seconds before treating a missing
+        /// heartbeat as a killed app after reboot or upgrade.
+        public var daemonStartedAt: Date?
 
         public init(
             now: Date,
@@ -69,7 +77,9 @@ public enum DaemonEnforcementDecision {
             hasActiveProtectedWork: Bool = false,
             maximumDeferral: TimeInterval = ProtectedWorkPolicy.default.maximumDeferral,
             persistedDeferralStart: Date? = nil,
-            shutdownAlreadyIssued: Bool = false
+            shutdownAlreadyIssued: Bool = false,
+            autoShutdownEnabled: Bool = false,
+            daemonStartedAt: Date? = nil
         ) {
             self.now = now
             self.deadline = deadline
@@ -80,6 +90,8 @@ public enum DaemonEnforcementDecision {
             self.maximumDeferral = maximumDeferral
             self.persistedDeferralStart = persistedDeferralStart
             self.shutdownAlreadyIssued = shutdownAlreadyIssued
+            self.autoShutdownEnabled = autoShutdownEnabled
+            self.daemonStartedAt = daemonStartedAt
         }
     }
 
@@ -121,7 +133,12 @@ public enum DaemonEnforcementDecision {
             return finish(.exit, startedAt: nil, input: input)
         }
 
-        let isShutdownDue = input.heartbeatAge > input.heartbeatTimeout
+        let hasElapsedStartupGrace = input.daemonStartedAt.map {
+            input.now.timeIntervalSince($0) >= input.heartbeatTimeout
+        } ?? true
+        let isShutdownDue = input.autoShutdownEnabled
+            && hasElapsedStartupGrace
+            && input.heartbeatAge > input.heartbeatTimeout
 
         // Break-glass, protected work, and the bounded window are all decided
         // by `DestructiveActionGate`, which the app's `ShutdownWorkflow` also
@@ -187,6 +204,9 @@ public enum DaemonEnforcementDecision {
     private static func cancelsPendingShutdown(_ action: Action, input: Input) -> Bool {
         guard input.shutdownAlreadyIssued else {
             return false
+        }
+        if !input.autoShutdownEnabled {
+            return true
         }
         switch action {
         case .exit, .standDown, .hold:

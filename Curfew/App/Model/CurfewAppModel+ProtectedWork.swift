@@ -67,7 +67,9 @@ extension CurfewAppModel {
     func mirrorProtectedWorkPolicy() {
         guard !RuntimeEnvironment.isUnitTestHost, !RuntimeEnvironment.isDemoFixture else { return }
         do {
-            try settings.protectedWork.writeMirror()
+            var policy = settings.protectedWork
+            policy.autoShutdownEnabled = settings.autoShutdownEnabled
+            try policy.writeMirror()
         } catch {
             protectedWorkLogger.error(
                 "failed to mirror protected-work policy: \(error.localizedDescription, privacy: .public)"

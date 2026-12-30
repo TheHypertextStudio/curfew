@@ -80,7 +80,8 @@ struct DaemonEnforcementRuntimeTests {
                 hasActiveProtectedWork: hasWork,
                 maximumDeferral: bound,
                 persistedDeferralStart: marker,
-                shutdownAlreadyIssued: runtime.shutdownIssued
+                shutdownAlreadyIssued: runtime.shutdownIssued,
+                autoShutdownEnabled: true
             )
         )
         return runtime.apply(outcome, effects: effects)

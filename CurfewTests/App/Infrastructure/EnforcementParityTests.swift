@@ -85,7 +85,8 @@ struct EnforcementParityTests {
                     hasActiveProtectedWork: hasWork,
                     maximumDeferral: ProtectedWorkPolicy.default.maximumDeferral,
                     persistedDeferralStart: marker,
-                    shutdownAlreadyIssued: shutdownIssued
+                    shutdownAlreadyIssued: shutdownIssued,
+                    autoShutdownEnabled: true
                 )
             )
             marker = outcome.deferralStartedAt

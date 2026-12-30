@@ -121,6 +121,7 @@ private func touchDaemonHeartbeat(now: Date) {
 }
 
 /// Read before anything slow, while the path still names the running file.
+private let daemonStartedAt = Date()
 private var handoffMonitor = BundleHandoffMonitor.current(executableIdentifier: "curfew-daemon")
 
 daemonLogger.info("curfew-daemon launched")
@@ -284,7 +285,9 @@ private func evaluatePolicy(
             hasActiveProtectedWork: hasProtectedWork,
             maximumDeferral: protectedWorkPolicy.maximumDeferral,
             persistedDeferralStart: DaemonDeferralMarker.load(),
-            shutdownAlreadyIssued: DaemonState.runtime.shutdownIssued
+            shutdownAlreadyIssued: DaemonState.runtime.shutdownIssued,
+            autoShutdownEnabled: protectedWorkPolicy.autoShutdownEnabled,
+            daemonStartedAt: daemonStartedAt
         ),
         flavor: .current,
         owner: owner,

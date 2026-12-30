@@ -143,6 +143,7 @@ private func dueShutdown(at now: Date, alreadyIssued: Bool) -> DaemonEnforcement
             kind: .scheduledTime
         ),
         heartbeatAge: 600,
-        shutdownAlreadyIssued: alreadyIssued
+        shutdownAlreadyIssued: alreadyIssued,
+        autoShutdownEnabled: true
     ))
 }
