@@ -209,68 +209,6 @@ struct DaemonEnforcementDecisionTests {
         #expect(outcome.deferralStartedAt == nil)
     }
 
-    @Test("A stale heartbeat never shuts down when auto-shutdown is disabled")
-    func autoShutdownDisabledWaits() {
-        let incident = lockoutStart.addingTimeInterval(300)
-        let outcome = tick(
-            at: incident,
-            heartbeatAge: 120,
-            hasWork: false,
-            autoShutdownEnabled: false
-        )
-        #expect(outcome.action == .wait)
-        #expect(outcome.deferralStartedAt == nil)
-
-        // Even with a pre-existing marker or live work, disabling auto-shutdown
-        // must not open or hold a shutdown deferral window.
-        let withWork = tick(
-            at: incident,
-            heartbeatAge: 120,
-            hasWork: true,
-            marker: incident.addingTimeInterval(-60),
-            autoShutdownEnabled: false
-        )
-        #expect(withWork.action == .wait)
-        #expect(withWork.deferralStartedAt == nil)
-
-        // If a shutdown was already issued before auto-shutdown was turned off,
-        // it must be cancelled.
-        let cancelling = tick(
-            at: incident,
-            heartbeatAge: 120,
-            hasWork: false,
-            alreadyIssued: true,
-            autoShutdownEnabled: false
-        )
-        #expect(cancelling.action == .wait)
-        #expect(cancelling.cancelsPendingShutdown)
-    }
-
-    @Test("A freshly started daemon waits for the startup grace window before shutting down")
-    func startupGraceWaitsBeforeShuttingDown() {
-        let startedAt = lockoutStart.addingTimeInterval(300)
-        let duringGrace = startedAt.addingTimeInterval(timeout - 1)
-        let waiting = tick(
-            at: duringGrace,
-            heartbeatAge: .infinity,
-            hasWork: false,
-            autoShutdownEnabled: true,
-            daemonStartedAt: startedAt
-        )
-        #expect(waiting.action == .wait)
-        #expect(waiting.deferralStartedAt == nil)
-
-        let afterGrace = startedAt.addingTimeInterval(timeout)
-        let firing = tick(
-            at: afterGrace,
-            heartbeatAge: .infinity,
-            hasWork: false,
-            autoShutdownEnabled: true,
-            daemonStartedAt: startedAt
-        )
-        #expect(firing.action == .shutDown)
-    }
-
     @Test("A fresh heartbeat never shuts down, work or no work")
     func freshHeartbeatWaits() {
         for hasWork in [true, false] {
@@ -356,5 +294,69 @@ struct DaemonEnforcementDecisionTests {
         )
         #expect(elapsed.action == .exit)
         #expect(elapsed.deferralStartedAt == nil)
+    }
+}
+
+extension DaemonEnforcementDecisionTests {
+    @Test("A stale heartbeat never shuts down when auto-shutdown is disabled")
+    func autoShutdownDisabledWaits() {
+        let incident = lockoutStart.addingTimeInterval(300)
+        let outcome = tick(
+            at: incident,
+            heartbeatAge: 120,
+            hasWork: false,
+            autoShutdownEnabled: false
+        )
+        #expect(outcome.action == .wait)
+        #expect(outcome.deferralStartedAt == nil)
+
+        // Even with a pre-existing marker or live work, disabling auto-shutdown
+        // must not open or hold a shutdown deferral window.
+        let withWork = tick(
+            at: incident,
+            heartbeatAge: 120,
+            hasWork: true,
+            marker: incident.addingTimeInterval(-60),
+            autoShutdownEnabled: false
+        )
+        #expect(withWork.action == .wait)
+        #expect(withWork.deferralStartedAt == nil)
+
+        // If a shutdown was already issued before auto-shutdown was turned off,
+        // it must be cancelled.
+        let cancelling = tick(
+            at: incident,
+            heartbeatAge: 120,
+            hasWork: false,
+            alreadyIssued: true,
+            autoShutdownEnabled: false
+        )
+        #expect(cancelling.action == .wait)
+        #expect(cancelling.cancelsPendingShutdown)
+    }
+
+    @Test("A freshly started daemon waits for the startup grace window before shutting down")
+    func startupGraceWaitsBeforeShuttingDown() {
+        let startedAt = lockoutStart.addingTimeInterval(300)
+        let duringGrace = startedAt.addingTimeInterval(timeout - 1)
+        let waiting = tick(
+            at: duringGrace,
+            heartbeatAge: .infinity,
+            hasWork: false,
+            autoShutdownEnabled: true,
+            daemonStartedAt: startedAt
+        )
+        #expect(waiting.action == .wait)
+        #expect(waiting.deferralStartedAt == nil)
+
+        let afterGrace = startedAt.addingTimeInterval(timeout)
+        let firing = tick(
+            at: afterGrace,
+            heartbeatAge: .infinity,
+            hasWork: false,
+            autoShutdownEnabled: true,
+            daemonStartedAt: startedAt
+        )
+        #expect(firing.action == .shutDown)
     }
 }

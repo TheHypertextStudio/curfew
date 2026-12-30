@@ -274,24 +274,12 @@ private func evaluatePolicy(
         )
     )
 
-    let owner = liveEnforcementOwner()
-    let outcome = DevelopmentDaemonSafety.evaluate(
-        DaemonEnforcementDecision.Input(
-            now: now,
-            deadline: record,
-            breakGlassActive: breakGlass != nil,
-            heartbeatAge: heartbeatAge,
-            heartbeatTimeout: appHeartbeatTimeout,
-            hasActiveProtectedWork: hasProtectedWork,
-            maximumDeferral: protectedWorkPolicy.maximumDeferral,
-            persistedDeferralStart: DaemonDeferralMarker.load(),
-            shutdownAlreadyIssued: DaemonState.runtime.shutdownIssued,
-            autoShutdownEnabled: protectedWorkPolicy.autoShutdownEnabled,
-            daemonStartedAt: daemonStartedAt
-        ),
-        flavor: .current,
-        owner: owner,
-        ownerIsLive: owner != nil
+    let outcome = evaluateEnforcementOutcome(
+        now: now,
+        record: record,
+        heartbeatAge: heartbeatAge,
+        protection: protection,
+        protectedWorkPolicy: protectedWorkPolicy
     )
 
     let event = DaemonState.runtime.apply(outcome, effects: DaemonState.effects, now: now)
@@ -303,6 +291,34 @@ private func evaluatePolicy(
         DaemonState.runtime = DaemonEnforcementRuntime(auditLog: .shared)
     }
     return DaemonState.runtime.shutdownIssued
+}
+
+private func evaluateEnforcementOutcome(
+    now: Date,
+    record: LockoutDeadlineRecord?,
+    heartbeatAge: TimeInterval,
+    protection: DaemonProtectionObserver.Observation,
+    protectedWorkPolicy: ProtectedWorkPolicy
+) -> DaemonEnforcementDecision.Outcome {
+    let owner = liveEnforcementOwner()
+    return DevelopmentDaemonSafety.evaluate(
+        DaemonEnforcementDecision.Input(
+            now: now,
+            deadline: record,
+            breakGlassActive: protection.breakGlass != nil,
+            heartbeatAge: heartbeatAge,
+            heartbeatTimeout: appHeartbeatTimeout,
+            hasActiveProtectedWork: protection.hasProtectedWork,
+            maximumDeferral: protectedWorkPolicy.maximumDeferral,
+            persistedDeferralStart: DaemonDeferralMarker.load(),
+            shutdownAlreadyIssued: DaemonState.runtime.shutdownIssued,
+            autoShutdownEnabled: protectedWorkPolicy.autoShutdownEnabled,
+            daemonStartedAt: daemonStartedAt
+        ),
+        flavor: .current,
+        owner: owner,
+        ownerIsLive: owner != nil
+    )
 }
 
 // This root-owned journal is separate from user-writable restriction state.
