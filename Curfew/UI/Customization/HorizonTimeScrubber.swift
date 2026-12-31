@@ -113,7 +113,7 @@ struct HorizonTimeScrubber: View {
                 .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
             Image(systemName: isNight ? "moon.fill" : "sun.max.fill")
                 .font(.system(size: 7.5, weight: .bold))
-                .foregroundStyle(isNight ? Color.indigo : Color.orange)
+                .foregroundStyle(isNight ? color(palette.night[1]) : CurfewTheme.accentFill)
         }
     }
 

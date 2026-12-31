@@ -28,6 +28,7 @@ struct HorizonSymbolTests {
         #expect(HorizonSymbol.today.systemName == "sun.max")
         #expect(HorizonSymbol.schedule.systemName == "calendar")
         #expect(HorizonSymbol.journal.systemName == "book")
-        #expect(HorizonSymbol.allCases.count == 11)
+        #expect(HorizonSymbol.customize.systemName == "paintbrush")
+        #expect(HorizonSymbol.allCases.count == 12)
     }
 }
