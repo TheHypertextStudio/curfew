@@ -148,43 +148,21 @@ struct LockoutScreenView: View {
         let trailing = frames.effectivePreset == .cornerAnchor
             || frames.effectivePreset == .quietSplit
         let align: Alignment = trailing ? .trailing : (leading ? .leading : .center)
-        let panelAnchor: UnitPoint = trailing
-            ? .bottomTrailing : (leading ? .bottomLeading : .bottom)
         if isCompact, frames.panel.height > 0 {
-            let shape = RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
-            let fittedHeight = panelContentHeight > 0
-                ? min(panelContentHeight, frames.panel.height)
-                : frames.panel.height
-            // Keep GlassEffectContainer off the panel and keep nightPanel()
-            // outside ScrollView: on macOS 27.2 a container wrapping a
-            // glassEffect panel inside ScrollView composites the glass above
-            // the form and turns the scroll indicator into a bright pill.
-            // Measuring the inner panel hugs shorter forms like OverrideComposer
-            // instead of stretching the glass backdrop to maxHeight.
-            ScrollView {
-                panel
-                    .frame(maxWidth: .infinity)
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.size.height
-                    } action: { height in
-                        panelContentHeight = height
-                    }
-            }
-            .defaultScrollAnchor(.top)
-            .scrollIndicators(.never)
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(width: frames.panel.width, height: fittedHeight)
-            .clipShape(shape)
-            .nightPanel()
+            let panelAnchor: UnitPoint = trailing
+                ? .bottomTrailing : (leading ? .bottomLeading : .bottom)
+            LockoutPanelContainer(
+                panel: panel,
+                size: frames.panel,
+                panelKey: beat.panel,
+                measuredHeight: $panelContentHeight
+            )
             .position(x: frames.panel.midX, y: frames.panel.midY)
             .transition(
                 reduceMotion
                     ? .opacity
                     : .scale(scale: 0.94, anchor: panelAnchor).combined(with: .opacity)
             )
-            .onChange(of: beat.panel) {
-                panelContentHeight = 0
-            }
         } else if frames.footer.height > 0 {
             GlassEffectContainer(spacing: CurfewSpacing.xLarge) {
                 ground
@@ -295,6 +273,39 @@ struct LockoutScreenView: View {
     /// composer is open kept a click from focusing their text field.
     static func clockTakesFocus(closeOutPending: Bool, composerVisible: Bool) -> Bool {
         !closeOutPending && !composerVisible
+    }
+}
+
+/// Hosts the evening close-out or override dialog outside
+/// `GlassEffectContainer`, keeping `.nightPanel()` outside `ScrollView` so
+/// macOS 27.2 composites Liquid Glass behind the form instead of over it.
+private struct LockoutPanelContainer<Panel: View>: View {
+    let panel: Panel
+    let size: CGRect
+    let panelKey: BeatPanel
+    @Binding var measuredHeight: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
+        let fittedHeight = measuredHeight > 0 ? min(measuredHeight, size.height) : size.height
+        ScrollView {
+            panel
+                .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    measuredHeight = height
+                }
+        }
+        .defaultScrollAnchor(.top)
+        .scrollIndicators(.never)
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(width: size.width, height: fittedHeight)
+        .clipShape(shape)
+        .nightPanel()
+        .onChange(of: panelKey) {
+            measuredHeight = 0
+        }
     }
 }
 
