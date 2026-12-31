@@ -48,6 +48,7 @@ struct EveningCloseOut: Equatable {
 struct EveningReflectionCard: View {
     @Environment(CurfewAppModel.self) private var model
     let usesSolidPanels: Bool
+    var appliesPanelSurface = true
     @Environment(\.eveningOneThingPreview) private var previewOneThing
 
     private var voice: VoicePack {
@@ -95,7 +96,7 @@ struct EveningReflectionCard: View {
         .padding(CurfewSpacing.xLarge)
         .frame(maxWidth: 520, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .nightPanel()
+        .modifier(OptionalNightPanel(enabled: appliesPanelSurface))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(voice.closeOutTitle)
         .onAppear {

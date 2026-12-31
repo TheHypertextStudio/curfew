@@ -149,22 +149,34 @@ struct LockoutScreenView: View {
         let align: Alignment = trailing ? .trailing : (leading ? .leading : .center)
         let panelAnchor: UnitPoint = trailing
             ? .bottomTrailing : (leading ? .bottomLeading : .bottom)
-        GlassEffectContainer(spacing: CurfewSpacing.xLarge) {
-            if isCompact, frames.panel.height > 0 {
+        if isCompact, frames.panel.height > 0 {
+            let shape = RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
+            // Keep GlassEffectContainer off the panel and keep nightPanel()
+            // outside ScrollView: on macOS 27.2 a container wrapping a
+            // glassEffect panel inside ScrollView composites the glass above
+            // the form and turns the scroll indicator into a bright pill.
+            // ViewThatFits avoids ScrollView entirely when the panel fits so
+            // shorter panels like OverrideComposer hug their content.
+            ViewThatFits(in: .vertical) {
+                panel.frame(maxWidth: .infinity)
                 ScrollView {
                     panel.frame(maxWidth: .infinity)
                 }
-                .defaultScrollAnchor(.bottom)
-                .scrollIndicators(.hidden)
+                .defaultScrollAnchor(.top)
+                .scrollIndicators(.never)
                 .scrollBounceBehavior(.basedOnSize)
-                .frame(width: frames.panel.width, height: frames.panel.height)
-                .position(x: frames.panel.midX, y: frames.panel.midY)
-                .transition(
-                    reduceMotion
-                        ? .opacity
-                        : .scale(scale: 0.94, anchor: panelAnchor).combined(with: .opacity)
-                )
-            } else if frames.footer.height > 0 {
+            }
+            .frame(maxWidth: frames.panel.width, maxHeight: frames.panel.height)
+            .clipShape(shape)
+            .nightPanel()
+            .position(x: frames.panel.midX, y: frames.panel.midY)
+            .transition(
+                reduceMotion
+                    ? .opacity
+                    : .scale(scale: 0.94, anchor: panelAnchor).combined(with: .opacity)
+            )
+        } else if frames.footer.height > 0 {
+            GlassEffectContainer(spacing: CurfewSpacing.xLarge) {
                 ground
                     .frame(
                         width: frames.footer.width, height: frames.footer.height,
@@ -246,9 +258,14 @@ struct LockoutScreenView: View {
     private var panel: some View {
         switch beat.panel {
         case .overrideComposer:
-            OverrideComposer(glassID: "override-dialog", glassNamespace: overrideGlass)
+            OverrideComposer(
+                glassID: "override-dialog", glassNamespace: overrideGlass,
+                appliesPanelSurface: false
+            )
         case .eveningReflection:
-            EveningReflectionCard(usesSolidPanels: reduceTransparency)
+            EveningReflectionCard(
+                usesSolidPanels: reduceTransparency, appliesPanelSurface: false
+            )
         case .none:
             EmptyView()
         }
@@ -291,7 +308,7 @@ extension LockoutScreenView {
             : min(44, max(26, size.height * 0.056))
         let supportHeight = compact ? headlineSize * 1.3 : headlineSize * 1.3 + 42
         let panelSize = compact
-            ? CGSize(width: min(520, size.width * 0.88), height: min(410, size.height * 0.56))
+            ? CGSize(width: min(520, size.width * 0.88), height: min(620, size.height * 0.72))
             : .zero
         return HorizonSceneLayout.solve(HorizonSceneLayout.Constraints(
             viewport: size,
