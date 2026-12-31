@@ -55,16 +55,19 @@ public struct HorizonSceneFrames: Equatable, Sendable {
         ].filter { $0.1.width > 0.5 && $0.1.height > 0.5 }
     }
 
-    /// Exports every visible slot directly into ``HorizonLegibility/Need``
-    /// entries inside `skySize` (using full-bleed sky mapping where the visible
-    /// viewport fills the area above `HorizonGeometry.horizon`).
+    /// Exports unbacked sky-text slots (`.hero`, `.supporting`, `.oneThing`)
+    /// into ``HorizonLegibility/Need`` entries inside `skySize`. Glass-backed
+    /// slots (`.actions`, `.panel`, `.footer`) guarantee their own contrast
+    /// and are excluded so they never stretch the hush dome over the moon.
     public func legibility(
         in viewport: CGSize, skySize: CGSize? = nil, padding: CGFloat = 12
     ) -> (block: HorizonUnitRegion, needs: [HorizonLegibility.Need]) {
         let sky = skySize ?? HorizonGeometry.fullBleedSkySize(for: viewport)
         let skyWidth = max(Double(sky.width), 1)
         let skyHeight = max(Double(sky.height), 1)
-        let needs = visibleFrames.map { slot, rect in
+        let skyTextSlots: Set<Slot> = [.hero, .supporting, .oneThing]
+        let needs = visibleFrames.compactMap { slot, rect -> HorizonLegibility.Need? in
+            guard skyTextSlots.contains(slot) else { return nil }
             let padded = rect.insetBy(dx: -padding, dy: -padding)
             let region = HorizonUnitRegion(
                 minX: min(max(Double(padded.minX) / skyWidth, 0), 1),
@@ -116,6 +119,7 @@ public enum HorizonSceneLayout {
         public var safeInsets: Insets
         public var dynamicTypeScale: CGFloat
         public var preset: RestAppearancePreferences.SceneLayout
+        public var displayGap: CGFloat?
         public var slots: HorizonSceneSlots
 
         public init(
@@ -123,12 +127,14 @@ public enum HorizonSceneLayout {
             safeInsets: Insets = .zero,
             dynamicTypeScale: CGFloat = 1.0,
             preset: RestAppearancePreferences.SceneLayout = .centered,
+            displayGap: CGFloat? = nil,
             slots: HorizonSceneSlots
         ) {
             self.viewport = viewport
             self.safeInsets = safeInsets
             self.dynamicTypeScale = dynamicTypeScale
             self.preset = preset
+            self.displayGap = displayGap
             self.slots = slots
         }
     }
@@ -152,16 +158,20 @@ public enum HorizonSceneLayout {
             dynamicTypeScale: constraints.dynamicTypeScale
         )
         let gap = max(12, min(28, content.height * 0.032))
+        let displayGap = constraints.displayGap ?? min(16, gap * 0.55)
         let clamped = clampedSlots(constraints.slots, maxWidth: content.width)
         var frames = switch effective {
         case .centered:
-            solveCentered(in: content, slots: clamped, gap: gap, requested: constraints.preset)
+            solveCentered(
+                in: content, slots: clamped, gap: gap,
+                displayGap: displayGap, requested: constraints.preset
+            )
         case .editorialLeft:
-            solveEditorialLeft(in: content, slots: clamped, gap: gap)
+            solveEditorialLeft(in: content, slots: clamped, gap: gap, displayGap: displayGap)
         case .cornerAnchor:
-            solveCornerAnchor(in: content, slots: clamped, gap: gap)
+            solveCornerAnchor(in: content, slots: clamped, gap: gap, displayGap: displayGap)
         case .quietSplit:
-            solveQuietSplit(in: content, slots: clamped, gap: gap)
+            solveQuietSplit(in: content, slots: clamped, gap: gap, displayGap: displayGap)
         }
         enforceVerticalBounds(&frames, in: content)
         return frames

@@ -63,7 +63,9 @@ public enum HorizonLegibility {
             trial.glow = glow
             return Measure(limits: limits, frame: frame, aspect: aspect, hush: trial)
         }
-        let needsDiscMask = discOverlapsAnyNeed(frame: frame, aspect: aspect, needs: needs)
+        let needsDiscMask = discOverlapsAnyNeed(
+            frame: frame, size: size, aspect: aspect, needs: needs
+        )
         if measure(glow: 0).scale >= 1 {
             guard needsDiscMask else { return .none }
             var masked = shape
@@ -123,9 +125,9 @@ public enum HorizonLegibility {
     }
 
     private static func discOverlapsAnyNeed(
-        frame: HorizonFrame, aspect: Double, needs: [Need]
+        frame: HorizonFrame, size: CGSize, aspect: Double, needs: [Need]
     ) -> Bool {
-        let margin = 0.004
+        let margin = max(0.004, 2.0 / max(Double(size.height), 1))
         func overlaps(center: HorizonPoint, radius: Double) -> Bool {
             let limit = radius + margin
             for need in needs {

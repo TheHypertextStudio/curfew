@@ -58,6 +58,7 @@ struct RestScreenView: View {
     var preview: RestScreenPreview?
     /// The stage's covering beat. Without a stage the view draws the model's.
     var stage: StagePresentation?
+    var safeInsets: HorizonSceneLayout.Insets = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var backgroundImage: CGImage?
@@ -68,13 +69,15 @@ struct RestScreenView: View {
 
     init(
         model: CurfewAppModel, display: DisplayReveal, scene: LockScene,
-        preview: RestScreenPreview? = nil, stage: StagePresentation? = nil
+        preview: RestScreenPreview? = nil, stage: StagePresentation? = nil,
+        safeInsets: HorizonSceneLayout.Insets = .zero
     ) {
         self.model = model
         self.display = display
         self.scene = scene
         self.preview = preview
         self.stage = stage
+        self.safeInsets = safeInsets
         _coverOpacity = State(initialValue: display.isVisible || preview != nil ? 0 : 1)
         _previousContent = State(
             initialValue: preview == nil ? (stage?.beat ?? model.beat).restContent : .quiet
@@ -126,7 +129,8 @@ struct RestScreenView: View {
                 scene: preview == nil ? scene : nil,
                 date: preview == nil ? scene.timeline.wordsDate(at: date) : date,
                 preview: preview,
-                clockNamespace: clockTransition
+                clockNamespace: clockTransition,
+                safeInsets: safeInsets
             )
         }
         .environment(model)
@@ -197,6 +201,7 @@ struct RestScreenView: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
+            .environment(\.horizonElevation, activeElevation)
         }
         .animation(
             CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
@@ -259,9 +264,15 @@ struct RestScreenView: View {
         Self.acceptsInput(isPreview: preview != nil, isAmbient: beat.isAmbient, display: display)
     }
 
+    /// Current elevation for glass tint harmonization across Lock, Sunrise, and Saver.
+    private var activeElevation: Double {
+        let now = preview?.now ?? model.currentTime
+        return lockFrame(fallback: model.horizonFrame, at: now).elevation
+    }
+
     /// The morning keeps its own constraint-based layout; the Sunrise gate owns its content.
     private func morning(in size: CGSize) -> some View {
-        SunriseGateView(clockNamespace: clockTransition)
+        SunriseGateView(clockNamespace: clockTransition, safeInsets: safeInsets)
             .frame(width: size.width, height: size.height)
             .environment(model)
             .opacity(beat.isAmbient ? 0 : 1)

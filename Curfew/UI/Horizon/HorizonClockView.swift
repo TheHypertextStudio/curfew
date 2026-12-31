@@ -1,10 +1,11 @@
+import CurfewAtmosphere
 import CurfewKit
 import SwiftUI
 
-/// Shared clock view used by Lockout, Sunrise, and compact overlay states so
-/// the clock renders at a single base font size and scales smoothly via
-/// `.scaleEffect` + `matchedGeometryEffect(id: "rest-clock")` instead of
-/// snapping font sizes mid-animation.
+/// Shared clock view used by Lockout, Sunrise, and compact overlay states.
+/// Renders at one base font size, scales smoothly via `.scaleEffect` and
+/// `matchedGeometryEffect(id: "rest-clock")`, and uses CoreText optical
+/// metrics so numerals and AM/PM sit tightly aligned inside a cap-height slot.
 struct HorizonClockView: View {
     var date: Date
     var design: Font.Design = .rounded
@@ -15,37 +16,57 @@ struct HorizonClockView: View {
     var namespace: Namespace.ID?
     var reduceMotion = false
 
+    private var clockStyle: RestAppearancePreferences.ClockStyle {
+        switch design {
+        case .serif: .serif
+        case .default: .standard
+        default: .rounded
+        }
+    }
+
     var body: some View {
         let segments = LockClockText.parts(date)
         let numerals = LockClockText.numerals(date)
+        let metrics = HorizonOpticalMetrics.glyphMetrics(fontSize: baseFontSize, style: clockStyle)
         let periodFont = Font.system(
             size: baseFontSize * 0.28, weight: .semibold, design: design
         )
         let numeralFont = Font.system(
             size: baseFontSize, weight: .semibold, design: design
         )
-        let text = segments.enumerated().reduce(Text("")) { partial, item in
-            let (index, segment) = item
-            let styled = segment.isPeriod
-                ? Text(segment.text)
-                .font(periodFont)
-                .foregroundStyle(SundownPalette.warmWhite.opacity(0.85))
-                : Text(segment.text).font(numeralFont)
-            return index == 0 ? styled : Text("\(partial) \(styled)")
+        let clock = HStack(
+            alignment: .firstTextBaseline,
+            spacing: max(4, baseFontSize * 0.055)
+        ) {
+            ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+                if segment.isPeriod {
+                    Text(segment.text)
+                        .font(periodFont)
+                        .foregroundStyle(SundownPalette.warmWhite.opacity(0.85))
+                } else {
+                    Text(segment.text)
+                        .font(numeralFont)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                }
+            }
         }
-        let clock = text
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.4)
-            .contentTransition(.numericText())
-            .scaleEffect(scale * (0.9 + 0.1 * progress), anchor: scaleAnchor)
-            .animation(
-                reduceMotion ? nil : CurfewMotion.animation(.microFeedback, reduceMotion: false),
-                value: numerals
+        .lineLimit(1)
+        .padding(.top, -metrics.topDeadSpace)
+        .padding(
+            .bottom,
+            -HorizonOpticalMetrics.clockBottomDeadSpace(
+                sample: numerals, fontSize: baseFontSize, style: clockStyle
             )
-            .accessibilityLabel(date.formatted(date: .omitted, time: .shortened))
-            .accessibilityAddTraits(.isStaticText)
-            .accessibilityIdentifier("rest-clock")
+        )
+        .scaleEffect(scale * (0.9 + 0.1 * progress), anchor: scaleAnchor)
+        .animation(
+            reduceMotion ? nil : CurfewMotion.animation(.microFeedback, reduceMotion: false),
+            value: numerals
+        )
+        .accessibilityLabel(date.formatted(date: .omitted, time: .shortened))
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityIdentifier("rest-clock")
 
         if let namespace {
             clock.matchedGeometryEffect(id: "rest-clock", in: namespace)

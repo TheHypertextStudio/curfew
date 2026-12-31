@@ -65,16 +65,32 @@ public struct HorizonHush: Equatable, Sendable {
         return exp(-(across * across + above * above))
     }
 
+    /// How strongly the tone remap applies at a point: 1 everywhere inside an
+    /// ellipse enclosing the text block corners (keeping contrast checks exact)
+    /// and fading organically outside with no rectangular contour.
+    public func toneWeight(at point: HorizonPoint, aspect: Double) -> Double {
+        guard scale < 1, radiusX > 0, radiusY > 0 else { return 0 }
+        let coreX = radiusX / HorizonLegibility.reach.across
+        let coreY = radiusY / HorizonLegibility.reach.above
+        let ellX = max(coreX * 1.42, 0.10)
+        let ellY = max(coreY * 1.42, 0.10)
+        let radial = hypot((point.x - centre.x) * aspect / ellX, (point.y - centre.y) / ellY)
+        let excess = max(radial - 1.0, 0)
+        return exp(-excess * excess * 2.2)
+    }
+
     /// Visibility multiplier for the sun and moon discs at `point` (1 outside
-    /// the text block, tapering smoothly to `1 - discMask` inside it).
+    /// the text block core, tapering smoothly to `1 - discMask` inside it so
+    /// text keeps full contrast over a disc without taking a wide bite out of
+    /// nearby discs).
     public func discVisibility(at point: HorizonPoint, aspect: Double) -> Double {
         guard discMask > 0, radiusX > 0, radiusY > 0 else { return 1 }
         let coreX = radiusX / HorizonLegibility.reach.across
         let coreY = radiusY / HorizonLegibility.reach.above
-        let deltaX = max(abs((point.x - centre.x) * aspect) - coreX, 0) / max(coreX, 1e-4)
-        let deltaY = max(abs(point.y - centre.y) - coreY, 0) / max(coreY, 1e-4)
+        let deltaX = max(abs(point.x - centre.x) * aspect - coreX, 0)
+        let deltaY = max(abs(point.y - centre.y) - coreY, 0)
         let outside = hypot(deltaX, deltaY)
-        return mix(1 - discMask, 1, smoothstep(0, 0.55, outside))
+        return mix(1 - discMask, 1, smoothstep(0.0, 0.03, outside))
     }
 
     /// The tone remap applied to a brightness level.

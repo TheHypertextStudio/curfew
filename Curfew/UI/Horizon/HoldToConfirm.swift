@@ -118,11 +118,14 @@ struct HoldToConfirmButton: View {
     @State private var confirmations = 0
     @State private var isHovered = false
     @State private var showHoldHint = false
+    @State private var rewindProgress: Double = 0
+    @State private var nudgeOffset: CGFloat = 0
     @FocusState private var isFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.horizonButtonFillsWidth) private var fillsWidth
     @Environment(\.suppressHoldFocusRing) private var suppressFocusRing
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
 
     init(
@@ -145,7 +148,8 @@ struct HoldToConfirmButton: View {
             reduceTransparency: reduceTransparency, increaseContrast: contrast == .increased
         )
         TimelineView(.animation(paused: !timer.isHolding)) { context in
-            content(progress: timer.progress(at: context.date))
+            let active = timer.isHolding ? timer.progress(at: context.date) : rewindProgress
+            content(progress: active)
         }
         .horizonGlassBackground(in: Capsule(), look: look, prominent: prominent)
         .overlay {
@@ -158,8 +162,15 @@ struct HoldToConfirmButton: View {
                 )
         }
         .brightness(isHovered && isEnabled && !timer.isHolding ? 0.05 : 0)
+        .scaleEffect(timer.isHolding && !reduceMotion ? 0.985 : 1.0)
+        .offset(x: nudgeOffset)
+        .clipShape(Capsule())
         .contentShape(Capsule())
-        .opacity(isEnabled ? 1 : 0.45)
+        .opacity(isEnabled ? 1 : 0.58)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: timer.isHolding
+        )
         .onHover { isHovered = $0 }
         .gesture(
             DragGesture(minimumDistance: 0)
@@ -234,9 +245,18 @@ struct HoldToConfirmButton: View {
         .padding(size.padding)
         .background(alignment: .leading) {
             GeometryReader { proxy in
-                Capsule()
-                    .fill(SundownPalette.warmWhite.opacity(prominent ? 0.28 : 0.22))
-                    .frame(width: proxy.size.width * progress)
+                let baseAlpha = prominent ? 0.24 : 0.18
+                let tipAlpha = prominent ? 0.42 : 0.34
+                LinearGradient(
+                    colors: [
+                        SundownPalette.warmWhite.opacity(baseAlpha),
+                        SundownPalette.warmWhite.opacity(tipAlpha)
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(width: proxy.size.width * progress)
+                .clipShape(Capsule())
             }
         }
         .clipShape(Capsule())
@@ -245,6 +265,7 @@ struct HoldToConfirmButton: View {
     private func begin() {
         guard isEnabled, !timer.isHolding else { return }
         showHoldHint = false
+        rewindProgress = 0
         if timer.isConfirmed {
             timer.reset()
         }
@@ -252,15 +273,31 @@ struct HoldToConfirmButton: View {
     }
 
     private func end() {
-        let confirmedByRelease = timer.release(at: Date())
+        let releaseDate = Date()
+        let partial = timer.progress(at: releaseDate)
+        let confirmedByRelease = timer.release(at: releaseDate)
         let incomplete = timer.lastReleaseWasIncomplete
         if timer.isConfirmed {
             timer.reset()
         }
         if confirmedByRelease {
+            rewindProgress = 0
             confirm()
         } else if incomplete {
             showHoldHint = true
+            rewindProgress = partial
+            withAnimation(
+                reduceMotion ? .easeOut(duration: 0.15) : .easeOut(duration: 0.22)
+            ) {
+                rewindProgress = 0
+            }
+            if !reduceMotion {
+                withAnimation(.easeOut(duration: 0.06)) { nudgeOffset = 4 }
+                Task {
+                    try? await Task.sleep(for: .milliseconds(60))
+                    withAnimation(.spring(duration: 0.22, bounce: 0.35)) { nudgeOffset = 0 }
+                }
+            }
             CurfewAccessibilityAnnouncer.shared.announce("Hold to confirm.")
         }
     }

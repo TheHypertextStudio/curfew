@@ -79,7 +79,9 @@ extension RestScreenView {
         guard !isAmbient else { return .none }
         let preset = model.restAppearance.sceneLayout
         if showsMorning {
-            let frames = SunriseGateView.sceneFrames(in: viewport, preset: preset)
+            let frames = SunriseGateView.sceneFrames(
+                in: viewport, preset: preset, safeInsets: safeInsets
+            )
             let (block, needs) = frames.legibility(in: viewport, skySize: skySize, padding: 14)
             return HorizonLegibility.hush(
                 for: frame, size: skySize, block: block, needs: needs, palette: palette
@@ -87,9 +89,9 @@ extension RestScreenView {
         }
         let isCompact = preview == nil && beat.panel != .none
         let frames = LockoutScreenView.sceneFrames(
-            in: viewport, preset: preset, compact: isCompact
+            in: viewport, preset: preset, compact: isCompact, safeInsets: safeInsets
         )
-        let (block, needs) = frames.legibility(in: viewport, skySize: skySize, padding: 14)
+        let (block, needs) = frames.legibility(in: viewport, skySize: skySize, padding: 4)
         return HorizonLegibility.hush(
             for: frame, size: skySize, block: block, needs: needs, palette: palette
         )

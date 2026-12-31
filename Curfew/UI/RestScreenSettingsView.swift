@@ -21,6 +21,7 @@ extension EnvironmentValues {
 /// footer under it.
 struct RestScreenSettingsView: View {
     @Environment(CurfewAppModel.self) var model
+    @Environment(\.openWindow) private var openWindow
     @State var subject = RestAppearancePreviewSubject.lock
     @State private var warningStage = WarningStage.fifteenMinutes
     @State private var ownWordsOpen = false
@@ -62,16 +63,23 @@ struct RestScreenSettingsView: View {
         Section {
             RestAppearancePreview(subject: subject, warningStage: warningStage)
                 .frame(maxWidth: .infinity)
-            Picker("Show", selection: $subject) {
-                ForEach(RestAppearancePreviewSubject.allCases, id: \.self) { subject in
-                    Text(subject.title).tag(subject)
+            HStack(spacing: CurfewSpacing.medium) {
+                Picker("Show", selection: $subject) {
+                    ForEach(RestAppearancePreviewSubject.allCases, id: \.self) { subject in
+                        Text(subject.title).tag(subject)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel("Preview")
+                .accessibilityIdentifier("rest-preview-subject")
+                Button("Customize live") {
+                    model.openCustomizationStudio(scene: .lock)
+                    openWindow(id: MainWorkspaceSection.windowID)
+                }
+                .accessibilityIdentifier("rest-customize-live")
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(maxWidth: .infinity)
-            .accessibilityLabel("Preview")
-            .accessibilityIdentifier("rest-preview-subject")
         }
     }
 
@@ -170,6 +178,15 @@ struct RestScreenSettingsView: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("rest-scene-layout")
+            Toggle("Show unlock time", isOn: Binding(
+                get: { model.restAppearance.showsUnlockTimeAtRest },
+                set: { shows in
+                    model.updateTheme { $0.showsUnlockTimeAtRest = shows }
+                    subject = .lock
+                }
+            ))
+            .toggleStyle(.switch)
+            .accessibilityIdentifier("rest-show-unlock-time")
             Picker(selection: Binding(
                 get: { model.restAppearance.clockPosition },
                 set: { position in
@@ -181,7 +198,7 @@ struct RestScreenSettingsView: View {
                     Text(RestAppearanceCopy.positionName(position)).tag(position)
                 }
             } label: {
-                Text("Position")
+                Text("Saver position")
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("rest-clock-position")

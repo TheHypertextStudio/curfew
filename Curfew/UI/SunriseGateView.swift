@@ -9,6 +9,7 @@ import SwiftUI
 struct SunriseGateView: View {
     var preview: Preview?
     var clockNamespace: Namespace.ID?
+    var safeInsets: HorizonSceneLayout.Insets = .zero
 
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -49,13 +50,13 @@ struct SunriseGateView: View {
             let preset = model.restAppearance.sceneLayout
             let typeScale: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1.6 : 1.0
             let frames = Self.sceneFrames(
-                in: size, preset: preset, dynamicTypeScale: typeScale
+                in: size, preset: preset, safeInsets: safeInsets, dynamicTypeScale: typeScale
             )
             let leading = frames.effectivePreset == .editorialLeft
                 || frames.effectivePreset == .cornerAnchor
                 || frames.effectivePreset == .quietSplit
             ZStack(alignment: .topLeading) {
-                hero(leading: leading)
+                hero(leading: leading, size: size)
                     .frame(
                         width: frames.hero.width, height: frames.hero.height,
                         alignment: leading ? .leading : .center
@@ -88,18 +89,23 @@ struct SunriseGateView: View {
         .accessibilityIdentifier("sunrise-gate")
     }
 
-    private func hero(leading: Bool) -> some View {
-        VStack(alignment: leading ? .leading : .center, spacing: CurfewSpacing.xSmall) {
+    private func hero(leading: Bool, size: CGSize) -> some View {
+        let sizes = Self.heroSizes(for: size)
+        let style = model.restAppearance.clockStyle
+        let gap = HorizonOpticalMetrics.displayToSubtitleGap(
+            clockSize: sizes.clock, subtitleSize: sizes.headline, style: style
+        )
+        return VStack(alignment: leading ? .leading : .center, spacing: gap) {
             HorizonClockView(
-                date: model.currentTime,
-                design: model.restAppearance.clockStyle.fontDesign,
-                baseFontSize: 48,
+                date: preview?.date ?? model.currentTime,
+                design: style.fontDesign,
+                baseFontSize: sizes.clock,
                 namespace: clockNamespace,
                 reduceMotion: reduceMotion
             )
             .foregroundStyle(SundownPalette.warmWhite.opacity(0.92))
             Text(model.voice.gateHeadline)
-                .sundownFont(.display, size: 60)
+                .sundownFont(.display, size: sizes.headline)
                 .foregroundStyle(SundownPalette.warmWhite)
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
@@ -114,8 +120,8 @@ struct SunriseGateView: View {
     /// replacement on every Sunrise page advance (including under Reduce Motion).
     private var promptContainer: some View {
         ground
-            .padding(CurfewSpacing.xLarge)
-            .nightPanel(cornerRadius: CurfewRadius.panel)
+            .padding(CurfewSpacing.medium)
+            .nightPanel(cornerRadius: 24)
             .id(model.sunriseRuntime.pageIndex)
             .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion))
             .animation(
@@ -151,28 +157,32 @@ struct SunriseGateView: View {
     }
 
     private var ground: some View {
-        GlassEffectContainer(spacing: CurfewSpacing.medium) {
-            VStack(alignment: .leading, spacing: CurfewSpacing.medium) {
-                if let eveningNote = page?.eveningNote {
-                    SunriseEveningNoteCard(
-                        note: eveningNote,
-                        now: model.currentTime,
-                        canApplyToPrompt: page?.prompt?.kind == .text,
-                        glassNamespace: noteGlass,
-                        isExpanded: $isNoteExpanded,
-                        onUseToday: useNoteForToday,
-                        onClose: {
-                            isNoteExpanded = false
-                            Task { await refocusField() }
-                        }
-                    )
-                }
-                if !isNoteExpanded {
-                    if let prompt = page?.prompt {
-                        promptBody(prompt)
-                    } else {
-                        actions(inline: false)
+        VStack(alignment: .leading, spacing: CurfewSpacing.medium) {
+            if let eveningNote = page?.eveningNote {
+                SunriseEveningNoteCard(
+                    note: eveningNote,
+                    now: model.currentTime,
+                    canApplyToPrompt: page?.prompt?.kind == .text,
+                    glassNamespace: noteGlass,
+                    isExpanded: $isNoteExpanded,
+                    onUseToday: useNoteForToday,
+                    onClose: {
+                        isNoteExpanded = false
+                        Task { await refocusField() }
                     }
+                )
+                if !isNoteExpanded {
+                    Rectangle()
+                        .fill(SundownPalette.warmWhite.opacity(0.14))
+                        .frame(height: 0.5)
+                        .accessibilityHidden(true)
+                }
+            }
+            if !isNoteExpanded {
+                if let prompt = page?.prompt {
+                    promptBody(prompt)
+                } else {
+                    actions(inline: false)
                 }
             }
         }
@@ -254,7 +264,10 @@ extension SunriseGateView {
     }
 
     private func answerField(_ prompt: ReflectionPrompt) -> some View {
-        let fieldShape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let fieldShape = RoundedRectangle(
+            cornerRadius: HorizonOpticalMetrics.concentricRadius(outer: 24, inset: 16),
+            style: .continuous
+        )
         return TextField(
             "", text: textBinding(prompt.id),
             prompt: Text(prompt.text).foregroundStyle(SundownPalette.warmWhite.opacity(0.56))
@@ -264,17 +277,16 @@ extension SunriseGateView {
         .foregroundStyle(SundownPalette.warmWhite)
         .focused($fieldFocused)
         .onSubmit { pressPrimary() }
-        .padding(.horizontal, CurfewSpacing.medium)
-        .padding(.vertical, CurfewSpacing.medium)
+        .padding(.horizontal, CurfewSpacing.small)
+        .padding(.vertical, CurfewSpacing.small)
         .background(
-            SundownPalette.warmWhite.opacity(fieldFocused ? 0.11 : 0.07),
+            SundownPalette.warmWhite.opacity(fieldFocused ? 0.09 : 0.04),
             in: fieldShape
         )
         .overlay {
-            fieldShape.strokeBorder(
-                SundownPalette.warmWhite.opacity(fieldFocused ? 0.34 : 0.14),
-                lineWidth: 1
-            )
+            if fieldFocused {
+                fieldShape.strokeBorder(SundownPalette.warmWhite.opacity(0.28), lineWidth: 0.75)
+            }
         }
         .animation(
             CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
@@ -311,19 +323,39 @@ extension SunriseGateView {
     /// is pressed, so a click never depends on a control that was swapped in
     /// under a resting pointer.
     private var primaryButton: some View {
-        primaryLook
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .overlay {
-                Button(action: pressPrimary) {
-                    Color.clear.contentShape(Capsule())
+        Button(action: pressPrimary) {
+            primaryLabel
+                .sundownFont(.button, size: 15)
+                .foregroundStyle(
+                    SundownPalette.warmWhite.opacity(canAdvance ? 1.0 : 0.62)
+                )
+                .padding(.horizontal, CurfewSpacing.large)
+                .padding(.vertical, CurfewSpacing.small)
+                .background {
+                    if canAdvance {
+                        Capsule().fill(SundownPalette.emberDeep)
+                    } else {
+                        Capsule()
+                            .fill(SundownPalette.warmWhite.opacity(0.08))
+                            .overlay {
+                                Capsule().strokeBorder(
+                                    SundownPalette.warmWhite.opacity(0.36), lineWidth: 1
+                                )
+                            }
+                    }
                 }
-                .buttonStyle(.plain)
-                .keyboardShortcut(canAdvance ? .defaultAction : nil)
-                .accessibilityLabel(isLastPage ? model.voice.gateAction : SunriseVoice.next)
-                .accessibilityHint(canAdvance ? "" : "Answer the question first.")
-                .accessibilityIdentifier("sunrise-start")
-            }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .clipShape(Capsule())
+        .keyboardShortcut(canAdvance ? .defaultAction : nil)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: canAdvance
+        )
+        .accessibilityLabel(isLastPage ? model.voice.gateAction : SunriseVoice.next)
+        .accessibilityHint(canAdvance ? "" : "Answer the question first.")
+        .accessibilityIdentifier("sunrise-start")
     }
 
     private func pressPrimary() {
@@ -332,25 +364,6 @@ extension SunriseGateView {
             model.advanceSunrise()
         } else {
             askForAnswer()
-        }
-    }
-
-    @ViewBuilder
-    private var primaryLook: some View {
-        if canAdvance {
-            Button {} label: { primaryLabel }
-                .buttonStyle(.horizonGlassProminent)
-                .focusable(false)
-        } else {
-            // Same footprint as the primary capsule, drawn as an outline.
-            primaryLabel
-                .sundownFont(.button, size: 15)
-                .foregroundStyle(SundownPalette.warmWhite.opacity(0.55))
-                .padding(.horizontal, CurfewSpacing.large)
-                .padding(.vertical, CurfewSpacing.small)
-                .overlay(Capsule().inset(by: 0.5).stroke(
-                    SundownPalette.warmWhite.opacity(0.45), lineWidth: 1
-                ))
         }
     }
 

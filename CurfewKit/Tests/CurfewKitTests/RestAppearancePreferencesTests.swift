@@ -26,6 +26,7 @@ struct RestAppearancePreferencesTests {
         #expect(expected.focalX == 0.5)
         #expect(expected.focalY == 0.5)
         #expect(!expected.saverMessageEnabled)
+        #expect(!expected.showsUnlockTimeAtRest)
         #expect(!expected.sunriseWakeEnabled)
         #expect(!expected.sunriseOnBatteryEnabled)
         #expect(expected.sunriseLeadMinutes == 0)
@@ -39,6 +40,7 @@ struct RestAppearancePreferencesTests {
         #expect(preferences.background == .atmosphere)
         #expect(preferences.clockStyle == .rounded)
         #expect(!preferences.saverMessageEnabled)
+        #expect(!preferences.showsUnlockTimeAtRest)
         #expect(!preferences.sunriseWakeEnabled)
         #expect(!preferences.sunriseOnBatteryEnabled)
         #expect(preferences.sunriseLeadMinutes == 0)
@@ -102,6 +104,7 @@ struct RestAppearancePreferencesTests {
             focalX: 0.2,
             focalY: 0.8,
             saverMessageEnabled: true,
+            showsUnlockTimeAtRest: true,
             sunriseWakeEnabled: true,
             sunriseLeadMinutes: 45,
             sunriseOnBatteryEnabled: true

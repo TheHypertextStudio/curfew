@@ -296,3 +296,46 @@ struct LockScreenTests {
         #expect(!visibility.shouldShow(.lockout))
     }
 }
+
+extension LockScreenTests {
+    @Test("Unlock line stays hidden at rest unless requested, interacting, lead-in, or uncertain")
+    func unlockLineVisibilityAtRest() {
+        let unlock = now.addingTimeInterval(9 * 3600)
+        #expect(!LockScreenContent.showsUnlockLineAtRest(
+            status: .lockedUntil(unlock),
+            isLeadIn: false,
+            showsUnlockTimeAtRest: false,
+            isInteracting: false
+        ))
+        #expect(LockScreenContent.showsUnlockLineAtRest(
+            status: .lockedUntil(unlock),
+            isLeadIn: true,
+            showsUnlockTimeAtRest: false,
+            isInteracting: false
+        ))
+        #expect(LockScreenContent.showsUnlockLineAtRest(
+            status: .lockedUntil(unlock),
+            isLeadIn: false,
+            showsUnlockTimeAtRest: true,
+            isInteracting: false
+        ))
+        #expect(LockScreenContent.showsUnlockLineAtRest(
+            status: .lockedUntil(unlock),
+            isLeadIn: false,
+            showsUnlockTimeAtRest: false,
+            isInteracting: true
+        ))
+        #expect(LockScreenContent.showsUnlockLineAtRest(
+            status: .stillLocked,
+            isLeadIn: false,
+            showsUnlockTimeAtRest: false,
+            isInteracting: false
+        ))
+        #expect(LockScreenContent.showsUnlockLineAtRest(
+            status: .unknown,
+            isLeadIn: false,
+            showsUnlockTimeAtRest: false,
+            isInteracting: false
+        ))
+    }
+}

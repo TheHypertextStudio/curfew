@@ -22,10 +22,6 @@ struct SunriseEveningNoteCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-    }
-
     var body: some View {
         Group {
             if isExpanded {
@@ -49,7 +45,7 @@ struct SunriseEveningNoteCard: View {
         Button {
             isExpanded = true
         } label: {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 metaHeader(showsChevron: true)
                 Text(note.text)
                     .sundownFont(.strong, size: 15)
@@ -58,15 +54,13 @@ struct SunriseEveningNoteCard: View {
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, CurfewSpacing.medium)
-            .padding(.vertical, CurfewSpacing.small + 2)
-            .background { cardSurface }
-            .overlay {
-                shape.strokeBorder(
-                    SundownPalette.warmWhite.opacity(isHovered ? 0.24 : 0.14), lineWidth: 1
-                )
-            }
-            .contentShape(shape)
+            .padding(.horizontal, CurfewSpacing.xSmall)
+            .padding(.vertical, CurfewSpacing.xSmall)
+            .background(
+                SundownPalette.warmWhite.opacity(isHovered ? 0.06 : 0),
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .keyboardShortcut("i", modifiers: .command)
@@ -91,11 +85,8 @@ struct SunriseEveningNoteCard: View {
 
             actionRow
         }
-        .padding(CurfewSpacing.medium)
-        .background { cardSurface }
-        .overlay {
-            shape.strokeBorder(SundownPalette.warmWhite.opacity(0.18), lineWidth: 1)
-        }
+        .padding(.horizontal, CurfewSpacing.xSmall)
+        .padding(.vertical, CurfewSpacing.xSmall)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("sunrise-last-night")
     }
@@ -118,14 +109,14 @@ struct SunriseEveningNoteCard: View {
             Text(note.dayLabel(relativeTo: now))
                 .sundownFont(.strong, size: 12)
                 .foregroundStyle(SundownPalette.supportingText)
-            if let rating = note.ratingValue, let scale = note.ratingScale {
-                metaBadge("\(rating)/\(scale)")
-            }
-            if let mood = note.mood {
-                metaBadge(ReflectionFormView.moodLabel(mood))
+            Spacer(minLength: 8)
+            if let summary = metadataSummary {
+                Text(summary)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(SundownPalette.supportingText)
+                    .monospacedDigit()
             }
             if showsChevron {
-                Spacer(minLength: 4)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(SundownPalette.supportingText.opacity(0.8))
@@ -133,13 +124,15 @@ struct SunriseEveningNoteCard: View {
         }
     }
 
-    private func metaBadge(_ title: String) -> some View {
-        Text(title)
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(SundownPalette.warmWhite.opacity(0.82))
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .background(SundownPalette.warmWhite.opacity(0.10), in: Capsule())
+    private var metadataSummary: String? {
+        var parts: [String] = []
+        if let mood = note.mood {
+            parts.append(ReflectionFormView.moodLabel(mood))
+        }
+        if let rating = note.ratingValue, let scale = note.ratingScale {
+            parts.append("\(rating)/\(scale)")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
     private var actionRow: some View {
@@ -179,19 +172,6 @@ struct SunriseEveningNoteCard: View {
                 .foregroundStyle(SundownPalette.supportingText)
                 .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("sunrise-note-close")
-        }
-    }
-
-    @ViewBuilder
-    private var cardSurface: some View {
-        let fill = SundownPalette.warmWhite.opacity(
-            reduceTransparency ? 0.10 : (isExpanded ? 0.09 : (isHovered ? 0.11 : 0.07))
-        )
-        if let glassNamespace, !reduceMotion, !reduceTransparency {
-            shape.fill(fill)
-                .glassEffectID("sunrise-note", in: glassNamespace)
-        } else {
-            shape.fill(fill)
         }
     }
 }
