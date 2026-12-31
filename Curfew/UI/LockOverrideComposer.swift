@@ -33,6 +33,7 @@ struct OverrideComposerState: Equatable {
 struct OverrideComposer: View {
     var glassID: String?
     var glassNamespace: Namespace.ID?
+    var appliesPanelSurface = true
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @FocusState private var editorFocused: Bool
@@ -115,7 +116,10 @@ struct OverrideComposer: View {
         .foregroundStyle(SundownPalette.warmWhite)
         .padding(CurfewSpacing.xLarge)
         .frame(maxWidth: 520, alignment: .leading)
-        .nightPanel(glassID: glassID, glassNamespace: glassNamespace)
+        .fixedSize(horizontal: false, vertical: true)
+        .modifier(OptionalNightPanel(
+            enabled: appliesPanelSurface, glassID: glassID, glassNamespace: glassNamespace
+        ))
         .onAppear { editorFocused = coveringInput?.takesKeyboard ?? true }
         .onChange(of: state.canHold) { wasReady, isReady in
             if !wasReady, isReady {

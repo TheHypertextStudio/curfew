@@ -64,6 +64,26 @@ extension View {
     }
 }
 
+/// Applies ``NightPanelSurface`` only when the caller owns the panel backdrop.
+/// `LockoutScreenView` places the surface outside the panel's `ScrollView` so
+/// rounded corners stay intact and Liquid Glass stays behind the content.
+struct OptionalNightPanel: ViewModifier {
+    var enabled: Bool
+    var cornerRadius = CurfewRadius.panel
+    var glassID: String?
+    var glassNamespace: Namespace.ID?
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.nightPanel(
+                cornerRadius: cornerRadius, glassID: glassID, glassNamespace: glassNamespace
+            )
+        } else {
+            content
+        }
+    }
+}
+
 /// The lock's secondary control: a quiet Liquid Glass capsule at the bottom
 /// edge that stays subordinate to the clock while feeling tactile on hover.
 struct QuietLockButton: View {

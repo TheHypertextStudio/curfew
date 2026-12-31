@@ -170,4 +170,18 @@ struct HorizonSceneLayoutTests {
             }
         }
     }
+
+    @Test("Compact lockout panel reserves enough height for the close-out form on desktop")
+    func compactLockoutPanelHeight() {
+        let desktop = CGSize(width: 1440, height: 900)
+        for preset in RestAppearancePreferences.SceneLayout.allCases {
+            let frames = LockoutScreenView.sceneFrames(
+                in: desktop, preset: preset, compact: true
+            )
+            #expect(
+                frames.panel.height >= 560,
+                "\(preset) panel height \(frames.panel.height) clips the evening close-out form"
+            )
+        }
+    }
 }

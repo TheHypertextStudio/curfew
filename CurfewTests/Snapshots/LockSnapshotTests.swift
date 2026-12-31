@@ -1,6 +1,7 @@
 #if DEBUG
     import AppKit
     @testable import Curfew
+    import CurfewAtmosphere
     import CurfewKit
     import SwiftUI
     import XCTest
@@ -57,6 +58,28 @@
             let closeOut = Self.lockedModel(now: Self.at(18, 4))
             closeOut.reflectionState.isEveningReflectionPending = true
             try render(Self.lockWindow(closeOut), named: "lock-close-out", to: directory)
+            let closeOutPNG = directory.appendingPathComponent("curfew-lock-close-out.png")
+            let closeOutImage = try XCTUnwrap(NSImage(contentsOf: closeOutPNG))
+            let closeOutRep = try XCTUnwrap(
+                closeOutImage.representations.first as? NSBitmapImageRep
+            )
+            let panel = LockoutScreenView.sceneFrames(
+                in: CGSize(width: 1440, height: 900),
+                preset: closeOut.restAppearance.sceneLayout,
+                compact: true
+            ).panel
+            let hasTopTitlePixels = closeOutRep.containsBrightPixels(
+                in: CGRect(
+                    x: panel.minX + 16,
+                    y: panel.minY + 16,
+                    width: panel.width - 32,
+                    height: 56
+                )
+            )
+            XCTAssertTrue(
+                hasTopTitlePixels,
+                "Close-out title pixels are missing from the top of the panel"
+            )
 
             let lead = Self.lockedModel(now: Self.at(6, 48, nextDay: true))
             try render(Self.lockWindow(lead), named: "lock-lead-in", to: directory)
@@ -240,6 +263,30 @@
             host.cacheDisplay(in: host.bounds, to: bitmap)
             let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
             try png.write(to: directory.appendingPathComponent("curfew-\(name).png"))
+        }
+    }
+
+    private extension NSBitmapImageRep {
+        func containsBrightPixels(in region: CGRect) -> Bool {
+            let scaleX = CGFloat(pixelsWide) / 1440.0
+            let scaleY = CGFloat(pixelsHigh) / 900.0
+            let minX = max(0, Int((region.minX * scaleX).rounded()))
+            let maxX = min(pixelsWide - 1, Int((region.maxX * scaleX).rounded()))
+            let minY = max(0, Int((region.minY * scaleY).rounded()))
+            let maxY = min(pixelsHigh - 1, Int((region.maxY * scaleY).rounded()))
+            for posY in minY ... maxY {
+                for posX in minX ... maxX {
+                    guard let color = colorAt(x: posX, y: posY)?.usingColorSpace(.sRGB)
+                    else { continue }
+                    let luminance = 0.2126 * color.redComponent
+                        + 0.7152 * color.greenComponent
+                        + 0.0722 * color.blueComponent
+                    if luminance >= 0.65 {
+                        return true
+                    }
+                }
+            }
+            return false
         }
     }
 #endif
