@@ -318,7 +318,7 @@ extension ThemeConsistencyTests {
         ), encoding: .utf8)
         #expect(!source.contains("textScrim"))
         #expect(source.contains("HorizonSkyView("))
-        #expect(source.contains("today: horizon"))
+        #expect(source.contains("today: framedHorizon"))
         #expect(!source.contains(".blur("))
         #expect(!source.contains(".shadow("))
         #expect(!source.contains(".black.opacity(0.32)"))
@@ -338,7 +338,7 @@ extension ThemeConsistencyTests {
         ).last)
             .components(separatedBy: "Text(").first ?? ""
         #expect(editor.contains(".foregroundStyle(SundownPalette.warmWhite)"))
-        #expect(editor.contains("SundownPalette.inputSurface("))
+        #expect(editor.contains("SundownPalette.warmWhite.opacity("))
     }
 }
 
