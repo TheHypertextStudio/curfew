@@ -14,6 +14,7 @@ struct LockoutScreenView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.curfewBeat) private var stageBeat
     @AccessibilityFocusState private var clockFocused: Bool
+    @State private var panelContentHeight: CGFloat = 0
     @Namespace private var overrideGlass
 
     var scene: LockScene?
@@ -102,7 +103,7 @@ struct LockoutScreenView: View {
         let usesSidePanel = isCompact
             && (frames.effectivePreset == .cornerAnchor || frames.effectivePreset == .quietSplit)
             && size.width >= 900
-        let clockScale: CGFloat = isCompact && !usesSidePanel ? 0.42 : (usesSidePanel ? 0.68 : 1.0)
+        let clockScale: CGFloat = isCompact && !usesSidePanel ? 0.64 : (usesSidePanel ? 0.68 : 1.0)
         let leading = frames.effectivePreset != .centered
         return ZStack(alignment: .topLeading) {
             HorizonClockView(
@@ -151,22 +152,28 @@ struct LockoutScreenView: View {
             ? .bottomTrailing : (leading ? .bottomLeading : .bottom)
         if isCompact, frames.panel.height > 0 {
             let shape = RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
+            let fittedHeight = panelContentHeight > 0
+                ? min(panelContentHeight, frames.panel.height)
+                : frames.panel.height
             // Keep GlassEffectContainer off the panel and keep nightPanel()
             // outside ScrollView: on macOS 27.2 a container wrapping a
             // glassEffect panel inside ScrollView composites the glass above
             // the form and turns the scroll indicator into a bright pill.
-            // ViewThatFits avoids ScrollView entirely when the panel fits so
-            // shorter panels like OverrideComposer hug their content.
-            ViewThatFits(in: .vertical) {
-                panel.frame(maxWidth: .infinity)
-                ScrollView {
-                    panel.frame(maxWidth: .infinity)
-                }
-                .defaultScrollAnchor(.top)
-                .scrollIndicators(.never)
-                .scrollBounceBehavior(.basedOnSize)
+            // Measuring the inner panel hugs shorter forms like OverrideComposer
+            // instead of stretching the glass backdrop to maxHeight.
+            ScrollView {
+                panel
+                    .frame(maxWidth: .infinity)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.height
+                    } action: { height in
+                        panelContentHeight = height
+                    }
             }
-            .frame(maxWidth: frames.panel.width, maxHeight: frames.panel.height)
+            .defaultScrollAnchor(.top)
+            .scrollIndicators(.never)
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: frames.panel.width, height: fittedHeight)
             .clipShape(shape)
             .nightPanel()
             .position(x: frames.panel.midX, y: frames.panel.midY)
@@ -175,6 +182,9 @@ struct LockoutScreenView: View {
                     ? .opacity
                     : .scale(scale: 0.94, anchor: panelAnchor).combined(with: .opacity)
             )
+            .onChange(of: beat.panel) {
+                panelContentHeight = 0
+            }
         } else if frames.footer.height > 0 {
             GlassEffectContainer(spacing: CurfewSpacing.xLarge) {
                 ground
@@ -300,7 +310,7 @@ extension LockoutScreenView {
         let usesSidePanel = compact
             && (preset == .cornerAnchor || preset == .quietSplit)
             && size.width >= 900
-        let clockScale: CGFloat = compact && !usesSidePanel ? 0.42 : (usesSidePanel ? 0.68 : 1.0)
+        let clockScale: CGFloat = compact && !usesSidePanel ? 0.64 : (usesSidePanel ? 0.68 : 1.0)
         let heroHeight = baseClock * clockScale * 1.05
         let heroWidth = min(size.width * (usesSidePanel ? 0.44 : 0.8), baseClock * clockScale * 3.6)
         let headlineSize = compact && !usesSidePanel
