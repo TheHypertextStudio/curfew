@@ -18,6 +18,7 @@ struct RestAppearanceDraft: Equatable {
     var focalX: Double
     var focalY: Double
     var saverMessageEnabled: Bool
+    var showsUnlockTimeAtRest: Bool
     var sunriseWakeEnabled: Bool
     var sunriseLeadMinutes: Int
     var sunriseOnBatteryEnabled: Bool
@@ -38,6 +39,7 @@ struct RestAppearanceDraft: Equatable {
         self.focalX = value.focalX
         self.focalY = value.focalY
         self.saverMessageEnabled = value.saverMessageEnabled
+        self.showsUnlockTimeAtRest = value.showsUnlockTimeAtRest
         self.sunriseWakeEnabled = value.sunriseWakeEnabled
         self.sunriseLeadMinutes = value.sunriseLeadMinutes
         self.sunriseOnBatteryEnabled = value.sunriseOnBatteryEnabled
@@ -60,6 +62,7 @@ struct RestAppearanceDraft: Equatable {
             focalX: focalX,
             focalY: focalY,
             saverMessageEnabled: saverMessageEnabled,
+            showsUnlockTimeAtRest: showsUnlockTimeAtRest,
             sunriseWakeEnabled: sunriseWakeEnabled,
             sunriseLeadMinutes: sunriseLeadMinutes,
             sunriseOnBatteryEnabled: sunriseOnBatteryEnabled

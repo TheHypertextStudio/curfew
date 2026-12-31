@@ -15,6 +15,7 @@ struct LockoutScreenView: View {
     @Environment(\.curfewBeat) private var stageBeat
     @AccessibilityFocusState private var clockFocused: Bool
     @State private var panelContentHeight: CGFloat = 0
+    @State private var isUnlockHovered = false
     @Namespace private var overrideGlass
 
     var scene: LockScene?
@@ -26,6 +27,7 @@ struct LockoutScreenView: View {
     /// Shared namespace connecting the clock seamlessly across Lockout,
     /// Sunrise, and the ambient screen saver.
     var clockNamespace: Namespace.ID?
+    var safeInsets: HorizonSceneLayout.Insets = .zero
 
     private var voice: VoicePack {
         model.voice
@@ -66,6 +68,19 @@ struct LockoutScreenView: View {
         preview == nil && beat.panel != .none
     }
 
+    private var restrictionStatus: RestRestrictionStatus {
+        preview.map { .lockedUntil($0.unlock) } ?? restriction
+    }
+
+    private var showsUnlockInStatus: Bool {
+        LockScreenContent.showsUnlockLineAtRest(
+            status: restrictionStatus,
+            isLeadIn: content.isLeadIn,
+            showsUnlockTimeAtRest: model.restAppearance.showsUnlockTimeAtRest,
+            isInteracting: false
+        )
+    }
+
     private var clockDesign: Font.Design {
         model.restAppearance.clockStyle.fontDesign
     }
@@ -84,7 +99,13 @@ struct LockoutScreenView: View {
             let preset = model.restAppearance.sceneLayout
             let typeScale: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1.6 : 1.0
             let frames = Self.sceneFrames(
-                in: size, preset: preset, compact: isCompact, dynamicTypeScale: typeScale
+                in: size,
+                preset: preset,
+                compact: isCompact,
+                showsUnlockLine: showsUnlockInStatus,
+                clockStyle: model.restAppearance.clockStyle,
+                safeInsets: safeInsets,
+                dynamicTypeScale: typeScale
             )
             sceneLayer(frames: frames, size: size)
         }
@@ -99,34 +120,35 @@ struct LockoutScreenView: View {
     }
 
     private func sceneLayer(frames: HorizonSceneFrames, size: CGSize) -> some View {
-        let baseClock = min(size.width * 0.14, size.height * 0.22)
-        let usesSidePanel = isCompact
-            && (frames.effectivePreset == .cornerAnchor || frames.effectivePreset == .quietSplit)
-            && size.width >= 900
-        let clockScale: CGFloat = isCompact && !usesSidePanel ? 0.64 : (usesSidePanel ? 0.68 : 1.0)
+        let fittedClock = Self.fittedClockSize(
+            for: now, in: size, preset: model.restAppearance.sceneLayout,
+            compact: isCompact, style: model.restAppearance.clockStyle
+        )
         let leading = frames.effectivePreset != .centered
+        let headlineSize = HorizonOpticalMetrics.lockoutHeadlineSize(forClockSize: fittedClock)
+        let lockupGap = HorizonOpticalMetrics.displayToSubtitleGap(
+            clockSize: fittedClock, subtitleSize: headlineSize,
+            style: model.restAppearance.clockStyle
+        )
         return ZStack(alignment: .topLeading) {
-            HorizonClockView(
-                date: now, design: clockDesign, baseFontSize: baseClock,
-                scale: clockScale, scaleAnchor: leading ? .leading : .center,
-                progress: clockProgress,
-                namespace: clockNamespace, reduceMotion: reduceMotion
-            )
-            .foregroundStyle(SundownPalette.warmWhite)
-            .accessibilityFocused($clockFocused)
+            VStack(alignment: leading ? .leading : .center, spacing: lockupGap) {
+                HorizonClockView(
+                    date: now, design: clockDesign, baseFontSize: fittedClock,
+                    scale: 1.0, scaleAnchor: leading ? .leading : .center,
+                    progress: clockProgress,
+                    namespace: clockNamespace, reduceMotion: reduceMotion
+                )
+                .foregroundStyle(SundownPalette.warmWhite)
+                .accessibilityFocused($clockFocused)
+
+                statusCluster(leading: leading, clockSize: fittedClock)
+                    .opacity(wordsProgress)
+            }
             .frame(
                 width: frames.hero.width, height: frames.hero.height,
                 alignment: leading ? .leading : .center
             )
             .position(x: frames.hero.midX, y: frames.hero.midY)
-
-            statusCluster(leading: leading)
-                .frame(
-                    width: frames.supporting.width, height: frames.supporting.height,
-                    alignment: leading ? .leading : .center
-                )
-                .position(x: frames.supporting.midX, y: frames.supporting.midY)
-                .opacity(wordsProgress)
 
             lowerLayer(frames: frames, leading: leading)
         }
@@ -176,14 +198,15 @@ struct LockoutScreenView: View {
         }
     }
 
-    private func statusCluster(leading: Bool) -> some View {
-        VStack(alignment: leading ? .leading : .center, spacing: CurfewSpacing.xSmall) {
+    private func statusCluster(leading: Bool, clockSize: CGFloat) -> some View {
+        let headlineSize = HorizonOpticalMetrics.lockoutHeadlineSize(forClockSize: clockSize)
+        return VStack(alignment: leading ? .leading : .center, spacing: CurfewSpacing.xSmall) {
             Text(content.headline)
-                .sundownFont(.headline, size: isCompact ? 22 : 34)
+                .sundownFont(.headline, size: headlineSize)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .contentTransition(.opacity)
-            if let line = content.line, !isCompact {
+            if showsUnlockInStatus, let line = content.line, !isCompact {
                 Label {
                     Text(line)
                 } icon: {
@@ -194,7 +217,7 @@ struct LockoutScreenView: View {
                 .foregroundStyle(SundownPalette.supportingText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .contentTransition(.opacity)
+                .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion, offsetY: 4))
                 .accessibilityIdentifier("lockout-unlock-line")
             }
             if !isCompact, preview == nil, let shutdown = model.shutdownStatusLine {
@@ -207,14 +230,37 @@ struct LockoutScreenView: View {
         .multilineTextAlignment(leading ? .leading : .center)
         .animation(
             CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+            value: showsUnlockInStatus
+        )
+        .animation(
+            CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
             value: content.headline
         )
     }
+}
 
+extension LockoutScreenView {
     // MARK: Ground
 
     private var ground: some View {
         HStack(spacing: CurfewSpacing.large) {
+            if !showsUnlockInStatus, isUnlockHovered, let line = content.line {
+                Label {
+                    Text(line)
+                } icon: {
+                    content.symbol.image
+                        .font(.system(size: 11, weight: .medium))
+                }
+                .sundownFont(.body, size: 13)
+                .foregroundStyle(SundownPalette.supportingText)
+                .lineLimit(1)
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .opacity.combined(with: .move(edge: .trailing))
+                )
+                .accessibilityIdentifier("lockout-hover-unlock-line")
+            }
             if preview != nil {
                 QuietLockButton(
                     title: voice.overrideEntry, symbol: .override,
@@ -232,6 +278,7 @@ struct LockoutScreenView: View {
                     ) {
                         model.beginOverrideRequest()
                     }
+                    .onHover { isUnlockHovered = $0 }
                     .accessibilityIdentifier("override-entry")
                 }
             }
@@ -240,6 +287,10 @@ struct LockoutScreenView: View {
             }
         }
         .font(.system(size: 15, weight: .medium))
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: isUnlockHovered
+        )
     }
 
     @ViewBuilder
@@ -247,7 +298,9 @@ struct LockoutScreenView: View {
         switch beat.panel {
         case .overrideComposer:
             OverrideComposer(
-                glassID: "override-dialog", glassNamespace: overrideGlass,
+                unlockLine: content.line,
+                glassID: "override-dialog",
+                glassNamespace: overrideGlass,
                 appliesPanelSurface: false
             )
         case .eveningReflection:
@@ -306,41 +359,5 @@ private struct LockoutPanelContainer<Panel: View>: View {
         .onChange(of: panelKey) {
             measuredHeight = 0
         }
-    }
-}
-
-extension LockoutScreenView {
-    /// Constraint-based layout frames for Lockout across all four presets.
-    static func sceneFrames(
-        in size: CGSize,
-        preset: RestAppearancePreferences.SceneLayout,
-        compact: Bool,
-        dynamicTypeScale: CGFloat = 1.0
-    ) -> HorizonSceneFrames {
-        let baseClock = min(size.width * 0.14, size.height * 0.22)
-        let usesSidePanel = compact
-            && (preset == .cornerAnchor || preset == .quietSplit)
-            && size.width >= 900
-        let clockScale: CGFloat = compact && !usesSidePanel ? 0.64 : (usesSidePanel ? 0.68 : 1.0)
-        let heroHeight = baseClock * clockScale * 1.05
-        let heroWidth = min(size.width * (usesSidePanel ? 0.44 : 0.8), baseClock * clockScale * 3.6)
-        let headlineSize = compact && !usesSidePanel
-            ? min(24, size.height * 0.036)
-            : min(44, max(26, size.height * 0.056))
-        let supportHeight = compact ? headlineSize * 1.3 : headlineSize * 1.3 + 42
-        let panelSize = compact
-            ? CGSize(width: min(520, size.width * 0.88), height: min(620, size.height * 0.72))
-            : .zero
-        return HorizonSceneLayout.solve(HorizonSceneLayout.Constraints(
-            viewport: size,
-            dynamicTypeScale: dynamicTypeScale,
-            preset: preset,
-            slots: HorizonSceneSlots(
-                hero: CGSize(width: heroWidth, height: heroHeight),
-                supporting: CGSize(width: min(520, size.width * 0.8), height: supportHeight),
-                panel: panelSize,
-                footer: compact ? .zero : CGSize(width: min(460, size.width * 0.8), height: 42)
-            )
-        ))
     }
 }

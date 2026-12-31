@@ -14,6 +14,8 @@ final class RestExperienceRuntime {
     @ObservationIgnored var stopDisplay: () throws -> Void = {}
     var configured = false
     var companionReadbackVerified = false
+    var isCustomizingTheme = false
+    var customizationInitialScene: CustomizationScene = .today
 }
 
 @MainActor

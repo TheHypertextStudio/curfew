@@ -115,7 +115,8 @@ struct EveningReflectionCard: View {
     }
 }
 
-/// "Did you do the one thing?" with the morning's words and a yes or no.
+/// "Did you do the one thing?" with a stacked quote block so long intentions
+/// stay readable above the Yes / No choice pair.
 private struct OneThingQuestion: View {
     let voice: VoicePack
     let oneThing: String
@@ -126,15 +127,26 @@ private struct OneThingQuestion: View {
         VStack(alignment: .leading, spacing: CurfewSpacing.small) {
             Text(voice.oneThingQuestion)
                 .sundownFont(.strong, size: 17)
-            HStack(spacing: CurfewSpacing.medium) {
-                Label {
-                    Text(oneThing)
-                        .lineLimit(2)
-                } icon: {
-                    (answer == true ? HorizonSymbol.oneThingDone : .oneThing).image
+            VStack(alignment: .leading, spacing: 6) {
+                Text(OneThingView.normalizedText(oneThing))
+                    .sundownFont(.body, size: 15)
+                    .lineSpacing(3)
+                    .foregroundStyle(SundownPalette.warmWhite)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                if answer == true {
+                    Label("Marked done earlier", systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(SundownPalette.glow.opacity(0.92))
                 }
-                .sundownFont(.title, size: 17)
-                Spacer(minLength: CurfewSpacing.large)
+            }
+            .padding(CurfewSpacing.medium)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                SundownPalette.warmWhite.opacity(0.06),
+                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+            HStack(spacing: CurfewSpacing.small) {
                 choice(voice.oneThingYes, value: true)
                 choice(voice.oneThingNo, value: false)
             }

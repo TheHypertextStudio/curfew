@@ -8,7 +8,7 @@ struct TodayTextRegions: Equatable {
     var numerals: HorizonUnitRegion
     var line: HorizonUnitRegion
     var oneThing: HorizonUnitRegion?
-    var actions: HorizonUnitRegion
+    var actions: HorizonUnitRegion?
 
     /// Each region with the contrast its text needs.
     var needs: [(region: HorizonUnitRegion, ratio: Double)] {
@@ -16,13 +16,13 @@ struct TodayTextRegions: Equatable {
             (numerals, TodaySkyLegibility.largeTextRatio),
             (line, TodaySkyLegibility.textRatio),
             oneThing.map { ($0, TodaySkyLegibility.textRatio) },
-            (actions, TodaySkyLegibility.textRatio)
+            actions.map { ($0, TodaySkyLegibility.textRatio) }
         ].compactMap(\.self)
     }
 
     /// The smallest rectangle holding all of them.
     var block: HorizonUnitRegion {
-        let all = [numerals, line, actions] + [oneThing].compactMap(\.self)
+        let all = [numerals, line] + [oneThing, actions].compactMap(\.self)
         return HorizonUnitRegion(
             minX: all.map(\.minX).min() ?? 0, maxX: all.map(\.maxX).max() ?? 1,
             minY: all.map(\.minY).min() ?? 0, maxY: all.map(\.maxY).max() ?? 1

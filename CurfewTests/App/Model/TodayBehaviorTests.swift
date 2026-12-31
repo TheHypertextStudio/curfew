@@ -238,6 +238,15 @@ struct TodayBehaviorTests {
         #expect(model.todaysOneThing?.isDone == true)
         model.setOneThingDone(false)
         #expect(model.todaysOneThing?.isDone == false)
+
+        // Editing a completed One Thing into a brand-new goal clears Done.
+        model.setOneThingDone(true)
+        #expect(model.todaysOneThing?.isDone == true)
+        #expect(model.saveTodaysOneThing("Write release notes"))
+        #expect(model.todaysOneThing == TodayOneThing(
+            text: "Write release notes",
+            isDone: false
+        ))
     }
 }
 

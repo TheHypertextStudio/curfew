@@ -1,6 +1,13 @@
 import CurfewAtmosphere
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Active sky elevation so glass tints and Reduce Transparency fills
+    /// harmonize with the current hour instead of stamping midnight navy
+    /// onto noon and dawn skies.
+    @Entry var horizonElevation: Double = -0.5
+}
+
 /// How a glass surface draws for the current accessibility settings. System
 /// Liquid Glass by default; Reduce Transparency gives a solid panel; Increase
 /// Contrast adds an outline either way.
@@ -23,6 +30,19 @@ struct HorizonGlassLook: Equatable {
         return AtmospherePalette.solidBackground(red: stop.red, green: stop.green, blue: stop.blue)
     }
 
+    /// Sky-harmonized glass/panel tint sampled from `palette` at `elevation`,
+    /// darkened iteratively until `warmWhite` clears 7:1 AAA contrast.
+    static func surfaceFill(_ palette: HorizonPalette, elevation: Double) -> Color {
+        var stop = palette.ramp(0.08, elevation: elevation)
+        for _ in 0 ..< 16 {
+            if HorizonLegibility.contrast(HorizonLegibility.ink, stop) >= 7.0 {
+                break
+            }
+            stop = HorizonRGB(stop.red * 0.86, stop.green * 0.86, stop.blue * 0.86)
+        }
+        return AtmospherePalette.solidBackground(red: stop.red, green: stop.green, blue: stop.blue)
+    }
+
     static let outline = SundownPalette.warmWhite.opacity(0.7)
 }
 
@@ -38,14 +58,12 @@ extension View {
         Group {
             if look.usesSystemGlass {
                 if prominent {
-                    // Rich ember backing under Liquid Glass keeps the primary CTA
-                    // warm and readable over dark indigo dusk skies instead of
-                    // washing into neutral slate.
-                    background(SundownPalette.emberDeep.opacity(0.88), in: shape)
-                        .glassEffect(
-                            .regular.tint(SundownPalette.ember).interactive(interactive),
-                            in: shape
-                        )
+                    // Use pure tinted Liquid Glass so the sky refracts through
+                    // the prominent capsule instead of hitting an opaque backing.
+                    glassEffect(
+                        .regular.tint(SundownPalette.emberDeep).interactive(interactive),
+                        in: shape
+                    )
                 } else {
                     glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
                 }
@@ -76,13 +94,14 @@ extension View {
     }
 }
 
-/// The solid panel under Reduce Transparency, in the theme's palette.
+/// The solid panel under Reduce Transparency, harmonized to the active sky.
 private struct HorizonSolidPanel<S: Shape>: View {
     let shape: S
     @Environment(\.horizonPalette) private var palette
+    @Environment(\.horizonElevation) private var elevation
 
     var body: some View {
-        shape.fill(HorizonGlassLook.solidFill(palette))
+        shape.fill(HorizonGlassLook.surfaceFill(palette, elevation: elevation))
     }
 }
 

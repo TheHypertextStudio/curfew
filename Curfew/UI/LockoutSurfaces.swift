@@ -13,13 +13,14 @@ struct NightPanelSurface: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.horizonPalette) private var palette
+    @Environment(\.horizonElevation) private var elevation
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        let fill = HorizonGlassLook.solidFill(palette)
+        let fill = HorizonGlassLook.surfaceFill(palette, elevation: elevation)
         Group {
             if reduceTransparency {
-                content.background(fill.opacity(0.94), in: shape)
+                content.background(fill.opacity(0.92), in: shape)
             } else {
                 // The glass sits behind the panel rather than around it, so
                 // a click still reaches the close-out's text field and gives
@@ -40,11 +41,11 @@ struct NightPanelSurface: ViewModifier {
     private func glassBackdrop(shape: RoundedRectangle, fill: Color) -> some View {
         if let glassID, let glassNamespace, !reduceMotion {
             Color.clear
-                .glassEffect(.regular.tint(fill.opacity(0.55)), in: shape)
+                .glassEffect(.regular.tint(fill.opacity(0.38)), in: shape)
                 .glassEffectID(glassID, in: glassNamespace)
         } else {
             Color.clear
-                .glassEffect(.regular.tint(fill.opacity(0.55)), in: shape)
+                .glassEffect(.regular.tint(fill.opacity(0.38)), in: shape)
         }
     }
 }
@@ -97,6 +98,7 @@ struct QuietLockButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.horizonPalette) private var palette
+    @Environment(\.horizonElevation) private var elevation
 
     var body: some View {
         let look = HorizonGlassLook.resolve(
@@ -143,7 +145,7 @@ struct QuietLockButton: View {
             }
         } else {
             Capsule()
-                .fill(HorizonGlassLook.solidFill(palette).opacity(0.88))
+                .fill(HorizonGlassLook.surfaceFill(palette, elevation: elevation).opacity(0.86))
                 .overlay {
                     if look.drawsOutline {
                         Capsule().stroke(HorizonGlassLook.outline, lineWidth: 1)

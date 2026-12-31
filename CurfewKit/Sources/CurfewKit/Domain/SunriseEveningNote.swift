@@ -36,16 +36,16 @@ public struct SunriseEveningNote: Equatable, Sendable {
         localCalendar.timeZone = timeZone
         let time = VoicePack.time(recordedAt, locale: locale, timeZone: timeZone)
         if localCalendar.isDate(recordedAt, inSameDayAs: now) {
-            return "Earlier · \(time)"
+            return "Earlier at \(time)"
         }
         if let yesterday = localCalendar.date(byAdding: .day, value: -1, to: now),
            localCalendar.isDate(recordedAt, inSameDayAs: yesterday) {
-            return "Yesterday · \(time)"
+            return "Yesterday at \(time)"
         }
         var weekdayStyle = Date.FormatStyle().weekday(.wide)
         weekdayStyle.locale = locale
         weekdayStyle.timeZone = timeZone
-        return "\(recordedAt.formatted(weekdayStyle)) · \(time)"
+        return "\(recordedAt.formatted(weekdayStyle)) at \(time)"
     }
 }
 

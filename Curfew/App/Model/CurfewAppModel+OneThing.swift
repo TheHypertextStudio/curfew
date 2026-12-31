@@ -56,6 +56,7 @@ extension CurfewAppModel {
     func saveTodaysOneThing(_ text: String) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return false }
+        let previous = todaysOneThing
         let prompt = reflectionConfiguration.morningPrompts
             .first { $0.id == JournalPromptIDs.oneThing }
         let answer = ReflectionAnswer(
@@ -69,6 +70,11 @@ extension CurfewAppModel {
         activityRecorder.recordReflectionRecorded(gate: .morning, at: currentTime)
         reflectionState.gatesResolvedToday.insert(.morning)
         runtimeState.oneThingRevision += 1
+        // Editing a completed One Thing into a new goal must not leave the new
+        // goal rendered struck through as Done.
+        if previous?.isDone == true, previous?.text != trimmed {
+            setOneThingDone(false)
+        }
         return true
     }
 }

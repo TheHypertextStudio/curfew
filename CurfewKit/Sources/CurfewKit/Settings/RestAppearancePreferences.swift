@@ -57,6 +57,9 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
     public let focalX: Double
     public let focalY: Double
     public let saverMessageEnabled: Bool
+    /// When false (default), the resting lock screen omits "Unlocks at …" and
+    /// reveals it on interaction, lead-in, or inside the override composer.
+    public let showsUnlockTimeAtRest: Bool
     public let sunriseWakeEnabled: Bool
     /// Minutes of brightening before unlock. Zero wakes the Mac at unlock, so
     /// waking, unlocking and Sunrise happen together.
@@ -79,6 +82,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         focalX: Double = 0.5,
         focalY: Double = 0.5,
         saverMessageEnabled: Bool = false,
+        showsUnlockTimeAtRest: Bool = false,
         sunriseWakeEnabled: Bool = false,
         sunriseLeadMinutes: Int = 0,
         sunriseOnBatteryEnabled: Bool = false
@@ -99,6 +103,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         self.focalX = Self.unitValue(focalX, fallback: 0.5)
         self.focalY = Self.unitValue(focalY, fallback: 0.5)
         self.saverMessageEnabled = saverMessageEnabled
+        self.showsUnlockTimeAtRest = showsUnlockTimeAtRest
         self.sunriseWakeEnabled = sunriseWakeEnabled
         self.sunriseLeadMinutes = min(60, max(0, sunriseLeadMinutes))
         self.sunriseOnBatteryEnabled = sunriseOnBatteryEnabled
@@ -122,6 +127,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         self.focalX = presentationAppearance.focalX
         self.focalY = presentationAppearance.focalY
         self.saverMessageEnabled = false
+        self.showsUnlockTimeAtRest = false
         self.sunriseWakeEnabled = false
         self.sunriseLeadMinutes = presentationAppearance.sunriseLeadMinutes
         self.sunriseOnBatteryEnabled = false
@@ -160,6 +166,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
             focalX: focalX,
             focalY: focalY,
             saverMessageEnabled: saverMessageEnabled,
+            showsUnlockTimeAtRest: showsUnlockTimeAtRest,
             sunriseWakeEnabled: enabled ?? sunriseWakeEnabled,
             sunriseLeadMinutes: leadMinutes ?? sunriseLeadMinutes,
             sunriseOnBatteryEnabled: onBattery ?? sunriseOnBatteryEnabled
@@ -170,7 +177,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         case background, palette, solidRed, solidGreen, solidBlue
         case clockStyle, clockPosition, sceneLayout, staticBackground, voice, customLines
         case ownedImageFilename
-        case focalX, focalY, saverMessageEnabled
+        case focalX, focalY, saverMessageEnabled, showsUnlockTimeAtRest
         case sunriseWakeEnabled, sunriseLeadMinutes, sunriseOnBatteryEnabled
         /// Before the theme editor, the person's words on the lock were a
         /// free-text "personal message". Read only, to migrate it.
@@ -194,6 +201,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         try container.encode(focalX, forKey: .focalX)
         try container.encode(focalY, forKey: .focalY)
         try container.encode(saverMessageEnabled, forKey: .saverMessageEnabled)
+        try container.encode(showsUnlockTimeAtRest, forKey: .showsUnlockTimeAtRest)
         try container.encode(sunriseWakeEnabled, forKey: .sunriseWakeEnabled)
         try container.encode(sunriseLeadMinutes, forKey: .sunriseLeadMinutes)
         try container.encode(sunriseOnBatteryEnabled, forKey: .sunriseOnBatteryEnabled)
@@ -226,6 +234,10 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
             focalY: (try? container.decode(Double.self, forKey: .focalY)) ?? 0.5,
             saverMessageEnabled: (try? container.decode(Bool.self, forKey: .saverMessageEnabled)) ??
                 false,
+            showsUnlockTimeAtRest: (try? container.decode(
+                Bool.self,
+                forKey: .showsUnlockTimeAtRest
+            )) ?? false,
             sunriseWakeEnabled: (try? container.decode(Bool.self, forKey: .sunriseWakeEnabled)) ??
                 false,
             sunriseLeadMinutes: (try? container.decode(Int.self, forKey: .sunriseLeadMinutes)) ??

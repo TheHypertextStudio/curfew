@@ -15,6 +15,7 @@ enum HorizonSymbol: String, CaseIterable, Sendable {
     case today
     case schedule
     case journal
+    case customize
 
     var systemName: String {
         switch self {
@@ -30,6 +31,7 @@ enum HorizonSymbol: String, CaseIterable, Sendable {
         case .today: "sun.max"
         case .schedule: "calendar"
         case .journal: "book"
+        case .customize: "paintbrush"
         }
     }
 

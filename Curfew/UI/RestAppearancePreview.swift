@@ -121,7 +121,9 @@ struct RestAppearancePreview: View {
         return TodaySundownView(
             horizon: moment.frame, presentation: presentation,
             oneThing: TodayOneThing(text: "Ship the billing migration", isDone: false),
-            voice: model.voice
+            voice: model.voice,
+            sceneLayout: model.restAppearance.sceneLayout,
+            extendsBackground: false
         )
         .overlay(alignment: .topTrailing) {
             WarningNoticeView(state: notice, now: now)

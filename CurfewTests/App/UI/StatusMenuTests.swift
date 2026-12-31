@@ -125,15 +125,16 @@ struct MenuStatusCardLayoutTests {
         let regions = MenuStatusCard.textRegions(in: size)
         let leading = Double(MenuStatusCard.contentInset / MenuStatusCard.width)
         let oneThing = try #require(regions.oneThing)
-        for region in [regions.numerals, regions.line, oneThing, regions.actions] {
+        let actions = try #require(regions.actions)
+        for region in [regions.numerals, regions.line, oneThing, actions] {
             #expect(abs(region.minX - leading) < 0.001)
         }
-        #expect(abs(regions.actions.maxX - (1 - leading)) < 0.001)
-        #expect(oneThing.minY > regions.actions.maxY)
+        #expect(abs(actions.maxX - (1 - leading)) < 0.001)
+        #expect(oneThing.minY > actions.maxY)
         #expect(oneThing.maxY < regions.line.minY)
         #expect(regions.line.maxY < regions.numerals.minY + 0.02)
         // The card is all sky: the actions sit on its bottom inset, above the horizon.
-        #expect(regions.actions.minY > HorizonGeometry.horizon)
+        #expect(actions.minY > HorizonGeometry.horizon)
     }
 
     /// A 320-point card has no open sky: wherever the sun or moon stands, it

@@ -126,9 +126,11 @@ struct TodaySkyLegibilityTests {
                     "numerals \(moment)"
                 )
                 #expect(lowest(regions.line) >= TodaySkyLegibility.textRatio, "line \(moment)")
-                #expect(
-                    lowest(regions.actions) >= TodaySkyLegibility.textRatio, "actions \(moment)"
-                )
+                if let actions = regions.actions {
+                    #expect(
+                        lowest(actions) >= TodaySkyLegibility.textRatio, "actions \(moment)"
+                    )
+                }
                 if let oneThing = regions.oneThing {
                     #expect(
                         lowest(oneThing) >= TodaySkyLegibility.textRatio, "one thing \(moment)"
@@ -178,7 +180,9 @@ struct TodaySkyLegibilityTests {
                 let quieted = HorizonField.brightness(
                     at: point, aspect: aspect, frame: frame, hush: hush
                 )
-                #expect(abs(quieted - hush.toned(model)) < halfBand, "radius \(radius)")
+                let weight = hush.toneWeight(at: point, aspect: aspect)
+                let expected = model + (hush.toned(model) - model) * weight
+                #expect(abs(quieted - expected) < halfBand, "radius \(radius)")
             }
         }
     }

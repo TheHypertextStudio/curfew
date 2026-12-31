@@ -336,13 +336,13 @@ struct SunriseDayTests {
         let yesterdayLabel = note?.dayLabel(
             relativeTo: monday, calendar: calendar, locale: locale, timeZone: utc
         ).replacingOccurrences(of: "\u{202F}", with: " ")
-        #expect(yesterdayLabel == "Yesterday · 6:02 PM")
+        #expect(yesterdayLabel == "Yesterday at 6:02 PM")
 
         let fridayNote = SunriseEveningNote(text: "Check logs", recordedAt: fridayTime)
         let fridayLabel = fridayNote.dayLabel(
             relativeTo: monday, calendar: calendar, locale: locale, timeZone: utc
         ).replacingOccurrences(of: "\u{202F}", with: " ")
-        #expect(fridayLabel == "Friday · 6:02 PM")
+        #expect(fridayLabel == "Friday at 6:02 PM")
 
         #expect(SunriseEveningNote(text: "Undated").dayLabel(relativeTo: monday) == "Evening note")
     }

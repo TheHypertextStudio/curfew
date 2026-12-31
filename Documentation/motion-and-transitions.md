@@ -69,3 +69,28 @@ rounded-rect mask:
   window sits on that display (including `Schedule`, `Journal`, minimized, or
   off-Space windows), `RestWindowStore` runs the standard alpha fade instead.
   Secondary displays always fade independently.
+
+## In-place customization studio
+
+`HorizonCustomizationStudioView` (`Curfew/UI/Customization/`) replaces the
+scrolling preview workflow with one live full-bleed Horizon sky hosted directly
+over `Today` (triggered via the top-trailing `Customize` capsule,
+`Cmd+Shift+E`, or `Customize live` in Settings).
+
+- **Single glass layer**: top bar, bottom dock, and active tray float on the
+  sky via `nightPanel`, while option cards inside a tray use flat translucent
+  fills instead of nested `.glassEffect()` modifiers.
+- **Direct manipulation and continuity**: switching scenes (`Today`, `Warning`,
+  `Lock`, `Sunrise`, `Saver`) and dock tabs (`Sky`, `Layout`, `Type`, `Voice`)
+  slides selection pills via `matchedGeometryEffect` and morphs the tray
+  above the dock via `glassEffectID` and `CurfewMotion.animation(.panelReveal)`.
+  Dragging the 24-hour palette-tinted scrubber sweeps the live sky continuously
+  across morning, noon, dusk, and night, and every edit records bounded
+  undo/redo snapshots (`Cmd+Z`).
+- **Resting unlock line**: the lock screen hides `"Unlocks at …"` at rest by
+  default (`showsUnlockTimeAtRest == false`), fading it in on hover beside
+  `Unlock Mac` (`microFeedback`), showing it in the `OverrideComposer` header,
+  and honoring the `Unlock time` toggle with `sceneTransition` animation.
+
+See [Liquid Glass and optical layout](liquid-glass-and-optical-layout.md) for
+optical glyph measurement, concentric radii, and glass layer rules.

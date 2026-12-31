@@ -12,6 +12,27 @@ struct LockScreenContent: Equatable {
     /// One sentence for VoiceOver as the lock appears.
     let accessibilitySummary: String
 
+    /// Returns true when the lock screen's unlock line belongs on the main
+    /// resting surface. By default a normal scheduled lock stays minimal and
+    /// reveals the unlock time on hover, keyboard interaction, or inside the
+    /// override composer.
+    static func showsUnlockLineAtRest(
+        status: RestRestrictionStatus,
+        isLeadIn: Bool,
+        showsUnlockTimeAtRest: Bool,
+        isInteracting: Bool
+    ) -> Bool {
+        if isLeadIn || showsUnlockTimeAtRest || isInteracting {
+            return true
+        }
+        return switch status {
+        case .stillLocked, .unknown:
+            true
+        case .lockedUntil, .released:
+            false
+        }
+    }
+
     static func resolve(
         status: RestRestrictionStatus, now: Date, leadMinutes: Int, voice: VoicePack
     ) -> LockScreenContent {
