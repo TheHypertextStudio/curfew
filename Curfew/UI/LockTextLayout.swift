@@ -126,4 +126,94 @@ struct LockTextLayout: Equatable {
             clockGap: clockGap, lineGap: lineGap
         )
     }
+
+    /// The unit-frame regions this lockout layout occupies over the sky, so
+    /// ``HorizonLegibility`` can hush bright horizon glow and suppress discs
+    /// behind the clock, headline, unlock line, supporting notice, or open panel.
+    func textRegions(in size: CGSize, compact: Bool)
+        -> (block: HorizonUnitRegion, needs: [HorizonLegibility.Need]) {
+        let width = max(size.width, 1)
+        let padX = min(24.0, width * 0.03)
+        let left = block.minX - padX
+        let spanWidth = block.width + padX * 2
+        let clockTop = block.minY
+        let headlineTop = clockTop + clockHeight + clockGap
+
+        var needs: [HorizonLegibility.Need] = [
+            HorizonLegibility.Need(
+                region: Self.unitRegion(
+                    CGRect(x: left, y: clockTop, width: spanWidth, height: clockHeight),
+                    in: size
+                ),
+                ratio: HorizonLegibility.largeTextRatio
+            ),
+            HorizonLegibility.Need(
+                region: Self.unitRegion(
+                    CGRect(x: left, y: headlineTop, width: spanWidth, height: headlineHeight),
+                    in: size
+                ),
+                ratio: HorizonLegibility.largeTextRatio
+            )
+        ]
+
+        if lineHeight > 0 {
+            let lineTop = headlineTop + headlineHeight + lineGap
+            needs.append(HorizonLegibility.Need(
+                region: Self.unitRegion(
+                    CGRect(x: left, y: lineTop, width: spanWidth, height: lineHeight),
+                    in: size
+                ),
+                ratio: HorizonLegibility.textRatio
+            ))
+        }
+
+        if let lower = lowerNeed(in: size, compact: compact) {
+            needs.append(lower)
+        }
+
+        let bounds = HorizonUnitRegion(
+            minX: needs.map(\.region.minX).min() ?? 0,
+            maxX: needs.map(\.region.maxX).max() ?? 1,
+            minY: needs.map(\.region.minY).min() ?? HorizonGeometry.horizon,
+            maxY: needs.map(\.region.maxY).max() ?? 1
+        )
+        return (bounds, needs)
+    }
+
+    private func lowerNeed(in size: CGSize, compact: Bool) -> HorizonLegibility.Need? {
+        let width = max(size.width, 1)
+        let height = max(size.height, 1)
+        if compact {
+            let panelWidth = min(width - 48, 560)
+            let panelTop = block.maxY + CurfewSpacing.large
+            let skyBottom = height * (1 - HorizonGeometry.horizon)
+            guard panelTop < skyBottom else { return nil }
+            let rect = CGRect(
+                x: (width - panelWidth) / 2, y: panelTop,
+                width: panelWidth, height: skyBottom - panelTop
+            )
+            return HorizonLegibility.Need(
+                region: Self.unitRegion(rect, in: size), ratio: HorizonLegibility.textRatio
+            )
+        }
+        let noticeWidth = min(width - 48, 520)
+        let rect = CGRect(
+            x: (width - noticeWidth) / 2, y: block.maxY + CurfewSpacing.medium,
+            width: noticeWidth, height: 32
+        )
+        return HorizonLegibility.Need(
+            region: Self.unitRegion(rect, in: size), ratio: HorizonLegibility.textRatio
+        )
+    }
+
+    private static func unitRegion(_ rect: CGRect, in size: CGSize) -> HorizonUnitRegion {
+        let width = max(Double(size.width), 1)
+        let height = max(Double(size.height), 1)
+        return HorizonUnitRegion(
+            minX: min(max(Double(rect.minX) / width, 0), 1),
+            maxX: min(max(Double(rect.maxX) / width, 0), 1),
+            minY: min(max(1 - Double(rect.maxY) / height, HorizonGeometry.horizon), 1),
+            maxY: min(max(1 - Double(rect.minY) / height, HorizonGeometry.horizon), 1)
+        )
+    }
 }

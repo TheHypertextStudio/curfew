@@ -201,9 +201,9 @@ struct BeatInputs: Equatable {
 }
 
 /// The precedence between the day's beats, kept in one place. The enforced
-/// night wins over everything; Sunrise belongs to the working morning; an
-/// unfinished evening carries over behind it; dusk shows only while armed
-/// enforcement counts down.
+/// night wins over everything; an unfinished evening carries over ahead of
+/// Sunrise so last night's note resolves before the morning page loads; dusk
+/// shows only while armed enforcement counts down.
 enum CurfewBeatResolver {
     static func resolve(_ inputs: BeatInputs) -> CurfewBeat {
         if inputs.presentsEnforcement, inputs.isEnforcingLockout {
@@ -213,11 +213,11 @@ enum CurfewBeatResolver {
             ))
             return inputs.isHandoffAmbient ? .ambient(night) : night
         }
-        if inputs.isDaybreakPresented, inputs.phase == .working {
-            return .sunrise(inputs.sunrise)
-        }
         if isCarryingEvening(inputs) {
             return .evening(EveningCarryover(restriction: inputs.restriction))
+        }
+        if inputs.isDaybreakPresented, inputs.phase == .working {
+            return .sunrise(inputs.sunrise)
         }
         if inputs.presentsEnforcement, inputs.phase == .warning {
             let dusk = DuskBeat(

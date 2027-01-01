@@ -6,7 +6,8 @@ import ScreenSaver
 import UniformTypeIdentifiers
 
 /// Module-specific presentation exchange. Actual host readback is a separate acceptance gate.
-public final class RestScreenSaverPreferences {
+/// Receipt callbacks execute exclusively on the main queue or test thread.
+public final class RestScreenSaverPreferences: @unchecked Sendable {
     public static let moduleIdentifier = "studio.hypertext.apps.curfew.screensaver"
 
     enum Keys {

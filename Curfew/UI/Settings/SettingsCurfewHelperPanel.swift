@@ -35,10 +35,10 @@ struct CurfewHelperStatus: Equatable {
 
         var title: String {
             switch self {
-            case .allowInSystemSettings: "Allow in System Settings…"
-            case .setUp: "Set up the Curfew helper"
+            case .allowInSystemSettings: "Open Settings…"
+            case .setUp: "Set up helper"
             case .reconnect: "Reconnect"
-            case .reopenCurfew: "Quit and reopen Curfew"
+            case .reopenCurfew: "Reopen Curfew"
             }
         }
     }
@@ -221,7 +221,7 @@ struct SettingsCurfewHelperPanel: View {
             }
         }
         .disabled(helper.installationInProgress || helper.repairInProgress)
-        .onAppear { restart.refreshStatus() }
+        .task { restart.refreshStatus() }
         .onReceive(
             NotificationCenter.default
                 .publisher(for: NSApplication.didBecomeActiveNotification)

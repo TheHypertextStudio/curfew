@@ -17,6 +17,7 @@ struct JournalView: View {
     @State private var records: [JournalDayRecord] = []
     @State private var reflections: [Reflection] = []
     @State private var checkpoints: [SyncedCheckpointEntry] = []
+    @State private var unlocks: [EarlyUnlock] = []
     @State private var today: Date?
     @State private var expanded: Set<Date>
     @State private var showsAll = false
@@ -55,6 +56,7 @@ struct JournalView: View {
             records: records,
             reflections: reflections,
             checkpoints: checkpoints,
+            unlocks: unlocks,
             period: period,
             today: today,
             workingWeekdays: workingWeekdays,
@@ -81,7 +83,7 @@ struct JournalView: View {
         .background(JournalStyle.page.ignoresSafeArea())
         .toolbar { toolbar(screen: screen) }
         .background(JournalRefreshTrigger(reload: reload))
-        .onAppear(perform: reload)
+        .task { reload() }
         .sheet(isPresented: $isEditingPrompts) {
             JournalPromptsSheet()
                 .environment(model)
@@ -186,6 +188,7 @@ struct JournalView: View {
         records = model.journalDayRecords(in: start ... now, calendar: calendar)
         reflections = model.reflectionState.recorder.reflections(in: start ... now)
         checkpoints = model.reflectionState.syncedCheckpoints.entries
+        unlocks = model.reflectionState.syncedUnlocks.unlocks
     }
 
     // MARK: - Export
@@ -194,6 +197,25 @@ struct JournalView: View {
         case markdown
         case json
         case csv
+    }
+
+    private func presentEmptyExportAlert(kind: ExportFormat, label: String) {
+        let alert = NSAlert()
+        alert.messageText = String(
+            localized: "Nothing to export for \(label)",
+            comment: "Journal export empty alert title."
+        )
+        alert.informativeText = kind == .csv
+            ? String(
+                localized: "Curfew recorded no activity in \(label).",
+                comment: "Journal empty CSV export message."
+            )
+            : String(
+                localized: "There are no reflections in \(label).",
+                comment: "Journal empty reflections export message."
+            )
+        alert.addButton(withTitle: String(localized: "OK", comment: "OK button."))
+        alert.runModal()
     }
 
     private func range(of period: JournalPeriod) -> ClosedRange<Date> {
@@ -216,13 +238,7 @@ struct JournalView: View {
             hasContent = text.split(separator: "\n", omittingEmptySubsequences: true).count > 1
         }
         guard hasContent else {
-            let alert = NSAlert()
-            alert.messageText = "Nothing to export for \(label)"
-            alert.informativeText = kind == .csv
-                ? "Curfew recorded no activity in \(label)."
-                : "There are no reflections in \(label)."
-            alert.addButton(withTitle: "OK")
-            alert.runModal()
+            presentEmptyExportAlert(kind: kind, label: label)
             return
         }
         let panel = NSSavePanel()

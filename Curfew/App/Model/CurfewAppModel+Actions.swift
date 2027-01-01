@@ -43,6 +43,13 @@ extension CurfewAppModel {
         if AccountOAuthCallbackRouter.shared.route(url) {
             return true
         }
+        if let widgetAction = CurfewWidgetActionURL.action(from: url, flavor: .current) {
+            switch widgetAction {
+            case .moreTime:
+                requestWorkspaceNavigation(to: .today)
+            }
+            return true
+        }
         return handleLicenseActivationURL(url)
     }
 
@@ -336,6 +343,7 @@ extension CurfewAppModel {
             at: event.timestamp
         )
         recordAuditOverrideGranted(event: event)
+        publishUnlock(for: event)
     }
 
     private func decodedReason(from argumentsJSON: String) -> String {

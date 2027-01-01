@@ -12,6 +12,17 @@ import Testing
 /// carve-out landed — would have seen no protected work either, which is the
 /// worst possible reading to be wrong about.
 struct SharedPathsTests {
+    @Test("Tests keep their preferences out of an installed Curfew's own")
+    func preferencesAreSeparate() throws {
+        let suite = try #require(TestRuntime.preferencesSuite)
+        #expect(!CurfewFlavor.allCases.map(SharedPaths.defaultsSuiteName(for:)).contains(suite))
+        let key = "curfew.tests.isolation"
+        let isolated = try #require(UserDefaults(suiteName: suite))
+        defer { isolated.removeObject(forKey: key) }
+        isolated.set(true, forKey: key)
+        #expect(SharedPaths.preferences.bool(forKey: key))
+    }
+
     @Test("A normal user always gets their own process home back")
     func nonRootIsUnchanged() {
         let resolved = SharedPaths.resolveHomeDirectory(

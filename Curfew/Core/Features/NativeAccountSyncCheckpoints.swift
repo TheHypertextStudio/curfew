@@ -27,10 +27,12 @@ extension NativeAccountSyncTransport {
             accessToken: credentials.accessToken,
             signingPrivateKey: credentials.keys.signingPrivateKey
         ), isCurrentConnection(generation) else { throw NativeAccountSyncError.invalidResponse }
-        return try JSONDecoder().decode(
+        let devices = try JSONDecoder().decode(
             [CurfewProtocols.AccountDeviceEnrollment].self,
             from: data
         )
+        nearby?.savedDevices.save(devices, deviceID: deviceID, at: now())
+        return devices
     }
 
     /// Reports what the account holds after every read, even when it holds nothing,
@@ -49,22 +51,33 @@ extension NativeAccountSyncTransport {
         ))
     }
 
+    /// What `record` says, or `nil` unless an enrolled device signed it at its
+    /// current key epoch and it opens with the account key.
+    func verifiedPlaintext(
+        of record: CurfewProtocols.EncryptedRecord,
+        peers: [CurfewProtocols.AccountDeviceEnrollment],
+        accountRootKey: Data
+    ) -> Data? {
+        guard let writer = peers.first(where: {
+            $0.deviceID == record.writerDeviceID && $0.keyEpoch == record.keyEpoch
+        }), let decoded = try? AccountEncryptedRecord.fromWire(record) else { return nil }
+        return try? AccountRecordCrypto().openPlaintext(
+            decoded,
+            accountRootKey: accountRootKey,
+            signingPublicKey: AccountPublicKeyJWK(
+                xCoordinate: writer.signingPublicKeyJwk.x,
+                yCoordinate: writer.signingPublicKeyJwk.y
+            )
+        )
+    }
+
     private func checkpointEntry(
         from record: CurfewProtocols.EncryptedRecord,
         peers: [CurfewProtocols.AccountDeviceEnrollment],
         accountRootKey: Data
     ) -> CheckpointEntryV1? {
-        guard let writer = peers.first(where: {
-                  $0.deviceID == record.writerDeviceID && $0.keyEpoch == record.keyEpoch
-              }),
-              let decoded = try? AccountEncryptedRecord.fromWire(record),
-              let plaintext = try? AccountRecordCrypto().openPlaintext(
-                  decoded,
-                  accountRootKey: accountRootKey,
-                  signingPublicKey: AccountPublicKeyJWK(
-                      xCoordinate: writer.signingPublicKeyJwk.x,
-                      yCoordinate: writer.signingPublicKeyJwk.y
-                  )
+        guard let plaintext = verifiedPlaintext(
+                  of: record, peers: peers, accountRootKey: accountRootKey
               ),
               let entry = try? CheckpointSyncCodec.decodeEntry(plaintext),
               entry.id.caseInsensitiveCompare(record.recordID) == .orderedSame
@@ -77,8 +90,9 @@ extension NativeAccountSyncTransport {
         enrollment: CurfewKit.AccountDeviceEnrollment
     ) {
         do {
-            guard try checkpointPublisher.enqueue(reflections, enrollment: enrollment)
-            else { return }
+            guard try checkpointPublisher.enqueue(
+                reflections.filter { !refusedHistory.contains($0.id) }, enrollment: enrollment
+            ) else { return }
         } catch {
             // The next account read finds the same reflections missing and tries again.
             checkpointSyncLogger.error(

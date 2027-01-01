@@ -19,7 +19,7 @@ struct StatusContext: Equatable {
 /// or stale observation is unknown, never a predicted schedule phase.
 struct StatusCommand: ParsableCommand {
     /// ArgumentParser command metadata.
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "status",
         abstract: "Show current enforcement phase and time remaining."
     )

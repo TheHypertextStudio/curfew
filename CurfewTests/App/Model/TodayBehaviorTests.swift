@@ -83,7 +83,7 @@ struct TodayBehaviorTests {
             extensionsLeft: 0
         ))
         #expect(exhausted.moreTime == .exhausted)
-        #expect(VoicePack.standard.holdingWithRemaining(2) == "Keep holding. 2 left this week")
+        #expect(VoicePack.standard.holdingWithRemaining(2) == "Hold (2 left)")
         #expect(VoicePack.standard.added == "Added")
         #expect(VoicePack.standard.noExtensionsLeft == "No extensions left")
     }
@@ -238,6 +238,15 @@ struct TodayBehaviorTests {
         #expect(model.todaysOneThing?.isDone == true)
         model.setOneThingDone(false)
         #expect(model.todaysOneThing?.isDone == false)
+
+        // Editing a completed One Thing into a brand-new goal clears Done.
+        model.setOneThingDone(true)
+        #expect(model.todaysOneThing?.isDone == true)
+        #expect(model.saveTodaysOneThing("Write release notes"))
+        #expect(model.todaysOneThing == TodayOneThing(
+            text: "Write release notes",
+            isDone: false
+        ))
     }
 }
 

@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CurfewBrowserExtensionID</key>
+	<string>$(INFOPLIST_KEY_CurfewBrowserExtensionID)</string>
 	<key>CurfewConfigurationCommit</key>
 	<string>$(CURFEW_CONFIGURATION_COMMIT)</string>
 	<key>CurfewConfigurationSHA256</key>
@@ -59,6 +61,8 @@
 	<string>$(INFOPLIST_KEY_NSCalendarsUsageDescription)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>$(INFOPLIST_KEY_NSCameraUsageDescription)</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>$(INFOPLIST_KEY_NSLocalNetworkUsageDescription)</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>$(INFOPLIST_KEY_NSHumanReadableCopyright)</string>
 	<key>SUFeedURL</key>

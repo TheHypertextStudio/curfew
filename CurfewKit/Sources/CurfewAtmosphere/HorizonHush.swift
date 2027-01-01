@@ -28,10 +28,13 @@ public struct HorizonHush: Equatable, Sendable {
     public var scale: Double
     /// The brightness up to which ``scale`` applies.
     public var knee: Double
+    /// How strongly the sun and moon discs are suppressed inside the text
+    /// block core, 0 to 1. 0 leaves both discs untouched.
+    public var discMask: Double
 
     public init(
         centre: HorizonPoint, radiusX: Double, radiusY: Double, glow: Double, scale: Double,
-        knee: Double
+        knee: Double, discMask: Double = 0
     ) {
         self.centre = centre
         self.radiusX = radiusX
@@ -39,16 +42,18 @@ public struct HorizonHush: Equatable, Sendable {
         self.glow = glow
         self.scale = scale
         self.knee = knee
+        self.discMask = discMask
     }
 
     /// Leaves the sky exactly as the model draws it.
     public static let none = HorizonHush(
-        centre: HorizonPoint(x: 0.5, y: 0.5), radiusX: 1, radiusY: 1, glow: 0, scale: 1, knee: 1
+        centre: HorizonPoint(x: 0.5, y: 0.5), radiusX: 1, radiusY: 1, glow: 0, scale: 1, knee: 1,
+        discMask: 0
     )
 
     /// True when the hush changes nothing.
     public var isNone: Bool {
-        glow <= 0 && scale >= 1
+        glow <= 0 && scale >= 1 && discMask <= 0
     }
 
     /// How strongly the glow is removed at a point: 1 from the centre down to
@@ -58,6 +63,34 @@ public struct HorizonHush: Equatable, Sendable {
         let across = (point.x - centre.x) * aspect / radiusX
         let above = max(point.y - centre.y, 0) / radiusY
         return exp(-(across * across + above * above))
+    }
+
+    /// How strongly the tone remap applies at a point: 1 everywhere inside an
+    /// ellipse enclosing the text block corners (keeping contrast checks exact)
+    /// and fading organically outside with no rectangular contour.
+    public func toneWeight(at point: HorizonPoint, aspect: Double) -> Double {
+        guard scale < 1, radiusX > 0, radiusY > 0 else { return 0 }
+        let coreX = radiusX / HorizonLegibility.reach.across
+        let coreY = radiusY / HorizonLegibility.reach.above
+        let ellX = max(coreX * 1.42, 0.10)
+        let ellY = max(coreY * 1.42, 0.10)
+        let radial = hypot((point.x - centre.x) * aspect / ellX, (point.y - centre.y) / ellY)
+        let excess = max(radial - 1.0, 0)
+        return exp(-excess * excess * 2.2)
+    }
+
+    /// Visibility multiplier for the sun and moon discs at `point` (1 outside
+    /// the text block core, tapering smoothly to `1 - discMask` inside it so
+    /// text keeps full contrast over a disc without taking a wide bite out of
+    /// nearby discs).
+    public func discVisibility(at point: HorizonPoint, aspect: Double) -> Double {
+        guard discMask > 0, radiusX > 0, radiusY > 0 else { return 1 }
+        let coreX = radiusX / HorizonLegibility.reach.across
+        let coreY = radiusY / HorizonLegibility.reach.above
+        let deltaX = max(abs(point.x - centre.x) * aspect - coreX, 0)
+        let deltaY = max(abs(point.y - centre.y) - coreY, 0)
+        let outside = hypot(deltaX, deltaY)
+        return mix(1 - discMask, 1, smoothstep(0.0, 0.03, outside))
     }
 
     /// The tone remap applied to a brightness level.
@@ -71,12 +104,38 @@ public struct HorizonHush: Equatable, Sendable {
     }
 
     /// The values the shader reads: the dome's shape (centre x, centre y,
-    /// radius x, radius y) and its tone (glow, scale, knee).
+    /// radius x, radius y) and its tone (glow, scale, knee, discMask).
     public var shaderShape: [Float] {
         [Float(centre.x), Float(centre.y), Float(radiusX), Float(radiusY)]
     }
 
     public var shaderTone: [Float] {
-        [Float(glow), Float(scale), Float(knee)]
+        [Float(glow), Float(scale), Float(knee), Float(discMask)]
+    }
+
+    /// Linearly interpolates every field between two hushes so transitions
+    /// between Lockout, Sunrise, and Ambient fade smoothly instead of popping
+    /// the sky dome off in a single frame.
+    public static func lerp(from start: HorizonHush, to end: HorizonHush, amount: Double)
+        -> HorizonHush {
+        let clamped = min(max(amount, 0), 1)
+        if clamped <= 0 {
+            return start
+        }
+        if clamped >= 1 {
+            return end
+        }
+        return HorizonHush(
+            centre: HorizonPoint(
+                x: mix(start.centre.x, end.centre.x, clamped),
+                y: mix(start.centre.y, end.centre.y, clamped)
+            ),
+            radiusX: mix(start.radiusX, end.radiusX, clamped),
+            radiusY: mix(start.radiusY, end.radiusY, clamped),
+            glow: mix(start.glow, end.glow, clamped),
+            scale: mix(start.scale, end.scale, clamped),
+            knee: mix(start.knee, end.knee, clamped),
+            discMask: mix(start.discMask, end.discMask, clamped)
+        )
     }
 }

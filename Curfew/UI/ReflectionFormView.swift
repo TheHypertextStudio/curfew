@@ -314,7 +314,13 @@ struct ReflectionFormView: View {
                 }
                 return ""
             },
-            set: { values[id] = .text($0) }
+            set: { newValue in
+                if newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    values.removeValue(forKey: id)
+                } else {
+                    values[id] = .text(newValue)
+                }
+            }
         )
     }
 }

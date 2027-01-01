@@ -10,7 +10,7 @@ extension CurfewUITests {
         ]
         app.launchArguments = UITestLaunch.arguments
         app.launch()
-        let manualEntry = app.buttons["Enter a license key"]
+        let manualEntry = app.buttons["Enter key"]
         XCTAssertTrue(manualEntry.waitForExistence(timeout: 3))
         let restore = app.buttons["Restore purchase…"]
         XCTAssertTrue(restore.waitForExistence(timeout: 5))

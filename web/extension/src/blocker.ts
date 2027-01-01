@@ -28,10 +28,12 @@ type ReviewOutcome =
   | { status: 'invalid_answer'; reason: string }
   | { status: 'stale_session' | 'host_failure' | 'expired' };
 
+interface BlockerRuntimeAPI {
+  sendMessage(message: Record<string, unknown>): Promise<unknown>;
+}
+
 interface BlockerChromeAPI {
-  runtime: {
-    sendMessage(message: Record<string, unknown>): Promise<unknown>;
-  };
+  runtime: BlockerRuntimeAPI;
 }
 
 const chromeAPI = chrome as BlockerChromeAPI;

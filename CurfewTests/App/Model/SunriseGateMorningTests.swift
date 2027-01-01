@@ -89,18 +89,18 @@ extension SunriseGateTests {
         #expect(model.reflectionState.isDaybreakPresented)
     }
 
-    @Test("Sunrise shows before an evening close-out that was left unfinished")
+    @Test("An evening close-out left unfinished shows before Sunrise and preserves its draft")
     func sunriseBeforeUnfinishedEvening() throws {
         let model = try makeModel()
         try #require(model.reflectionState.isDaybreakPresented)
         let prompt = try #require(model.reflectionState.eveningDraft.prompts.first)
         model.reflectionState.eveningDraft.values[prompt.id] = .text("Keep this thought")
         model.reflectionState.isEveningReflectionPending = true
-        #expect(model.restPresentation.layout == .morning)
-
-        model.skipReflection(gate: .morning)
-        #expect(model.shouldPresentRestScreen)
         #expect(model.restPresentation.layout == .evening)
         #expect(model.reflectionState.eveningDraft.values[prompt.id] == .text("Keep this thought"))
+
+        model.skipReflection(gate: .evening)
+        #expect(model.shouldPresentRestScreen)
+        #expect(model.restPresentation.layout == .morning)
     }
 }

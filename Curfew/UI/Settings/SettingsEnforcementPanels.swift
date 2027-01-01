@@ -84,7 +84,7 @@ struct SettingsExtensionsPanel: View {
                 segmented: true
             ) {
                 ForEach(Weekday.allCases) { weekday in
-                    Text(weekday.shortName).tag(weekday)
+                    Text(weekday.localizedShortName()).tag(weekday)
                 }
             }
         }

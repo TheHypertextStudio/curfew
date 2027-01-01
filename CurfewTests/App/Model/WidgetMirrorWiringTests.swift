@@ -138,6 +138,16 @@ struct WidgetMirrorWiringTests {
         #expect(sink.reloads == before)
     }
 
+    @Test("Launch publishes to the widget once when enforcement starts")
+    func launchPublishesOnce() {
+        let clock = Clock(at(12))
+        let sink = RecordingWidgetMirrorSink()
+        let model = model(clock, sink: sink)
+        defer { model.stopEnforcementForUninstall() }
+        AppCoordinator().handleInitialLaunch(model: model, shouldStartEnforcement: true)
+        #expect(sink.reloads == 1)
+    }
+
     @Test("With the weekly schedule off the widget is told there is no curfew")
     func scheduleOffMirrorsNoCurfew() throws {
         let clock = Clock(at(12))

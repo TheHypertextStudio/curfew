@@ -13,7 +13,13 @@ struct TodaySundownView: View {
     var isDayRunning = false
     var presentation: TodayPresentation
     var oneThing: TodayOneThing?
+    var oneThingEditTrigger = 0
+    /// Forces the inline One Thing editor open for snapshot verification.
+    var oneThingStartsEditing = false
     var voice: VoicePack = .standard
+    var sceneLayout: RestAppearancePreferences.SceneLayout = .centered
+    var safeInsets: HorizonSceneLayout.Insets = .zero
+    var extendsBackground = true
     var holdDuration: TimeInterval = CurfewAppModel.extensionConfirmationHoldSeconds
     var showAccessibilityWarning = false
     /// True for the brief window after Accessibility trust is granted.
@@ -25,17 +31,55 @@ struct TodaySundownView: View {
     var onSaveOneThing: (String) -> Bool = { _ in true }
     var onResolveAccessibility: () -> Void = {}
     @Environment(\.horizonPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var peekHours: Double = 0
+    @State private var isDraggingSun = false
+
+    private var activeHorizon: HorizonFrame {
+        guard peekHours != 0 else { return horizon }
+        let shifted = horizon.elevation - abs(peekHours) * 0.12
+        let clampedX = min(0.88, max(0.12, horizon.sun.x + peekHours * 0.055))
+        let clampedY = max(0.32, horizon.sun.y - abs(peekHours) * 0.045)
+        return HorizonFrame(
+            sun: HorizonPoint(x: clampedX, y: clampedY),
+            sunWeight: horizon.sunWeight,
+            moon: horizon.moon,
+            moonWeight: horizon.moonWeight,
+            elevation: max(-0.35, min(0.95, shifted)),
+            moonPhase: horizon.moonPhase
+        )
+    }
 
     var body: some View {
+        let framedHorizon = activeHorizon.framedForInteractiveFloor()
         ZStack(alignment: .top) {
-            // Drawn over the same area as the text, so the sky is quieted
-            // exactly behind it; the extension effect carries it on beneath
-            // the system sidebar.
-            HorizonSkyView(
-                today: horizon, isDayRunning: isDayRunning, palette: palette,
-                metrics: TodayMetrics.window
-            )
-            .backgroundExtensionEffect()
+            // Drawn full-bleed so the stepped sky fills the entire Today
+            // canvas down to the bottom edge without a dark ground bar; the
+            // extension effect carries it beneath the system sidebar.
+            GeometryReader { proxy in
+                let skySize = Self.skySize(for: proxy.size)
+                HorizonSkyView(
+                    today: framedHorizon, isDayRunning: isDayRunning,
+                    palette: palette,
+                    regions: { fullSky in
+                        Self.legibilityRegions(
+                            visibleSize: proxy.size, skySize: fullSky,
+                            preset: sceneLayout,
+                            showsOneThing: presentation.showsOneThing,
+                            oneThingText: oneThing?.text,
+                            safeInsets: safeInsets,
+                            dynamicTypeScale: dynamicTypeSize.isAccessibilitySize ? 1.6 : 1.0
+                        )
+                    }
+                )
+                .frame(width: skySize.width, height: skySize.height)
+                if extendsBackground, !reduceMotion, framedHorizon.sunWeight >= 0.05 {
+                    sunPeekHandle(framed: framedHorizon, skySize: skySize, viewSize: proxy.size)
+                }
+            }
+            .clipped()
+            .conditionalBackgroundExtension(extendsBackground)
             .ignoresSafeArea(.container, edges: .vertical)
             GeometryReader { proxy in
                 layout(in: proxy.size)
@@ -47,190 +91,278 @@ struct TodaySundownView: View {
                 onResolve: onResolveAccessibility
             )
         }
+        .environment(\.horizonElevation, framedHorizon.elevation)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
-        .animation(.easeOut(duration: 0.4), value: showAccessibilityGranted)
-        .animation(.easeOut(duration: 0.4), value: showAccessibilityWarning)
-    }
-
-    private func layout(in size: CGSize) -> some View {
-        let metrics = TodayMetrics.window(size)
-        let skyHeight = size.height * (1 - HorizonGeometry.horizon)
-        return VStack(spacing: 0) {
-            TodayHero(
-                presentation: presentation, metrics: metrics, voice: voice,
-                holdDuration: holdDuration, onTurnOn: onTurnOn, onMoreTime: onMoreTime,
-                onCallItADay: onCallItADay
-            )
-            .padding(.bottom, metrics.actionsToHorizon)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .frame(height: skyHeight)
-
-            Group {
-                if presentation.showsOneThing {
-                    OneThingView(
-                        oneThing: oneThing, size: metrics.oneThing, voice: voice,
-                        onDone: onOneThingDone, onSave: onSaveOneThing
-                    )
-                    .frame(maxWidth: metrics.groundWidth)
-                    .accessibilitySortPriority(2)
-                }
-            }
-            .padding(.top, metrics.horizonToGround)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        }
-        .padding(.horizontal, CurfewSpacing.xLarge)
-    }
-}
-
-/// Sizes for one Today surface, from the prototype's proportions: numerals
-/// 13.5% of the width, the line and buttons near the horizon, the one thing
-/// a little below it.
-struct TodayMetrics: Equatable {
-    var numeral: CGFloat
-    var statement: CGFloat
-    var line: CGFloat
-    var oneThing: CGFloat
-    /// Numerals to the line under them. Negative where the numerals' descender
-    /// space would otherwise open a gap wider than the prototype's.
-    var headlineToLine: CGFloat
-    /// The line to the buttons.
-    var lineToActions: CGFloat
-    /// The buttons' bottom edge to the horizon.
-    var actionsToHorizon: CGFloat
-    /// The horizon to the one thing.
-    var horizonToGround: CGFloat
-    var groundWidth: CGFloat
-    /// Stacks the two actions vertically where the width is tight.
-    var stacksActions: Bool
-
-    static func window(_ size: CGSize) -> TodayMetrics {
-        let numeral = min(max(size.width * 0.135, 64), min(size.height * 0.2, 150))
-        return TodayMetrics(
-            numeral: numeral,
-            statement: (numeral * 0.34).rounded(),
-            line: 15,
-            oneThing: 19,
-            // The numerals' line box carries their descender; pull the line up
-            // into it so the visible gap is the prototype's eighth of an em.
-            headlineToLine: -(numeral * 0.1).rounded(),
-            lineToActions: size.height < 560 ? CurfewSpacing.xLarge : CurfewSpacing.xxLarge,
-            actionsToHorizon: size.height < 560 ? CurfewSpacing.xLarge : CurfewSpacing.xxLarge,
-            horizonToGround: min(max(size.height * 0.095, CurfewSpacing.xLarge), 72),
-            groundWidth: min(560, size.width * 0.62),
-            stacksActions: false
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: showAccessibilityGranted
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: showAccessibilityWarning
         )
     }
 
-    /// The menu bar popover: the same order at a third of the scale.
-    static let popover = TodayMetrics(
-        numeral: 52,
-        statement: 22,
-        line: 13,
-        oneThing: 15,
-        headlineToLine: -5,
-        lineToActions: CurfewSpacing.large,
-        actionsToHorizon: CurfewSpacing.large,
-        horizonToGround: CurfewSpacing.xLarge,
-        groundWidth: 300,
-        stacksActions: true
-    )
+    private func sunPeekHandle(
+        framed: HorizonFrame, skySize: CGSize, viewSize: CGSize
+    ) -> some View {
+        let sunX = framed.sun.x * skySize.width
+        let sunY = (1 - framed.sun.y) * skySize.height
+        let clampedX = min(max(sunX, 60), max(60, viewSize.width - 60))
+        let clampedY = min(max(sunY, 60), max(60, viewSize.height - 140))
+        return ZStack {
+            Circle()
+                .fill(Color.clear)
+                .frame(width: 96, height: 96)
+                .contentShape(Circle())
+                .gesture(
+                    DragGesture(minimumDistance: 4)
+                        .onChanged { value in
+                            isDraggingSun = true
+                            peekHours = min(4, max(-4, Double(value.translation.width) / 48.0))
+                        }
+                        .onEnded { _ in
+                            isDraggingSun = false
+                            withAnimation(
+                                CurfewMotion.animation(.clockMorph, reduceMotion: false)
+                            ) {
+                                peekHours = 0
+                            }
+                        }
+                )
+            if isDraggingSun || abs(peekHours) > 0.05 {
+                let offsetMinutes = Int((peekHours * 60).rounded())
+                let label = offsetMinutes == 0
+                    ? "Now"
+                    : (offsetMinutes > 0
+                        ? "+\(offsetMinutes)m ahead"
+                        : "\(offsetMinutes)m back")
+                Text(label)
+                    .font(.system(size: 11, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(SundownPalette.warmWhite)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .nightPanel(cornerRadius: 12)
+                    .offset(y: -58)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
+        .position(x: clampedX, y: clampedY)
+        .accessibilityHidden(true)
+    }
+
+    /// The full Horizon canvas tall enough that the horizon line falls on the
+    /// window's bottom edge, leaving only stepped sky across Today.
+    static func skySize(for visibleSize: CGSize) -> CGSize {
+        HorizonGeometry.fullBleedSkySize(for: visibleSize)
+    }
+
+    static func sceneFrames(
+        in size: CGSize,
+        preset: RestAppearancePreferences.SceneLayout,
+        showsOneThing: Bool,
+        oneThingText: String? = nil,
+        safeInsets: HorizonSceneLayout.Insets = .zero,
+        dynamicTypeScale: CGFloat = 1.0
+    ) -> HorizonSceneFrames {
+        let sky = skySize(for: size)
+        let metrics = TodayMetrics.window(sky)
+        let clockHeight = HorizonOpticalMetrics.opticalHeroHeight(
+            fontSize: metrics.numeral, style: .rounded
+        )
+        let lineHeight = HorizonOpticalMetrics.glyphMetrics(
+            fontSize: metrics.line, style: .rounded
+        ).lineHeight
+        let displayGap = HorizonOpticalMetrics.displayToSubtitleGap(
+            clockSize: metrics.numeral, subtitleSize: metrics.line, style: .rounded
+        )
+        let heroHeight = clockHeight + displayGap + lineHeight
+        let heroWidth = min(size.width * 0.72, max(metrics.numeral * 2.45, 360))
+        let actionsHeight: CGFloat = ceil(46 * max(1.0, dynamicTypeScale * 0.72))
+        let oneThingHeight = Self.oneThingHeight(
+            shows: showsOneThing, text: oneThingText,
+            fontSize: metrics.oneThing, dynamicTypeScale: dynamicTypeScale
+        )
+        let lowerHeight = actionsHeight + (showsOneThing ? oneThingHeight + 14 : 0)
+        let lowerWidth = showsOneThing
+            ? min(max(360, metrics.groundWidth), 480)
+            : min(size.width * 0.65, 360)
+        let slots = HorizonSceneSlots(
+            hero: CGSize(width: heroWidth, height: heroHeight),
+            supporting: .zero,
+            actions: CGSize(width: lowerWidth, height: lowerHeight),
+            oneThing: .zero
+        )
+        return HorizonSceneLayout.solve(HorizonSceneLayout.Constraints(
+            viewport: size,
+            safeInsets: safeInsets,
+            dynamicTypeScale: dynamicTypeScale,
+            preset: preset,
+            displayGap: displayGap,
+            slots: slots
+        ))
+    }
+
+    private static func oneThingHeight(
+        shows: Bool, text: String?, fontSize: CGFloat, dynamicTypeScale: CGFloat
+    ) -> CGFloat {
+        guard shows else { return 0 }
+        let isSingleLine = (text?.count ?? 0) <= 42
+        let scale = max(1.0, dynamicTypeScale)
+        if isSingleLine {
+            return ceil(fontSize * scale * 1.3 + 12)
+        }
+        return HorizonOpticalMetrics.oneThingSlotHeight(
+            fontSize: fontSize, dynamicTypeScale: dynamicTypeScale
+        )
+    }
+
+    static func legibilityRegions(
+        visibleSize: CGSize,
+        skySize: CGSize,
+        preset: RestAppearancePreferences.SceneLayout,
+        showsOneThing: Bool,
+        oneThingText: String? = nil,
+        safeInsets: HorizonSceneLayout.Insets = .zero,
+        dynamicTypeScale: CGFloat = 1.0
+    ) -> TodayTextRegions {
+        let frames = sceneFrames(
+            in: visibleSize, preset: preset, showsOneThing: showsOneThing,
+            oneThingText: oneThingText,
+            safeInsets: safeInsets, dynamicTypeScale: dynamicTypeScale
+        )
+        let (_, needs) = frames.legibility(in: visibleSize, skySize: skySize, padding: 8)
+        let fallback = HorizonUnitRegion(minX: 0.35, maxX: 0.65, minY: 0.45, maxY: 0.65)
+        let heroRegion = needs.first?.region ?? fallback
+        var oneThingRegion: HorizonUnitRegion?
+        if showsOneThing, frames.actions.height > 0 {
+            let skyW = max(Double(skySize.width), 1)
+            let skyH = max(Double(skySize.height), 1)
+            let rect = CGRect(
+                x: frames.actions.minX,
+                y: frames.actions.minY,
+                width: frames.actions.width,
+                height: max(36, frames.actions.height - 56)
+            ).insetBy(dx: -8, dy: -6)
+            oneThingRegion = HorizonUnitRegion(
+                minX: min(max(Double(rect.minX) / skyW, 0), 1),
+                maxX: min(max(Double(rect.maxX) / skyW, 0), 1),
+                minY: min(max(1 - Double(rect.maxY) / skyH, HorizonGeometry.horizon), 1),
+                maxY: min(max(1 - Double(rect.minY) / skyH, HorizonGeometry.horizon), 1)
+            )
+        }
+        return TodayTextRegions(
+            numerals: heroRegion,
+            line: heroRegion,
+            oneThing: oneThingRegion,
+            actions: nil
+        )
+    }
 }
 
-/// The sky's half of Today: the countdown or a statement, the line under it
-/// and the actions. Shared by the window and the menu bar popover.
-struct TodayHero: View {
-    var presentation: TodayPresentation
-    var metrics: TodayMetrics
-    var voice: VoicePack
-    var holdDuration: TimeInterval
-    var onTurnOn: () -> Void
-    var onMoreTime: () -> Void
-    var onCallItADay: () -> Void
-
-    var body: some View {
-        let headlineGap = presentation.isCountdown ? metrics.headlineToLine : CurfewSpacing.small
-        VStack(spacing: 0) {
-            VStack(spacing: headlineGap) {
-                headline
-                if let line = presentation.line {
-                    TodayLine(text: line, symbol: presentation.lineSymbol, size: metrics.line)
-                }
-            }
-
-            // One static text for the headline and its line, so VoiceOver
-            // and the accessibility audit read it as text, not a bare group.
-            .accessibilityRepresentation {
-                Text(presentation.spokenTime)
-                    .accessibilityAddTraits(.updatesFrequently)
-            }
-            .accessibilitySortPriority(3)
-
-            TodayActions(
-                presentation: presentation, voice: voice, holdDuration: holdDuration,
-                stacked: metrics.stacksActions, onTurnOn: onTurnOn, onMoreTime: onMoreTime,
-                onCallItADay: onCallItADay
-            )
-            .padding(.top, metrics.lineToActions)
-            .accessibilitySortPriority(1)
+extension TodaySundownView {
+    private var effectiveTypeScale: CGFloat {
+        switch dynamicTypeSize {
+        case .accessibility5, .accessibility4: 2.0
+        case .accessibility3, .accessibility2: 1.75
+        case .accessibility1: 1.5
+        case .xxxLarge: 1.3
+        case .xxLarge: 1.2
+        case .xLarge: 1.1
+        default: 1.0
         }
-        // Nothing is drawn behind the text: the sky beneath it is quieted
-        // (`HorizonSkyView(today:)`), so it reads at every moment.
-        .foregroundStyle(SundownPalette.warmWhite)
-        .multilineTextAlignment(.center)
+    }
+
+    private func layout(in size: CGSize) -> some View {
+        let metrics = TodayMetrics.window(Self.skySize(for: size))
+        let frames = Self.sceneFrames(
+            in: size, preset: sceneLayout, showsOneThing: presentation.showsOneThing,
+            oneThingText: oneThing?.text,
+            safeInsets: safeInsets, dynamicTypeScale: effectiveTypeScale
+        )
+        let leading = frames.effectivePreset != .centered
+        let displayGap = HorizonOpticalMetrics.displayToSubtitleGap(
+            clockSize: metrics.numeral, subtitleSize: metrics.line, style: .rounded
+        )
+        return ZStack(alignment: .topLeading) {
+            if frames.hero.height > 0 {
+                VStack(alignment: leading ? .leading : .center, spacing: displayGap) {
+                    headlineView(metrics: metrics, leading: leading)
+                    if let line = presentation.line {
+                        TodayLine(text: line, symbol: presentation.lineSymbol, size: metrics.line)
+                            .foregroundStyle(SundownPalette.warmWhite)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(
+                    width: frames.hero.width, height: frames.hero.height,
+                    alignment: leading ? .leading : .center
+                )
+                .position(x: frames.hero.midX, y: frames.hero.midY)
+                .accessibilitySortPriority(3)
+            }
+            lowerLayers(frames: frames, metrics: metrics, leading: leading)
+        }
+        .frame(width: size.width, height: size.height)
+        .animation(
+            CurfewMotion.animation(.clockMorph, reduceMotion: reduceMotion),
+            value: sceneLayout
+        )
     }
 
     @ViewBuilder
-    private var headline: some View {
-        switch presentation.headline {
-        case .countdown(let value):
-            TodayCountdown(value: value, size: metrics.numeral)
-        case .statement(let text):
-            Text(text)
-                .sundownFont(.headline, size: metrics.statement)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// The countdown numerals. They roll as they change, counting down, and swap
-/// without moving under Reduce Motion.
-struct TodayCountdown: View {
-    var value: String
-    var size: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Text(value)
-            .sundownFont(.display, size: size)
-            .monospacedDigit()
-            .tracking(-0.03 * size)
-            // Tracking also trails the last figure; shift it back so the
-            // figures, not their box, sit on the centre line.
-            .offset(x: -0.015 * size)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
-            .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: value)
-    }
-}
-
-/// A status line led by its symbol at the text's weight.
-struct TodayLine: View {
-    var text: String
-    var symbol: HorizonSymbol?
-    var size: CGFloat
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: size * 0.4) {
-            if let symbol {
-                symbol.image
+    private func lowerLayers(
+        frames: HorizonSceneFrames, metrics: TodayMetrics, leading: Bool
+    ) -> some View {
+        let trailing = frames.effectivePreset == .cornerAnchor
+            || frames.effectivePreset == .quietSplit
+        let bottomAlign: Alignment = trailing ? .bottomTrailing :
+            (leading ? .bottomLeading : .bottom)
+        let hAlign: HorizontalAlignment = trailing ? .trailing : (leading ? .leading : .center)
+        let boxHeight = max(frames.actions.height, 240)
+        if frames.actions.height > 0 {
+            VStack(alignment: hAlign, spacing: 14) {
+                if presentation.showsOneThing {
+                    OneThingView(
+                        oneThing: oneThing, size: metrics.oneThing, voice: voice,
+                        editTrigger: oneThingEditTrigger,
+                        startsEditing: oneThingStartsEditing,
+                        onDone: onOneThingDone, onSave: onSaveOneThing
+                    )
+                    .accessibilitySortPriority(2)
+                }
+                TodayActions(
+                    presentation: presentation, voice: voice, holdDuration: holdDuration,
+                    stacked: metrics.stacksActions, onTurnOn: onTurnOn, onMoreTime: onMoreTime,
+                    onCallItADay: onCallItADay
+                )
+                .accessibilitySortPriority(1)
             }
-            Text(text)
-                .fixedSize(horizontal: false, vertical: true)
+            .frame(width: frames.actions.width, height: boxHeight, alignment: bottomAlign)
+            .position(x: frames.actions.midX, y: frames.actions.maxY - boxHeight / 2)
         }
-        .sundownFont(.strong, size: size)
-        .contentTransition(.opacity)
+    }
+
+    private func headlineView(metrics: TodayMetrics, leading: Bool) -> some View {
+        Group {
+            switch presentation.headline {
+            case .countdown(let value):
+                TodayCountdown(value: value, size: metrics.numeral)
+            case .statement(let text):
+                Text(text)
+                    .sundownFont(.headline, size: metrics.statement)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .foregroundStyle(SundownPalette.warmWhite)
+        .multilineTextAlignment(leading ? .leading : .center)
+        .accessibilityRepresentation {
+            Text(presentation.spokenTime)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
     }
 }
 
@@ -241,5 +373,16 @@ extension TodaySundownView {
         let today = calendar.startOfDay(for: Date())
         let afternoon = calendar.date(bySettingHour: 15, minute: 30, second: 0, of: today) ?? today
         return HorizonMoment.unscheduled(now: afternoon).frame
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func conditionalBackgroundExtension(_ enabled: Bool) -> some View {
+        if enabled {
+            backgroundExtensionEffect()
+        } else {
+            self
+        }
     }
 }

@@ -150,7 +150,9 @@ struct SetupPresetTests {
             let minutes = WarningPreset.minutes(preset.intervals)
             #expect(minutes == minutes.sorted(by: >))
         }
-        #expect(GettingStartedCopy.warningsLine(.default)
+        #expect(GettingStartedCopy.warningsLine(.default, locale: Locale(identifier: "en_US"))
+            == "Warnings at 30, 15, 5, 2, and 1 minutes before curfew.")
+        #expect(GettingStartedCopy.warningsLine(.default, locale: Locale(identifier: "en_GB"))
             == "Warnings at 30, 15, 5, 2 and 1 minutes before curfew.")
     }
 }
@@ -182,7 +184,7 @@ struct GettingStartedCopyTests {
     @Test("The account screen lists what signing in adds without overpromising phone controls")
     func accountLines() {
         #expect(GettingStartedCopy.accountLines.map(\.text) == [
-            "Your schedule and questions on every Mac.",
+            "Your schedule and questions on every device.",
             "Lock this Mac from your phone.",
             "Or keep everything on this Mac."
         ])

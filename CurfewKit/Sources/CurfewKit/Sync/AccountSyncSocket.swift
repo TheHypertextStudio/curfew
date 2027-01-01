@@ -2,7 +2,7 @@ import Foundation
 
 /// Injectable network boundary. Only the app adapter owns the Foundation socket.
 @MainActor
-public protocol AccountSyncSocketConnection: AnyObject {
+public protocol AccountSyncSocketConnection: AnyObject, Sendable {
     var accessToken: String { get }
     var closeReason: String? { get }
     var failureStatusCode: Int? { get }
@@ -15,7 +15,7 @@ public protocol AccountSyncSocketConnection: AnyObject {
 @MainActor
 public final class AccountSyncSocket {
     private let open: () async throws -> any AccountSyncSocketConnection
-    private let onHint: () -> Void
+    private let onHint: (String) -> Void
     private let onFailure: (Error, String?, String?, Int?) async -> Bool
     private let clock = ContinuousClock()
     private let startedAt: ContinuousClock.Instant
@@ -31,7 +31,7 @@ public final class AccountSyncSocket {
 
     public init(
         open: @escaping () async throws -> any AccountSyncSocketConnection,
-        onHint: @escaping () -> Void,
+        onHint: @escaping (String) -> Void,
         onFailure: @escaping (Error, String?, String?, Int?) async -> Bool,
         elapsed: (() -> Duration)? = nil
     ) {
@@ -104,7 +104,7 @@ public final class AccountSyncSocket {
                         lifecycle.opened(at: elapsed)
                         lifecycle.receivedPong(at: elapsed)
                     } else {
-                        onHint()
+                        onHint(message)
                     }
                 }
             } catch {

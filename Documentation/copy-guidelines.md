@@ -43,7 +43,7 @@ These are the default lines for the moments people see most.
 | Override question          | What can't wait?                                            |
 | Sunrise lead-in            | Nearly morning. / Unlocks in 12 minutes                     |
 | Sunrise gate               | Morning. / What is today for? / Start the day               |
-| Last night's note          | Last night you left: (their words)                          |
+| Evening note               | Evening note: (their words)                                 |
 | Buttons on Today           | 15 more minutes / Call it a day                             |
 | While holding              | Keep holding. 2 left this week / Added / No extensions left |
 | Curfew off                 | Curfew is off. / Nothing locks until you turn it back on.   |
@@ -62,6 +62,21 @@ Protected applications skip Curfew's application termination step. A system shut
 Name the unlock time when available, as “Unlocks at 7:00 AM.” Use “delay shutdown” for deferrals and retain “hold” for physical confirmation gestures. Keep technical command names such as `break-glass`, then explain what they suspend.
 
 A lock happening is not an achievement, so the Journal records what the person did: when they stopped, whether they did the one thing, and what extra time they took. Ordinary warmth such as “Rest well” remains appropriate. As of October 20, 2026, overrides require a five-minute wait, a reason of at least 50 characters, and a three-second hold. This wait is separate from the schedule-change cooldown.
+
+## Localization architecture
+
+String Catalogs (`.xcstrings`, `sourceLanguage: "en"`) own user-facing copy in every target:
+
+- `CurfewKit/Sources/CurfewKit/Resources/Localizable.xcstrings` backs `VoicePack`, `CopyDeck`, `ScheduleModels` review/summary lines, `DayRule`, `Reflection`, `SunriseVoice`, `ProtectedWorkDeferral`, `CurfewObservedStatus`, and `CurfewKit` `LocalizedError` descriptions through `Bundle.module`. `CurfewKit/Package.swift` declares `defaultLocalization: "en"` and processes `Resources/`.
+- `CurfewWidget/Resources/Localizable.xcstrings` backs widget metadata, Control Center labels, and widget-only status strings through `CurfewWidgetStrings`, which resolves against an anchor class bundle so the same view code reads `CurfewWidget.appex` in production and `CurfewTests.xctest` in unit tests. Shared phase and voice strings come directly from `CurfewKit`.
+- `Curfew/Resources/Localizable.xcstrings` backs app and UI copy namespaces (`GettingStartedCopy`, `SettingsCopy`, `ReflectionPromptsCopy`, `SettingsIntegrationCopy`, `TaskBrowserPanelCopy`, `RestAppearanceCopy`, `AccountConnectionPresentation`, `CalendarOverlapCopy`, `ConsentPresentation`, `SunriseWakeStatusCopy`, `PrivilegedHelperStatusCopy`, `EnforcementHealth`, `ScheduleSurfaceCopy`, `LimitSurfaceCopy`, `IntentCopy`, `AccountEnrollmentFailureCopy`), status menu commands, `NSAlert` dialogs, shutdown/warning/Today presentation copy, and `JournalFormat` / `JournalCountWords`.
+- `Curfew/Resources/InfoPlist.xcstrings` backs `CFBundleDisplayName` and every `NS*UsageDescription` prompt.
+- `Curfew/Resources/AppShortcuts.xcstrings` backs Siri and Shortcuts phrases containing `${applicationName}`.
+- `CurfewScreenSaver` sets `CFBundleDevelopmentRegion = $(DEVELOPMENT_LANGUAGE)` in `Info.plist` and enables `STRING_CATALOG_GENERATE_SYMBOLS` and `SWIFT_EMIT_LOC_STRINGS` in `Curfew.xcodeproj/project.pbxproj`.
+
+Use catalog `variations.plural` entries for countable nouns instead of `count == 1 ? "" : "s"`. Use `Weekday.localizedShortName(in:)`, `ListFormatStyle`, `DateComponentsFormatter`, `Duration.UnitsFormatStyle`, `Date.FormatStyle.attributed` runs (in `LockClockText` for leading/trailing day-period placement), and `VoicePack.time(_:locale:timeZone:)` for user-facing dates, lists, durations, clocks, and weekday labels. Keep machine-readable tokens strictly unlocalized (`Weekday.rawValue`, `Weekday.shortName` for audit logs, `CurfewObservedStatus.phase`, `warningStage`, `unavailableReason`, `health.status`, `health.code`, `ReflectionGate.rawValue`, `ReflectionMood.rawValue`, `CurfewMode.rawValue`, and `VoicePack.id`).
+
+`LocalizationIntegrityTests` validates every `.xcstrings` catalog across `CurfewKit`, `CurfewWidget`, and `Curfew` (rejecting empty seed keys, stale keys, and legacy manual entries in the app catalogs), requires `one`/`other` plural variations on countable integer-placeholder entries, confirms `Bundle.module` resolution, verifies `CurfewScreenSaver` metadata, and smoke-tests `en_US`, `en_GB`, `de_DE`, `ja_JP`, and `ar_SA`.
 
 ## October 4, 2026 audit
 

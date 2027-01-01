@@ -6,8 +6,8 @@ import { promisify } from 'node:util';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { DEVELOPMENT_PUBLIC_KEY } from '../scripts/manifest.mjs';
-import { TEST_PRODUCTION_IDENTITY, TEST_PRODUCTION_PUBLIC_KEY } from './production-identity';
+import { DEVELOPMENT_PUBLIC_KEY } from '../scripts/identity.mjs';
+import { identityArguments, TEST_PRODUCTION_PUBLIC_KEY } from './production-identity';
 
 const run = promisify(execFile);
 const temporaryDirectories: string[] = [];
@@ -22,13 +22,19 @@ afterEach(async () => {
 
 async function build(
   flavor: 'development' | 'draft' | 'production',
-  environment: NodeJS.ProcessEnv = {},
+  identity?: { itemID: string; publicKey: string },
 ) {
   const output = await mkdtemp(resolve(tmpdir(), `curfew-extension-${flavor}-`));
   temporaryDirectories.push(output);
-  await run(process.execPath, [resolve('scripts/build.mjs'), flavor, '--outdir', output], {
-    env: { ...process.env, ...environment },
-  });
+  const identityDirectory = await mkdtemp(resolve(tmpdir(), 'curfew-extension-identity-'));
+  temporaryDirectories.push(identityDirectory);
+  await run(process.execPath, [
+    resolve('scripts/build.mjs'),
+    flavor,
+    '--outdir',
+    output,
+    ...(await identityArguments(identityDirectory, identity)),
+  ]);
   return {
     background: await readFile(resolve(output, 'background.js'), 'utf8'),
     blocker: await readFile(resolve(output, 'blocker.html'), 'utf8'),
@@ -53,7 +59,7 @@ describe('extension build', () => {
   });
 
   it('uses the explicit production identity and only the production native host', async () => {
-    const output = await build('production', TEST_PRODUCTION_IDENTITY);
+    const output = await build('production');
 
     expect(output.manifest.key).toBe(TEST_PRODUCTION_PUBLIC_KEY);
     expect(output.background).toContain('studio.hypertext.curfew.browser');
@@ -71,7 +77,7 @@ describe('extension build', () => {
   });
 
   it('packages the blocker as an extension-local justification form', async () => {
-    const output = await build('production', TEST_PRODUCTION_IDENTITY);
+    const output = await build('production');
 
     expect(output.blocker).toContain('<form id="review-form"');
     expect(output.blocker).toContain('id="justification"');
@@ -82,7 +88,7 @@ describe('extension build', () => {
   });
 
   it('builds one focused access request without self-narrating chrome', async () => {
-    const output = await build('production', TEST_PRODUCTION_IDENTITY);
+    const output = await build('production');
 
     expect(output.blocker).toContain('<svg class="brand-mark" viewBox="0 0 48 36"');
     expect(output.blocker).toContain('id="domain"');
@@ -105,7 +111,7 @@ describe('extension build', () => {
   });
 
   it('draws the blocked page with the Curfew design system and its fonts', async () => {
-    const output = await build('production', TEST_PRODUCTION_IDENTITY);
+    const output = await build('production');
 
     expect(output.blocker).toContain('<link rel="stylesheet" href="tokens.css" />');
     expect(output.blocker).toContain('<script src="theme-init.js"></script>');
@@ -119,14 +125,16 @@ describe('extension build', () => {
 
   it('removes the screenshot fixture from production blocker code', async () => {
     const development = await build('development');
-    const production = await build('production', TEST_PRODUCTION_IDENTITY);
+    const production = await build('production');
 
     expect(development.blockerScript).toContain('Complete LVBT social strategy');
     expect(production.blockerScript).not.toContain('Complete LVBT social strategy');
   });
 
   it('fails production builds when the release identity is absent', async () => {
-    await expect(build('production')).rejects.toThrow(/production public key.*extension ID/i);
+    await expect(build('production', { itemID: '', publicKey: '' })).rejects.toThrow(
+      /needs the Chrome Web Store identity/,
+    );
   });
 
   it('copies the complete Chrome icon package', async () => {

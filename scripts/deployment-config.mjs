@@ -4,6 +4,12 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
+import {
+  publicKeyFromStoreText,
+  readStoreIdentity,
+  validatedStoreIdentity,
+} from '../web/extension/scripts/identity.mjs';
+
 export function resolveEnvironment(input, mode) {
   if (!['production', 'staging', 'local'].includes(mode) || !input)
     throw new Error('Unknown deployment environment');
@@ -102,17 +108,6 @@ export async function loadEnvironment(mode = 'production') {
   return resolveEnvironment(manifest.environments[mode], mode);
 }
 
-// The shared pipeline builds services on the exact commit it ships, so a build
-// given no artifact makes one from that commit. Only the manifest as committed
-// counts, which keeps the artifact naming the reviewed source revision.
-async function committedArtifact(root) {
-  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
-  if (git('status', '--porcelain', '--', 'deployment/environments.json'))
-    throw new Error('Deployment manifest must be committed before a service build');
-  const manifest = JSON.parse(git('show', 'HEAD:deployment/environments.json'));
-  return createArtifact(manifest, git('rev-parse', 'HEAD'));
-}
-
 export async function loadDeploymentArtifact(
   mode,
   {
@@ -171,11 +166,12 @@ export async function generateDeployment(root = fileURLToPath(new URL('../', imp
       ';\n',
   );
   const production = resolveEnvironment(manifest.environments.production, 'production');
+  const store = await readStoreIdentity(resolve(root, 'deployment/chrome-extension.json'));
   await writeFile(
     resolve(root, 'deployment/generated/CurfewEndpoints.xcconfig'),
     '// Generated deployment configuration.\n#include? "CurfewBuildIdentity.xcconfig"\nCURFEW_APPCAST_URL = ' +
       production.appcast.replace('://', ':/$()/') +
-      '\n',
+      `\nCURFEW_BROWSER_EXTENSION_ID =${store ? ` ${store.itemID}` : ''}\n`,
   );
   await writeFile(
     resolve(root, 'deployment/generated/CurfewBuildIdentity.xcconfig'),
@@ -224,11 +220,47 @@ export async function generateDeployment(root = fileURLToPath(new URL('../', imp
   return artifact;
 }
 
+/**
+ * Records the identity the Chrome Web Store gave the extension, then writes it
+ * where the Mac app and the extension each read it.
+ */
+export async function setChromeExtensionIdentity(
+  itemID,
+  publicKeyText,
+  root = fileURLToPath(new URL('../', import.meta.url)),
+) {
+  const identity = validatedStoreIdentity({
+    itemID: itemID.trim(),
+    publicKey: publicKeyFromStoreText(publicKeyText),
+  });
+  if (!identity) throw new Error('The store item ID and the public key are both required');
+  await writeFile(
+    resolve(root, 'deployment/chrome-extension.json'),
+    JSON.stringify(identity, null, 2) + '\n',
+  );
+  await generateDeployment(root);
+}
+
+// The shared pipeline builds services on the exact commit it ships, so a build
+// given no artifact makes one from that commit. Only the manifest as committed
+// counts, which keeps the artifact naming the reviewed source revision.
+async function committedArtifact(root) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  if (git('status', '--porcelain', '--', 'deployment/environments.json'))
+    throw new Error('Deployment manifest must be committed before a service build');
+  const manifest = JSON.parse(git('show', 'HEAD:deployment/environments.json'));
+  return createArtifact(manifest, git('rev-parse', 'HEAD'));
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === 'generate') await generateDeployment();
-  else if (process.argv[2] === 'get') {
+  else if (process.argv[2] === 'chrome-extension') {
+    if (process.argv.length !== 5)
+      throw new Error('Use chrome-extension <item ID> <public key file>');
+    await setChromeExtensionIdentity(process.argv[3], await readFile(process.argv[4], 'utf8'));
+  } else if (process.argv[2] === 'get') {
     const env = await loadEnvironment(process.env.CURFEW_DEPLOYMENT_MODE || 'production');
     if (!(process.argv[3] in env)) throw new Error('Unknown endpoint');
     process.stdout.write(env[process.argv[3]]);
-  } else throw new Error('Use generate or get <endpoint>');
+  } else throw new Error('Use generate, chrome-extension or get <endpoint>');
 }

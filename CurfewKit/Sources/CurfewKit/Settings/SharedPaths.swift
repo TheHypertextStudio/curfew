@@ -219,7 +219,8 @@ public nonisolated enum SharedPaths {
     /// Explicitly open the established domain instead of the renamed app's
     /// `UserDefaults.standard` domain. Injected test stores remain independent.
     public static var preferences: UserDefaults {
-        guard let defaults = UserDefaults(suiteName: defaultsSuiteName) else {
+        let suite = TestRuntime.preferencesSuite ?? defaultsSuiteName
+        guard let defaults = UserDefaults(suiteName: suite) else {
             preconditionFailure("Unable to open Curfew preferences.")
         }
         return defaults

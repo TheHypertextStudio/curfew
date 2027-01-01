@@ -1,0 +1,43 @@
+---
+title: Protected work, Today, and Shortcuts
+description: Keep unfinished jobs safe at curfew, use Today controls, and automate Curfew with Apple Shortcuts.
+---
+
+## Today controls
+
+Open **Today** (`⌘1`) or the menu bar item to manage the current day:
+
+- **One thing** — name the single goal you want to finish today and mark it done or not done.
+- **Call it a day** — lock your Mac right away until your scheduled unlock time.
+- **Pause for today…** — available from the menu bar when you need to pause enforcement for the day.
+- **More time** — request an [extension](/exceptions) when you are inside a warning stage with budget left.
+
+## Protected work
+
+Open **Settings → Protected work** to delay automatic shutdown while critical
+work finishes (the screen still locks on time):
+
+- **Protected apps** — apps that stay protected when shutdown is pending.
+- **Deferring processes** — command-line processes such as `claude`, `codex`, `aider`, `goose`, and `gemini` that delay shutdown while running.
+- **Delay shutdown for remote sessions** — wait while active remote sessions finish.
+- **Let AI assistants declare work in progress** — allow `curfew_declare_work` / `curfew-ctl work claim` leases.
+- **Maximum delay** — caps total deferral time (default 30 minutes, up to 120 minutes).
+
+## Camera presence detection
+
+Open **Settings → Presence** to turn on optional on-device camera presence
+detection and inactivity reminders. Curfew checks only whether a person is
+present without identifying anyone, and camera frames are never saved or sent.
+
+## Siri, Spotlight, and Apple Shortcuts
+
+Curfew exposes five App Shortcuts for Siri, Spotlight, and Shortcuts:
+
+- **Curfew status**
+- **Time left**
+- **More time**
+- **Override**
+- **Set curfew**
+
+Sunrise also provides Shortcuts actions to trigger workflows when your morning
+screen completes.

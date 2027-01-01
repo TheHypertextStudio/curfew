@@ -51,29 +51,47 @@ struct CurfewWidgetTimelineTests {
         )
     }
 
-    @Test("At 7 AM with curfew at 10 PM, the entry for 2:43 PM shows 7:17")
+    @Test("At 7 AM with curfew at 10 PM, the afternoon entry counts down to 10 PM")
     func morningTimelineIsExactThatAfternoon() throws {
         let built = timeline(at(7, 0))
-        let afternoon = try presentation(built, at: at(14, 43))
+        let shown = try #require(built.moment(at: at(14, 43)))
+        #expect(shown.countdownRange == shown.date ..< at(22, 0))
+        #expect(shown.date <= at(14, 43))
+        let forecast = CurfewWidgetForecast(
+            now: at(7, 0), schedule: nightly, live: nil, calendar: Self.calendar
+        )
+        let exact = forecast.moment(at: at(14, 43))
+        #expect(exact.minutesRemaining == 437)
+        let afternoon = CurfewWidgetPresentation(
+            phase: exact.phase, minutesRemaining: exact.minutesRemaining,
+            lockDate: exact.lockDate, unlockDate: exact.unlockDate,
+            dayMinutes: exact.dayMinutes
+        )
         #expect(afternoon.headline == "7:17")
-        #expect(try #require(built.moment(at: at(14, 43))).minutesRemaining == 437)
     }
 
-    @Test("Every moment from morning to curfew shows the exact time left and sun")
+    @Test("Every moment from morning to curfew forecasts the exact time left and sun")
     func exactAllDay() throws {
         let now = at(7, 0, 20)
-        let built = timeline(now)
+        let forecast = CurfewWidgetForecast(
+            now: now, schedule: nightly, live: nil, calendar: Self.calendar
+        )
         for offset in stride(from: 0, to: 15 * 3600 - 20, by: 20) {
             let date = now.addingTimeInterval(TimeInterval(offset))
-            let shown = try #require(built.moment(at: date))
+            let shown = forecast.moment(at: date)
             let exact = ceilMinutes(from: date, to: at(22, 0))
             #expect(shown.minutesRemaining == exact, "at +\(offset)s")
-            let sun = try #require(try presentation(built, at: date).sunHeight)
+            let presentation = CurfewWidgetPresentation(
+                phase: shown.phase, minutesRemaining: shown.minutesRemaining,
+                lockDate: shown.lockDate, unlockDate: shown.unlockDate,
+                dayMinutes: shown.dayMinutes
+            )
+            let sun = try #require(presentation.sunHeight)
             #expect(abs(sun - Double(exact) / Double(17 * 60)) < 0.000_1, "at +\(offset)s")
         }
     }
 
-    @Test("A timeline stays exact for a whole day even if macOS never reloads it")
+    @Test("A timeline stays live for a whole day even if macOS never reloads it")
     func exactForTheNextDayWithoutReload() throws {
         let now = at(14, 43, 20)
         let built = timeline(now)
@@ -84,35 +102,49 @@ struct CurfewWidgetTimelineTests {
             let today = at(22, 0)
             let morning = at(5, 0, day: 12)
             if date < today {
-                #expect(shown.minutesRemaining == ceilMinutes(from: date, to: today))
+                let range = try #require(shown.countdownRange, "at +\(offset)s")
+                #expect(range.lowerBound <= date && range.upperBound == today)
             } else if date < morning {
                 #expect(shown.phase == "locked", "at +\(offset)s")
                 #expect(shown.unlockDate == morning)
+                #expect(shown.countdownRange == nil)
             } else {
                 #expect(shown.phase == "working", "at +\(offset)s")
-                #expect(
-                    shown.minutesRemaining == ceilMinutes(from: date, to: at(22, 0, day: 12)),
-                    "at +\(offset)s"
-                )
+                let range = try #require(shown.countdownRange, "at +\(offset)s")
+                #expect(range.lowerBound <= date && range.upperBound == at(22, 0, day: 12))
             }
         }
     }
 
-    @Test("Entries land only where the face changes")
-    func entriesOnlyWhereTheFaceChanges() {
-        let built = timeline(at(7, 0))
+    @Test("Entries land only on coarse sun steps and exact phase boundaries")
+    func entriesAreLeanAndHitPhaseBoundaries() throws {
+        let now = at(7, 0)
+        let built = timeline(now)
         let dates = built.moments.map(\.date)
         #expect(dates == dates.sorted())
         #expect(Set(dates).count == dates.count)
-        // One per minute of countdown today and tomorrow, plus the lock.
-        #expect(built.moments.count <= 2 * 24 * 60)
+        // A full 24h timeline stays lean instead of archiving 1,400+ snapshots.
+        #expect(built.moments.count <= 120)
+        #expect(dates.contains(at(21, 30)))
+        #expect(dates.contains(at(22, 0)))
+        #expect(dates.contains(at(5, 0, day: 12)))
+        let afternoon = try #require(built.moment(at: at(14, 43)))
+        let range = try #require(afternoon.countdownRange)
+        #expect(range.lowerBound <= at(14, 43))
+        #expect(range.upperBound == at(22, 0))
     }
 
     @Test("The final minutes count down and curfew names the unlock")
     func finalMinutesThenCurfew() throws {
-        let built = timeline(at(21, 57, 30))
-        #expect(try #require(built.moment(at: at(21, 58, 59))).minutesRemaining == 2)
-        #expect(try #require(built.moment(at: at(21, 59, 59))).minutesRemaining == 1)
+        let now = at(21, 57, 30)
+        let built = timeline(now)
+        let forecast = CurfewWidgetForecast(
+            now: now, schedule: nightly, live: nil, calendar: Self.calendar
+        )
+        #expect(forecast.moment(at: at(21, 58, 59)).minutesRemaining == 2)
+        #expect(forecast.moment(at: at(21, 59, 59)).minutesRemaining == 1)
+        let beforeLock = try #require(built.moment(at: at(21, 59, 59)))
+        #expect(beforeLock.countdownRange?.upperBound == at(22, 0))
         let curfew = try #require(built.moment(at: at(22, 0)))
         #expect(curfew.phase == "locked")
         #expect(curfew.unlockDate == at(5, 0, day: 12))
@@ -196,12 +228,18 @@ struct CurfewWidgetTimelineTests {
             deadline: at(22, 50, 20)
         )
         let built = timeline(at(22, 21), live: live)
+        let forecast = CurfewWidgetForecast(
+            now: at(22, 21), schedule: nightly, live: live, calendar: Self.calendar
+        )
         let now = try #require(built.moment(at: at(22, 21)))
         #expect(now.phase == "warning")
         #expect(now.minutesRemaining == 30)
         #expect(now.lockDate == at(22, 50, 20))
-        #expect(try #require(built.moment(at: at(22, 49, 30))).minutesRemaining == 1)
-        #expect(try #require(built.moment(at: at(22, 50, 10))).minutesRemaining == 1)
+        #expect(now.countdownRange?.upperBound == at(22, 50, 20))
+        #expect(forecast.moment(at: at(22, 49, 30)).minutesRemaining == 1)
+        #expect(forecast.moment(at: at(22, 50, 10)).minutesRemaining == 1)
+        let beforeLock = try #require(built.moment(at: at(22, 50, 10)))
+        #expect(beforeLock.countdownRange?.upperBound == at(22, 50, 20))
         #expect(try #require(built.moment(at: at(22, 50, 20))).phase == "locked")
     }
 
@@ -216,5 +254,105 @@ struct CurfewWidgetTimelineTests {
         )
         let height = try #require(presentation.sunHeight)
         #expect(abs(height - 437.0 / 1020.0) < 0.001)
+    }
+}
+
+/// Covers override releases past unlock and hours-mode idle pause behavior.
+struct CurfewWidgetOverrideTimelineTests {
+    private static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles") ?? .gmt
+        return calendar
+    }()
+
+    private let nightly = WeeklySchedule(
+        rules: Dictionary(uniqueKeysWithValues: Weekday.allCases.map {
+            ($0, DayRule(isDayOff: false, lockMinutes: 22 * 60, unlockMinutes: 5 * 60))
+        })
+    )
+
+    private func at(_ hour: Int, _ minute: Int, _ second: Int = 0, day: Int = 11) -> Date {
+        Self.calendar.date(from: DateComponents(
+            year: 2026, month: 12, day: day, hour: hour, minute: minute, second: second
+        )) ?? .distantPast
+    }
+
+    private func timeline(_ now: Date, live: CurfewWidgetLiveState) -> CurfewWidgetTimeline {
+        CurfewWidgetTimeline(now: now, schedule: nightly, live: live, calendar: Self.calendar)
+    }
+
+    @Test("An override extending past scheduled unlock keeps the widget unlocked until it ends")
+    func overridePastUnlockShowsReleased() throws {
+        let releaseEnd = at(7, 30, day: 12)
+        let live = CurfewWidgetLiveState(
+            phase: "working", minutesRemaining: 0,
+            lockDate: at(22, 0), unlockDate: at(5, 0, day: 12), updatedAt: at(22, 15),
+            deadline: nil, overrideUntil: releaseEnd
+        )
+        let built = timeline(at(22, 20), live: live)
+        let duringNight = try #require(built.moment(at: at(23, 0)))
+        #expect(duringNight.phase == "released")
+        #expect(duringNight.unlockDate == releaseEnd)
+
+        let pastScheduledUnlock = try #require(built.moment(at: at(6, 0, day: 12)))
+        #expect(pastScheduledUnlock.phase == "released")
+        #expect(pastScheduledUnlock.unlockDate == releaseEnd)
+
+        let afterRelease = try #require(built.moment(at: at(7, 30, day: 12)))
+        #expect(afterRelease.phase == "working")
+        #expect(afterRelease.lockDate == at(22, 0, day: 12))
+    }
+
+    @Test("A morning or break-glass release equal to unlock stays unlocked through the night")
+    func releaseUntilScheduledUnlockShowsReleased() throws {
+        let unlock = at(5, 0, day: 12)
+        let live = CurfewWidgetLiveState(
+            phase: "working", minutesRemaining: 0,
+            lockDate: at(22, 0), unlockDate: unlock, updatedAt: at(22, 10),
+            deadline: nil, overrideUntil: unlock
+        )
+        let built = timeline(at(22, 15), live: live)
+        let night = try #require(built.moment(at: at(23, 30)))
+        #expect(night.phase == "released")
+        #expect(night.unlockDate == unlock)
+
+        let morning = try #require(built.moment(at: unlock))
+        #expect(morning.phase == "working")
+        #expect(morning.lockDate == at(22, 0, day: 12))
+    }
+
+    @Test("A legacy working snapshot after curfew with no deadline stays unlocked until unlock")
+    func legacyWorkingAfterCurfewStaysReleased() throws {
+        let unlock = at(5, 0, day: 12)
+        let live = CurfewWidgetLiveState(
+            phase: "working", minutesRemaining: 0,
+            lockDate: at(22, 0), unlockDate: unlock, updatedAt: at(22, 5),
+            deadline: nil
+        )
+        let built = timeline(at(22, 15), live: live)
+        let night = try #require(built.moment(at: at(23, 0)))
+        #expect(night.phase == "released")
+        #expect(night.unlockDate == unlock)
+    }
+
+    @Test("A paused hours-mode snapshot holds remaining minutes with a lean timeline")
+    func pausedSnapshotHoldsMinutesWithoutLiveTimer() throws {
+        let unlock = at(5, 0, day: 12)
+        let live = CurfewWidgetLiveState(
+            phase: "working", minutesRemaining: 120,
+            lockDate: at(16, 0), unlockDate: unlock, updatedAt: at(14, 0),
+            deadline: at(16, 0), isCountdownPaused: true
+        )
+        let built = timeline(at(14, 5), live: live)
+        let paused = try #require(built.moment(at: at(14, 25)))
+        #expect(paused.phase == "working")
+        #expect(paused.minutesRemaining == 120)
+        #expect(paused.isCountdownPaused == true)
+        #expect(paused.countdownRange == nil)
+        #expect(built.moments.filter { $0.date < unlock }.count == 1)
+
+        let morning = try #require(built.moment(at: unlock))
+        #expect(morning.isCountdownPaused == false)
+        #expect(morning.countdownRange != nil)
     }
 }

@@ -190,13 +190,24 @@ final class SunriseInputTests: XCTestCase {
     }
 
     private func focusMainWindowField() {
-        let field = app.textFields
-            .matching(NSPredicate(format: "label == %@", Self.question)).firstMatch
-        guard field.waitForExistence(timeout: 15) else {
-            XCTFail("Today never showed its field")
+        // The closed status menu keeps its own field with the same question,
+        // so ask the main window. Today shows a button until it is pressed.
+        let window = app.windows["main-workspace"]
+        let question = NSPredicate(format: "label == %@", Self.question)
+        let open = window.buttons.matching(question).firstMatch
+        guard open.waitForExistence(timeout: 15) else {
+            XCTFail("Today never showed its question")
             return
         }
-        field.click()
+        open.click()
+        let field = window.descendants(matching: .any).matching(NSPredicate(
+            format: "label == %@ AND (elementType == %lu OR elementType == %lu)", Self.question,
+            XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue
+        )).firstMatch
+        guard field.waitForExistence(timeout: 5) else {
+            XCTFail("Pressing Today's question did not open its field")
+            return
+        }
         app.typeKey("a", modifierFlags: [])
         XCTAssertEqual(field.value as? String, "a", "The main window's field was not focused")
         XCTAssertFalse(

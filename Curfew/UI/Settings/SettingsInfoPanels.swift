@@ -21,7 +21,7 @@ struct SettingsIntegrationsPanel: View {
             PlusGate(feature: "Widgets", description: "See your curfew at a glance.") {
                 SettingsGroup(
                     "Widgets",
-                    footer: "Add a Curfew widget from your Mac's widget gallery."
+                    footer: "Add Curfew from your Mac's widget gallery or Control Center."
                 ) {
                     EmptyView()
                 }
@@ -117,7 +117,10 @@ struct SettingsIntegrationsPanel: View {
             let count = model.calendarMonitor.todayEvents.count
             SettingsActionRow(
                 title: "Today's events",
-                detail: count == 1 ? "1 event" : "\(count) events",
+                detail: String(
+                    localized: "\(count) event(s)",
+                    comment: "Count of today's calendar events."
+                ),
                 actionTitle: nil
             )
         case .notDetermined:

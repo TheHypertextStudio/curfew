@@ -134,6 +134,34 @@ struct BackgroundServiceHealthTests {
         manager.refreshSupervisorHealthIfNeeded(at: now.addingTimeInterval(96))
         #expect(manager.isRecoveryHealthy)
     }
+
+    @Test func serviceStatusReadsAreThrottledWithinPollWindow() {
+        let service = CountingHealthServiceStub()
+        let manager = BackgroundServiceManager(
+            service: service, healthStore: SupervisorHealthStore(), retireLegacyGuard: {}
+        )
+        let start = Date(timeIntervalSince1970: 10000)
+        for offset in 0 ..< 5 {
+            manager.refreshSupervisorHealthIfNeeded(at: start.addingTimeInterval(Double(offset)))
+        }
+        #expect(service.statusReadCount == 1)
+
+        manager.refreshSupervisorHealthIfNeeded(at: start.addingTimeInterval(5))
+        #expect(service.statusReadCount == 2)
+    }
+}
+
+private final class CountingHealthServiceStub: AppServiceControlling {
+    var statusReadCount = 0
+    var currentStatus: SMAppService.Status = .enabled
+
+    var status: SMAppService.Status {
+        statusReadCount += 1
+        return currentStatus
+    }
+
+    func register() throws {}
+    func unregister() throws {}
 }
 
 private struct HealthServiceStub: AppServiceControlling {

@@ -1,32 +1,31 @@
 ---
 title: Troubleshooting
-description: Resolve setup, enforcement, assistant, and Plus problems and know what to include when asking for help.
+description: Resolve setup, enforcement, assistant, sync, Android, and Plus problems and know what to include when asking for help.
 ---
 
 Check your app version in **Settings → About** and status in **Today**.
 
 ## Setup will not continue
 
-In the first step, choose **Use this schedule** or **No schedule yet** to
-continue. The second step requires Accessibility access. Choose **Open System
-Settings** and drag the Curfew icon from the small panel into the list, or turn
-on **Curfew.app** if it is already listed. macOS calls this **Device Control and
-Data Access**, or **Accessibility** on versions that use that name. Curfew Dev
-is a separate build. macOS may ask for Touch ID or an administrator password.
-Setup moves on by itself once access is granted. Notifications and the Curfew
-helper are optional.
+In the schedule step, choose **Use this schedule** or **No schedule yet** to
+continue. The permission step requires Accessibility access. Choose **Open
+System Settings** and drag the Curfew icon from the small panel into the list,
+or turn on **Curfew.app** if it is already listed. macOS calls this **Device
+Control and Data Access**, or **Accessibility** on versions that use that name.
+Curfew Dev is a separate build. macOS may ask for Touch ID or an administrator
+password. Setup moves on by itself once access is granted. Notifications and the
+Curfew helper are optional.
 
-Resume setup through **Settings → Protection → Continue Setup…**.
+Resume setup through **Settings → Protection → Continue setup…**.
 Use **General** in earlier versions.
 
 ## Lockout or keyboard blocking is not working
 
-Open **Settings → Protection**. Use the repair action for missing Accessibility
-access. If **Background recovery** needs approval, open **System Settings →
-General → Login Items & Extensions** and allow Curfew. macOS may ask for Touch ID
-or an administrator password to allow background activity for all users.
-Check that background recovery is enabled. If **Background protection** is not
-connected, use its connection action and complete the macOS approval. Read any
+Open **Settings → Protection** (**General** in earlier versions). Use the repair
+action under **Shortcut blocking** for missing Accessibility access. If
+**Curfew helper** needs approval, open **System Settings → General → Login
+Items & Extensions** and allow Curfew. macOS may ask for Touch ID or an
+administrator password to allow background activity for all users. Read any
 error shown before trying again.
 
 If enforcement remains degraded after updating, send support the status text
@@ -34,41 +33,50 @@ and app version.
 
 ## My schedule edit did not apply
 
-Check **Schedule → Pending Change**. More permissive edits wait 24 hours;
+Check **Schedule → Waiting to apply**. More permissive edits wait 24 hours;
 stricter edits apply at the next day boundary. More permissive edits also
 wait until an active lockout ends. See [schedule rules](/schedules).
 
 ## I need access during lockout
 
 Use **Need to get back in?** on the lockout screen. You need an available
-override, a reason, a cooldown, and a hold to confirm. See
-[extensions and emergency overrides](/exceptions).
+override, a reason of at least 50 characters, a five-minute cooldown, and a
+three-second hold to confirm. See [extensions and emergency overrides](/exceptions).
 
 ## The assistant cannot find Curfew or a request stays pending
 
-Check **Allow assistants on this Mac** in **Settings → Integrations**, fully quit
-and reopen the assistant, and confirm its configuration points to Curfew's
-installed path. Keep Curfew open to review requests. **Read only**
-blocks changes. See [assistant setup](/mcp-guide).
+For local assistants, check **Allow assistants on this Mac** in **Settings →
+Integrations**, fully quit and reopen the assistant, and confirm its
+configuration points to Curfew's installed path. Keep Curfew open to review
+requests. **Read only** blocks changes.
+
+For remote assistants, check **Integrations → Connected apps** and **Devices
+assistants can control** in [your account](https://thecurfew.app/account/integrations).
+See [assistant setup](/mcp-guide).
+
+## Sync or Android (beta) issues
+
+- **Mac and Android disagree:** confirm both devices are signed in to the same Curfew Account and have reconnected. Remember that loosening a bedtime or alarm due within 24 hours is blocked by the cooldown guard.
+- **Nearby Unlock fails over Wi-Fi:** check **Settings → Account → Unlock without internet** and allow local network access in macOS System Settings.
+- **Android alarm or blocking:** verify exact alarms, notifications, sound check, and Accessibility (or Usage access). See the [Android guide](/android).
 
 ## Plus will not activate or a feature is missing
 
 Install the [latest Curfew release](https://thecurfew.app/download) to use
-activation and restore links.
-If you lost your confirmation page or key,
+activation and restore links. If you lost your confirmation page or key,
 [restore your purchase](https://thecurfew.app/restore) using the email address
 on your receipt. See [activation troubleshooting](/licensing#activation-or-delivery-problems).
 
-Sync and Calendar are not available yet.
+Today's calendar awareness panel is not available yet.
 
 ## Ask for help
 
 Email [support@thecurfew.app](mailto:support@thecurfew.app) with:
 
-- Your macOS version and Curfew version from **Settings → About**.
+- Your macOS or Android version and Curfew version from **Settings → About**.
 - What you tried, what happened, and the exact error.
 - Whether it started after an update or permission change.
 - For purchases, your checkout email and receipt or order details.
 
-Remove keys, private reflections, calendar details, and other personal
-information from screenshots.
+Remove keys, Recovery Keys, private reflections, calendar details, and other
+personal information from screenshots.

@@ -14,6 +14,8 @@ final class RestExperienceRuntime {
     @ObservationIgnored var stopDisplay: () throws -> Void = {}
     var configured = false
     var companionReadbackVerified = false
+    var isCustomizingTheme = false
+    var customizationInitialScene: CustomizationScene = .today
 }
 
 @MainActor
@@ -21,6 +23,9 @@ extension CurfewAppModel {
     func handleRestAppearanceChange(from previous: RestAppearancePreferences) {
         guard restAppearance != previous else { return }
         restAppearanceStore.save(restAppearance)
+        if restAppearance.palette != previous.palette {
+            mirrorWidgetState()
+        }
         advanceRestExperience()
     }
 

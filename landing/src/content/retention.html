@@ -2,7 +2,7 @@
   <header class="policy-header">
     <h1>Data Retention Policy</h1>
     <p class="privacy-lede">How long Curfew keeps your information and how to delete it.</p>
-    <p class="policy-meta">Effective <time datetime="2026-11-16">November 16, 2026</time>.</p>
+    <p class="policy-meta">Effective <time datetime="2026-12-28">December 28, 2026</time>.</p>
     <aside class="legal-notice" aria-label="Policy update">
       <a href="/legal/history">Policy changes and previous versions</a>.
     </aside>
@@ -29,7 +29,7 @@
   </p>
   <p>
     Camera frames are never saved. Presence results are replaced by the next reading or cleared when
-    capture stops. Manage private iCloud records through Apple’s service.
+    capture stops. On Android (beta), scanned QR frames are decoded on-device and discarded.
   </p>
   <h2>Hosted accounts</h2>
   <ul>
@@ -40,9 +40,10 @@
       removed as soon as they expire.
     </li>
     <li>
-      Remote-control requests, results, and confirmations become eligible for cleanup 30 days after
-      the request.
+      Remote-control requests, results, confirmations, resolved unlock requests, expired overrides,
+      and ended direct-unlock grants become eligible for cleanup 30 days after they end or resolve.
     </li>
+    <li>Work-block webhook deliveries become eligible for cleanup 7 days after they arrive.</li>
     <li>Remote-unlock and account security history has a retention cutoff of 365 days.</li>
     <li>
       Records used to protect against abusive requests become eligible for cleanup 30 days after
@@ -59,8 +60,9 @@
   <h2>Exporting and deleting your account</h2>
   <p>
     Export your account information before you delete your Curfew account. The export includes
-    purchases, devices, assistant permissions, security history, and encrypted content. An enrolled
-    device or your Recovery Key is still needed to read the encrypted content.
+    purchases, sign-in methods, devices, assistant permissions, direct-unlock grants, remote-control
+    records, webhook metadata, security history, and encrypted content. An enrolled device or your
+    Recovery Key is still needed to read the encrypted content.
   </p>
   <p>
     Successful deletion removes your account and its encrypted content, devices, remote-control
@@ -73,11 +75,10 @@
     cannot complete it.
   </p>
   <p>
-    Account deletion does not erase local files, operating-system backups, private iCloud records,
-    information already shared with assistants, Docket or Athena, or payment-provider records.
-    Manage those copies through the relevant service. Removing the app may leave settings and local
-    data. Export anything you want to keep and contact support if you need help removing local
-    copies.
+    Account deletion does not erase local files, operating-system backups, information already
+    shared with assistants, Docket or Athena, or payment-provider records. Manage those copies
+    through the relevant service. Removing the app may leave settings and local data. Export
+    anything you want to keep and contact support if you need help removing local copies.
   </p>
   <p>
     Cancel subscriptions before deleting your account. Offline licenses remain governed by their

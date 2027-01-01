@@ -14,23 +14,43 @@ public enum SunriseVoice {
     public static let greeting = VoicePack.standard.gateHeadline
     public static let question = VoicePack.standard.gateQuestion
     public static let startTheDay = VoicePack.standard.gateAction
-    public static let next = "Next"
-    public static let skip = "Skip"
+    public static let next = String(
+        localized: "Next",
+        bundle: .module,
+        comment: "Sunrise gate advance button."
+    )
+    public static let skip = String(
+        localized: "Skip",
+        bundle: .module,
+        comment: "Sunrise gate skip button."
+    )
     /// Said when someone presses the main button before a required answer.
-    public static let typeFirst = "Type an answer to go on."
-    public static let pickFirst = "Pick an answer to go on."
+    public static let typeFirst = String(
+        localized: "Type an answer to go on.",
+        bundle: .module,
+        comment: "Validation message when a required text answer is empty."
+    )
+    public static let pickFirst = String(
+        localized: "Pick an answer to go on.",
+        bundle: .module,
+        comment: "Validation message when a required choice is unselected."
+    )
     public static let lastNightPrefix = VoicePack.standard.lastNightPrefix
-    public static let readiness = "How ready do you feel?"
+    public static let readiness = String(
+        localized: "How ready do you feel?",
+        bundle: .module,
+        comment: "Default morning readiness prompt."
+    )
 
-    /// "Last night you left: (their words)".
+    /// "Evening note: (their words)".
     public static func lastNight(_ note: String) -> String {
-        "\(lastNightPrefix) \(note)"
+        VoicePack.standard.lastNight(note)
     }
 }
 
 /// What a Sunrise step shows.
 public enum SunriseStepKind: Hashable, Sendable {
-    /// Last night's "left for next time" answer. Shown, never answered.
+    /// The latest "What would you like to continue next time?" answer. Shown, never answered.
     case lastNightNote
     /// "What is today for?", saved as the one thing.
     case oneThing
@@ -228,15 +248,24 @@ public enum SunriseSteps {
     }
 }
 
-/// One page of the Sunrise gate: an optional note line above an optional
+/// One page of the Sunrise gate: an optional evening note above an optional
 /// question. A page with neither is never produced.
 public struct SunriseGatePage: Equatable, Sendable {
     public let note: String?
+    public let eveningNote: SunriseEveningNote?
     public let prompt: ReflectionPrompt?
     public let isRequired: Bool
 
     public init(note: String?, prompt: ReflectionPrompt?, isRequired: Bool) {
         self.note = note
+        self.eveningNote = note.map { SunriseEveningNote(text: $0) }
+        self.prompt = prompt
+        self.isRequired = isRequired
+    }
+
+    public init(eveningNote: SunriseEveningNote?, prompt: ReflectionPrompt?, isRequired: Bool) {
+        self.note = eveningNote?.text
+        self.eveningNote = eveningNote
         self.prompt = prompt
         self.isRequired = isRequired
     }
@@ -263,17 +292,27 @@ public enum SunriseGate {
         ReflectionPrompt(id: JournalPromptIDs.oneThing, text: question, kind: .text)
     }
 
-    /// Last night's note rides on the page of the next question; a note with
-    /// nothing after it gets a page of its own. An empty note is left out.
-    /// `question` is how the active voice asks for the one thing.
+    /// Builds pages carrying the full ``SunriseEveningNote`` metadata.
     public static func pages(
         steps: [SunriseStep],
         morningPrompts: [ReflectionPrompt],
-        lastNightNote: String?,
+        eveningNote: SunriseEveningNote?,
         question: String = SunriseVoice.question
     ) -> [SunriseGatePage] {
-        let note = lastNightNote?.trimmingCharacters(in: .whitespacesAndNewlines)
-        var pendingNote: String?
+        let trimmed = eveningNote?.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalizedNote: SunriseEveningNote? = if let eveningNote, let trimmed,
+                                                     !trimmed.isEmpty {
+            SunriseEveningNote(
+                text: trimmed,
+                recordedAt: eveningNote.recordedAt,
+                ratingValue: eveningNote.ratingValue,
+                ratingScale: eveningNote.ratingScale,
+                mood: eveningNote.mood
+            )
+        } else {
+            nil
+        }
+        var pendingNote: SunriseEveningNote?
         var pages: [SunriseGatePage] = []
         for step in steps where step.isEnabled {
             let prompt: ReflectionPrompt? = switch step.kind {
@@ -284,8 +323,8 @@ public enum SunriseGate {
             case .question(let id): morningPrompts.first { $0.id == id }
             }
             if step.kind == .lastNightNote {
-                if let note, !note.isEmpty {
-                    pendingNote = note
+                if let normalizedNote {
+                    pendingNote = normalizedNote
                 }
                 continue
             }
@@ -294,40 +333,31 @@ public enum SunriseGate {
                   !prompt.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             else { continue }
             pages.append(SunriseGatePage(
-                note: pendingNote, prompt: prompt, isRequired: step.isRequired
+                eveningNote: pendingNote, prompt: prompt, isRequired: step.isRequired
             ))
             pendingNote = nil
         }
         if let pendingNote {
-            pages.append(SunriseGatePage(note: pendingNote, prompt: nil, isRequired: false))
+            pages.append(SunriseGatePage(eveningNote: pendingNote, prompt: nil, isRequired: false))
         }
         return pages
     }
-}
 
-/// Last night's "left for next time" answer.
-public enum SunriseNote {
-    /// How far back a note still greets the morning: Friday's note reaches
-    /// Monday, last week's does not.
-    public static let maximumAge: TimeInterval = 4 * 24 * 60 * 60
-
-    public static func lastNight(in reflections: [Reflection], now: Date) -> String? {
-        let candidates = reflections
-            .filter {
-                $0.gate == .evening && $0.timestamp <= now
-                    && now.timeIntervalSince($0.timestamp) <= maximumAge
-            }
-            .sorted { $0.timestamp > $1.timestamp }
-        for reflection in candidates {
-            for answer in reflection.answers
-                where answer.promptID == ReflectionDefaults.leftForNextTimePromptID {
-                if case .text(let text) = answer.value {
-                    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    return trimmed.isEmpty ? nil : trimmed
-                }
-            }
-        }
-        return nil
+    /// Last night's note rides on the page of the next question; a note with
+    /// nothing after it gets a page of its own. An empty note is left out.
+    /// `question` is how the active voice asks for the one thing.
+    public static func pages(
+        steps: [SunriseStep],
+        morningPrompts: [ReflectionPrompt],
+        lastNightNote: String?,
+        question: String = SunriseVoice.question
+    ) -> [SunriseGatePage] {
+        pages(
+            steps: steps,
+            morningPrompts: morningPrompts,
+            eveningNote: lastNightNote.map { SunriseEveningNote(text: $0) },
+            question: question
+        )
     }
 }
 

@@ -34,13 +34,13 @@ public nonisolated struct WorkBlockEndpointHandler: Sendable {
     public static let maximumRequestBytes = 16 * 1024
 
     private let token: String
-    private let apply: @Sendable (WorkBlockStartRequest) -> WorkBlockInbox.Outcome
-    private let applyProviderEvent: (@Sendable (WorkBlockProviderEvent) -> Bool)?
+    private let apply: @Sendable (WorkBlockStartRequest) async -> WorkBlockInbox.Outcome
+    private let applyProviderEvent: (@Sendable (WorkBlockProviderEvent) async -> Bool)?
 
     public init(
         token: String,
-        apply: @escaping @Sendable (WorkBlockStartRequest) -> WorkBlockInbox.Outcome,
-        applyProviderEvent: (@Sendable (WorkBlockProviderEvent) -> Bool)? = nil
+        apply: @escaping @Sendable (WorkBlockStartRequest) async -> WorkBlockInbox.Outcome,
+        applyProviderEvent: (@Sendable (WorkBlockProviderEvent) async -> Bool)? = nil
     ) {
         self.token = token
         self.apply = apply
@@ -56,7 +56,7 @@ public nonisolated struct WorkBlockEndpointHandler: Sendable {
         return data.count - split.upperBound >= length
     }
 
-    public func respond(to data: Data, from remoteHost: String) -> Response {
+    public func respond(to data: Data, from remoteHost: String) async -> Response {
         guard Self.isLoopback(remoteHost) else { return error(
             403,
             "Only this Mac can start work blocks."
@@ -78,26 +78,30 @@ public nonisolated struct WorkBlockEndpointHandler: Sendable {
         let body = Data(data[split.upperBound...])
         let method = String(requestLine[0])
         if requestLine[1] == Self.providerEventsPath, let applyProviderEvent {
-            return respondToProviderEvent(method: method, body: body, apply: applyProviderEvent)
+            return await respondToProviderEvent(
+                method: method,
+                body: body,
+                apply: applyProviderEvent
+            )
         }
         guard requestLine[1] == Self.path else { return error(404, "Not found.") }
-        return respondToStart(method: method, body: body)
+        return await respondToStart(method: method, body: body)
     }
 
     private func respondToProviderEvent(
         method: String,
         body: Data,
-        apply: (WorkBlockProviderEvent) -> Bool
-    ) -> Response {
+        apply: @Sendable (WorkBlockProviderEvent) async -> Bool
+    ) async -> Response {
         guard method == "POST" else { return error(405, "Only POST sends an event.") }
         guard let event = try? WorkBlockProviderEvent.decodeWire(body) else {
             return error(400, "The event does not match work-block-provider/1.")
         }
-        guard apply(event) else { return error(422, "Curfew kept the block as it was.") }
+        guard await apply(event) else { return error(422, "Curfew kept the block as it was.") }
         return Response(status: 200, body: Self.json(["status": "applied"]))
     }
 
-    private func respondToStart(method: String, body: Data) -> Response {
+    private func respondToStart(method: String, body: Data) async -> Response {
         guard method == "POST" else { return error(405, "Only POST starts or extends a block.") }
         let request: WorkBlockStartRequest
         do {
@@ -105,7 +109,7 @@ public nonisolated struct WorkBlockEndpointHandler: Sendable {
         } catch {
             return self.error(400, WorkBlockStartError.malformedRequest.errorDescription ?? "")
         }
-        switch apply(request) {
+        switch await apply(request) {
         case .success(let result):
             return Response(status: 200, body: Self.json(result.wireObject))
         case .failure(let failure):

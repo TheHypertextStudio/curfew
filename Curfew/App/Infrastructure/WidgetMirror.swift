@@ -16,6 +16,7 @@ protocol WidgetMirrorSink: AnyObject {
     func write(settings: CurfewSettings) throws
     func write(enforcement snapshot: WidgetEnforcementSnapshot) throws
     func reloadTimelines()
+    func reloadControls()
 }
 
 /// Everything the widget computes its timeline from, as the app sees it on
@@ -28,6 +29,13 @@ struct WidgetPublication {
     /// When the countdown reaches zero: the curfew, or the end of an override
     /// that locks the Mac again tonight.
     var deadline: Date?
+    /// End of an override or release that holds the Mac unlocked without
+    /// re-locking tonight.
+    var overrideUntil: Date?
+    /// True when an hours-based countdown is paused while the user is idle.
+    var isCountdownPaused: Bool
+    /// The sky palette chosen in Settings so the desktop widget matches the app.
+    var palette: RestAppearancePreferences.Palette
     var enforcementRunning: Bool
     var now: Date
     var day: Date
@@ -37,6 +45,9 @@ struct WidgetPublication {
         settings: CurfewSettings,
         evaluation: CurfewEvaluation,
         deadline: Date?,
+        overrideUntil: Date? = nil,
+        isCountdownPaused: Bool = false,
+        palette: RestAppearancePreferences.Palette = .sundown,
         enforcementRunning: Bool,
         now: Date,
         calendar: Calendar
@@ -44,6 +55,9 @@ struct WidgetPublication {
         self.settings = settings
         self.evaluation = evaluation
         self.deadline = deadline
+        self.overrideUntil = overrideUntil
+        self.isCountdownPaused = isCountdownPaused
+        self.palette = palette
         self.enforcementRunning = enforcementRunning
         self.now = now
         self.day = calendar.startOfDay(for: now)
@@ -58,7 +72,10 @@ struct WidgetPublication {
             lockDate: evaluation.lockDate,
             unlockDate: evaluation.unlockDate,
             updatedAt: now,
-            deadline: deadline
+            deadline: deadline,
+            overrideUntil: overrideUntil,
+            isCountdownPaused: isCountdownPaused,
+            palette: palette
         )
     }
 
@@ -67,16 +84,34 @@ struct WidgetPublication {
     /// in settings does not spend WidgetKit's reload budget. Times within a
     /// minute of each other count as the same: an hours-mode curfew creeps by
     /// seconds as the work total rounds, and the widget shows whole minutes.
+    /// While an hours-mode countdown is paused for idle time, a drifting
+    /// projected deadline does not reload the widget as long as remaining work
+    /// minutes stay the same.
     func drawsLike(_ other: WidgetPublication) -> Bool {
-        settings.schedule == other.settings.schedule
+        let sameTiming = if isCountdownPaused, other.isCountdownPaused {
+            evaluation.minutesRemaining == other.evaluation.minutesRemaining
+        } else {
+            Self.sameMinute(deadline, other.deadline)
+                && Self.sameMinute(evaluation.lockDate, other.evaluation.lockDate)
+        }
+        return settings.schedule == other.settings.schedule
             && settings.warningIntervals == other.settings.warningIntervals
             && evaluation.phase == other.evaluation.phase
+            && isCountdownPaused == other.isCountdownPaused
+            && palette == other.palette
             && enforcementRunning == other.enforcementRunning
             && day == other.day
             && timeZone.identifier == other.timeZone.identifier
-            && Self.sameMinute(deadline, other.deadline)
-            && Self.sameMinute(evaluation.lockDate, other.evaluation.lockDate)
+            && sameTiming
+            && Self.sameMinute(overrideUntil, other.overrideUntil)
             && Self.sameMinute(evaluation.unlockDate, other.evaluation.unlockDate)
+    }
+
+    /// Whether the Control Center control shows the same state and minute.
+    /// Control Center does not run a timeline, so minute ticks refresh the
+    /// control without spending desktop widget timeline reloads.
+    func controlDrawsLike(_ other: WidgetPublication) -> Bool {
+        drawsLike(other) && evaluation.minutesRemaining == other.evaluation.minutesRemaining
     }
 
     /// The `curfew.status` vocabulary, so the widget reads the same labels an
@@ -115,13 +150,18 @@ final class WidgetMirror {
         self.sink = sink
     }
 
-    /// Publishes `publication` unless the widget already shows the same.
+    /// Publishes `publication` unless the widget and Control Center already
+    /// show the same state.
     func publish(_ publication: WidgetPublication) {
-        if let published, published.drawsLike(publication) {
+        let desktopChanged = published.map { !$0.drawsLike(publication) } ?? true
+        let controlChanged = published.map { !$0.controlDrawsLike(publication) } ?? true
+        guard desktopChanged || controlChanged else {
             return
         }
         do {
-            try sink.write(settings: publication.settings)
+            if desktopChanged {
+                try sink.write(settings: publication.settings)
+            }
             try sink.write(enforcement: publication.snapshot)
         } catch {
             // Left unpublished so the next tick tries again; logged once per
@@ -138,7 +178,12 @@ final class WidgetMirror {
         }
         lastFailure = nil
         published = publication
-        sink.reloadTimelines()
+        if desktopChanged {
+            sink.reloadTimelines()
+        }
+        if controlChanged {
+            sink.reloadControls()
+        }
     }
 
     /// Republishes on the next tick even if nothing the app sees changed.
@@ -182,6 +227,9 @@ final class SystemWidgetMirrorSink: WidgetMirrorSink {
 
     func reloadTimelines() {
         WidgetCenter.shared.reloadTimelines(ofKind: CurfewWidgetIdentity.kind)
+    }
+
+    func reloadControls() {
         ControlCenter.shared.reloadControls(ofKind: CurfewWidgetIdentity.controlKind)
     }
 }

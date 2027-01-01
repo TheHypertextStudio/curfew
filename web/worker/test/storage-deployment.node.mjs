@@ -63,6 +63,7 @@ test('transactional issuer binds only an explicit retained D1 database and sched
   process.env.CURFEW_LICENSE_STAGING_DATABASE_ID = pinnedProduction.worker.env.LICENSE_DB.id;
   await assert.rejects(() => licenseConfig({ mode: 'staging' }), /Staging.*production/);
   delete process.env.CURFEW_LICENSE_STAGING_DATABASE_ID;
-  const unconfiguredStaging = await licenseConfig({ mode: 'staging' });
-  assert.equal(unconfiguredStaging.worker.env.LICENSE_DB, undefined);
+  const pinnedStaging = await licenseConfig({ mode: 'staging' });
+  assert.equal(pinnedStaging.worker.env.LICENSE_DB.type, 'd1');
+  assert.equal(pinnedStaging.worker.env.LICENSE_DB.id, 'f89b3a65-26c0-4e2b-98c0-99e6a31f7024');
 });

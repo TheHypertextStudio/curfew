@@ -166,6 +166,55 @@ struct ProtectedWorkWiringTests {
         #expect(model.protectedWork.claims.load().isEmpty)
     }
 
+    // MARK: - Emergency releases are kept in the unlock history
+
+    @Test("An emergency release is kept once, even when Curfew first sees it after the lock")
+    func emergencyReleaseIsRecorded() throws {
+        let scratch = Scratch()
+        defer { scratch.clean() }
+        let model = scratch.makeModel()
+        let lockoutStart = Date(timeIntervalSince1970: 1_800_000_000)
+        let unlock = lockoutStart.addingTimeInterval(8 * 60 * 60)
+        model.lockoutDeadlineStore.save(LockoutDeadlineRecord(
+            lockoutStartedAt: lockoutStart, scheduledUnlockAt: unlock, kind: .scheduledTime
+        ))
+        let release = try model.protectedWork.breakGlass.issue(
+            reason: goodReason, issuedBy: "willie@mac", now: lockoutStart.addingTimeInterval(60)
+        )
+
+        model.currentTime = unlock.addingTimeInterval(1)
+        model.reconcileDurableLockoutDeadline()
+        model.reconcileDurableLockoutDeadline()
+
+        #expect(model.protectedWork.breakGlass.load() == nil)
+        let kept = model.reflectionState.syncedUnlocks.recordedHere
+        #expect(kept == [EarlyUnlock(release)])
+        #expect(kept.first?.reason == goodReason)
+        #expect(kept.first?.label == "Emergency release")
+        #expect(kept.first?.openedLock == false)
+    }
+
+    @Test("A release the account allowed is not recorded a second time")
+    func accountReleaseIsNotAnEmergency() throws {
+        let scratch = Scratch()
+        defer { scratch.clean() }
+        let model = scratch.makeModel()
+        let lockoutStart = Date(timeIntervalSince1970: 1_800_000_000)
+        let lockout = LockoutDeadlineRecord(
+            lockoutStartedAt: lockoutStart,
+            scheduledUnlockAt: lockoutStart.addingTimeInterval(8 * 60 * 60),
+            kind: .scheduledTime
+        )
+        model.currentTime = lockoutStart.addingTimeInterval(120)
+        try model.protectedWork.breakGlass.issue(
+            reason: goodReason, issuedBy: BreakGlassStore.coordinatorIssuer,
+            now: lockoutStart.addingTimeInterval(60),
+            expiresAt: lockoutStart.addingTimeInterval(900)
+        )
+        model.recordEmergencyRelease(during: lockout)
+        #expect(model.reflectionState.syncedUnlocks.unlocks.isEmpty)
+    }
+
     // MARK: - Support
 
     /// A temporary directory plus a model wired to it, so no test touches the

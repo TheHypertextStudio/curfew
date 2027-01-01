@@ -23,7 +23,7 @@ import Foundation
 /// feeds the answer into the same `hasActiveProtectedWork` input the app and
 /// the daemon already share through ``DestructiveActionGate``. One signal,
 /// both paths, same verdict.
-public struct LiveProtectedWorkMonitor {
+public struct LiveProtectedWorkMonitor: Sendable {
     /// What the machine looks like right now, as far as the carve-out cares.
     public struct Observation: Equatable, Sendable {
         /// Live processes whose executable name is in
@@ -174,12 +174,12 @@ public struct LoginSession: Equatable, Sendable {
 
 /// Supplies the live process table. Abstracted so the matching rule can be
 /// driven from a fixture and the real reader can be tested on its own.
-public protocol RunningProcessEnumerating {
+public protocol RunningProcessEnumerating: Sendable {
     func runningProcesses() -> [RunningProcess]
 }
 
 /// Supplies the live login sessions.
-public protocol LoginSessionEnumerating {
+public protocol LoginSessionEnumerating: Sendable {
     func loginSessions() -> [LoginSession]
 }
 
@@ -192,7 +192,8 @@ public protocol LoginSessionEnumerating {
 public struct SysctlProcessEnumerator: RunningProcessEnumerating {
     /// One `sysctl(KERN_PROC_ALL)` call: sizes the table when `buffer` is nil,
     /// otherwise fills it. Returns 0 or the `errno` it failed with.
-    typealias TableRead = (_ buffer: UnsafeMutableRawPointer?, _ length: inout Int) -> Int32
+    typealias TableRead = @Sendable (_ buffer: UnsafeMutableRawPointer?, _ length: inout Int)
+        -> Int32
 
     /// How many times to size and read the table before giving up. Each
     /// retry doubles the slack, so only a table growing without bound could
@@ -202,7 +203,7 @@ public struct SysctlProcessEnumerator: RunningProcessEnumerating {
     private let readTable: TableRead
 
     public init() {
-        self.init(readTable: Self.readKernelTable)
+        self.init(readTable: { buffer, length in Self.readKernelTable(buffer, &length) })
     }
 
     init(readTable: @escaping TableRead) {

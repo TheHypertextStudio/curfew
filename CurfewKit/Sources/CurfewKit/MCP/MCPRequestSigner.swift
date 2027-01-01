@@ -106,11 +106,11 @@ private extension ISO8601DateFormatter {
     /// stays stable across calls. Using `.withInternetDateTime` keeps
     /// it timezone-explicit and fractional-second-free for canonical
     /// comparison.
-    static let curfewMCP: ISO8601DateFormatter = {
+    static var curfewMCP: ISO8601DateFormatter {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         return formatter
-    }()
+    }
 }
 
 private extension Data {

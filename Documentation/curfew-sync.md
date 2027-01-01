@@ -112,14 +112,61 @@ holds. The Mac then does three things:
 1. It adds a reflection made on another Mac to its own reflection store.
 2. It saves an entry from a phone checkpoint in `synced-checkpoints.json`, and
    the Journal shows the answers under that day.
-3. It uploads each of its own reflections that the account lacks, at most 50 at
-   a time so schedule records keep room in the outbox.
+3. It uploads each of its own reflections that the account lacks, with at most ten
+   waiting in the outbox at once.
 
 A new reflection also uploads as soon as the person saves it. The Mac compares
 state instead of relying on the queue, so reflections from before sign-in sync
 too. Received entries follow the same 400-day retention as local reflections.
 The Mac does not upload its question lists, because no other platform has a
 matching start-of-day or bedtime trigger.
+
+**One morning unlock opens every device.** When a person answers the Mac's
+Sunrise gate, or leaves it, the Mac seals a wake outcome as an encrypted
+`campaigns` record and sends it at once. Curfew for Android writes and reads the
+same record. A device that receives one closes its own morning gate or stops its
+alarm, and does not send it on.
+
+The coordinator names the changed namespace in its socket notification, so the
+Mac reads `campaigns` changes straight away instead of waiting out the usual ten
+seconds. A Mac that was asleep or offline catches up on its next account read. An
+unlock made offline waits in the outbox.
+
+The coordinator takes a Mac's records only in the order the Mac sealed them, so
+an unlock can't pass a record that already waits. That is why the Mac queues at
+most ten reflections and ten early unlocks at once, and adds the next ones after
+an account read. A reflection or early unlock the coordinator refuses leaves the
+outbox, and the Mac offers it again after the next connection.
+
+**Newer record kinds are skipped.** A newer app on another device can store a
+kind of record this Mac doesn't know. The Mac leaves it out and reads the rest.
+A malformed record of a known kind still fails the read.
+
+A release counts on the Mac only when an enrolled device signed it, it is from
+the current day, it is not more than two minutes ahead of the Mac's clock, and
+it was made after the last scheduled night began. It opens the morning only: the
+night lock keeps its own end, and the gate then stays away.
+
+**The unlock also travels over the local network.** With no internet, devices on
+the same Wi-Fi or Ethernet network pass the same sealed record to each other. The
+format, port and timing are in the
+[nearby unlock specification](https://github.com/TheHypertextStudio/curfew-protocols/blob/main/docs/nearby-unlock.md),
+and `NearbyUnlockTests` checks this Mac against the samples Android uses.
+
+- Every packet is encrypted with the account key and has the same size. The Mac
+  sends them from the end of the night for at least two hours, and for as long as
+  the morning screen is up, whether or not anyone has unlocked anything. The
+  network doesn't show whose devices these are or when a person woke up.
+- A record heard this way counts by the same rules as one from the service. The
+  Mac asks the service for the current device list first. It uses the list it last
+  saved only when the service can't be reached, and only for seven days.
+- A device removed from the account while this Mac is offline therefore counts
+  until the Mac is online again or the saved list is seven days old.
+- macOS asks once whether Curfew may use the local network. Curfew first uses it
+  when no lock or morning screen is up, so the question can be answered. If it is
+  refused, Settings > Account shows a row that opens System Settings.
+- It doesn't work across different networks, or on guest networks that keep
+  devices apart. The internet path is unchanged.
 
 **Anti-bypass asymmetry (applied to sync):** schedule and budget deltas from the coordinator pass through the same `SchedulePolicyEngine` classification that already gates local edits.
 

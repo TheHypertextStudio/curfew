@@ -37,7 +37,11 @@ test('the landing communicates the curfew and retains the shared design', async 
     'href',
     '/account',
   );
-  await expect(page.getByText('One schedule across your devices. Coming soon.')).toBeVisible();
+  await expect(
+    page.getByText(
+      'End-to-end encrypted sync across your Macs and Android phone (beta), plus widgets. Coming soon.',
+    ),
+  ).toBeVisible();
   expect(await page.locator('h1').evaluate((node) => getComputedStyle(node).fontFamily)).toContain(
     'Calistoga',
   );
@@ -126,7 +130,9 @@ test('every version in release-notes has its own page, newest first', async ({ p
     'href',
     '/releases',
   );
-  const navigation = page.getByRole('navigation', { name: 'Release navigation' });
+  const navigation = page.getByRole('navigation', {
+    name: 'Release navigation',
+  });
   await navigation.getByRole('link', { name: `Previous release (${previous})` }).click();
   await expect(page).toHaveURL(new RegExp(`/releases/${escaped(previous)}$`));
 });
@@ -208,8 +214,12 @@ test('a paid confirmation offers one activation click and a separate manual-key 
 }) => {
   const token = 'a'.repeat(43);
   await page.route(`${purchase.issuer}/license/activation`, (route) => {
-    expect(route.request().postDataJSON()).toEqual({ session_id: 'cs_test_purchase' });
-    return route.fulfill({ json: { license_key: 'signed-purchase-key', activation_token: token } });
+    expect(route.request().postDataJSON()).toEqual({
+      session_id: 'cs_test_purchase',
+    });
+    return route.fulfill({
+      json: { license_key: 'signed-purchase-key', activation_token: token },
+    });
   });
   await page.goto('/success?session_id=cs_test_purchase');
   await expect(page.getByRole('link', { name: 'Activate in Curfew', exact: true })).toHaveAttribute(
@@ -228,7 +238,12 @@ test('a pending purchase retries delivery and then offers activation', async ({ 
     return route.fulfill(
       attempts === 1
         ? { status: 404, json: { error: 'purchase_pending' } }
-        : { json: { license_key: 'signed-purchase-key', activation_token: 'b'.repeat(43) } },
+        : {
+            json: {
+              license_key: 'signed-purchase-key',
+              activation_token: 'b'.repeat(43),
+            },
+          },
     );
   });
   await page.goto('/success?session_id=cs_test_purchase');
@@ -254,7 +269,9 @@ test('restore requests proof at the purchase inbox and keeps its link out of ser
   page,
 }) => {
   await page.route(`${purchase.issuer}/license/restore`, (route) => {
-    expect(route.request().postDataJSON()).toEqual({ email: 'buyer@example.com' });
+    expect(route.request().postDataJSON()).toEqual({
+      email: 'buyer@example.com',
+    });
     return route.fulfill({ status: 202, json: { status: 'check_email' } });
   });
   await page.goto('/restore');
@@ -302,7 +319,10 @@ test('keyboard access and reduced motion use the same real links', async ({
 
 test('the app Plus link reaches visible availability information', async ({ page }) => {
   await page.goto('/#plus');
-  const heading = page.getByRole('heading', { name: 'Curfew Plus', exact: true });
+  const heading = page.getByRole('heading', {
+    name: 'Curfew Plus',
+    exact: true,
+  });
   await expect(heading).toBeVisible();
   await expect
     .poll(() =>
@@ -353,10 +373,10 @@ test('current policies expose the notice, official contact, and preserved refund
     await page.goto(`/${name}`);
     await expect(page.getByRole('complementary', { name: 'Policy update' })).toBeVisible();
     await expect(page.locator('main .policy-header h1')).toBeVisible();
-    const effective = ['privacy', 'retention'].includes(name) ? '2026-11-16' : '2026-10-14';
+    const effective = '2026-12-28';
     await expect(
       page.locator(`main .policy-header .policy-meta time[datetime="${effective}"]`),
-    ).toHaveCount(1);
+    ).toHaveCount(name === 'terms' ? 2 : 1);
     await expect(page.locator('main .policy-header .privacy-lede')).not.toContainText('Published');
     await expect(page.locator('main a[href="mailto:legal@hypertext.studio"]')).toHaveCount(1);
     await expect(page.locator('main')).toContainText('1810 East Sahara Avenue STE75246');

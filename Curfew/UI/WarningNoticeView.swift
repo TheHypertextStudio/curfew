@@ -104,7 +104,7 @@ struct WarningNoticeView: View {
     private func content(seconds: Int, dusk: Double) -> some View {
         HStack(alignment: .top, spacing: CurfewSpacing.medium) {
             HorizonSymbol.curfew.image
-                .font(.system(size: 22, weight: .medium))
+                .sundownFont(.title, size: 22)
                 .frame(height: Self.headerLine)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: CurfewSpacing.xSmall) {
@@ -114,7 +114,7 @@ struct WarningNoticeView: View {
                     .padding(.trailing, isDismissible ? closeClearance : 0)
                 if let line = state.voice.stageLine(state.stage) {
                     Text(line)
-                        .font(.system(size: 13, weight: .medium))
+                        .sundownFont(.strong, size: 13)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -165,14 +165,14 @@ struct WarningNoticeView: View {
     private func countdownRow(seconds: Int) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: CurfewSpacing.small) {
             Text(WarningNoticeContent.countdown(secondsRemaining: seconds))
-                .font(.system(size: 30, weight: .semibold, design: .rounded))
+                .sundownFont(.display, size: 30)
                 .monospacedDigit()
                 .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
                 .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: seconds)
                 .accessibilityLabel(WarningNoticeContent.spokenCountdown(secondsRemaining: seconds))
                 .accessibilityIdentifier("warning-countdown")
             Text(WarningNoticeContent.countdownLabel)
-                .font(.system(size: 17, weight: .regular, design: .rounded))
+                .sundownFont(.title, size: 17)
                 .foregroundStyle(Self.text.opacity(0.82))
                 .lineLimit(1)
                 .accessibilityHidden(true)

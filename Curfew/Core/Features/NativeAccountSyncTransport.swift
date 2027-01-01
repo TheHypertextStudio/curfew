@@ -4,7 +4,7 @@ import Foundation
 
 extension AccountSyncEngine {
     convenience init() {
-        self.init(transport: NativeAccountSyncTransport())
+        self.init(transport: NativeAccountSyncTransport(nearby: .forThisProcess()))
     }
 }
 
@@ -46,6 +46,8 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
         [:]
     private var socket: AccountSyncSocket?
     private var connectivityObserver: NativeAccountSyncConnectivityObserver?
+    /// `nil` where Curfew must not use the local network.
+    let nearby: NearbyUnlockSync?
     let now: () -> Date
     private nonisolated(unsafe) var pollingTask: Task<Void, Never>?
     nonisolated(unsafe) var tokenRefreshTask: Task<Void, Error>?
@@ -63,6 +65,10 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
         secretStore: secretStore, keyStore: keyStore, now: now
     )
     lazy var checkpointPublisher = CheckpointSyncPublisher(keyStore: keyStore, now: now)
+    lazy var morningReleasePublisher = MorningReleasePublisher(keyStore: keyStore)
+    lazy var unlockPublisher = UnlockSyncPublisher(keyStore: keyStore)
+    /// Early unlocks and reflections the service refused, until the next connection.
+    var refusedHistory: Set<UUID> = []
     nonisolated(unsafe) var resultPublicationTask: Task<Void, Error>?
     var resultPublicationGeneration = 0
     var publishedResults: [(
@@ -79,6 +85,8 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
     var onEncryptedSettingsRead: ((Date) -> Void)?
     var onEncryptedSettingsPublished: ((Date) -> Void)?
     var onCheckpointSnapshot: ((AccountCheckpointSnapshot) -> Void)?
+    var onUnlockSnapshot: ((AccountUnlockSnapshot) -> Void)?
+    var onMorningReleases: (([MorningRelease]) -> Void)?
     var onRemoteCommandResult: ((CurfewKit.RemoteCommandResult) -> Void)?
     var onWorkBlockProviderEvent: ((CurfewKit.WorkBlockProviderEvent) -> Void)?
     var onFailure: ((String) -> Void)?
@@ -107,6 +115,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
         enrollmentStore: RemoteCommandEnrollmentStore? = nil,
         pollingInterval: Duration? = nil,
         socketEnabled: Bool = true,
+        nearby: NearbyUnlockSync? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         self.secretStore = secretStore
@@ -139,6 +148,7 @@ final class NativeAccountSyncTransport: AccountSyncTransporting {
         )
         self.pollingInterval = pollingInterval
         self.socketEnabled = socketEnabled
+        self.nearby = nearby
         self.now = now
     }
 
@@ -165,6 +175,8 @@ extension NativeAccountSyncTransport {
         onRemoteOverride = callbacks.onRemoteOverride
         onRemoteSchedule = callbacks.onRemoteSchedule
         onCheckpointSnapshot = callbacks.onCheckpointSnapshot
+        onUnlockSnapshot = callbacks.onUnlockSnapshot
+        onMorningReleases = callbacks.onMorningReleases
         onEncryptedSettingsRead = callbacks.onEncryptedSettingsRead
         onEncryptedSettingsPublished = callbacks.onEncryptedSettingsPublished
         onRemoteCommandResult = callbacks.onRemoteCommandResult
@@ -175,6 +187,7 @@ extension NativeAccountSyncTransport {
     func connect(deviceID: UUID, callbacks: AccountSyncTransportCallbacks) {
         disconnect()
         installCallbacks(callbacks)
+        refusedHistory.removeAll()
         let generation = connectionGeneration
         startedAt = clock.now
         reconciliation = AccountSyncReconciliationSchedule(intervalOverride: pollingInterval)
@@ -185,10 +198,8 @@ extension NativeAccountSyncTransport {
                           isCurrentConnection(generation) else { throw CancellationError() }
                     return try await openAccountSocket(deviceID: deviceID, generation: generation)
                 },
-                onHint: { [weak self] in
-                    guard let self, isCurrentConnection(generation) else { return }
-                    reconciliation.invalidate(at: elapsed)
-                    launchDueReconciliations(deviceID: deviceID, generation: generation)
+                onHint: { [weak self] message in
+                    self?.receiveHint(message, deviceID: deviceID, generation: generation)
                 },
                 onFailure: { [weak self] error, reason, token, status in
                     guard let self, isCurrentConnection(generation) else { return false }
@@ -236,6 +247,8 @@ extension NativeAccountSyncTransport {
         onRemoteOverride = nil
         onRemoteSchedule = nil
         onCheckpointSnapshot = nil
+        onUnlockSnapshot = nil
+        onMorningReleases = nil
         onEncryptedSettingsRead = nil
         onEncryptedSettingsPublished = nil
         onRemoteCommandResult = nil
@@ -271,6 +284,7 @@ extension NativeAccountSyncTransport {
 
     func stopNetworkActivity() {
         connectionGeneration += 1
+        nearby?.stop()
         pollingTask?.cancel()
         pollingTask = nil
         socket?.stop()

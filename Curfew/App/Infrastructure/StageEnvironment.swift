@@ -34,6 +34,21 @@ struct StageEnvironment {
     /// Closes a dialog of Curfew's own that would keep keys and clicks from a
     /// covering window.
     var closeOwnDialogs: () -> Void = {}
+    /// Returns the open `Today` main window's display-local frame when a
+    /// Window ↔ Lockout morph should play.
+    var mainWindowMorphTarget: (_ reduceMotion: Bool) -> RestWindowMorphTarget? = { _ in nil }
+    /// Runs the shrinking mask transition on the departing covering window
+    /// that owns the `Today` main window.
+    var morphLeave: RestWindowStore.MorphLeave = { window, _, duration, done in
+        RestWindowStore.animateAlpha(window, duration: duration, completion: done)
+    }
+
+    /// Runs the expanding mask transition on a newly created covering window.
+    var morphArrive: (
+        _ window: NSWindow,
+        _ target: RestWindowMorphTarget,
+        _ duration: TimeInterval
+    ) -> Void = { _, _, _ in }
 
     static var live: StageEnvironment {
         StageEnvironment(
@@ -60,7 +75,18 @@ struct StageEnvironment {
                 )
             },
             logInput: { stageLogger.notice("\($0, privacy: .public)") },
-            closeOwnDialogs: OwnDialogs.close
+            closeOwnDialogs: OwnDialogs.close,
+            mainWindowMorphTarget: { reduceMotion in
+                RestWindowTransition.liveMainWindowTarget(
+                    isShowingToday: true,
+                    reduceMotion: reduceMotion,
+                    displays: RestDisplay.connected
+                )
+            },
+            morphLeave: RestWindowTransition.animateLeave,
+            morphArrive: { window, target, duration in
+                RestWindowTransition.animateArrive(window, from: target, duration: duration)
+            }
         )
     }
 }

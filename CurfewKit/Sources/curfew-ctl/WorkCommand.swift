@@ -10,7 +10,7 @@ import Foundation
 /// starts, renews while it runs, and releases when it finishes; the claim
 /// expires on its own if the wrapper dies, so nothing has to notice.
 struct WorkCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "work",
         abstract: "Declare, renew, list, or release protected work, or show the browser work policy.",
         subcommands: [
@@ -26,7 +26,7 @@ struct WorkCommand: ParsableCommand {
 }
 
 struct WorkClaimCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "claim",
         abstract: "File or renew a protected-work claim.",
         discussion: """
@@ -115,7 +115,7 @@ struct WorkClaimCommand: ParsableCommand {
 }
 
 struct WorkListCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "list",
         abstract: "Show live protected-work claims."
     )
@@ -154,7 +154,7 @@ struct WorkListCommand: ParsableCommand {
 }
 
 struct WorkReleaseCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "release",
         abstract: "Release a protected-work claim before its lease expires."
     )

@@ -23,7 +23,8 @@ import Network
 /// Until the binary is signed via the release workflow, the listener
 /// may silently stay in `.waiting` — the stdio transport keeps
 /// working regardless.
-final class StreamableHTTPTransport {
+/// All mutable listener state is serialized on `listenerQueue`.
+final class StreamableHTTPTransport: @unchecked Sendable {
     private let server: MCPServer
     private let port: UInt16
     private var listener: NWListener?

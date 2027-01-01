@@ -82,7 +82,7 @@ struct DayRuleRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(weekday.shortName)
+                Text(weekday.localizedShortName())
                     .font(CurfewTypography.title(15))
                     .frame(width: 52, alignment: .leading)
 
@@ -93,7 +93,7 @@ struct DayRuleRow: View {
                 Spacer()
 
                 if !dayRule.isDayOff {
-                    Button("Use for every day") {
+                    Button("Apply daily") {
                         model.applyTimesToAllDays(
                             lockMinutes: dayRule.lockMinutes,
                             unlockMinutes: dayRule.unlockMinutes
@@ -102,7 +102,7 @@ struct DayRuleRow: View {
                     .font(CurfewTypography.label(11))
                     .foregroundStyle(CurfewTheme.accent)
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Use \(weekday.shortName) times for every day")
+                    .accessibilityLabel("Use \(weekday.localizedShortName()) times for every day")
                 }
             }
 
@@ -167,8 +167,10 @@ struct DayRuleRow: View {
 
 /// The week's lock trigger, chosen once. Day rows only carry times.
 enum ScheduleLockRule {
-    static let mixedNote =
-        "Your days use different rules. Choosing one here applies it to every working day."
+    static let mixedNote = String(
+        localized: "Your days use different rules. Choosing one here applies it to every working day.",
+        comment: "Note shown when weekdays use mixed lock triggers."
+    )
 
     struct Current: Equatable {
         let mode: CurfewMode
@@ -192,17 +194,25 @@ enum ScheduleLockRule {
 
     static func title(for mode: CurfewMode) -> String {
         switch mode {
-        case .time: "At curfew"
-        case .hours: "After hours worked"
-        case .combined: "Whichever comes first"
+        case .time: String(localized: "At curfew", comment: "Schedule lock rule option.")
+        case .hours: String(localized: "After hours worked", comment: "Schedule lock rule option.")
+        case .combined: String(
+                localized: "Whichever comes first",
+                comment: "Schedule lock rule option."
+            )
         }
     }
 
     static func hoursText(_ hours: Double) -> String {
-        let whole = Int(hours)
-        let minutes = Int((hours - Double(whole)) * 60)
-        let hourText = "\(whole) hour\(whole == 1 ? "" : "s")"
-        return minutes == 0 ? hourText : "\(hourText) \(minutes) minutes"
+        let totalMinutes = Int((hours * 60).rounded())
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        formatter.allowedUnits = totalMinutes.isMultiple(of: 60) ? [.hour] : [.hour, .minute]
+        return formatter.string(from: TimeInterval(totalMinutes * 60))?.replacingOccurrences(
+            of: ", ", with: " "
+        ) ?? Duration.seconds(totalMinutes * 60).formatted(
+            .units(allowed: [.hours, .minutes], width: .wide)
+        )
     }
 }
 

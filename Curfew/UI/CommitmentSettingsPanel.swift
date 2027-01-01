@@ -1,13 +1,12 @@
-import Combine
 import CurfewKit
 import SwiftUI
 
 /// Local drafts stay inactive until device restrictions are configured.
 struct CommitmentSettingsPanel: View {
-    @StateObject private var controller = CommitmentSetupController(
+    @State private var controller = CommitmentSetupController(
         store: CommitmentTimeGoalStore(), connection: DocketTimeGoalConnection()
     )
-    @StateObject private var sharing = CommitmentSharingController()
+    @State private var sharing = CommitmentSharingController()
     @State private var showsEditor = false
     @State private var editing: CommitmentTimeGoal?
     @State private var pendingRemoval: CommitmentTimeGoal?
@@ -78,9 +77,15 @@ struct CommitmentSettingsPanel: View {
             controller.load()
             sharing.refreshPreparedGoals()
             await controller.refreshCategories()
-        }
-        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
-            sharing.refreshPreparedGoals()
+            let clock = ContinuousClock()
+            while !Task.isCancelled {
+                do {
+                    try await clock.sleep(for: .seconds(60), tolerance: .seconds(5))
+                } catch {
+                    break
+                }
+                sharing.refreshPreparedGoals()
+            }
         }
         .alert(
             "Delete this draft?",
@@ -108,13 +113,17 @@ struct CommitmentSettingsPanel: View {
         } message: { preview in
             let start = preview.window.startsAt.formatted(date: .abbreviated, time: .shortened)
             let end = preview.window.endsAt.formatted(date: .abbreviated, time: .shortened)
-            let devices = preview.targets.count == 1 ? "device" : "devices"
-            Text(
-                "Send \(start)–\(end) to your \(preview.targets.count) other enrolled \(devices). "
-                    + "Each compatible device needs setup. Curfew will check Docket on this Mac "
-                    + "while connected, but won’t block apps here yet. "
-                    + "You can’t change or withdraw this window yet."
+            let targetCount = preview.targets.count
+            let message = String(
+                localized: """
+                Send \(start)–\(end) to your \(targetCount) other enrolled device(s). Each \
+                compatible device needs setup. Curfew will check Docket on this Mac while \
+                connected, but won’t block apps here yet. You can’t change or withdraw this \
+                window yet.
+                """,
+                comment: "Confirmation dialog when sharing a commitment window."
             )
+            Text(message)
         }
     }
 
@@ -204,7 +213,7 @@ private extension CommitmentSettingsPanel {
             LabeledContent("Repeat") {
                 HStack(spacing: 4) {
                     ForEach(Weekday.allCases) { day in
-                        Toggle(day.shortName, isOn: Binding(
+                        Toggle(day.localizedShortName(), isOn: Binding(
                             get: { weekdays.contains(day) },
                             set: { selected in
                                 if selected {

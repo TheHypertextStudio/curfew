@@ -37,16 +37,19 @@ struct TodaySkyLegibilityTests {
 
     private static let surfaces = [
         Surface(
-            name: "detail beside the sidebar", size: CGSize(width: 832, height: 720),
-            metrics: .window(CGSize(width: 832, height: 720))
+            name: "detail beside the sidebar",
+            size: TodaySundownView.skySize(for: CGSize(width: 832, height: 720)),
+            metrics: .window(TodaySundownView.skySize(for: CGSize(width: 832, height: 720)))
         ),
         Surface(
-            name: "smallest window", size: CGSize(width: 732, height: 660),
-            metrics: .window(CGSize(width: 732, height: 660))
+            name: "smallest window",
+            size: TodaySundownView.skySize(for: CGSize(width: 732, height: 660)),
+            metrics: .window(TodaySundownView.skySize(for: CGSize(width: 732, height: 660)))
         ),
         Surface(
-            name: "full bleed", size: CGSize(width: 1440, height: 900),
-            metrics: .window(CGSize(width: 1440, height: 900))
+            name: "full bleed",
+            size: TodaySundownView.skySize(for: CGSize(width: 1440, height: 900)),
+            metrics: .window(TodaySundownView.skySize(for: CGSize(width: 1440, height: 900)))
         ),
         Surface(
             name: "tallest menu bar status card",
@@ -89,9 +92,6 @@ struct TodaySkyLegibilityTests {
                         x: region.minX + (region.maxX - region.minX) * Double(column) / 12,
                         y: region.minY + (region.maxY - region.minY) * Double(row) / 6
                     )
-                    if Self.isOnSunDisc(point, frame: frame, size: size) {
-                        continue
-                    }
                     let sky = HorizonField.color(
                         at: point, canvas: canvas, frame: frame,
                         bands: HorizonField.Bands(phase: phase, edgeWidth: 0),
@@ -102,21 +102,6 @@ struct TodaySkyLegibilityTests {
             }
         }
         return least
-    }
-
-    /// True on the sun's disc (with its anti-aliased rim). The disc is not
-    /// sky: the hush leaves it clean on purpose, and the old measure passed
-    /// only by greying it. The regions are line boxes wider than the glyphs
-    /// (and assume two stacked buttons in the popover), so on the popover's
-    /// small sky the disc enters them while staying clear of the text itself;
-    /// the popover renders through the day show it.
-    private static func isOnSunDisc(
-        _ point: HorizonPoint, frame: HorizonFrame, size: CGSize
-    ) -> Bool {
-        guard frame.sunWeight >= 0.01 else { return false }
-        let aspect = size.width / size.height
-        let distance = hypot((point.x - frame.sun.x) * aspect, point.y - frame.sun.y)
-        return distance <= HorizonGeometry.sunRadius + 2 / size.height
     }
 
     @Test(
@@ -141,9 +126,11 @@ struct TodaySkyLegibilityTests {
                     "numerals \(moment)"
                 )
                 #expect(lowest(regions.line) >= TodaySkyLegibility.textRatio, "line \(moment)")
-                #expect(
-                    lowest(regions.actions) >= TodaySkyLegibility.textRatio, "actions \(moment)"
-                )
+                if let actions = regions.actions {
+                    #expect(
+                        lowest(actions) >= TodaySkyLegibility.textRatio, "actions \(moment)"
+                    )
+                }
                 if let oneThing = regions.oneThing {
                     #expect(
                         lowest(oneThing) >= TodaySkyLegibility.textRatio, "one thing \(moment)"
@@ -193,7 +180,9 @@ struct TodaySkyLegibilityTests {
                 let quieted = HorizonField.brightness(
                     at: point, aspect: aspect, frame: frame, hush: hush
                 )
-                #expect(abs(quieted - hush.toned(model)) < halfBand, "radius \(radius)")
+                let weight = hush.toneWeight(at: point, aspect: aspect)
+                let expected = model + (hush.toned(model) - model) * weight
+                #expect(abs(quieted - expected) < halfBand, "radius \(radius)")
             }
         }
     }
@@ -204,7 +193,7 @@ struct TodaySkyLegibilityTests {
         arguments: HorizonPalette.all
     )
     func renderedSkyIsLegible(palette: HorizonPalette) throws {
-        let size = CGSize(width: 832, height: 720)
+        let size = TodaySundownView.skySize(for: CGSize(width: 832, height: 720))
         let regions = TodayMetrics.window(size).textRegions(in: size)
         for minute in [150.0, 330, 510, 648, 658] {
             let frame = Self.frame(minute: minute)
@@ -234,6 +223,44 @@ struct TodaySkyLegibilityTests {
                     }
                 }
                 #expect(least >= need.ratio, "minute \(minute): \(least) < \(need.ratio)")
+            }
+        }
+    }
+
+    @Test(
+        "The lockout screen sky keeps clock, headline, line and compact panels legible all night",
+        arguments: HorizonPalette.all
+    )
+    func lockoutSkyIsLegible(palette: HorizonPalette) {
+        let sizes = [CGSize(width: 1440, height: 900), CGSize(width: 1024, height: 768)]
+        let content = LockTextContent(
+            clock: "11:45", period: "PM", headline: "That's the day.", line: "Unlocks at 7:00 AM"
+        )
+        for size in sizes {
+            for compact in [false, true] {
+                let layout = LockTextLayout.resolve(size: size, content: content, compact: compact)
+                let (block, needs) = layout.textRegions(in: size, compact: compact)
+                for minute in stride(from: 660.0, through: 1440.0, by: 20) {
+                    let moment = HorizonMoment(
+                        now: Self.start.addingTimeInterval(minute * 60),
+                        dayStart: Self.start,
+                        curfew: Self.start.addingTimeInterval(660 * 60),
+                        nextUnlock: Self.start.addingTimeInterval(24 * 3600)
+                    )
+                    let frame = LockSceneSky.frame(for: moment)
+                    let hush = HorizonLegibility.hush(
+                        for: frame, size: size, block: block, needs: needs, palette: palette
+                    )
+                    for need in needs {
+                        let ratio = lowest(
+                            in: need.region, frame: frame, size: size, hush: hush, palette: palette
+                        )
+                        #expect(
+                            ratio >= need.ratio,
+                            "lockout \(size) compact=\(compact) minute \(minute): \(ratio)"
+                        )
+                    }
+                }
             }
         }
     }

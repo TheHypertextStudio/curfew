@@ -179,22 +179,24 @@ extension NativeAccountSyncTransport {
             accessToken: credentials.accessToken,
             signingPrivateKey: credentials.keys.signingPrivateKey
         ), isCurrentConnection(generation) else { throw NativeAccountSyncError.invalidResponse }
-        let allRecords = try JSONDecoder().decode(
-            [CurfewProtocols.EncryptedRecord].self,
-            from: data
-        )
+        let allRecords = try JSONDecoder().decode(AccountRecordList.self, from: data).records
         let records = allRecords.filter { $0.namespace == .accountSettings }
         guard allRecords.contains(where: {
-            $0.namespace == .accountSettings || $0.namespace == .checkpointEntries
+            [.accountSettings, .checkpointEntries, .campaigns, .unlocks].contains($0.namespace)
         }) else {
-            reportCheckpointEntries(
+            reportHistory(
                 in: [], peers: [], accountRootKey: credentials.keys.accountRootKey
             )
             onEncryptedSettingsRead?(now())
             return
         }
         let peers = try await enrolledDevices(deviceID: deviceID, generation: generation)
-        reportCheckpointEntries(
+        // A settings record this Mac rejects must not keep the morning locked.
+        reportMorningReleases(
+            in: allRecords, peers: peers, deviceID: deviceID,
+            accountRootKey: credentials.keys.accountRootKey
+        )
+        reportHistory(
             in: allRecords,
             peers: peers,
             accountRootKey: credentials.keys.accountRootKey

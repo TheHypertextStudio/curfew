@@ -3,7 +3,7 @@ import CurfewKit
 import Foundation
 
 struct SunriseStepsCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "steps",
         abstract: "Inspect or reorder Sunrise morning steps.",
         subcommands: [SunriseStepsListCommand.self, SunriseStepsSetCommand.self],
@@ -12,7 +12,7 @@ struct SunriseStepsCommand: ParsableCommand {
 }
 
 struct SunriseStepsListCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "list",
         abstract: "List resolved Sunrise steps in order."
     )
@@ -65,7 +65,7 @@ struct SunriseStepsListCommand: ParsableCommand {
 }
 
 struct SunriseStepsSetCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "set",
         abstract: "Enable, require, or reorder a Sunrise step."
     )
@@ -146,7 +146,7 @@ struct SunriseStepsSetCommand: ParsableCommand {
         if updated.kind == .lastNightNote, requiredValue == true {
             throw CLIError(
                 "usage.invalid_arguments",
-                "Last night's note cannot be marked required.",
+                "The evening note cannot be marked required.",
                 exitStatus: 64
             )
         }
@@ -196,7 +196,7 @@ func sunriseStepIdentifier(_ kind: SunriseStepKind) -> String {
 
 func sunriseStepTitle(_ step: SunriseStep, prompts: [ReflectionPrompt]) -> String {
     switch step.kind {
-    case .lastNightNote: "Last night's note"
+    case .lastNightNote: "Evening note"
     case .oneThing: SunriseVoice.question
     case .readiness: prompts.first { $0.id == JournalPromptIDs.readiness }?.text
         ?? SunriseVoice.readiness

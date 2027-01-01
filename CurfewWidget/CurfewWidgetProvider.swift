@@ -2,10 +2,16 @@ import CurfewKit
 import Foundation
 import WidgetKit
 
-/// WidgetKit `TimelineProvider` that reads the settings and live state the
-/// app mirrors into the App Group container and hands them to
-/// ``CurfewWidgetTimeline``, which decides every entry and the reload time.
-struct CurfewWidgetProvider: TimelineProvider {
+/// WidgetKit `AppIntentTimelineProvider` that reads the settings and live state
+/// the app mirrors into the App Group container, applies any per-widget palette
+/// override, and hands them to ``CurfewWidgetTimeline``.
+struct CurfewWidgetProvider: AppIntentTimelineProvider {
+    private struct MirroredState {
+        let settings: CurfewSettings
+        let live: CurfewWidgetLiveState?
+        let palette: RestAppearancePreferences.Palette
+    }
+
     /// Returns the safe placeholder entry rendered in the widget
     /// gallery and during data-loading transitions.
     func placeholder(in _: Context) -> CurfewWidgetEntry {
@@ -14,50 +20,72 @@ struct CurfewWidgetProvider: TimelineProvider {
 
     /// Single-shot snapshot for the widget picker preview. Reads live
     /// settings so the gallery mirrors the user's real schedule.
-    func getSnapshot(in _: Context, completion: @escaping (CurfewWidgetEntry) -> Void) {
+    func snapshot(
+        for configuration: CurfewWidgetConfigurationIntent,
+        in _: Context
+    ) async -> CurfewWidgetEntry {
         let now = Date()
-        completion(CurfewWidgetEntry(Self.forecast(at: now).moment(at: now)))
+        let state = Self.mirroredState()
+        let palette = configuration.palette.resolvedPalette(appPalette: state.palette)
+        let forecast = CurfewWidgetForecast(
+            now: now,
+            schedule: state.settings.schedule,
+            warningIntervals: state.settings.warningIntervals,
+            live: state.live
+        )
+        return CurfewWidgetEntry(forecast.moment(at: now), palette: palette)
     }
 
-    func getTimeline(in _: Context, completion: @escaping (Timeline<CurfewWidgetEntry>) -> Void) {
+    func timeline(
+        for configuration: CurfewWidgetConfigurationIntent,
+        in _: Context
+    ) async -> Timeline<CurfewWidgetEntry> {
         let now = Date()
-        let (settings, live) = Self.mirroredState()
+        let state = Self.mirroredState()
+        let palette = configuration.palette.resolvedPalette(appPalette: state.palette)
         let timeline = CurfewWidgetTimeline(
             now: now,
-            schedule: settings.schedule,
-            warningIntervals: settings.warningIntervals,
-            live: live
+            schedule: state.settings.schedule,
+            warningIntervals: state.settings.warningIntervals,
+            live: state.live
         )
-        completion(Timeline(
-            entries: timeline.moments.map(CurfewWidgetEntry.init),
+        return Timeline(
+            entries: timeline.moments.map { CurfewWidgetEntry($0, palette: palette) },
             policy: .after(timeline.reloadDate)
-        ))
+        )
     }
 
     /// What the widget shows at any moment, from the state the app last
     /// mirrored. The Control Center control reads the same.
     static func forecast(at now: Date) -> CurfewWidgetForecast {
-        let (settings, live) = mirroredState()
+        let state = mirroredState()
         return CurfewWidgetForecast(
             now: now,
-            schedule: settings.schedule,
-            warningIntervals: settings.warningIntervals,
-            live: live
+            schedule: state.settings.schedule,
+            warningIntervals: state.settings.warningIntervals,
+            live: state.live
         )
     }
 
-    private static func mirroredState() -> (CurfewSettings, CurfewWidgetLiveState?) {
+    private static func mirroredState() -> MirroredState {
         let store = WidgetSharedStateStore()
-        let live = store.loadEnforcement().map {
+        let snapshot = store.loadEnforcement()
+        let live = snapshot.map {
             CurfewWidgetLiveState(
                 phase: $0.phase,
                 minutesRemaining: $0.minutesRemaining,
                 lockDate: $0.lockDate,
                 unlockDate: $0.unlockDate,
                 updatedAt: $0.updatedAt,
-                deadline: $0.deadline
+                deadline: $0.deadline,
+                overrideUntil: $0.overrideUntil,
+                isCountdownPaused: $0.isCountdownPaused
             )
         }
-        return (store.loadSettings(), live)
+        return MirroredState(
+            settings: store.loadSettings(),
+            live: live,
+            palette: snapshot?.palette ?? .sundown
+        )
     }
 }

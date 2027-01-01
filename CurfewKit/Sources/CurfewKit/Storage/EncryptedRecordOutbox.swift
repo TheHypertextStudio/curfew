@@ -115,6 +115,16 @@ public final class EncryptedRecordOutbox {
         }
     }
 
+    /// Lets a record the coordinator refused be offered again later, under a
+    /// new counter. The queued entry stays until it is acknowledged.
+    public func forgetVersion(of recordID: UUID) throws {
+        try MCPRequestQueue.withExclusiveLock(at: url) {
+            var state = try read()
+            state.versions?[recordID.uuidString.lowercased()] = nil
+            try write(state)
+        }
+    }
+
     private func read() throws -> State {
         guard let data = try BoundedRegularFileReader.read(url, maximumBytes: Self.maximumFileBytes)
         else { return State(

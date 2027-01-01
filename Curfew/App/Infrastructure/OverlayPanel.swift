@@ -37,10 +37,16 @@ final class OverlayPanel: NSPanel {
     /// cursor goes to the end instead.
     override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
         let accepted = super.makeFirstResponder(responder)
-        if accepted, let editor = (responder as? NSTextField)?.currentEditor() {
+        guard accepted else { return false }
+        if let editor = (responder as? NSTextField)?.currentEditor() {
             editor.selectedRange = NSRange(location: (editor.string as NSString).length, length: 0)
+        } else if let textView = responder as? NSTextView {
+            let length = (textView.string as NSString).length
+            if textView.selectedRange().length == length, length > 0 {
+                textView.setSelectedRange(NSRange(location: length, length: 0))
+            }
         }
-        return accepted
+        return true
     }
 
     private func logInput(_ event: NSEvent) {

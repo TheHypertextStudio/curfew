@@ -4,7 +4,7 @@ import Darwin
 import Foundation
 
 struct AuditCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "audit",
         abstract: "Read retained activity from the app or privileged daemon audit log."
     )

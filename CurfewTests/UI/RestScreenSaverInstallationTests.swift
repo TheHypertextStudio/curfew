@@ -204,6 +204,7 @@ struct RestScreenSaverInstallationTests {
         #expect(!reason.isEmpty)
     }
 
+    @MainActor
     private final class Recorder {
         var opened: [URL] = []
         var removed: [URL] = []
@@ -211,6 +212,7 @@ struct RestScreenSaverInstallationTests {
         var rejectRemoval = false
     }
 
+    @MainActor
     private struct Fixture {
         let root: URL
         let bundled: URL

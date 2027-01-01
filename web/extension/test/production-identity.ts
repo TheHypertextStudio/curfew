@@ -1,3 +1,6 @@
+import { writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
 // This key exists only to exercise production identity checks without using a
 // real Chrome Web Store identity.
 export const TEST_PRODUCTION_PUBLIC_KEY =
@@ -7,6 +10,16 @@ export const TEST_NON_RSA_PUBLIC_KEY =
   'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAETvNIkE5NIsMMsnUJ8mKz6iS1bLStO7Qu0WAWiZ7VyxzBKnJghTXySykMVEtFx26q0Jn8ws9hicoFVh4S0Fu7hw==';
 
 export const TEST_PRODUCTION_IDENTITY = {
-  CURFEW_BROWSER_EXTENSION_PUBLIC_KEY: TEST_PRODUCTION_PUBLIC_KEY,
-  CURFEW_BROWSER_EXTENSION_ID: TEST_PRODUCTION_EXTENSION_ID,
+  itemID: TEST_PRODUCTION_EXTENSION_ID,
+  publicKey: TEST_PRODUCTION_PUBLIC_KEY,
 };
+
+/** Writes an identity file, so no test depends on whether the store gave one yet. */
+export async function identityArguments(
+  directory: string,
+  identity: { itemID: string; publicKey: string } = TEST_PRODUCTION_IDENTITY,
+) {
+  const file = resolve(directory, 'chrome-extension.json');
+  await writeFile(file, JSON.stringify(identity));
+  return ['--identity', file];
+}

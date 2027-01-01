@@ -5,12 +5,6 @@ import { keyIsFunded } from './funding.js';
 const ticketSeconds = 15 * 60;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 
-interface Ticket {
-  expiresAt: number;
-  sessionID?: string;
-  emailHash?: string;
-}
-
 export async function digest(value: string): Promise<string> {
   return base64url(
     new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))),
@@ -20,27 +14,6 @@ export async function digest(value: string): Promise<string> {
 export async function indexPurchase(env: Env, email: string, sessionID: string): Promise<void> {
   const hash = await digest(email.trim().toLowerCase());
   await env.LICENSE_KV.put(`purchase:${hash}:${sessionID}`, sessionID);
-}
-
-async function ticket(env: Env, owner: Omit<Ticket, 'expiresAt'>): Promise<string> {
-  const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
-  await env.LICENSE_KV.put(
-    `activation:${await digest(token)}`,
-    JSON.stringify({
-      ...owner,
-      expiresAt: Date.now() + ticketSeconds * 1000,
-    }),
-    { expirationTtl: ticketSeconds },
-  );
-  return token;
-}
-
-interface LicensePayload {
-  order_id: string;
-  plan: 'lifetime' | 'subscription';
-  email: string;
-  refresh_token?: string;
-  expires_at?: string;
 }
 
 export function payload(key: string): LicensePayload | null {
@@ -110,34 +83,6 @@ export async function currentSubscriptionKey(
   );
 }
 
-async function restoredKey(env: Env, emailHash: string): Promise<string | null> {
-  // Each paid order gets its own index entry, avoiding a read/modify/write race
-  // between purchases. Bound reads; an exceptional >100-order inbox needs support.
-  const purchases = await env.LICENSE_KV.list({ prefix: `purchase:${emailHash}:`, limit: 100 });
-  if (!purchases.list_complete) return null;
-  const keys = (
-    await Promise.all(
-      purchases.keys.map(async ({ name }) => {
-        const sessionID = await env.LICENSE_KV.get(name);
-        return sessionID ? currentKey(env, sessionID) : null;
-      }),
-    )
-  ).filter((key): key is string => key !== null);
-  const lifetime = keys.find((key) => payload(key)?.plan === 'lifetime');
-  if (lifetime) return lifetime;
-  return (
-    keys
-      .filter(
-        (key) =>
-          payload(key)?.plan === 'subscription' &&
-          Number.isFinite(Date.parse(payload(key)?.expires_at ?? '')),
-      )
-      .sort(
-        (a, b) => Date.parse(payload(b)!.expires_at!) - Date.parse(payload(a)!.expires_at!),
-      )[0] ?? null
-  );
-}
-
 export async function purchaseRequest(request: LicenseRequest, env: Env): Promise<Response> {
   const body = await smallJSON(request);
   if (!body) return json({ error: 'invalid_request' }, 400);
@@ -173,6 +118,75 @@ export async function purchaseRequest(request: LicenseRequest, env: Env): Promis
     default:
       return json({ error: 'not_found' }, 404);
   }
+}
+
+export function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
+}
+
+interface Ticket {
+  expiresAt: number;
+  sessionID?: string;
+  emailHash?: string;
+}
+
+async function ticket(env: Env, owner: Omit<Ticket, 'expiresAt'>): Promise<string> {
+  const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  await env.LICENSE_KV.put(
+    `activation:${await digest(token)}`,
+    JSON.stringify({
+      ...owner,
+      expiresAt: Date.now() + ticketSeconds * 1000,
+    }),
+    { expirationTtl: ticketSeconds },
+  );
+  return token;
+}
+
+interface LicensePayload {
+  order_id: string;
+  plan: 'lifetime' | 'subscription';
+  email: string;
+  refresh_token?: string;
+  expires_at?: string;
+}
+
+async function restoredKey(env: Env, emailHash: string): Promise<string | null> {
+  // Each paid order gets its own index entry, avoiding a read/modify/write race
+  // between purchases. Bound reads; an exceptional >100-order inbox needs support.
+  const purchases = await env.LICENSE_KV.list({ prefix: `purchase:${emailHash}:`, limit: 100 });
+  if (!purchases.list_complete) return null;
+  const keys = (
+    await Promise.all(
+      purchases.keys.map(async ({ name }) => {
+        const sessionID = await env.LICENSE_KV.get(name);
+        return sessionID ? currentKey(env, sessionID) : null;
+      }),
+    )
+  ).filter((key): key is string => key !== null);
+  const lifetime = keys.find((key) => payload(key)?.plan === 'lifetime');
+  if (lifetime) return lifetime;
+  return (
+    keys
+      .filter(
+        (key) =>
+          payload(key)?.plan === 'subscription' &&
+          Number.isFinite(Date.parse(payload(key)?.expires_at ?? '')),
+      )
+      .sort(
+        (a, b) => Date.parse(payload(b)!.expires_at!) - Date.parse(payload(a)!.expires_at!),
+      )[0] ?? null
+  );
 }
 
 async function restore(
@@ -250,18 +264,4 @@ async function smallJSON(request: LicenseRequest): Promise<Record<string, unknow
   } catch {
     return null;
   }
-}
-
-export function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-      'Content-Type': 'application/json',
-      'Cache-Control': 'no-store',
-      'Referrer-Policy': 'no-referrer',
-    },
-  });
 }

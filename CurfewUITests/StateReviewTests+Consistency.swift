@@ -84,7 +84,7 @@ extension StateReviewTests {
         case "account-sign-in-required":
             assertText("Reconnect this Mac to Curfew", in: app)
             XCTAssertTrue(
-                app.buttons["Sign in again to reconnect this Mac"].exists,
+                app.buttons["Sign in"].exists,
                 app.debugDescription
             )
         case "account-update-failed":
@@ -103,11 +103,11 @@ extension StateReviewTests {
         default: assertText("Remote locks are not ready", in: app)
         }
         if state == "account-helper-hidden" {
-            XCTAssertFalse(app.buttons["Check the Curfew helper"].exists, app.debugDescription)
+            XCTAssertFalse(app.buttons["Check helper"].exists, app.debugDescription)
         } else {
-            XCTAssertTrue(app.buttons["Check the Curfew helper"].exists, app.debugDescription)
+            XCTAssertTrue(app.buttons["Check helper"].exists, app.debugDescription)
         }
-        XCTAssertFalse(app.buttons["Set up the Curfew helper…"].exists, app.debugDescription)
+        XCTAssertFalse(app.buttons["Set up helper…"].exists, app.debugDescription)
         assertUnclipped(window, name: "\(state)-\(appearance)-\(size)")
     }
 

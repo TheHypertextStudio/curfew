@@ -91,7 +91,10 @@ enum WarningNoticeContent {
 
     /// The word beside the countdown: "30 min left", "0:42 left". The
     /// sunset symbol already says what it counts to.
-    static let countdownLabel = "left"
+    static let countdownLabel = String(
+        localized: "left",
+        comment: "Short unit suffix beside warning notice countdown."
+    )
 
     /// The countdown as VoiceOver reads it, "2 minutes to curfew".
     static func spokenCountdown(secondsRemaining: Int, voice: VoicePack = .standard) -> String {

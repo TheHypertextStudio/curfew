@@ -15,7 +15,7 @@ struct SettingsCommandLinePanel: View {
                 detail: cliInstallationMessage.isEmpty
                     ? CLIInstallation.summary
                     : cliInstallationMessage,
-                actionTitle: "Install command line tool…",
+                actionTitle: "Install CLI…",
                 identifier: "install-command-line-tool"
             ) {
                 prepareCLIInstallation()

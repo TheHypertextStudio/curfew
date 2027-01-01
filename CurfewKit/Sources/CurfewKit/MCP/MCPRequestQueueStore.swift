@@ -59,8 +59,18 @@ public enum MCPRequestQueueError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .conflictingIdentity: "Request ID already belongs to a different action."
-        case .full: "Request queue is full. Resolve pending requests before submitting more."
+        case .conflictingIdentity:
+            String(
+                localized: "Request ID already belongs to a different action.",
+                bundle: .module,
+                comment: "Error when a queued MCP request ID conflicts with another action."
+            )
+        case .full:
+            String(
+                localized: "Request queue is full. Resolve pending requests before submitting more.",
+                bundle: .module,
+                comment: "Error when the MCP request queue has reached capacity."
+            )
         }
     }
 }

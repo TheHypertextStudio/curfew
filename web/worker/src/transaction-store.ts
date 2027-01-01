@@ -2,9 +2,7 @@ import type { Env, LicenseStore, StripeEvent } from './types.js';
 import core from './core.js';
 import { json } from './purchases.js';
 
-type Row = { key: string; value: string; expires_at: number | null };
 export class TransactionConflict extends Error {}
-
 /** D1 queries use the primary (no replica session). The revision is captured
  * before every record read, including scans and read-only license responses. */
 export class LicenseTransaction implements LicenseStore {
@@ -128,7 +126,6 @@ export async function atomic<T>(
   throw new Error('License transaction contention');
 }
 
-type Outbox = { message: unknown; expiresAt: number; leaseUntil?: number };
 /** Durable at-least-once delivery. Concurrent drains claim a short lease. A
  * crash after sending can repeat the same usable link, never create a new one. */
 export async function drainOutbox(env: Env): Promise<void> {
@@ -224,3 +221,6 @@ export async function transactionalRequest(
     return json({ error: 'license_storage_unavailable' }, 503);
   }
 }
+type Row = { key: string; value: string; expires_at: number | null };
+
+type Outbox = { message: unknown; expiresAt: number; leaseUntil?: number };

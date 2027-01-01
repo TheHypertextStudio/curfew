@@ -32,12 +32,21 @@ extension CurfewAppModel {
         return value
     }
 
-    /// Ticks or unticks today's one thing. The latest answer for the day wins,
-    /// so unticking is an undo.
+    /// Ticks or unticks today's one thing. Daytime ticks between 00:00 and
+    /// 03:59 AM are shifted past the evening cutoff so they fold into today
+    /// rather than mutating yesterday's Journal record.
     func setOneThingDone(_ done: Bool) {
         guard todaysOneThing != nil else { return }
-        recordOneThingOutcome(done: done)
+        let calendar = Calendar.current
+        let cutoff = calendar.startOfDay(for: currentTime)
+            .addingTimeInterval(TimeInterval(journalCutoffHours * 3600) + 60)
+        let anchor = state.phase == .locked ? eveningAnchorDate : max(currentTime, cutoff)
+        recordOneThingOutcome(done: done, at: anchor)
         runtimeState.oneThingRevision += 1
+    }
+
+    private var journalCutoffHours: Int {
+        JournalCalendar(calendar: .current).eveningCutoffHours
     }
 
     /// Saves `text` as today's one thing through the morning reflection log,
@@ -47,6 +56,7 @@ extension CurfewAppModel {
     func saveTodaysOneThing(_ text: String) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return false }
+        let previous = todaysOneThing
         let prompt = reflectionConfiguration.morningPrompts
             .first { $0.id == JournalPromptIDs.oneThing }
         let answer = ReflectionAnswer(
@@ -60,6 +70,11 @@ extension CurfewAppModel {
         activityRecorder.recordReflectionRecorded(gate: .morning, at: currentTime)
         reflectionState.gatesResolvedToday.insert(.morning)
         runtimeState.oneThingRevision += 1
+        // Editing a completed One Thing into a new goal must not leave the new
+        // goal rendered struck through as Done.
+        if previous?.isDone == true, previous?.text != trimmed {
+            setOneThingDone(false)
+        }
         return true
     }
 }

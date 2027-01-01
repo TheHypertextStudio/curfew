@@ -66,11 +66,13 @@ extension CurfewAppModel {
         ))
     }
 
-    /// Records whether the morning's one thing was done. During the lock the
-    /// answer belongs to the day the lock ended, even after midnight. The
-    /// latest answer for a day wins.
-    func recordOneThingOutcome(done: Bool) {
-        let anchor = state.phase == .locked ? state.lockDate ?? currentTime : currentTime
+    /// Records whether the morning's one thing was done. During the lock or
+    /// morning carryover, pass the evening anchor so the answer belongs to the
+    /// day the lock ended, even after midnight. The latest answer for a day wins.
+    func recordOneThingOutcome(done: Bool, at explicitAnchor: Date? = nil) {
+        let anchor = explicitAnchor ?? (
+            state.phase == .locked ? eveningAnchorDate : currentTime
+        )
         activityRecorder.recordJournalEvent(OneThingOutcome.event(done: done, at: anchor))
     }
 

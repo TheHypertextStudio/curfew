@@ -22,6 +22,13 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
     /// that locks the Mac again tonight. Absent from files written before
     /// 0.0.27.
     public var deadline: Date?
+    /// End of an override or release that keeps the Mac unlocked past curfew
+    /// without re-locking tonight.
+    public var overrideUntil: Date?
+    /// True when an hours-based countdown is paused while the user is idle.
+    public var isCountdownPaused: Bool
+    /// The sky palette chosen in Settings so the desktop widget matches the app.
+    public var palette: RestAppearancePreferences.Palette
 
     public init(
         phase: String,
@@ -30,7 +37,10 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         lockDate: Date?,
         unlockDate: Date?,
         updatedAt: Date,
-        deadline: Date? = nil
+        deadline: Date? = nil,
+        overrideUntil: Date? = nil,
+        isCountdownPaused: Bool = false,
+        palette: RestAppearancePreferences.Palette = .sundown
     ) {
         self.phase = phase
         self.minutesRemaining = minutesRemaining
@@ -39,6 +49,27 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         self.unlockDate = unlockDate
         self.updatedAt = updatedAt
         self.deadline = deadline
+        self.overrideUntil = overrideUntil
+        self.isCountdownPaused = isCountdownPaused
+        self.palette = palette
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.phase = try container.decode(String.self, forKey: .phase)
+        self.minutesRemaining = try container.decode(Int.self, forKey: .minutesRemaining)
+        self.canRequestExtension = try container.decode(Bool.self, forKey: .canRequestExtension)
+        self.lockDate = try container.decodeIfPresent(Date.self, forKey: .lockDate)
+        self.unlockDate = try container.decodeIfPresent(Date.self, forKey: .unlockDate)
+        self.updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        self.deadline = try container.decodeIfPresent(Date.self, forKey: .deadline)
+        self.overrideUntil = try container.decodeIfPresent(Date.self, forKey: .overrideUntil)
+        self.isCountdownPaused = try container.decodeIfPresent(
+            Bool.self, forKey: .isCountdownPaused
+        ) ?? false
+        self.palette = try container.decodeIfPresent(
+            RestAppearancePreferences.Palette.self, forKey: .palette
+        ) ?? .sundown
     }
 }
 

@@ -117,9 +117,7 @@ final class LicenseGate {
         publicKeyBase64: String = LicenseGate.publicKeyBase64(for: LicenseEndpoint.currentFlavor),
         now: @escaping () -> Date = Date.init
     ) {
-        self.defaults = defaults
-            ?? UserDefaults(suiteName: SharedPaths.defaultsSuiteName)
-            ?? .standard
+        self.defaults = defaults ?? SharedPaths.preferences
         self.publicKeyBase64 = publicKeyBase64
         self.now = now
     }

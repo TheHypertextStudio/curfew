@@ -45,7 +45,7 @@ public struct OverrideEvent: Codable, Equatable {
 /// effect the next calendar day; weaker changes require a 24-hour cooldown
 /// from the moment of the request. This struct captures the full intent of a
 /// pending change so the model can apply it when `effectiveAt` arrives.
-public struct PendingScheduleChange: Codable, Equatable {
+public struct PendingScheduleChange: Codable, Equatable, Sendable {
     /// The schedule that will replace the current one once `effectiveAt` passes.
     public var proposedSchedule: WeeklySchedule
 

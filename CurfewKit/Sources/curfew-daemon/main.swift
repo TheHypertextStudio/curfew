@@ -22,7 +22,7 @@ private let loopInterval: TimeInterval = 15
 private let daemonHeartbeatURL = SharedPaths.privilegedApplicationSupport
     .appendingPathComponent(".daemon-alive")
 
-private let fileManager = FileManager.default
+private var fileManager: FileManager { FileManager.default }
 
 private let remoteCommandJWKSURL = CurfewServiceEndpoints.current.remoteCommandJWKS
 
@@ -53,45 +53,60 @@ private func developmentMayApplyCommand() -> Bool {
 /// Daemon composition root. Local MCP and remote MCP supply the same narrow
 /// dependency, so enforcement policy does not know which transport produced a
 /// deadline and a failure in either backend cannot suppress the other.
-private let localBackend = DaemonLocalCommandBackend(
-    userStore: LockoutDeadlineStore(recordURL: SharedPaths.lockoutDeadline),
-    shadowStore: LockoutDeadlineStore(recordURL: SharedPaths.lockoutDeadlineShadow)
-)
-private let remoteBackend = DaemonRemoteMCPBackend(
-    commandProcessor: DaemonRemoteCommandBackend(
-        enrollmentStore: RemoteCommandEnrollmentStore(
-            recordURL: SharedPaths.remoteCommandEnrollment
-        ),
-        inboxStore: RemoteCommandInboxStore(
-            directoryURL: SharedPaths.remoteCommandInbox
+/// Top-level daemon state is serialized by AuthenticatedDaemonService's state
+/// queue rather than the main actor (the daemon has no UI run-loop).
+private enum DaemonState {
+    nonisolated(unsafe) static var runtime = DaemonEnforcementRuntime(auditLog: .shared)
+    nonisolated(unsafe) static var legacyHeartbeatClock = LegacyDaemonHeartbeatClock()
+    nonisolated(unsafe) static var workBlockGuard = WorkBlockGuard()
+    nonisolated(unsafe) static let localBackend = DaemonLocalCommandBackend(
+        userStore: LockoutDeadlineStore(recordURL: SharedPaths.lockoutDeadline),
+        shadowStore: LockoutDeadlineStore(recordURL: SharedPaths.lockoutDeadlineShadow)
+    )
+    nonisolated(unsafe) static let remoteBackend = DaemonRemoteMCPBackend(
+        commandProcessor: DaemonRemoteCommandBackend(
+            enrollmentStore: RemoteCommandEnrollmentStore(
+                recordURL: SharedPaths.remoteCommandEnrollment
+            ),
+            inboxStore: RemoteCommandInboxStore(
+                directoryURL: SharedPaths.remoteCommandInbox
+            ),
+            stateStore: remoteCommandStateStore,
+            jwksProvider: HTTPRemoteCommandJWKSProvider(endpoint: remoteCommandJWKSURL),
+            enforcementAllowed: { developmentMayApplyCommand() }
         ),
         stateStore: remoteCommandStateStore,
-        jwksProvider: HTTPRemoteCommandJWKSProvider(endpoint: remoteCommandJWKSURL),
-        enforcementAllowed: { developmentMayApplyCommand() }
-    ),
-    stateStore: remoteCommandStateStore,
-    resultExchange: RemoteCommandResultExchangeStore(
-        resultsURL: SharedPaths.remoteCommandResults,
-        acknowledgementsDirectoryURL: SharedPaths.remoteCommandResultAcknowledgements,
-        requiredDirectoryOwnerUserID: 0
+        resultExchange: RemoteCommandResultExchangeStore(
+            resultsURL: SharedPaths.remoteCommandResults,
+            acknowledgementsDirectoryURL: SharedPaths.remoteCommandResultAcknowledgements,
+            requiredDirectoryOwnerUserID: 0
+        )
     )
-)
-// Remote discovery runs on its own queue. Local shadow mirroring must remain
-// on the serialized status path rather than race that queue's file writes.
-private let discoveryBackends = DaemonCommandBackendSet(backends: [remoteBackend])
-private let commandBackends = DaemonCommandBackendSet(backends: [localBackend, remoteBackend])
+    /// Remote discovery runs on its own queue. Local shadow mirroring must remain
+    /// on the serialized status path rather than race that queue's file writes.
+    nonisolated(unsafe) static let discoveryBackends =
+        DaemonCommandBackendSet(backends: [remoteBackend])
+    nonisolated(unsafe) static let commandBackends =
+        DaemonCommandBackendSet(backends: [localBackend, remoteBackend])
+    nonisolated(unsafe) static let protectionObserver = DaemonProtectionObserver()
+    nonisolated(unsafe) static let effects: any DaemonEnforcementEffects =
+        CurfewFlavor.current == .development
+            ? DevelopmentDaemonEffects(underlying: SystemDaemonEffects())
+            : SystemDaemonEffects()
+    nonisolated(unsafe) static let observer = DaemonAuditObserver(auditLog: .shared)
+}
 
 /// Returns the age (in seconds) of the app-heartbeat file. Missing file
 /// returns `.infinity` so the daemon treats it as a hard staleness.
 private func appHeartbeatAge(now: Date) -> TimeInterval {
-    legacyHeartbeatClock.age(heartbeatURL: SharedPaths.appHeartbeat, at: now)
+    DaemonState.legacyHeartbeatClock.age(heartbeatURL: SharedPaths.appHeartbeat, at: now)
 }
 
 /// Writes the daemon's own heartbeat file so external watchers can tell
 /// whether the daemon is itself alive.
 private func touchDaemonHeartbeat(now: Date) {
     do {
-        try fileManager.createDirectory(
+        try FileManager.default.createDirectory(
             at: daemonHeartbeatURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
@@ -106,6 +121,7 @@ private func touchDaemonHeartbeat(now: Date) {
 }
 
 /// Read before anything slow, while the path still names the running file.
+private let daemonStartedAt = Date()
 private var handoffMonitor = BundleHandoffMonitor.current(executableIdentifier: "curfew-daemon")
 
 daemonLogger.info("curfew-daemon launched")
@@ -133,16 +149,9 @@ AuditLog.shared.emit(
 
 // File paths are resolved per tick so a daemon launched before login follows
 // the console user after login. The live machine observer remains enabled.
-private let protectionObserver = DaemonProtectionObserver()
-private let effects: any DaemonEnforcementEffects = CurfewFlavor.current == .development
-    ? DevelopmentDaemonEffects(underlying: SystemDaemonEffects())
-    : SystemDaemonEffects()
-private let observer = DaemonAuditObserver(auditLog: .shared)
-var runtime = DaemonEnforcementRuntime(auditLog: .shared)
-private var legacyHeartbeatClock = LegacyDaemonHeartbeatClock()
 
 private func discoverRemoteCommands() {
-    let backendSnapshot = discoveryBackends.synchronize(at: Date())
+    let backendSnapshot = DaemonState.discoveryBackends.synchronize(at: Date())
     for receipt in backendSnapshot.receipts {
         let stage = receipt.result.stage.rawValue
         daemonLogger.notice(
@@ -160,8 +169,8 @@ private func externalDeadline(
     control: AuthenticatedDaemonControl,
     now: Date
 ) -> LockoutDeadlineRecord? {
-    _ = try? localBackend.synchronize(at: now)
-    return commandBackends.activeDeadline(at: now) { candidate in
+    _ = try? DaemonState.localBackend.synchronize(at: now)
+    return DaemonState.commandBackends.activeDeadline(at: now) { candidate in
         control.activeLocalCandidate(candidate, now: now)
     }.deadline
 }
@@ -200,13 +209,11 @@ private func logEnforcementEvent(
     }
 }
 
-private var workBlockGuard = WorkBlockGuard()
-
 /// Brings Curfew back when it stops heartbeating mid-block. The daemon is root
 /// and Curfew is a GUI app, so it launches it in the console user's session.
 private func guardWorkBlock(now: Date) {
     let store = WorkBlockStore()
-    let decision = workBlockGuard.decide(
+    let decision = DaemonState.workBlockGuard.decide(
         blockRunning: store.hasRunningBlock(at: now),
         heartbeatAge: WorkBlockHeartbeat(directory: store.directory).age(at: now),
         at: now
@@ -242,7 +249,7 @@ private func evaluatePolicy(
     // Read the mirror once: the same policy has to decide both which processes
     // count as live work and how long the resulting hold may last.
     let protectedWorkPolicy = ProtectedWorkPolicy.loadMirror()
-    let protection = protectionObserver.observe(
+    let protection = DaemonState.protectionObserver.observe(
         now: now,
         deadline: record,
         policy: protectedWorkPolicy
@@ -253,11 +260,11 @@ private func evaluatePolicy(
     // The loop records what it *read*; `DaemonEnforcementRuntime` records what
     // was *done* about it. Keeping the two apart means no fact is written by a
     // layer that had to guess it.
-    observer.record(
+    DaemonState.observer.record(
         DaemonAuditObserver.Observation(
             now: now,
             deadline: record,
-            deadlineCameFromUserFile: fileManager.fileExists(
+            deadlineCameFromUserFile: FileManager.default.fileExists(
                 atPath: SharedPaths.lockoutDeadline.path
             ),
             heartbeatAge: heartbeatAge,
@@ -267,33 +274,51 @@ private func evaluatePolicy(
         )
     )
 
+    let outcome = evaluateEnforcementOutcome(
+        now: now,
+        record: record,
+        heartbeatAge: heartbeatAge,
+        protection: protection,
+        protectedWorkPolicy: protectedWorkPolicy
+    )
+
+    let event = DaemonState.runtime.apply(outcome, effects: DaemonState.effects, now: now)
+    logEnforcementEvent(event, breakGlassID: breakGlass?.id, workSummary: protection.liveSummary)
+
+    // The authenticated listener stays alive for subsequent windows. All
+    // cancellation and shadow cleanup has already passed through the policy.
+    if DaemonState.runtime.shouldExit {
+        DaemonState.runtime = DaemonEnforcementRuntime(auditLog: .shared)
+    }
+    return DaemonState.runtime.shutdownIssued
+}
+
+private func evaluateEnforcementOutcome(
+    now: Date,
+    record: LockoutDeadlineRecord?,
+    heartbeatAge: TimeInterval,
+    protection: DaemonProtectionObserver.Observation,
+    protectedWorkPolicy: ProtectedWorkPolicy
+) -> DaemonEnforcementDecision.Outcome {
     let owner = liveEnforcementOwner()
-    let outcome = DevelopmentDaemonSafety.evaluate(
+    return DevelopmentDaemonSafety.evaluate(
         DaemonEnforcementDecision.Input(
             now: now,
             deadline: record,
-            breakGlassActive: breakGlass != nil,
+            breakGlassActive: protection.breakGlass != nil,
             heartbeatAge: heartbeatAge,
             heartbeatTimeout: appHeartbeatTimeout,
-            hasActiveProtectedWork: hasProtectedWork,
+            hasActiveProtectedWork: protection.hasProtectedWork,
             maximumDeferral: protectedWorkPolicy.maximumDeferral,
             persistedDeferralStart: DaemonDeferralMarker.load(),
-            shutdownAlreadyIssued: runtime.shutdownIssued
+            shutdownAlreadyIssued: DaemonState.runtime.shutdownIssued,
+            autoShutdownEnabled: protectedWorkPolicy.autoShutdownEnabled,
+            daemonStartedAt: daemonStartedAt
         ),
         flavor: .current,
         owner: owner,
         ownerIsLive: owner != nil
     )
-
-    let event = runtime.apply(outcome, effects: effects, now: now)
-    logEnforcementEvent(event, breakGlassID: breakGlass?.id, workSummary: protection.liveSummary)
-
-    // The authenticated listener stays alive for subsequent windows. All
-    // cancellation and shadow cleanup has already passed through the policy.
-    if runtime.shouldExit {
-        runtime = DaemonEnforcementRuntime(auditLog: .shared)
-    }
-    return runtime.shutdownIssued
 }
 
 // This root-owned journal is separate from user-writable restriction state.

@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 enum CLIProfileWriter {
-    private static let fileManager = FileManager.default
+    private static var fileManager: FileManager { FileManager.default }
 
     static func write(_ data: Data, to url: URL, replacing expected: Data) throws {
         try validateSnapshot(expected, at: url)
@@ -35,7 +35,11 @@ enum CLIProfileWriter {
                   metadata.st_mode & S_IFMT == S_IFREG, metadata.st_nlink == 1,
                   metadata.st_uid == geteuid() else {
                 throw CLIInstallationError(
-                    "The shell profile must be a regular file owned by your account."
+                    String(
+                        localized: "The shell profile must be a regular file owned by your account.",
+                        bundle: .module,
+                        comment: "CLI install error when shell profile ownership or type is invalid."
+                    )
                 )
             }
             guard fcopyfile(original, descriptor, nil, copyfile_flags_t(COPYFILE_METADATA)) == 0
@@ -54,7 +58,11 @@ enum CLIProfileWriter {
         let current = try BoundedRegularFileReader.read(url, maximumBytes: 1024 * 1024) ?? Data()
         guard current == expected else {
             throw CLIInstallationError(
-                "The shell profile changed during setup. Your edits were preserved."
+                String(
+                    localized: "The shell profile changed during setup. Your edits were preserved.",
+                    bundle: .module,
+                    comment: "CLI install error when shell profile changes concurrently."
+                )
             )
         }
     }

@@ -10,7 +10,7 @@ import Foundation
 ///
 /// All fields carry defaults via ``CurfewSettings/default`` so a fresh
 /// install or a corrupted store always produces valid settings.
-public struct CurfewSettings: Codable, Equatable {
+public struct CurfewSettings: Codable, Equatable, Sendable {
     /// The active weekly lock/unlock schedule. Replaced atomically — pending
     /// changes live in ``pendingScheduleChange`` until their effective date.
     public var schedule: WeeklySchedule

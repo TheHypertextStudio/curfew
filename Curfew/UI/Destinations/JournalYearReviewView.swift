@@ -105,7 +105,7 @@ struct JournalTimeCardStage: View {
                 setCustomizing(false)
             }
         }
-        .onAppear {
+        .task {
             guard !hasLoaded else { return }
             hasLoaded = true
             choices = store.load()

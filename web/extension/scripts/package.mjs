@@ -1,10 +1,8 @@
 import { execFile } from 'node:child_process';
-import { mkdir, readFile, readdir, rm, utimes } from 'node:fs/promises';
+import { mkdir, readdir, rm, utimes } from 'node:fs/promises';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-
-import { extensionIDFromPublicKey } from './manifest.mjs';
 
 const run = promisify(execFile);
 const packageDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,17 +15,12 @@ const outputPath =
     : resolve(process.argv[outputArgument + 1]);
 
 await rm(buildDirectory, { recursive: true, force: true });
-await run(process.execPath, [resolve(packageDirectory, 'scripts/build.mjs'), flavor], {
-  env: process.env,
-});
-
-const manifest = JSON.parse(await readFile(resolve(buildDirectory, 'manifest.json'), 'utf8'));
-if (
-  flavor === 'production' &&
-  extensionIDFromPublicKey(manifest.key) !== process.env.CURFEW_BROWSER_EXTENSION_ID
-) {
-  throw new Error('The built production manifest does not match the configured extension ID');
-}
+const identityArgument = process.argv.indexOf('--identity');
+await run(process.execPath, [
+  resolve(packageDirectory, 'scripts/build.mjs'),
+  flavor,
+  ...(identityArgument === -1 ? [] : process.argv.slice(identityArgument, identityArgument + 2)),
+]);
 
 /**
  * @param {string} directory

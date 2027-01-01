@@ -1,28 +1,32 @@
 ---
 title: Accounts and connections
-description: Sign in, recover access, and manage connected devices and assistants.
+description: Sign in, recover access, and manage connected Macs, Android devices, and assistants.
 ---
 
-You can set and enforce a schedule on your Mac without an account. Sign in when
-you want to manage connected devices or assistant permissions.
+You can set and enforce a schedule on your Mac or Android phone without an
+account. Sign in when you want cross-device sync (part of [Curfew Plus](/sync)),
+connected device management, or remote assistant permissions.
 
 ## Sign in
 
 Open [your Curfew account](https://thecurfew.app/account). Use the
-passkey saved on your device or in your password manager, or a connected Apple
-or Google account when that option is offered.
+passkey saved on your device or in your password manager, or a connected
+**Apple** or **Google** account paired with an authenticator app (TOTP).
 
 ## Create an account
 
-Enter your email address, then create a passkey. During security setup, save
+Enter your email address, then create a passkey (or choose **Continue with
+Apple** or **Continue with Google** when offered). During security setup, save
 your recovery codes somewhere you can reach if you lose access to that passkey.
 Curfew shows each set once.
 
 To connect a Mac, open **Curfew → Settings → Account** and choose **Sign in
-and enroll this Mac**. Curfew also asks you to save a separate **Recovery Key**
-for encrypted account data. Save it outside Curfew in a private place, then
-confirm that you saved it. Account recovery codes cannot restore encrypted data.
-Keep both the codes and the Recovery Key private.
+and enroll this Mac**. To connect an Android phone, open **Settings →
+Account** in Curfew for Android (beta). Curfew asks you to save a separate
+**Recovery Key** for encrypted account data (created on whichever Mac or
+Android phone sets up the account first). Save it outside Curfew in a private
+place, then confirm that you saved it. Recovery codes cannot restore encrypted
+data. Keep both the codes and the Recovery Key private.
 
 ## Manage sign-in methods
 
@@ -31,8 +35,8 @@ confirm your identity before changing a sign-in method.
 
 | Action                  | What to do                                                                                                                  |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Add a passkey           | Under **Passkeys**, choose **Add passkey** and finish your browser or password manager's prompt.                            |
-| Name a passkey          | Choose **Rename** beside it, enter a name you recognize, then choose **Save name**.                                         |
+| Add a passkey           | Under **How you sign in**, choose **Add a passkey** and finish your browser or password manager's prompt.                   |
+| Name a passkey          | Choose **Edit** beside it, enter a name you recognize, then choose **Save**.                                                |
 | Connect Apple or Google | Choose **Link Apple** or **Link Google** when offered, then follow the sign-in and security setup.                          |
 | Remove a sign-in method | Choose **Remove** beside it and confirm which method to remove. Add another method first if it is your only way to sign in. |
 
@@ -42,36 +46,37 @@ manager or delete your Apple or Google account.
 ## Recover access
 
 Start from **Recover your account** on the sign-in page. Enter your email
-address, then verify that you own it. Curfew will show the recovery methods
-available for that account. If you previously saved recovery codes, choose
-that method and enter an unused code when prompted. You can then register a
-replacement passkey and save new recovery codes.
+address, then verify that you own it. If you previously saved recovery codes,
+choose **Use a recovery code** and enter an unused code when prompted. You can
+then register a replacement passkey and save new recovery codes.
 
 Never send a recovery code to support or an assistant.
 
 ## Replace recovery codes
 
-In **Account & security → Recovery codes**, choose **Replace recovery codes**.
-Save the new set, then choose **I saved these recovery codes**. Each code can
-be used once.
+In **Account & security → Account recovery**, choose **Replace**.
+Save the new set, then choose **I saved these codes**. Each code can be used
+once.
 
-Earlier codes stop working. Replacing the set also removes earlier permissions
-to control Curfew remotely; reconnect devices and assistants when prompted.
+Earlier codes stop working. Replacing the set disconnects connected Macs,
+Android devices, and assistants; sign in again on each device and reconnect
+assistants when prompted.
 
 ## Connect an assistant
 
 Review the requested permissions before approving a connection. Each Mac must
-opt in before an assistant can request a lock. You can disconnect assistants in
-your account.
+opt in under **Integrations** before an assistant can request a lock. (Remote
+lock commands are not yet supported on Android.)
 
 An offline Mac must reconnect and apply a queued lock request before it locks.
 
-Open **Integrations → Connected assistants** to review or **Disconnect** a
-connection. For a locally configured assistant, also follow the
-[assistant removal instructions](/mcp-guide); its local configuration is separate.
+Open **Integrations → Connected apps** to review or **Disconnect** a
+connection. Use **Devices assistants can control** to set aliases and turn
+control on or off, and **Assistants that can unlock without asking** to manage
+direct-unlock grants. For a locally configured assistant, also follow the
+[assistant removal instructions](/mcp-guide).
 
-Open **Devices** to review your connected Macs. Add a Mac from Curfew's
-**Settings → Account** on that Mac.
+Open **Devices** to review your connected Macs and Android devices.
 
 ### Connect a Mac over SSH
 
@@ -92,15 +97,17 @@ sign-in on that Mac first.
 
 ## Download account data
 
-In **Account & security → Account data**, choose **Download account data**.
+In **Account & security → Your data → Download your data**, choose **Download**.
 Save the downloaded JSON file somewhere private. It includes hosted account
-records and encrypted sync data; it does not decrypt your settings or copy
-local-only Mac data.
+records (purchases, sign-in methods, devices, assistant permissions,
+direct-unlock grants, remote-control records, webhook metadata, security
+history) and encrypted sync data; it does not decrypt your settings or copy
+local-only device data.
 
 ## Delete an account
 
 Deleting an account permanently removes its hosted account and synced settings,
-signs out its sessions, and disconnects its devices and assistants. Your Macs
+signs out its sessions, and disconnects its devices and assistants. Your devices
 keep their local data.
 
 **Deleting an account does not cancel subscription billing.** For cancellation
@@ -109,9 +116,9 @@ from your purchase email before deleting the account. See
 [license recovery and billing help](/licensing) and the
 [refund policy](https://thecurfew.app/refund).
 
-1. Open **Account & security → Delete account**.
-2. Choose **Delete account…** and read the confirmation.
-3. Type **DELETE**, then choose **Permanently delete account**.
+1. Open **Account & security → Your data → Delete account**.
+2. Choose **Delete…** and read the confirmation.
+3. Type **DELETE**, then choose **Delete account**.
 
 You return to sign-in after deletion succeeds. If Curfew cannot confirm the
 result, choose **Check account status** before trying again.

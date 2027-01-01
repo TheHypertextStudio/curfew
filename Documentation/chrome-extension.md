@@ -42,30 +42,34 @@ storing the answer field. Production builds remove the fixture data and ignore
 that query. Do not use the screenshot fixture as enforcement acceptance.
 
 `pnpm run build`, which CI runs on every change, builds the `draft` flavor: the production code with no Web Store key, so it needs no release identity. `pnpm run build:production` builds the keyed production flavor. The production artifact is `web/extension/dist/production`. It calls only
-`studio.hypertext.curfew.browser`. The production build requires the separate
-Web Store public key and the matching 32-character extension ID:
+`studio.hypertext.curfew.browser`. The production build requires the item ID
+and public key that the Chrome Web Store assigns to the first upload:
 
 ```sh
 pnpm --filter @curfew/chrome-extension package:draft
 
-# Upload the draft ZIP, then copy its Web Store public key and item ID.
-CURFEW_BROWSER_EXTENSION_PUBLIC_KEY='<Web Store public key>' \
-CURFEW_BROWSER_EXTENSION_ID='<Web Store item ID>' \
+# Upload the draft ZIP. In the item's Package tab, choose "View public key"
+# and save the key to a file. The header lines may stay in it.
+node ../scripts/deployment-config.mjs chrome-extension <item ID> <public key file>
 pnpm --filter @curfew/chrome-extension package:production
 ```
 
+`deployment/chrome-extension.json` holds both values, and neither is secret. The
+`chrome-extension` command checks them, writes that file, and regenerates
+`deployment/generated/CurfewEndpoints.xcconfig`, so the next Mac release allows
+the same item that the extension is built as. Commit both files together. Until
+the store assigns an identity the values are empty: production extension builds
+stop with an error, and Curfew for Mac offers no Chrome setup.
+
 The draft command writes `web/extension/dist/curfew-browser-draft.zip` without a
 manifest key. That artifact exists only to create the first Web Store item. The
-production command parses the assigned public key as an RSA DER SPKI key. It derives the
-extension ID and rejects a mismatch. It also rejects the development key or ID
-when either appears in a production build. It writes the built extension to
+identity check parses the assigned public key as an RSA DER SPKI key, derives the
+extension ID from it, and rejects a mismatch or the development identity.
+The production command writes the built extension to
 `web/extension/dist/production` and the upload archive to
 `web/extension/dist/curfew-browser-production.zip`. The archive contains only
 the current build files and repeats byte for byte when those files do not
-change. Both manifests require Chrome 120 or later. The release
-engineer must copy the public key and item ID from the Chrome Web Store draft
-before building. The engineer must then set the same item ID as
-`CURFEW_BROWSER_EXTENSION_ID` in the signed app build.
+change. Both manifests require Chrome 120 or later.
 
 The exact dashboard copy and permission declarations live in
 `web/extension/store-listing.md`. The release engineer must use that file rather

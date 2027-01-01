@@ -162,6 +162,7 @@ struct MenuStatusCard: View {
             if presentation.hasActions {
                 actions(presentation)
                     .environment(\.horizonButtonFillsWidth, true)
+                    .environment(\.suppressHoldFocusRing, true)
                     .padding(
                         .top,
                         presentation.showsOneThing

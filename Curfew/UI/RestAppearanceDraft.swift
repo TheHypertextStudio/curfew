@@ -10,6 +10,7 @@ struct RestAppearanceDraft: Equatable {
     var solidBlue: Double
     var clockStyle: RestAppearancePreferences.ClockStyle
     var clockPosition: RestAppearancePreferences.ClockPosition
+    var sceneLayout: RestAppearancePreferences.SceneLayout
     var staticBackground: Bool
     var voice: RestAppearancePreferences.Voice
     var customLines: VoiceCustomLines
@@ -17,6 +18,7 @@ struct RestAppearanceDraft: Equatable {
     var focalX: Double
     var focalY: Double
     var saverMessageEnabled: Bool
+    var showsUnlockTimeAtRest: Bool
     var sunriseWakeEnabled: Bool
     var sunriseLeadMinutes: Int
     var sunriseOnBatteryEnabled: Bool
@@ -29,6 +31,7 @@ struct RestAppearanceDraft: Equatable {
         self.solidBlue = value.solidBlue
         self.clockStyle = value.clockStyle
         self.clockPosition = value.clockPosition
+        self.sceneLayout = value.sceneLayout
         self.staticBackground = value.staticBackground
         self.voice = value.voice
         self.customLines = value.customLines
@@ -36,6 +39,7 @@ struct RestAppearanceDraft: Equatable {
         self.focalX = value.focalX
         self.focalY = value.focalY
         self.saverMessageEnabled = value.saverMessageEnabled
+        self.showsUnlockTimeAtRest = value.showsUnlockTimeAtRest
         self.sunriseWakeEnabled = value.sunriseWakeEnabled
         self.sunriseLeadMinutes = value.sunriseLeadMinutes
         self.sunriseOnBatteryEnabled = value.sunriseOnBatteryEnabled
@@ -50,6 +54,7 @@ struct RestAppearanceDraft: Equatable {
             solidBlue: solidBlue,
             clockStyle: clockStyle,
             clockPosition: clockPosition,
+            sceneLayout: sceneLayout,
             staticBackground: staticBackground,
             voice: voice,
             customLines: customLines,
@@ -57,6 +62,7 @@ struct RestAppearanceDraft: Equatable {
             focalX: focalX,
             focalY: focalY,
             saverMessageEnabled: saverMessageEnabled,
+            showsUnlockTimeAtRest: showsUnlockTimeAtRest,
             sunriseWakeEnabled: sunriseWakeEnabled,
             sunriseLeadMinutes: sunriseLeadMinutes,
             sunriseOnBatteryEnabled: sunriseOnBatteryEnabled

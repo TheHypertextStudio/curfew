@@ -19,12 +19,16 @@ Two paths do end processes.
    protected applications, then requests shutdown through AppleScript. Closing
    Terminal, iTerm, or VS Code can stop processes launched inside them.
    Protected apps skip Curfew's termination step, but they still stop at shutdown.
-2. `Sources/curfew-daemon/main.swift` polls every 15 s and, when the app
-   heartbeat is more than 90 s stale during an active lockout, runs
-   `/sbin/shutdown -h +1` as root.
+2. `Sources/curfew-daemon/main.swift` polls every 15 s and, when
+   `autoShutdownEnabled` is on, the daemon has passed its 90 s startup grace
+   window, and the app heartbeat is more than 90 s stale during an active
+   lockout, runs `/sbin/shutdown -h +1` as root.
 
-Auto-shutdown is off by default. Enabling it or installing the daemon can
-interrupt background work unless a claim or detected work delays shutdown.
+Auto-shutdown is off by default. The app mirrors `autoShutdownEnabled` onto the
+protected-work policy snapshot so the daemon never powers off the Mac unless
+auto-shutdown is explicitly turned on. Turning it off cancels any pending
+daemon shutdown on the next tick. Enabling it can interrupt background work
+unless a claim or detected work delays shutdown.
 
 ## The model
 
@@ -229,6 +233,10 @@ The signature prevents a stray write, a stale file from a previous install, or a
 buggy script from disabling root-level shutdown without a valid record.
 The command requires a 20-character reason and records `user@host` so the audit
 log identifies who issued the release and why.
+The app also keeps each release and its reason with the early unlocks, so the
+Journal shows it as "Emergency release". A signed-in Mac shares it, encrypted,
+with the person's other devices. A reason longer than 500 characters stays on
+this Mac.
 
 ### Runbook
 

@@ -153,7 +153,7 @@ struct CLIError: Error {
 }
 
 struct ExplainCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "explain",
         abstract: "Explain a CLI error code and its exit status.",
         discussion: "Error codes:\n" + CLIError.explanations.sorted { $0.key < $1.key }

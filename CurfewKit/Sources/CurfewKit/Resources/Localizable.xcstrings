@@ -1,0 +1,2042 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ to curfew": {
+      "comment": "Warning notification title counting down to curfew.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to curfew"
+          }
+        }
+      }
+    },
+    "%@, %@ or after %@ of work, to %@": {
+      "comment": "Weekly schedule review line for a combined rule.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@ or after %@ of work, to %@"
+          }
+        }
+      }
+    },
+    "%@, %@ to %@": {
+      "comment": "Weekly schedule review line for a time-based rule.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@ to %@"
+          }
+        }
+      }
+    },
+    "%@, after %@ of work, to %@": {
+      "comment": "Weekly schedule review line for an hours-based rule.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, after %@ of work, to %@"
+          }
+        }
+      }
+    },
+    "%@, day off": {
+      "comment": "Weekly schedule review line for a day off.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, day off"
+          }
+        }
+      }
+    },
+    "%lld extension(s)": {
+      "comment": "Pluralized extension count for weekly summary.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld extension"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld extensions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld minute(s)": {
+      "comment": "Pluralized minute duration.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minutes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more minute(s)": {
+      "comment": "Button label granting extra minutes before curfew.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more minutes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld characters": {
+      "comment": "Override reason length progress.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld characters"
+          }
+        }
+      }
+    },
+    "%lld override(s)": {
+      "comment": "Pluralized override count for weekly summary.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld override"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld overrides"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld/7 days with lockout, %@, %@ this week.": {
+      "comment": "Weekly retrospective sentence combining held days, extensions, and overrides.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/7 days with lockout, %2$@, %3$@ this week."
+          }
+        }
+      }
+    },
+    "1 minute until lockout": {
+      "comment": "Warning stage label 1 minute before lockout.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 minute until lockout"
+          }
+        }
+      }
+    },
+    "15 minutes until lockout": {
+      "comment": "Warning stage label 15 minutes before lockout.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 minutes until lockout"
+          }
+        }
+      }
+    },
+    "2 minutes until lockout": {
+      "comment": "Warning stage label 2 minutes before lockout.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 minutes until lockout"
+          }
+        }
+      }
+    },
+    "30 minutes until lockout": {
+      "comment": "Warning stage label 30 minutes before lockout.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 minutes until lockout"
+          }
+        }
+      }
+    },
+    "5 minutes until lockout": {
+      "comment": "Warning stage label 5 minutes before lockout.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 minutes until lockout"
+          }
+        }
+      }
+    },
+    "A different command already exists at %@. Move it before installing Curfew's command.": {
+      "comment": "CLI install error when target path is occupied.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A different command already exists at %@. Move it before installing Curfew's command."
+          }
+        }
+      }
+    },
+    "A few minutes now make tomorrow easier.": {
+      "comment": "Gentle evening close-out subtitle.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few minutes now make tomorrow easier."
+          }
+        }
+      }
+    },
+    "A work block started this way can run at most %lld hour(s).": {
+      "comment": "Error when a triggered work block exceeds the maximum duration.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "A work block started this way can run at most %lld hour."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "A work block started this way can run at most %lld hours."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Add %@ to PATH in %@.": {
+      "comment": "CLI install plan step adding directory to PATH.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %@ to PATH in %@."
+          }
+        }
+      }
+    },
+    "Add questions in Journal when you're back.": {
+      "comment": "Playful empty evening reflection detail.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add questions in Journal when you're back."
+          }
+        }
+      }
+    },
+    "Add some in Journal once you're back.": {
+      "comment": "Firm empty evening reflection detail.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add some in Journal once you're back."
+          }
+        }
+      }
+    },
+    "Added": {
+      "comment": "Confirmation label after granting an extension.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added"
+          }
+        }
+      }
+    },
+    "Almost time.": {
+      "comment": "Playful sunrise lead-in headline.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almost time."
+          }
+        }
+      }
+    },
+    "Another Curfew app is enforcing; this build is standing by.": {
+      "comment": "Observed status explanation when another Curfew instance owns enforcement.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another Curfew app is enforcing; this build is standing by."
+          }
+        }
+      }
+    },
+    "Another installation is using the command directory.": {
+      "comment": "CLI install error when lock is held by another process.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another installation is using the command directory."
+          }
+        }
+      }
+    },
+    "Automatic PATH setup supports zsh, bash, and fish. Select one with --shell, or add %@ to PATH before installing.": {
+      "comment": "CLI install error for unsupported shell.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic PATH setup supports zsh, bash, and fish. Select one with --shell, or add %@ to PATH before installing."
+          }
+        }
+      }
+    },
+    "Before lights out": {
+      "comment": "Playful evening close-out title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before lights out"
+          }
+        }
+      }
+    },
+    "Before you go": {
+      "comment": "Gentle evening close-out title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before you go"
+          }
+        }
+      }
+    },
+    "Both": {
+      "comment": "Curfew mode label for combined time and hours trigger.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both"
+          }
+        }
+      }
+    },
+    "Break-glass needs a reason of at least %lld character(s).": {
+      "comment": "Error when a break-glass reason is too short.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Break-glass needs a reason of at least %lld character."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Break-glass needs a reason of at least %lld characters."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Check status, act on Today, read the Journal, and change your schedule and limits from Terminal.": {
+      "comment": "Summary describing the curfew-ctl command line tool.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check status, act on Today, read the Journal, and change your schedule and limits from Terminal."
+          }
+        }
+      }
+    },
+    "Choose what to finish. The rest can wait.": {
+      "comment": "Gentle 30-minute warning line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose what to finish. The rest can wait."
+          }
+        }
+      }
+    },
+    "Choose your work hours. Curfew warns you before lockout and blocks access when work ends.": {
+      "comment": "Subtitle explaining schedule and lockout behavior during onboarding.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your work hours. Curfew warns you before lockout and blocks access when work ends."
+          }
+        }
+      }
+    },
+    "Close out the day": {
+      "comment": "Firm evening close-out title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close out the day"
+          }
+        }
+      }
+    },
+    "Closed for the night.": {
+      "comment": "Playful lock screen headline.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closed for the night."
+          }
+        }
+      }
+    },
+    "Could not cancel a pending shutdown: /usr/bin/pkill exited with status %d.": {
+      "comment": "Error when pkill exits non-zero while cancelling shutdown.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Could not cancel a pending shutdown: /usr/bin/pkill exited with status %d."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Could not cancel a pending shutdown: /usr/bin/pkill exited with status %d."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Could not cancel a pending shutdown: /usr/bin/pkill was terminated by signal %d.": {
+      "comment": "Error when pkill is terminated by a signal while cancelling shutdown.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Could not cancel a pending shutdown: /usr/bin/pkill was terminated by signal %d."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Could not cancel a pending shutdown: /usr/bin/pkill was terminated by signal %d."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Could not read or create the break-glass signing key.": {
+      "comment": "Error when break-glass signing key cannot be loaded or created.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read or create the break-glass signing key."
+          }
+        }
+      }
+    },
+    "Could not write the break-glass record: %@.": {
+      "comment": "Error when persisting break-glass record fails.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not write the break-glass record: %@."
+          }
+        }
+      }
+    },
+    "Curfew at %@": {
+      "comment": "Menu bar status while working.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew at %@"
+          }
+        }
+      }
+    },
+    "Curfew has not reported active enforcement recently.": {
+      "comment": "Observed status explanation when status is stale or missing.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew has not reported active enforcement recently."
+          }
+        }
+      }
+    },
+    "Curfew in %@": {
+      "comment": "Menu bar status during the warning window.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew in %@"
+          }
+        }
+      }
+    },
+    "Curfew is off": {
+      "comment": "Short menu bar status when enforcement is off.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew is off"
+          }
+        }
+      }
+    },
+    "Curfew is off.": {
+      "comment": "Observed status explanation when enforcement is disabled.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew is off."
+          }
+        }
+      }
+    },
+    "Curfew protection is degraded. Check Curfew Settings before relying on a lockout.": {
+      "comment": "Observed status explanation when enforcement health is degraded.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew protection is degraded. Check Curfew Settings before relying on a lockout."
+          }
+        }
+      }
+    },
+    "Curfew's over. Good to see you.": {
+      "comment": "Gentle message after curfew lifts.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew's over. Good to see you."
+          }
+        }
+      }
+    },
+    "Curfew's over. This Mac is yours again.": {
+      "comment": "Playful message after curfew lifts.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew's over. This Mac is yours again."
+          }
+        }
+      }
+    },
+    "Curfew's over. Welcome back.": {
+      "comment": "Firm message after curfew lifts.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew's over. Welcome back."
+          }
+        }
+      }
+    },
+    "Day off": {
+      "comment": "Curfew phase label when today has no enforcement window.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day off"
+          }
+        }
+      }
+    },
+    "Did the one thing happen?": {
+      "comment": "Playful evening one-thing question.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Did the one thing happen?"
+          }
+        }
+      }
+    },
+    "Did you do the one thing?": {
+      "comment": "Firm evening one-thing question.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Did you do the one thing?"
+          }
+        }
+      }
+    },
+    "Did you get to the one thing?": {
+      "comment": "Gentle evening one-thing question.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Did you get to the one thing?"
+          }
+        }
+      }
+    },
+    "End day": {
+      "comment": "Button label to end the workday early.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End day"
+          }
+        }
+      }
+    },
+    "Evening": {
+      "comment": "Display name for the evening reflection gate.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening"
+          }
+        }
+      }
+    },
+    "Evening note:": {
+      "comment": "Prefix introducing the note saved from an earlier evening reflection.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening note:"
+          }
+        }
+      }
+    },
+    "Evening note: %@": {
+      "comment": "Morning display of the note saved in an earlier evening reflection.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening note: %@"
+          }
+        }
+      }
+    },
+    "Find a good place to stop.": {
+      "comment": "Gentle 15-minute warning line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find a good place to stop."
+          }
+        }
+      }
+    },
+    "Finish this task. Don't start another.": {
+      "comment": "Firm 15-minute warning line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish this task. Don't start another."
+          }
+        }
+      }
+    },
+    "Firm": {
+      "comment": "Voice pack display name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firm"
+          }
+        }
+      }
+    },
+    "Gentle": {
+      "comment": "Voice pack display name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gentle"
+          }
+        }
+      }
+    },
+    "Good": {
+      "comment": "Reflection mood label.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good"
+          }
+        }
+      }
+    },
+    "Good morning.": {
+      "comment": "Gentle sunrise gate headline.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good morning."
+          }
+        }
+      }
+    },
+    "Great": {
+      "comment": "Reflection mood label.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Great"
+          }
+        }
+      }
+    },
+    "Half an hour. Pick your battles.": {
+      "comment": "Playful 30-minute warning line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Half an hour. Pick your battles."
+          }
+        }
+      }
+    },
+    "Hello?": {
+      "comment": "Playful presence nudge title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hello?"
+          }
+        }
+      }
+    },
+    "Hold (%lld left)": {
+      "comment": "Hold-to-confirm progress showing remaining weekly extensions.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Hold (%lld left)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Hold (%lld left)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Hold to unlock": {
+      "comment": "Override hold-to-confirm button label.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold to unlock"
+          }
+        }
+      }
+    },
+    "Hours": {
+      "comment": "Curfew mode label for worked-hours trigger.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours"
+          }
+        }
+      }
+    },
+    "How did today go?": {
+      "comment": "Default evening rating prompt.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How did today go?"
+          }
+        }
+      }
+    },
+    "How ready do you feel?": {
+      "comment": "Default morning readiness prompt.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How ready do you feel?"
+          }
+        }
+      }
+    },
+    "Install the command as your normal Mac account without sudo.": {
+      "comment": "CLI install error when invoked as root.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install the command as your normal Mac account without sudo."
+          }
+        }
+      }
+    },
+    "Keep holding.": {
+      "comment": "Hold-to-confirm progress prompt.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep holding."
+          }
+        }
+      }
+    },
+    "Land the plane. No new flights.": {
+      "comment": "Playful 15-minute warning line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Land the plane. No new flights."
+          }
+        }
+      }
+    },
+    "Link %@ to the bundled command.": {
+      "comment": "CLI install plan step linking the binary.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link %@ to the bundled command."
+          }
+        }
+      }
+    },
+    "Locked": {
+      "comment": "Short menu bar status while locked.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked"
+          }
+        }
+      }
+    },
+    "Locked until %@": {
+      "comment": "Menu bar status while locked.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked until %@"
+          }
+        }
+      }
+    },
+    "Lockout starting now": {
+      "comment": "Warning stage label when lockout begins.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lockout starting now"
+          }
+        }
+      }
+    },
+    "Low": {
+      "comment": "Reflection mood label.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        }
+      }
+    },
+    "Morning is close.": {
+      "comment": "Gentle sunrise lead-in headline.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning is close."
+          }
+        }
+      }
+    },
+    "Morning.": {
+      "comment": "Firm sunrise gate headline.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning."
+          }
+        }
+      }
+    },
+    "Nearly morning.": {
+      "comment": "Firm sunrise lead-in headline.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nearly morning."
+          }
+        }
+      }
+    },
+    "Neutral": {
+      "comment": "Reflection mood label.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neutral"
+          }
+        }
+      }
+    },
+    "New day.": {
+      "comment": "Playful sunrise gate headline.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New day."
+          }
+        }
+      }
+    },
+    "Next": {
+      "comment": "Sunrise gate advance button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        }
+      }
+    },
+    "No": {
+      "comment": "Negative answer to the one-thing question.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No"
+          }
+        }
+      }
+    },
+    "No curfew today": {
+      "comment": "Short menu bar status on a day off.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No curfew today"
+          }
+        }
+      }
+    },
+    "No curfew today.": {
+      "comment": "Status sentence on a day off.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No curfew today."
+          }
+        }
+      }
+    },
+    "No extensions left": {
+      "comment": "Label when weekly extension budget is exhausted.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No extensions left"
+          }
+        }
+      }
+    },
+    "No homework tonight.": {
+      "comment": "Playful empty evening reflection title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No homework tonight."
+          }
+        }
+      }
+    },
+    "No overrides left this week": {
+      "comment": "Label when weekly override budget is exhausted.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No overrides left this week"
+          }
+        }
+      }
+    },
+    "No questions tonight.": {
+      "comment": "Firm empty evening reflection title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No questions tonight."
+          }
+        }
+      }
+    },
+    "No work block profile is named “%@”.": {
+      "comment": "Error when a requested work block profile does not exist.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No work block profile is named “%@”."
+          }
+        }
+      }
+    },
+    "Nothing to answer tonight.": {
+      "comment": "Gentle empty evening reflection title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to answer tonight."
+          }
+        }
+      }
+    },
+    "Only extension requests can create an extension grant receipt.": {
+      "comment": "Error when creating an extension grant receipt for a non-extension request.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only extension requests can create an extension grant receipt."
+          }
+        }
+      }
+    },
+    "Override until %@": {
+      "comment": "Status while an override temporarily unlocks the Mac.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Override until %@"
+          }
+        }
+      }
+    },
+    "Pencils down.": {
+      "comment": "Playful 1-minute warning line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pencils down."
+          }
+        }
+      }
+    },
+    "Pick an answer to go on.": {
+      "comment": "Validation message when a required choice is unselected.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick an answer to go on."
+          }
+        }
+      }
+    },
+    "Playful": {
+      "comment": "Voice pack display name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playful"
+          }
+        }
+      }
+    },
+    "Protected work is running. Shutdown is delayed for up to %lld more min.": {
+      "comment": "Status line explaining bounded shutdown deferral while protected work runs.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Protected work is running. Shutdown is delayed for up to %lld more min."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Protected work is running. Shutdown is delayed for up to %lld more min."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Protected-work claims exceed %lld encoded byte(s). Shorten labels or release existing claims.": {
+      "comment": "Error when encoded protected-work claims exceed maximum size.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Protected-work claims exceed %lld encoded byte. Shorten labels or release existing claims."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Protected-work claims exceed %lld encoded bytes. Shorten labels or release existing claims."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Request ID already belongs to a different action.": {
+      "comment": "Error when a queued MCP request ID conflicts with another action.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request ID already belongs to a different action."
+          }
+        }
+      }
+    },
+    "Request queue is full. Resolve pending requests before submitting more.": {
+      "comment": "Error when the MCP request queue has reached capacity.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request queue is full. Resolve pending requests before submitting more."
+          }
+        }
+      }
+    },
+    "Rough": {
+      "comment": "Reflection mood label.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rough"
+          }
+        }
+      }
+    },
+    "Save all your work.": {
+      "comment": "Firm 5-minute warning line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save all your work."
+          }
+        }
+      }
+    },
+    "Save and close": {
+      "comment": "Primary action on evening close-out.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save and close"
+          }
+        }
+      }
+    },
+    "Save it. Then save it again.": {
+      "comment": "Playful 5-minute warning line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save it. Then save it again."
+          }
+        }
+      }
+    },
+    "Save now. This Mac is about to lock.": {
+      "comment": "Firm 1-minute warning line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save now. This Mac is about to lock."
+          }
+        }
+      }
+    },
+    "Save your work.": {
+      "comment": "Gentle 5-minute warning line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your work."
+          }
+        }
+      }
+    },
+    "Short and certain.": {
+      "comment": "Firm voice summary.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short and certain."
+          }
+        }
+      }
+    },
+    "Skip": {
+      "comment": "Secondary skip action on evening close-out.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        }
+      }
+    },
+    "Start the day": {
+      "comment": "Primary action on the Sunrise gate.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the day"
+          }
+        }
+      }
+    },
+    "Start wrapping up.": {
+      "comment": "Firm 30-minute warning line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start wrapping up."
+          }
+        }
+      }
+    },
+    "Still here?": {
+      "comment": "Gentle presence nudge title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still here?"
+          }
+        }
+      }
+    },
+    "Still with it?": {
+      "comment": "Firm presence nudge title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still with it?"
+          }
+        }
+      }
+    },
+    "Sunrise": {
+      "comment": "Display name for the morning reflection gate.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunrise"
+          }
+        }
+      }
+    },
+    "That's enough for today.": {
+      "comment": "Gentle lock screen headline.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's enough for today."
+          }
+        }
+      }
+    },
+    "That's the day.": {
+      "comment": "Firm lock screen headline.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That's the day."
+          }
+        }
+      }
+    },
+    "The CLI installation lock is not a regular private file.": {
+      "comment": "CLI install error when lock file is unsafe.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The CLI installation lock is not a regular private file."
+          }
+        }
+      }
+    },
+    "The Curfew PATH entry in %@ was edited. Preserve or remove that entry before automatic setup.": {
+      "comment": "CLI install error when existing PATH block was modified.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Curfew PATH entry in %@ was edited. Preserve or remove that entry before automatic setup."
+          }
+        }
+      }
+    },
+    "The break-glass record exceeds %lld encoded byte(s). Shorten the reason or issuer.": {
+      "comment": "Error when encoded break-glass record exceeds maximum size.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The break-glass record exceeds %lld encoded byte. Shorten the reason or issuer."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The break-glass record exceeds %lld encoded bytes. Shorten the reason or issuer."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The bundled curfew-ctl executable is missing. Reinstall Curfew from thecurfew.app.": {
+      "comment": "CLI install error when bundled binary is missing.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bundled curfew-ctl executable is missing. Reinstall Curfew from thecurfew.app."
+          }
+        }
+      }
+    },
+    "The end time has already passed.": {
+      "comment": "Error when a work block end time is in the past.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The end time has already passed."
+          }
+        }
+      }
+    },
+    "The extension grant contains an invalid duration or budget count.": {
+      "comment": "Error when an extension grant contains invalid values.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The extension grant contains an invalid duration or budget count."
+          }
+        }
+      }
+    },
+    "The protected-work lock must be a regular file with one link.": {
+      "comment": "Error when protected-work lock file is unsafe.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The protected-work lock must be a regular file with one link."
+          }
+        }
+      }
+    },
+    "The request needs a profile name and an end time in UTC, such as 2027-01-15T08:00:00Z.": {
+      "comment": "Error when a work block start request is malformed.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The request needs a profile name and an end time in UTC, such as 2027-01-15T08:00:00Z."
+          }
+        }
+      }
+    },
+    "The shell profile at %@ is not UTF-8. No shell settings were changed.": {
+      "comment": "CLI install error when shell profile is not UTF-8.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shell profile at %@ is not UTF-8. No shell settings were changed."
+          }
+        }
+      }
+    },
+    "The shell profile at %@ is unreadable, linked, or too large. Preserve its contents and configure PATH yourself before installing.": {
+      "comment": "CLI install error when shell profile cannot be read safely.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shell profile at %@ is unreadable, linked, or too large. Preserve its contents and configure PATH yourself before installing."
+          }
+        }
+      }
+    },
+    "The shell profile changed during setup. Your edits were preserved.": {
+      "comment": "CLI install error when shell profile changes concurrently.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shell profile changed during setup. Your edits were preserved."
+          }
+        }
+      }
+    },
+    "The shell profile must be a regular file owned by your account.": {
+      "comment": "CLI install error when shell profile ownership or type is invalid.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shell profile must be a regular file owned by your account."
+          }
+        }
+      }
+    },
+    "The unlock time has passed. This Mac is still locked.": {
+      "comment": "Status line when unlock time passed while still locked.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The unlock time has passed. This Mac is still locked."
+          }
+        }
+      }
+    },
+    "This Mac is locked until %@.": {
+      "comment": "VoiceOver announcement when the Mac locks.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac is locked until %@."
+          }
+        }
+      }
+    },
+    "This Mac stays locked until the schedule lifts.": {
+      "comment": "Status line when unlock time is unknown.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac stays locked until the schedule lifts."
+          }
+        }
+      }
+    },
+    "This Mac unlocks in %@.": {
+      "comment": "VoiceOver announcement during Sunrise lead-in.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac unlocks in %@."
+          }
+        }
+      }
+    },
+    "This request ID already belongs to a different committed action.": {
+      "comment": "Error when an MCP request ID collides with a different committed action.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This request ID already belongs to a different committed action."
+          }
+        }
+      }
+    },
+    "This request predates reliable grant tracking. Submit a new request ID.": {
+      "comment": "Error when an MCP request predates grant receipt tracking.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This request predates reliable grant tracking. Submit a new request ID."
+          }
+        }
+      }
+    },
+    "Time": {
+      "comment": "Curfew mode label for clock-time trigger.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        }
+      }
+    },
+    "Time to rest.": {
+      "comment": "Gentle 1-minute warning line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time to rest."
+          }
+        }
+      }
+    },
+    "To request an override, wait 5 minutes, type a reason of at least 50 characters, then hold the confirmation button for 3 seconds.": {
+      "comment": "Description of the override confirmation policy.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To request an override, wait 5 minutes, type a reason of at least 50 characters, then hold the confirmation button for 3 seconds."
+          }
+        }
+      }
+    },
+    "Tomorrow is a day off. No curfew.": {
+      "comment": "Schedule summary when tomorrow has no curfew.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow is a day off. No curfew."
+          }
+        }
+      }
+    },
+    "Tomorrow, curfew at %@. Unlocks at %@.": {
+      "comment": "Schedule summary naming tomorrow's lock and unlock times.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow, curfew at %@. Unlocks at %@."
+          }
+        }
+      }
+    },
+    "Turn on Curfew": {
+      "comment": "Action button to enable enforcement.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Curfew"
+          }
+        }
+      }
+    },
+    "Two minutes now, a head start tomorrow.": {
+      "comment": "Firm evening close-out subtitle.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two minutes now, a head start tomorrow."
+          }
+        }
+      }
+    },
+    "Type an answer to go on.": {
+      "comment": "Validation message when a required text answer is empty.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type an answer to go on."
+          }
+        }
+      }
+    },
+    "Uninstall is available once curfew lifts.": {
+      "comment": "Explanation shown when uninstall is attempted during lock.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uninstall is available once curfew lifts."
+          }
+        }
+      }
+    },
+    "Unlock Mac": {
+      "comment": "Button opening the override request flow.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock Mac"
+          }
+        }
+      }
+    },
+    "Unlocks at %@": {
+      "comment": "Lock screen line naming unlock time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocks at %@"
+          }
+        }
+      }
+    },
+    "Unlocks in %@": {
+      "comment": "Sunrise lead-in countdown line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocks in %@"
+          }
+        }
+      }
+    },
+    "Warm and unhurried.": {
+      "comment": "Gentle voice summary.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm and unhurried."
+          }
+        }
+      }
+    },
+    "Warning": {
+      "comment": "Curfew phase label while approaching lock time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warning"
+          }
+        }
+      }
+    },
+    "Welcome to Curfew": {
+      "comment": "Primary heading on the first-launch onboarding screen.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Curfew"
+          }
+        }
+      }
+    },
+    "What can't wait?": {
+      "comment": "Firm override prompt.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What can't wait?"
+          }
+        }
+      }
+    },
+    "What did you finish today?": {
+      "comment": "Default evening reflection prompt.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What did you finish today?"
+          }
+        }
+      }
+    },
+    "What do you need to finish?": {
+      "comment": "Gentle override prompt.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What do you need to finish?"
+          }
+        }
+      }
+    },
+    "What is today for?": {
+      "comment": "Firm sunrise gate question.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is today for?"
+          }
+        }
+      }
+    },
+    "What matters most today?": {
+      "comment": "Gentle sunrise gate question.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What matters most today?"
+          }
+        }
+      }
+    },
+    "What would you like to continue next time?": {
+      "comment": "Default evening reflection prompt for tomorrow's note.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What would you like to continue next time?"
+          }
+        }
+      }
+    },
+    "What's on fire?": {
+      "comment": "Playful override prompt.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's on fire?"
+          }
+        }
+      }
+    },
+    "What's the one thing today?": {
+      "comment": "Playful sunrise gate question.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's the one thing today?"
+          }
+        }
+      }
+    },
+    "Working": {
+      "comment": "Curfew phase label while inside permitted work hours.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working"
+          }
+        }
+      }
+    },
+    "Write where to start next time.": {
+      "comment": "Playful evening close-out subtitle.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write where to start next time."
+          }
+        }
+      }
+    },
+    "Wry, with a straight face.": {
+      "comment": "Playful voice summary.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wry, with a straight face."
+          }
+        }
+      }
+    },
+    "Yes": {
+      "comment": "Affirmative answer to the one-thing question.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes"
+          }
+        }
+      }
+    },
+    "You can add questions in Journal later.": {
+      "comment": "Gentle empty evening reflection detail.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can add questions in Journal later."
+          }
+        }
+      }
+    },
+    "You can unlock in %@": {
+      "comment": "Override cooldown timer.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can unlock in %@"
+          }
+        }
+      }
+    },
+    "You're at this Mac but haven't touched it in a while. Back to it, or make the break official.": {
+      "comment": "Playful presence nudge body.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're at this Mac but haven't touched it in a while. Back to it, or make the break official."
+          }
+        }
+      }
+    },
+    "You're at this Mac but haven't touched it in a while. Back to work, or call it a break.": {
+      "comment": "Firm presence nudge body.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're at this Mac but haven't touched it in a while. Back to work, or call it a break."
+          }
+        }
+      }
+    },
+    "You're at this Mac but haven't touched it in a while. Pick it back up, or take a proper break.": {
+      "comment": "Gentle presence nudge body.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're at this Mac but haven't touched it in a while. Pick it back up, or take a proper break."
+          }
+        }
+      }
+    },
+    "Your earlier curfew starts %@.": {
+      "comment": "Notice explaining when a stricter curfew takes effect.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your earlier curfew starts %@."
+          }
+        }
+      }
+    },
+    "Your later curfew starts %@. Until then, the old one stands.": {
+      "comment": "Notice explaining when a relaxed curfew takes effect.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your later curfew starts %@. Until then, the old one stands."
+          }
+        }
+      }
+    },
+    "until curfew at": {
+      "comment": "Countdown prefix preceding the curfew clock time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until curfew at"
+          }
+        }
+      }
+    },
+    "until curfew at %@": {
+      "comment": "Status line beneath countdown naming curfew time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until curfew at %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

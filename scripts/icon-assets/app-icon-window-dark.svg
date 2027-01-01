@@ -1,31 +1,51 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="166" x2="0" y2="694">
-      <stop offset="0" stop-color="#1C3166"/>
-      <stop offset="0.38" stop-color="#405390"/>
-      <stop offset="0.62" stop-color="#9C627B"/>
-      <stop offset="0.82" stop-color="#D98052"/>
-      <stop offset="1" stop-color="#F7C476"/>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="162" x2="0" y2="690">
+      <stop offset="0" stop-color="#1F1540"/>
+      <stop offset="0.1" stop-color="#2D1947"/>
+      <stop offset="0.2" stop-color="#3B1D4F"/>
+      <stop offset="0.3" stop-color="#492156"/>
+      <stop offset="0.4" stop-color="#5A275C"/>
+      <stop offset="0.5" stop-color="#702F5D"/>
+      <stop offset="0.6" stop-color="#8A375A"/>
+      <stop offset="0.7" stop-color="#A64255"/>
+      <stop offset="0.8" stop-color="#C15452"/>
+      <stop offset="0.9" stop-color="#DB6D51"/>
+      <stop offset="1" stop-color="#F58A50"/>
     </linearGradient>
-    <linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="0" y1="458" x2="0" y2="503">
-      <stop offset="0" stop-color="#303B58"/>
-      <stop offset="1" stop-color="#202B46"/>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="512" cy="690" r="330">
+      <stop offset="0" stop-color="#FFA864" stop-opacity="0.85"/>
+      <stop offset="0.2" stop-color="#FFA864" stop-opacity="0.578"/>
+      <stop offset="0.45" stop-color="#FFA864" stop-opacity="0.23"/>
+      <stop offset="0.7" stop-color="#FFA864" stop-opacity="0.0595"/>
+      <stop offset="1" stop-color="#FFA864" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" gradientUnits="userSpaceOnUse" x1="0" y1="600" x2="0" y2="690">
+      <stop offset="0" stop-color="#FFE7BA"/>
+      <stop offset="1" stop-color="#FFC27A"/>
     </linearGradient>
+    <linearGradient id="sea" gradientUnits="userSpaceOnUse" x1="0" y1="690" x2="0" y2="842">
+      <stop offset="0" stop-color="#4A1C48"/>
+      <stop offset="1" stop-color="#170D2C"/>
+    </linearGradient>
+    <radialGradient id="reflection" gradientUnits="userSpaceOnUse" gradientTransform="translate(-256 0) scale(1.5 1)" cx="512" cy="690" r="210">
+      <stop offset="0" stop-color="#FFA864" stop-opacity="0.42"/>
+      <stop offset="0.2" stop-color="#FFA864" stop-opacity="0.286"/>
+      <stop offset="0.45" stop-color="#FFA864" stop-opacity="0.113"/>
+      <stop offset="0.7" stop-color="#FFA864" stop-opacity="0.0294"/>
+      <stop offset="1" stop-color="#FFA864" stop-opacity="0"/>
+    </radialGradient>
   </defs>
   <!-- Frame -->
-  <path fill="#455173" d="M162,218A56,56 0,0 1,218,162L806,162A56,56 0,0 1,862,218L862,806A56,56 0,0 1,806,862L218,862A56,56 0,0 1,162,806Z"/>
+  <path fill="#CC6844" d="M191,476A321,321 0,0 1,833,476L833,812A37,37 0,0 1,796,849L228,849A37,37 0,0 1,191,812Z"/>
   <!-- Sky -->
-  <path fill="url(#g1)" d="M166,218A52,52 0,0 1,218,166L806,166A52,52 0,0 1,858,218L858,806A52,52 0,0 1,806,858L218,858A52,52 0,0 1,166,806Z"/>
-  <!-- Shadow under the sash -->
-  <path fill="#7A4A5E" d="M166,505L858,505L858,514L166,514Z"/>
-  <!-- Edge of the sash -->
-  <path fill="#4E5275" d="M166,455L858,455L858,458L166,458Z"/>
-  <!-- Sash -->
-  <path fill="url(#g4)" d="M166,458L858,458L858,503L166,503Z"/>
-  <!-- Light on the sash -->
-  <path fill="#2C344F" d="M166,503L858,503L858,505L166,505Z"/>
+  <path fill="url(#sky)" d="M198,476A314,314 0,0 1,826,476L826,812A30,30 0,0 1,796,842L228,842A30,30 0,0 1,198,812Z"/>
+  <!-- Glow around the sun -->
+  <path fill="url(#glow)" d="M198,476A314,314 0,0 1,826,476L826,812A30,30 0,0 1,796,842L228,842A30,30 0,0 1,198,812Z"/>
   <!-- Sun -->
-  <path fill="#FFF0CC" d="M406.5,694A106.203,106.203 0,0 1,617.5,694Z"/>
+  <path fill="url(#sun)" d="M411,690A101.672,101.672 0,0 1,613,690Z"/>
   <!-- Sea -->
-  <path fill="#1B2646" d="M166,694L858,694L858,806A52,52 0,0 1,806,858L218,858A52,52 0,0 1,166,806Z"/>
+  <path fill="url(#sea)" d="M198,690L826,690L826,812A30,30 0,0 1,796,842L228,842A30,30 0,0 1,198,812Z"/>
+  <!-- Glow on the water -->
+  <path fill="url(#reflection)" d="M198,690L826,690L826,812A30,30 0,0 1,796,842L228,842A30,30 0,0 1,198,812Z"/>
 </svg>

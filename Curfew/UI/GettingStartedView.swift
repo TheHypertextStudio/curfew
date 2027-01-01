@@ -104,8 +104,8 @@ struct GettingStartedView: View {
         .background { GettingStartedDefaultWindowSize(size: GettingStartedLayout.windowSize) }
         .foregroundStyle(GettingStartedPalette.ink)
         .tint(GettingStartedPalette.ink)
-        .onAppear(perform: load)
         .task {
+            load()
             #if DEBUG
                 await runCaptureWalkthrough()
             #endif

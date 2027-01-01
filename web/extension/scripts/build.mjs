@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { build } from 'esbuild';
 
+import { readStoreIdentity } from './identity.mjs';
 import { buildManifest } from './manifest.mjs';
 
 const packageDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,10 +32,15 @@ const hostName =
   flavor === 'development'
     ? 'studio.hypertext.curfew.dev.browser'
     : 'studio.hypertext.curfew.browser';
-const manifest = buildManifest(flavor, {
-  productionPublicKey: process.env.CURFEW_BROWSER_EXTENSION_PUBLIC_KEY,
-  productionExtensionID: process.env.CURFEW_BROWSER_EXTENSION_ID,
-});
+const identityArgument = process.argv.indexOf('--identity');
+const manifest = buildManifest(
+  flavor,
+  flavor === 'production'
+    ? await readStoreIdentity(
+        identityArgument === -1 ? undefined : resolve(process.argv[identityArgument + 1]),
+      )
+    : null,
+);
 
 await mkdir(outputDirectory, { recursive: true });
 await mkdir(resolve(outputDirectory, 'icons'), { recursive: true });

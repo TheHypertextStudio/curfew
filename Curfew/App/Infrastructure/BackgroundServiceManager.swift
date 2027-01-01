@@ -103,7 +103,7 @@ final class BackgroundServiceManager {
         if status == .enabled || status == .requiresApproval {
             preferences?.removeObject(forKey: Self.owedKey)
         }
-        refreshSupervisorHealthIfNeeded()
+        refreshSupervisorHealthIfNeeded(checkServiceStatus: false)
         guard status == .enabled, !legacyRetired else { return }
         do {
             try retireLegacyGuard()
@@ -181,56 +181,6 @@ final class BackgroundServiceManager {
         }
     }
 
-    func refreshSupervisorHealthIfNeeded(at now: Date = Date()) {
-        guard isAvailable else { return }
-        status = service.status
-        guard status == .enabled else {
-            enabledSince = nil
-            lastHealthObservationAt = nil
-            supervisorLastCheckedAt = nil
-            supervisorHealthError = nil
-            return
-        }
-        if enabledSince == nil {
-            enabledSince = now
-        }
-        if let lastHealthObservationAt, now < lastHealthObservationAt {
-            let correction = now.timeIntervalSince(lastHealthObservationAt)
-            enabledSince = enabledSince?.addingTimeInterval(correction)
-            lastHealthPollAt = lastHealthPollAt?.addingTimeInterval(correction)
-        }
-        lastHealthObservationAt = now
-        if let lastHealthPollAt {
-            let elapsed = now.timeIntervalSince(lastHealthPollAt)
-            if elapsed >= 0, elapsed < 5 {
-                return
-            }
-        }
-        lastHealthPollAt = now
-        do {
-            guard let record = try healthStore.load() else {
-                supervisorLastCheckedAt = nil
-                supervisorHealthError = now.timeIntervalSince(enabledSince ?? now) >= 90
-                    ?
-                    "The supervisor has not checked in. Recovery after Quit is unconfirmed." :
-                    nil
-                return
-            }
-            supervisorLastCheckedAt = record.lastCheckedAt
-            if !record.isFresh(at: now) {
-                supervisorHealthError = "The supervisor has stopped checking in. " +
-                    "Curfew may not recover after Quit."
-            } else if let failure = record.launchFailure {
-                supervisorHealthError = "Curfew could not restart in the background: \(failure)"
-            } else {
-                supervisorHealthError = nil
-            }
-        } catch {
-            supervisorLastCheckedAt = nil
-            supervisorHealthError = "Curfew cannot read its supervisor status: \(error.localizedDescription)"
-        }
-    }
-
     func openSystemSettings() {
         SMAppService.openSystemSettingsLoginItems()
     }
@@ -280,6 +230,65 @@ final class BackgroundServiceManager {
 }
 
 extension BackgroundServiceManager {
+    func refreshSupervisorHealthIfNeeded(
+        at now: Date = Date(),
+        checkServiceStatus: Bool = true
+    ) {
+        guard isAvailable, shouldPollSupervisorHealth(at: now) else { return }
+        lastHealthPollAt = now
+        if checkServiceStatus {
+            status = service.status
+        }
+        guard status == .enabled else {
+            enabledSince = nil
+            lastHealthObservationAt = nil
+            supervisorLastCheckedAt = nil
+            supervisorHealthError = nil
+            return
+        }
+        if enabledSince == nil {
+            enabledSince = now
+        }
+        pollSupervisorHealthRecord(at: now)
+    }
+
+    private func shouldPollSupervisorHealth(at now: Date) -> Bool {
+        if let lastHealthObservationAt, now < lastHealthObservationAt {
+            let correction = now.timeIntervalSince(lastHealthObservationAt)
+            enabledSince = enabledSince?.addingTimeInterval(correction)
+            lastHealthPollAt = lastHealthPollAt?.addingTimeInterval(correction)
+        }
+        lastHealthObservationAt = now
+        guard let lastHealthPollAt else { return true }
+        let elapsed = now.timeIntervalSince(lastHealthPollAt)
+        return elapsed < 0 || elapsed >= 5
+    }
+
+    private func pollSupervisorHealthRecord(at now: Date) {
+        do {
+            guard let record = try healthStore.load() else {
+                supervisorLastCheckedAt = nil
+                supervisorHealthError = now.timeIntervalSince(enabledSince ?? now) >= 90
+                    ?
+                    "The supervisor has not checked in. Recovery after Quit is unconfirmed." :
+                    nil
+                return
+            }
+            supervisorLastCheckedAt = record.lastCheckedAt
+            if !record.isFresh(at: now) {
+                supervisorHealthError = "The supervisor has stopped checking in. " +
+                    "Curfew may not recover after Quit."
+            } else if let failure = record.launchFailure {
+                supervisorHealthError = "Curfew could not restart in the background: \(failure)"
+            } else {
+                supervisorHealthError = nil
+            }
+        } catch {
+            supervisorLastCheckedAt = nil
+            supervisorHealthError = "Curfew cannot read its supervisor status: \(error.localizedDescription)"
+        }
+    }
+
     /// Whether this copy should quit so the supervisor opens the version that
     /// replaced it. Quitting is only safe while the supervisor is enabled.
     func shouldQuitForReplacement(

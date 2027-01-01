@@ -7,6 +7,9 @@ struct HoldToConfirmTimer: Equatable {
     let duration: TimeInterval
     private(set) var pressedAt: Date?
     private(set) var isConfirmed = false
+    /// True after a press is released before reaching `duration`, so the button
+    /// can show an in-place hold hint instead of failing silently on a click.
+    private(set) var lastReleaseWasIncomplete = false
 
     init(duration: TimeInterval) {
         self.duration = max(duration, 0.05)
@@ -20,6 +23,7 @@ struct HoldToConfirmTimer: Equatable {
     mutating func press(at date: Date) {
         guard pressedAt == nil else { return }
         isConfirmed = false
+        lastReleaseWasIncomplete = false
         pressedAt = date
     }
 
@@ -29,8 +33,10 @@ struct HoldToConfirmTimer: Equatable {
     /// ``update(at:)`` between a long press and its release.
     @discardableResult
     mutating func release(at date: Date) -> Bool {
+        let wasHolding = isHolding
         let confirmedByRelease = update(at: date)
         pressedAt = nil
+        lastReleaseWasIncomplete = wasHolding && !confirmedByRelease
         return confirmedByRelease
     }
 
@@ -62,6 +68,7 @@ struct HoldToConfirmTimer: Equatable {
     mutating func reset() {
         pressedAt = nil
         isConfirmed = false
+        lastReleaseWasIncomplete = false
     }
 }
 
@@ -73,6 +80,10 @@ extension EnvironmentValues {
     /// Hold and glass buttons stretch to the width they are offered, so a
     /// pair splits a column evenly and a single action spans it.
     @Entry var horizonButtonFillsWidth = false
+    /// Suppresses the initial focus ring only inside compact menu popovers
+    /// where the button is auto-focused on open; Tab navigation on Today and
+    /// Lockout keeps a visible keyboard focus ring.
+    @Entry var suppressHoldFocusRing = false
 }
 
 struct HoldToConfirmButton: View {
@@ -105,10 +116,16 @@ struct HoldToConfirmButton: View {
 
     @State private var timer: HoldToConfirmTimer
     @State private var confirmations = 0
+    @State private var isHovered = false
+    @State private var showHoldHint = false
+    @State private var rewindProgress: Double = 0
+    @State private var nudgeOffset: CGFloat = 0
     @FocusState private var isFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.horizonButtonFillsWidth) private var fillsWidth
+    @Environment(\.suppressHoldFocusRing) private var suppressFocusRing
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
 
     init(
@@ -131,22 +148,44 @@ struct HoldToConfirmButton: View {
             reduceTransparency: reduceTransparency, increaseContrast: contrast == .increased
         )
         TimelineView(.animation(paused: !timer.isHolding)) { context in
-            content(progress: timer.progress(at: context.date))
+            let active = timer.isHolding ? timer.progress(at: context.date) : rewindProgress
+            content(progress: active)
         }
         .horizonGlassBackground(in: Capsule(), look: look, prominent: prominent)
+        .overlay {
+            Capsule()
+                .strokeBorder(
+                    SundownPalette.warmWhite.opacity(
+                        isHovered && isEnabled ? 0.34 : (prominent ? 0.24 : 0.16)
+                    ),
+                    lineWidth: 0.75
+                )
+        }
+        .brightness(isHovered && isEnabled && !timer.isHolding ? 0.05 : 0)
+        .scaleEffect(timer.isHolding && !reduceMotion ? 0.985 : 1.0)
+        .offset(x: nudgeOffset)
+        .clipShape(Capsule())
         .contentShape(Capsule())
-        .opacity(isEnabled ? 1 : 0.45)
+        .opacity(isEnabled ? 1 : 0.58)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: timer.isHolding
+        )
+        .onHover { isHovered = $0 }
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in begin() }
                 .onEnded { _ in end() }
         )
         .focusable(isEnabled)
-        // In the menu bar menu the button is the first focusable view, so the
-        // system ring would draw around it the moment the menu opens. The
-        // fill and label change already show a keyboard hold.
-        .focusEffectDisabled()
+        .focusEffectDisabled(suppressFocusRing)
         .focused($isFocused)
+        .overlay {
+            if isFocused, !suppressFocusRing {
+                Capsule()
+                    .strokeBorder(SundownPalette.warmWhite.opacity(0.9), lineWidth: 2)
+            }
+        }
         .onKeyPress(keys: [.space, .return], phases: [.down, .up]) { press in
             if press.phase == .up {
                 end()
@@ -164,6 +203,11 @@ struct HoldToConfirmButton: View {
                 try? await Task.sleep(for: .milliseconds(16))
             }
         }
+        .task(id: showHoldHint) {
+            guard showHoldHint else { return }
+            try? await Task.sleep(for: .seconds(1.6))
+            showHoldHint = false
+        }
         .sensoryFeedback(.levelChange, trigger: confirmations)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -177,12 +221,22 @@ struct HoldToConfirmButton: View {
         }
     }
 
+    private var displayedLabel: String {
+        if timer.isHolding {
+            return holdingLabel
+        }
+        if showHoldHint {
+            return "Hold to confirm"
+        }
+        return label
+    }
+
     private func content(progress: Double) -> some View {
         HStack(spacing: size == .regular ? CurfewSpacing.small : 6) {
             if let symbol {
                 symbol.image
             }
-            Text(timer.isHolding ? holdingLabel : label)
+            Text(displayedLabel)
                 .lineLimit(1)
                 .contentTransition(.opacity)
         }
@@ -191,9 +245,18 @@ struct HoldToConfirmButton: View {
         .padding(size.padding)
         .background(alignment: .leading) {
             GeometryReader { proxy in
-                Capsule()
-                    .fill(SundownPalette.warmWhite.opacity(0.22))
-                    .frame(width: proxy.size.width * progress)
+                let baseAlpha = prominent ? 0.24 : 0.18
+                let tipAlpha = prominent ? 0.42 : 0.34
+                LinearGradient(
+                    colors: [
+                        SundownPalette.warmWhite.opacity(baseAlpha),
+                        SundownPalette.warmWhite.opacity(tipAlpha)
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(width: proxy.size.width * progress)
+                .clipShape(Capsule())
             }
         }
         .clipShape(Capsule())
@@ -201,6 +264,8 @@ struct HoldToConfirmButton: View {
 
     private func begin() {
         guard isEnabled, !timer.isHolding else { return }
+        showHoldHint = false
+        rewindProgress = 0
         if timer.isConfirmed {
             timer.reset()
         }
@@ -208,12 +273,32 @@ struct HoldToConfirmButton: View {
     }
 
     private func end() {
-        let confirmedByRelease = timer.release(at: Date())
+        let releaseDate = Date()
+        let partial = timer.progress(at: releaseDate)
+        let confirmedByRelease = timer.release(at: releaseDate)
+        let incomplete = timer.lastReleaseWasIncomplete
         if timer.isConfirmed {
             timer.reset()
         }
         if confirmedByRelease {
+            rewindProgress = 0
             confirm()
+        } else if incomplete {
+            showHoldHint = true
+            rewindProgress = partial
+            withAnimation(
+                reduceMotion ? .easeOut(duration: 0.15) : .easeOut(duration: 0.22)
+            ) {
+                rewindProgress = 0
+            }
+            if !reduceMotion {
+                withAnimation(.easeOut(duration: 0.06)) { nudgeOffset = 4 }
+                Task {
+                    try? await Task.sleep(for: .milliseconds(60))
+                    withAnimation(.spring(duration: 0.22, bounce: 0.35)) { nudgeOffset = 0 }
+                }
+            }
+            CurfewAccessibilityAnnouncer.shared.announce("Hold to confirm.")
         }
     }
 

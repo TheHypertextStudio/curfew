@@ -7,14 +7,44 @@ struct CurfewWidgetPresentationTests {
 
     @Test("Before curfew the widget shows hours and minutes and the curfew time")
     func working() {
+        let now = Date()
+        let lock = now.addingTimeInterval(150 * 60)
         let presentation = CurfewWidgetPresentation(
-            phase: "working", minutesRemaining: 150, lockDate: Date(), unlockDate: nil,
+            phase: "working", minutesRemaining: 150, lockDate: lock, unlockDate: nil,
+            countdownRange: now ..< lock, locale: Locale(identifier: "en_US"),
             timeFormatter: clock
         )
         #expect(presentation.headline == "2:30")
         #expect(presentation.headlineIsCountdown)
+        #expect(presentation.liveCountdownRange == now ... lock)
         #expect(presentation.line == "until curfew at 6:00 PM")
         #expect(presentation.accessibilityLabel == "2 hours 30 minutes until curfew at 6:00 PM.")
+    }
+
+    @Test("Live countdown range is cleared for paused, locked, released, and day off faces")
+    func liveCountdownRangeGating() {
+        let now = Date()
+        let lock = now.addingTimeInterval(600)
+        let paused = CurfewWidgetPresentation(
+            phase: "working", minutesRemaining: 10, lockDate: lock, unlockDate: nil,
+            countdownRange: now ..< lock, isCountdownPaused: true
+        )
+        #expect(paused.liveCountdownRange == nil)
+        let locked = CurfewWidgetPresentation(
+            phase: "locked", minutesRemaining: 0, lockDate: nil, unlockDate: lock,
+            countdownRange: now ..< lock
+        )
+        #expect(locked.liveCountdownRange == nil)
+        let released = CurfewWidgetPresentation(
+            phase: "released", minutesRemaining: 0, lockDate: nil, unlockDate: lock,
+            countdownRange: now ..< lock
+        )
+        #expect(released.liveCountdownRange == nil)
+        let dayOff = CurfewWidgetPresentation(
+            phase: "day_off", minutesRemaining: 0, lockDate: nil, unlockDate: nil,
+            countdownRange: now ..< lock
+        )
+        #expect(dayOff.liveCountdownRange == nil)
     }
 
     @Test("The sun sits lower as curfew nears")
@@ -36,6 +66,7 @@ struct CurfewWidgetPresentationTests {
             timeFormatter: { _ in "7:00 AM" }
         )
         #expect(presentation.sunHeight == nil)
+        #expect(presentation.headline == "Still up, are we?")
         #expect(presentation.line == "Unlocks at 7:00 AM")
         #expect(!presentation.headlineIsCountdown)
     }
@@ -47,9 +78,66 @@ struct CurfewWidgetPresentationTests {
         #expect(CurfewWidgetPresentation.countdown(minutes: -3) == "0:00")
     }
 
+    @Test("While released past curfew the widget shows Unlocked and names when it ends")
+    func released() {
+        let presentation = CurfewWidgetPresentation(
+            phase: "released", minutesRemaining: 0, lockDate: nil, unlockDate: Date(),
+            timeFormatter: { _ in "7:00 AM" }
+        )
+        #expect(presentation.headline == "Unlocked")
+        #expect(!presentation.headlineIsCountdown)
+        #expect(presentation.line == "Until 7:00 AM")
+        #expect(presentation.sunHeight == 1)
+        #expect(presentation.accessibilityLabel == "Unlocked. Until 7:00 AM.")
+    }
+
+    @Test("Control Center presentation maps every phase and gates live countdowns")
+    func controlPresentation() {
+        let now = Date()
+        let lock = now.addingTimeInterval(95 * 60)
+        let working = CurfewControlPresentation(
+            phase: "working", minutesRemaining: 95, countdownRange: now ..< lock,
+            isCountdownPaused: false
+        )
+        #expect(working.label == "1:35")
+        #expect(working.symbolName == "sun.horizon")
+        #expect(working.liveCountdownRange == now ... lock)
+
+        let paused = CurfewControlPresentation(
+            phase: "warning", minutesRemaining: 12, countdownRange: now ..< lock,
+            isCountdownPaused: true
+        )
+        #expect(paused.label == "0:12")
+        #expect(paused.liveCountdownRange == nil)
+
+        let locked = CurfewControlPresentation(
+            phase: "locked", minutesRemaining: 0, countdownRange: nil,
+            isCountdownPaused: false
+        )
+        #expect(locked.label == "Locked")
+        #expect(locked.symbolName == "lock.fill")
+        #expect(locked.liveCountdownRange == nil)
+
+        let released = CurfewControlPresentation(
+            phase: "released", minutesRemaining: 0, countdownRange: nil,
+            isCountdownPaused: false
+        )
+        #expect(released.label == "Unlocked")
+        #expect(released.symbolName == "lock.open")
+        #expect(released.liveCountdownRange == nil)
+
+        let dayOff = CurfewControlPresentation(
+            phase: "day_off", minutesRemaining: 0, countdownRange: nil,
+            isCountdownPaused: false
+        )
+        #expect(dayOff.label == "Day off")
+        #expect(dayOff.symbolName == "sun.max")
+        #expect(dayOff.liveCountdownRange == nil)
+    }
+
     @Test("Widget words avoid internal terms")
     func vocabulary() {
-        for phase in ["working", "warning", "locked", "day_off"] {
+        for phase in ["working", "warning", "locked", "day_off", "released"] {
             let presentation = CurfewWidgetPresentation(
                 phase: phase, minutesRemaining: 30, lockDate: Date(), unlockDate: Date()
             )
@@ -61,6 +149,34 @@ struct CurfewWidgetPresentationTests {
                 for banned in ["enforcement", "Warning", "T-", "streak", "lockout"] {
                     #expect(!text.contains(banned), "\(text)")
                 }
+            }
+        }
+    }
+
+    @Test("Widget presentation and spoken duration format cleanly across locales")
+    func multiLocaleSmokeTest() {
+        let now = Date(timeIntervalSince1970: 1_763_316_000)
+        let lock = now.addingTimeInterval(150 * 60)
+        let locales = ["en_US", "en_GB", "de_DE", "ja_JP", "ar_SA"].map(Locale.init(identifier:))
+        for locale in locales {
+            let presentation = CurfewWidgetPresentation(
+                phase: "working",
+                minutesRemaining: 150,
+                lockDate: lock,
+                unlockDate: nil,
+                countdownRange: now ..< lock,
+                locale: locale
+            )
+            #expect(!presentation.headline.isEmpty)
+            #expect(!presentation.line.isEmpty)
+            #expect(!presentation.accessibilityLabel.isEmpty)
+            let spoken = CurfewWidgetPresentation.spokenDuration(minutes: 150, locale: locale)
+            if locale.identifier == "de_DE" || locale.identifier == "ja_JP" || locale
+                .identifier == "ar_SA" {
+                #expect(
+                    !spoken.contains("hours"),
+                    "Expected localized duration for \(locale.identifier), got \(spoken)"
+                )
             }
         }
     }

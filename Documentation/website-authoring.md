@@ -3,7 +3,7 @@
 Write for the person completing a task. Start with what they can do, state the prerequisites, give the steps in order, and show how to recognize success. Use the product's approved names for objects, actions, and settings.
 
 Mintlify authoring source follows the current repository layout in `web/docs/`.
-Product configuration is `web/docs/docs.site.json`; `web/docs/docs.json` is generated.
+Edit `web/docs/docs.json` directly alongside the MDX pages.
 The relocated licensing guide remains in the Use Curfew navigation group.
 
 ## Choose the page
@@ -16,7 +16,7 @@ The relocated licensing guide remains in the Use Curfew navigation group.
 | Reference  | Exact interface, inputs, outputs, authorization, errors, and working examples            |
 | Changelog  | Date/version, observable changes, compatibility, and any required user action            |
 
-Use the existing product navigation groups. Add a page's extensionless path to `docs.site.json`, then run `pnpm docs:config`. Keep established URLs and heading anchors stable. When a page moves, add a product redirect and update local links in the same change.
+Use the existing product navigation groups. Add a page's extensionless path to `docs.json`. Keep established URLs and heading anchors stable. When a page moves, add a product redirect and update local links in the same change.
 
 ## MDX conventions
 
@@ -28,11 +28,10 @@ Code examples name their language and show the complete command or request a per
 
 ## Review and publish
 
-1. Edit product MDX, images, and `docs.site.json` as needed.
-2. Regenerate configuration with `pnpm docs:config`.
-3. Run `pnpm docs:check`, including the product's additional coverage checks.
-4. Inspect the changed pages with `pnpm docs:dev` or the existing hosted preview. Check narrow layouts, keyboard use, code samples, links, and image descriptions.
-5. Review generated config changes with content changes. Merge only after required checks pass.
-6. Record the reviewed source SHA and resulting Mintlify deployment. Verify public paths, anchors, search, assets, redirects, and canonical URLs through the existing docs prefix.
+1. Edit product MDX, images, and `docs.json` as needed.
+2. Run `pnpm docs:check`, including the product's additional coverage checks.
+3. Inspect the changed pages with `pnpm docs:dev` or the existing hosted preview. Check narrow layouts, keyboard use, code samples, links, and image descriptions.
+4. Review config changes with content changes. Merge only after required checks pass.
+5. Record the reviewed source SHA and resulting Mintlify deployment. Verify public paths, anchors, search, assets, redirects, and canonical URLs through the existing docs prefix.
 
 Publishing uses the existing Mintlify Git integration. A passing local check does not prove that Mintlify published the reviewed source.

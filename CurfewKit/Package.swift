@@ -1,4 +1,4 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.0
 import Foundation
 import PackageDescription
 
@@ -9,7 +9,7 @@ let curfewProtocolsDependency: Package.Dependency = if let localPath =
 } else {
     .package(
         url: "https://github.com/TheHypertextStudio/curfew-protocols.git",
-        revision: "f146e2aaf1aa847a22061a9b90e69764c7f92240"
+        revision: "3732ddf176ea52d95ab0039d67d90efedb9c2c72"
     )
 }
 
@@ -29,6 +29,7 @@ let curfewProtocolsDependency: Package.Dependency = if let localPath =
 /// reachable only to the app/widget targets.
 let package = Package(
     name: "CurfewTools",
+    defaultLocalization: "en",
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "CurfewKit", targets: ["CurfewKit"]),
@@ -75,12 +76,16 @@ let package = Package(
         .testTarget(
             name: "CurfewKitTests",
             dependencies: [.target(name: "CurfewKit")],
-            path: "Tests/CurfewKitTests"
+            path: "Tests/CurfewKitTests",
+            exclude: ["Fixtures"]
         ),
         .target(
             name: "CurfewKit",
             dependencies: [],
             path: "Sources/CurfewKit",
+            resources: [
+                .process("Resources")
+            ],
             linkerSettings: [
                 .linkedLibrary("sqlite3")
             ]

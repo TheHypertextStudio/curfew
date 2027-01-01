@@ -138,24 +138,56 @@ struct JournalYearReview: Equatable, Sendable {
 
     /// "A time card needs 20 working days. This year has 6."
     static func tooFewDaysLine(have: Int) -> String {
-        "A time card needs \(minimumDays) working days. This year has \(have)."
+        String(
+            localized: "A time card needs \(minimumDays) working days. This year has \(have).",
+            comment: "Year review message when insufficient days are recorded."
+        )
     }
 
     static func eveningsOut(_ count: Int) -> Headline {
-        let line = count == 1 ? "evening out before curfew" : "evenings out before curfew"
-        return Headline(value: "\(count)", unit: nil, line: line, spoken: "\(count) \(line).")
+        let line = count == 1
+            ? String(
+                localized: "evening out before curfew",
+                comment: "Singular year review headline suffix."
+            )
+            : String(
+                localized: "evenings out before curfew",
+                comment: "Plural year review headline suffix."
+            )
+        let spoken = String(
+            localized: "\(count) evening(s) out before curfew.",
+            comment: "Spoken year review headline counting evenings out before curfew."
+        )
+        return Headline(value: count.formatted(), unit: nil, line: line, spoken: spoken)
     }
 
     /// "5:45" with "PM" set small, or "17:45" alone.
     static func usualTime(_ clock: String, isFinished: Bool) -> Headline {
-        let line = isFinished ? "was your usual time out" : "is your usual time out"
+        let line = isFinished
+            ? String(
+                localized: "was your usual time out",
+                comment: "Year review usual stop time label for past year."
+            )
+            : String(
+                localized: "is your usual time out",
+                comment: "Year review usual stop time label for current year."
+            )
         let parts = clock.split(separator: " ", maxSplits: 1).map(String.init)
         let hasPeriod = parts.count == 2 && !parts[1].contains { $0.isNumber }
+        let spoken = isFinished
+            ? String(
+                localized: "\(clock) was your usual time out.",
+                comment: "Spoken usual stop time for past year."
+            )
+            : String(
+                localized: "\(clock) is your usual time out.",
+                comment: "Spoken usual stop time for current year."
+            )
         return Headline(
             value: hasPeriod ? parts[0] : clock,
             unit: hasPeriod ? parts[1] : nil,
             line: line,
-            spoken: "\(clock) \(line)."
+            spoken: spoken
         )
     }
 

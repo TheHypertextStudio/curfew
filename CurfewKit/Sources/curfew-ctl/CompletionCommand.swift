@@ -2,7 +2,7 @@ import ArgumentParser
 import Foundation
 
 struct CompletionCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "completion",
         abstract: "Print shell completion for bash, zsh, or fish."
     )

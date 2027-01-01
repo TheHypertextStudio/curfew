@@ -3,7 +3,7 @@ import CurfewKit
 import Foundation
 
 struct ExtensionCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "extension", abstract: "Request an extension through Curfew's approval policy."
     )
     @Option(name: .long, help: "Why you need more time.")
@@ -46,7 +46,7 @@ struct ExtensionCommand: ParsableCommand {
 }
 
 struct RequestCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "request",
         abstract: "List or inspect approval decisions, or clean up resolved records.",
         subcommands: [
@@ -60,7 +60,7 @@ struct RequestCommand: ParsableCommand {
 }
 
 struct RequestListCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "list",
         abstract: "List approval requests and their decisions, newest first."
     )
@@ -120,7 +120,7 @@ struct RequestListCommand: ParsableCommand {
 }
 
 struct RequestStatusCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "status",
         abstract: "Show pending, approved, denied, or missing request status."
     )

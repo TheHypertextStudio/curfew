@@ -70,6 +70,40 @@ struct AccountSyncReconciliationScheduleTests {
         #expect(schedule.beginDue(at: .seconds(11)).isEmpty)
     }
 
+    @Test("A change the person is waiting on runs at once and adds one trailing run")
+    func expeditedChannelSkipsSpacing() {
+        var schedule = AccountSyncReconciliationSchedule()
+        _ = schedule.beginDue(at: .zero)
+        schedule.finish(.results, at: .zero, succeeded: true)
+        schedule.expedite(.results, at: .seconds(1))
+        #expect(schedule.beginDue(at: .seconds(1)) == [.results])
+        schedule.expedite(.results, at: .seconds(1))
+        schedule.expedite(.results, at: .seconds(1))
+        #expect(schedule.beginDue(at: .seconds(1)).isEmpty)
+        schedule.finish(.results, at: .seconds(2), succeeded: true)
+        #expect(schedule.beginDue(at: .seconds(2)) == [.results])
+        schedule.finish(.results, at: .seconds(3), succeeded: true)
+        #expect(schedule.beginDue(at: .seconds(4)).isEmpty)
+    }
+
+    @Test("Expediting a failing channel still waits out its backoff")
+    func expediteKeepsBackoff() {
+        var schedule = AccountSyncReconciliationSchedule()
+        _ = schedule.beginDue(at: .zero)
+        schedule.finish(.settings, at: .zero, succeeded: false)
+        schedule.expedite(.settings, at: .seconds(1))
+        #expect(schedule.beginDue(at: .seconds(14)).isEmpty)
+        #expect(schedule.beginDue(at: .seconds(15)) == [.settings])
+    }
+
+    @Test("A hint names the kind of record that changed, and anything else names none")
+    func hintNamespace() {
+        let message = #"{"cursor":7,"event":{"kind":"encrypted_record","namespace":"campaigns"}}"#
+        #expect(AccountSyncHint(message: message).namespace == "campaigns")
+        #expect(AccountSyncHint(message: #"{"event":{"kind":"wake_status"}}"#).namespace == nil)
+        #expect(AccountSyncHint(message: "ready").namespace == nil)
+    }
+
     @Test("Repeated hints cannot defeat failure backoff")
     func failedHintBackoff() {
         var schedule = AccountSyncReconciliationSchedule()

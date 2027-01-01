@@ -2,13 +2,14 @@ import CurfewKit
 import SwiftUI
 import WidgetKit
 
-/// WidgetKit bundle entry point: the timeline widget and the Control Center
-/// control.
+/// WidgetKit bundle entry point: the desktop timeline widget and the Control
+/// Center controls.
 @main
 struct CurfewWidgetBundle: WidgetBundle {
     var body: some Widget {
         CurfewWidget()
         CurfewControlWidget()
+        CurfewMoreTimeControlWidget()
     }
 }
 
@@ -18,14 +19,26 @@ struct CurfewWidget: Widget {
     /// timelines from the host app.
     let kind = CurfewWidgetIdentity.kind
 
-    /// `StaticConfiguration` paired with the provider and view.
+    /// `AppIntentConfiguration` allowing per-widget sky palette overrides.
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: CurfewWidgetProvider()) { entry in
+        AppIntentConfiguration(
+            kind: kind,
+            intent: CurfewWidgetConfigurationIntent.self,
+            provider: CurfewWidgetProvider()
+        ) { entry in
             CurfewWidgetView(entry: entry)
         }
-        .configurationDisplayName("Curfew")
-        .description("Time left until curfew.")
+        .configurationDisplayName(
+            CurfewWidgetStrings.string("Curfew", comment: "Widget gallery display name.")
+        )
+        .description(
+            CurfewWidgetStrings.string(
+                "Time left until curfew.",
+                comment: "Widget gallery description."
+            )
+        )
         .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
     }
 }
 

@@ -58,6 +58,7 @@ struct RestScreenView: View {
     var preview: RestScreenPreview?
     /// The stage's covering beat. Without a stage the view draws the model's.
     var stage: StagePresentation?
+    var safeInsets: HorizonSceneLayout.Insets = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var backgroundImage: CGImage?
@@ -68,13 +69,15 @@ struct RestScreenView: View {
 
     init(
         model: CurfewAppModel, display: DisplayReveal, scene: LockScene,
-        preview: RestScreenPreview? = nil, stage: StagePresentation? = nil
+        preview: RestScreenPreview? = nil, stage: StagePresentation? = nil,
+        safeInsets: HorizonSceneLayout.Insets = .zero
     ) {
         self.model = model
         self.display = display
         self.scene = scene
         self.preview = preview
         self.stage = stage
+        self.safeInsets = safeInsets
         _coverOpacity = State(initialValue: display.isVisible || preview != nil ? 0 : 1)
         _previousContent = State(
             initialValue: preview == nil ? (stage?.beat ?? model.beat).restContent : .quiet
@@ -82,7 +85,7 @@ struct RestScreenView: View {
     }
 
     /// The covering beat this scene draws.
-    private var beat: CurfewBeat {
+    var beat: CurfewBeat {
         stage?.beat ?? model.beat
     }
 
@@ -100,12 +103,12 @@ struct RestScreenView: View {
         preview == nil ? beat.restContent : .quiet
     }
 
-    private var showsMorning: Bool {
+    var showsMorning: Bool {
         preview == nil && beat.isSunrise
     }
 
     /// Whether the scene shows the screen saver's clock instead of the lock.
-    private var isAmbient: Bool {
+    var isAmbient: Bool {
         preview.map { $0.subject == .screenSaver } ?? beat.isAmbient
     }
 
@@ -113,54 +116,21 @@ struct RestScreenView: View {
         model.restAppearance.clockStyle.fontDesign
     }
 
-    var sceneSnapshot: RestSceneSnapshot {
-        if let preview {
-            return RestSceneSnapshot(
-                version: 1, expiresAt: .distantFuture, appearance: model.restAppearance,
-                lockDate: preview.curfew, unlockDate: preview.unlock
-            )
-        }
-        let interval = model.reflectionState.scheduledInterval
-        let candidate = interval?.end
-        let unlock = candidate == .distantFuture ? nil : candidate
-        return RestSceneSnapshot(
-            version: 1,
-            expiresAt: unlock?.addingTimeInterval(3600) ?? model.currentTime
-                .addingTimeInterval(300),
-            appearance: model.restAppearance,
-            lockDate: interval.map { scene.anchoredCurfew($0.start) },
-            unlockDate: unlock
-        )
-    }
-
-    /// The lock's sky at `date`: the night the lock shows, reached from the
-    /// sky the person was looking at over the arrival's first seconds.
-    func lockFrame(fallback: HorizonFrame, at date: Date) -> HorizonFrame {
-        if let preview {
-            return preview.frame
-        }
-        guard !showsMorning else { return fallback }
-        var moment = model.horizonMoment()
-        moment.now = date
-        moment.curfew = scene.anchoredCurfew(moment.curfew)
-        guard date >= moment.curfew, date < moment.nextUnlock else { return fallback }
-        let night = LockSceneSky.frame(for: moment)
-        let start = scene.startingFrame ?? night
-        return LockSceneSky.blend(start, night, amount: scene.timeline.sky(at: date))
-    }
-
     /// The lock's words and controls, beside the sky rather than inside its
     /// per-frame timeline, so a sky frame never redraws the close-out or the
     /// override composer while someone types in them. Their own timeline runs
     /// only while the arrival plays.
     private var lock: some View {
-        let arriving = preview == nil && scene.timeline.stage(at: Date()) == .arriving
+        let arriving = preview == nil && !scene.isSettled
+            && scene.timeline.stage(at: Date()) == .arriving
         return TimelineView(.animation(paused: !arriving || !display.isVisible)) { context in
             let date = preview?.now ?? (model.isDemoSession ? model.currentTime : context.date)
             LockoutScreenView(
                 scene: preview == nil ? scene : nil,
                 date: preview == nil ? scene.timeline.wordsDate(at: date) : date,
-                preview: preview
+                preview: preview,
+                clockNamespace: clockTransition,
+                safeInsets: safeInsets
             )
         }
         .environment(model)
@@ -171,20 +141,13 @@ struct RestScreenView: View {
         .ignoresSafeArea()
     }
 
-    private var morningClock: some View {
-        Text(model.currentTime, style: .time)
-            .font(.system(size: 64, weight: .semibold, design: clockDesign))
-            .monospacedDigit()
-            .foregroundStyle(SundownPalette.warmWhite)
-            .matchedGeometryEffect(id: "rest-clock", in: clockTransition)
-            .accessibilityIdentifier("rest-clock")
-    }
-
     var body: some View {
         GeometryReader { geometry in
+            let skySize = HorizonGeometry.fullBleedSkySize(for: geometry.size)
             ZStack {
                 TimelineView(.animation(
-                    minimumInterval: scene.timeline.stage(at: Date()) == .arriving
+                    minimumInterval: !scene.isSettled
+                        && scene.timeline.stage(at: Date()) == .arriving
                         ? 1.0 / 30 :
                         (reduceMotion || model.restAppearance.staticBackground ? 1 : 1.0 / 24),
                     paused: !display.isVisible || preview != nil
@@ -201,18 +164,34 @@ struct RestScreenView: View {
                         clockSize: max(20, min(geometry.size.width, geometry.size.height) * 0.10),
                         clockNamespace: clockTransition
                     ) { frame, drifts in
-                        HorizonSkyView(
-                            frame: lockFrame(fallback: frame, at: date),
-                            isDayRunning: drifts
+                        let resolved = lockFrame(fallback: frame, at: date)
+                        let framed = isAmbient ? resolved : resolved.framedForInteractiveFloor()
+                        let palette = HorizonPalette(model.restAppearance.palette)
+                        HorizonSkyView(frame: framed, isDayRunning: drifts) { _ in
+                            lockSkyHush(
+                                for: framed, in: geometry.size, skySize: skySize,
+                                at: date, palette: palette
+                            )
+                        }
+                        .frame(width: skySize.width, height: skySize.height)
+                        .frame(
+                            width: geometry.size.width, height: geometry.size.height,
+                            alignment: .top
                         )
+                        .clipped()
+                        .environment(\.areDisplaysAsleep, !display.isVisible)
                     }
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
                 }
                 .ignoresSafeArea()
                 if !showsMorning {
                     lock
+                        .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion))
                 }
                 if showsMorning {
                     morning(in: geometry.size)
+                        .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion))
                 }
                 if preview == nil, beat.isSunrise || beat.isEvening {
                     leaveButton
@@ -222,8 +201,20 @@ struct RestScreenView: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
+            .environment(\.horizonElevation, activeElevation)
         }
-        .animation(.easeInOut(duration: motion.layoutDuration), value: isAmbient)
+        .animation(
+            CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+            value: isAmbient
+        )
+        .animation(
+            CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+            value: showsMorning
+        )
+        .animation(
+            CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion),
+            value: beat.panel
+        )
         .onAppear {
             if preview == nil {
                 model.restRuntime.handoff.visibleHosts.insert(hostID)
@@ -248,18 +239,22 @@ struct RestScreenView: View {
         .task(id: display.isVisible ? display.revealGeneration : -1) {
             await reveal()
         }
+        .onChange(of: beat.scene) { oldScene, newScene in
+            announceTransition(from: oldScene, to: newScene)
+        }
     }
 
     /// Leaves by mouse as well as by Escape: a Mac whose keys stop arriving can
     /// still take a click, and one whose clicks are lost can still take the key.
     private var leaveButton: some View {
         HoldToConfirmButton(
-            "Hold here or hold Esc to leave", holdingLabel: "Keep holding",
+            "Hold to leave", holdingLabel: "Keep holding",
             duration: EscapeHold.duration, size: .compact
         ) {
             model.leaveGate()
         }
         .coveringControl()
+        .accessibilityHint("Hold this button or hold Escape to leave.")
         .accessibilityIdentifier("gate-leave")
         .padding(.bottom, CurfewSpacing.large)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -269,38 +264,24 @@ struct RestScreenView: View {
         Self.acceptsInput(isPreview: preview != nil, isAmbient: beat.isAmbient, display: display)
     }
 
-    /// Input never waits on the reveal: a reveal that fails to run may leave
-    /// the arrival unplayed, but it must not leave a gate that ignores clicks.
-    static func acceptsInput(isPreview: Bool, isAmbient: Bool, display _: DisplayReveal) -> Bool {
-        !isPreview && !isAmbient
+    /// Current elevation for glass tint harmonization across Lock, Sunrise, and Saver.
+    private var activeElevation: Double {
+        let now = preview?.now ?? model.currentTime
+        return lockFrame(fallback: model.horizonFrame, at: now).elevation
     }
 
-    /// The morning keeps its own layout; the Sunrise gate owns its content.
+    /// The morning keeps its own constraint-based layout; the Sunrise gate owns its content.
     private func morning(in size: CGSize) -> some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                Spacer(minLength: 0)
-                if !beat.isAmbient {
-                    morningClock
-                }
-                SunriseGateView()
-                    .transition(.opacity.combined(with: .offset(y: motion.translation)))
-                    .animation(
-                        .easeOut(duration: motion.contentDuration)
-                            .delay(choreography.contentDelay), value: content
-                    )
-                Spacer(minLength: 0)
-            }
-            .padding(CurfewSpacing.xLarge)
-            .frame(maxWidth: .infinity, minHeight: size.height)
-        }
-        .scrollIndicators(.hidden)
-        .environment(model)
-        .opacity(beat.isAmbient ? 0 : 1)
-        .accessibilityHidden(beat.isAmbient)
-        .allowsHitTesting(interactive)
+        SunriseGateView(clockNamespace: clockTransition, safeInsets: safeInsets)
+            .frame(width: size.width, height: size.height)
+            .environment(model)
+            .opacity(beat.isAmbient ? 0 : 1)
+            .accessibilityHidden(beat.isAmbient)
+            .allowsHitTesting(interactive)
     }
+}
 
+extension RestScreenView {
     /// The first sighting starts the shared arrival with no cover: the window
     /// already shows the sky the person was looking at. Later sightings, after
     /// sleep or a screen saver, fade in from black so a stale frame never shows.
@@ -318,13 +299,24 @@ struct RestScreenView: View {
             || scene.timeline.stage(at: now) == .arriving {
             scene.seen(at: now, reduceMotion: reduceMotion)
             coverOpacity = 0
+            let remaining = max(
+                0,
+                LockSceneTimeline.arrivalDuration(reduceMotion: reduceMotion)
+                    - now.timeIntervalSince(scene.timeline.arrivalStart ?? now)
+            )
+            if remaining > 0 {
+                try? await Task.sleep(for: .seconds(remaining))
+                if !Task.isCancelled {
+                    scene.markSettled()
+                }
+            }
             return
         }
         coverOpacity = 1
         do {
             try await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 200))
             try Task.checkCancellation()
-            withAnimation(.easeOut(duration: motion.revealDuration)) {
+            withAnimation(CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion)) {
                 coverOpacity = 0
             }
         } catch {
@@ -345,7 +337,7 @@ struct RestSaverControl: View {
 
     var body: some View {
         if model.canRestNow {
-            QuietLockButton(title: "Start the screen saver", symbol: .lastNight) {
+            QuietLockButton(title: "Screen saver", symbol: .lastNight) {
                 model.restNow()
             }
             .accessibilityIdentifier("rest-now")
@@ -359,8 +351,8 @@ struct RestSaverControl: View {
 
     static func setupTitle(for missing: RestSaverChoice.Missing) -> String {
         switch missing {
-        case .curfewSaverNotSelected: "Set up Curfew's screen saver"
-        case .curfewSaverNotProven: "Finish setting up Curfew's screen saver"
+        case .curfewSaverNotSelected: "Set up saver"
+        case .curfewSaverNotProven: "Finish saver setup"
         }
     }
 }

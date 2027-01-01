@@ -12,7 +12,7 @@ async function pngHeader(path) {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), colorType: bytes[25] };
 }
 
-test('the app icon has its own window for Light, Dark and tinted looks', async () => {
+test('the app icon has its own drawing for Light, Dark and tinted looks', async () => {
   const source = JSON.parse(await readFile(`${icon}/icon.json`, 'utf8'));
   const appearances = (values) => values.map(({ appearance }) => appearance ?? 'light');
   assert.deepEqual(appearances(source['fill-specializations']), ['light', 'dark']);

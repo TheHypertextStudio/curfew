@@ -27,6 +27,11 @@ struct MainWorkspaceCommands: Commands {
                     Button(section.title) { show(section) }
                         .keyboardShortcut(section.shortcut, modifiers: .command)
                 }
+                Button("Customize…") {
+                    model.openCustomizationStudio(scene: .today)
+                    openWindow(id: MainWorkspaceSection.windowID)
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
                 Divider()
             }
         }

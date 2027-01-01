@@ -147,8 +147,7 @@ struct SettingsWorkBlocksPanel: View {
     }
 
     private func commandRow(_ command: String) -> some View {
-        Text(command)
-            .font(.system(size: 12, design: .monospaced))
+        ScaledMonospaceText(command)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 2)
@@ -174,7 +173,7 @@ struct SettingsWorkBlocksPanel: View {
                     : workBlocks.canRequestBreak(at: date)
                     ? "Everything opens for 15 minutes. Each block has one break."
                     : "This block's break is used.",
-                actionTitle: "Take a 15-minute break",
+                actionTitle: "15-minute break",
                 identifier: "work-block-break"
             ) {
                 workBlocks.requestBreak(at: Date())
@@ -305,6 +304,23 @@ extension SettingsWorkBlocksPanel {
     static func allowanceSummary(_ allowList: WorkBlockAllowList) -> String {
         let apps = allowList.applicationBundleIDs.count
         let sites = allowList.webScopes.count
-        return "\(apps) \(apps == 1 ? "app" : "apps") · \(sites) \(sites == 1 ? "site" : "sites")"
+        let appsText = String(localized: "\(apps) app(s)", comment: "Allowed app count.")
+        let sitesText = String(localized: "\(sites) site(s)", comment: "Allowed site count.")
+        return "\(appsText) · \(sitesText)"
+    }
+}
+
+/// Monospaced text that scales with the system text size.
+private struct ScaledMonospaceText: View {
+    let text: String
+    @ScaledMetric(relativeTo: .caption) private var fontSize: CGFloat = 12
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: fontSize, design: .monospaced))
     }
 }

@@ -177,6 +177,9 @@ struct GettingStartedSecondaryButtonStyle: ButtonStyle {
     var compact = false
 
     func makeBody(configuration: Configuration) -> some View {
+        // Use circular caps because Capsule's default continuous style renders
+        // detached vertical strokes beside both ends in NSHostingView.cacheDisplay.
+        let shape = Capsule(style: .circular)
         configuration.label
             .sundownFont(.button, size: compact ? metrics.small : metrics.button)
             .padding(
@@ -185,12 +188,12 @@ struct GettingStartedSecondaryButtonStyle: ButtonStyle {
             )
             .frame(minHeight: compact ? 28 : 40)
             .foregroundStyle(GettingStartedPalette.ink)
-            .background(.black.opacity(configuration.isPressed ? 0.42 : 0.26), in: Capsule())
-            .overlay(Capsule().strokeBorder(GettingStartedPalette.ink.opacity(0.32), lineWidth: 1))
+            .background(.black.opacity(configuration.isPressed ? 0.42 : 0.26), in: shape)
+            .overlay(shape.strokeBorder(GettingStartedPalette.ink.opacity(0.32), lineWidth: 1))
             .opacity(isEnabled ? 1 : 0.45)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(duration: 0.2, bounce: 0.3), value: configuration.isPressed)
-            .contentShape(Capsule())
+            .contentShape(shape)
     }
 }
 
@@ -225,7 +228,7 @@ struct GettingStartedChipStyle: ToggleStyle {
 struct GettingStartedStepButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15, weight: .semibold))
+            .sundownFont(.button, size: 15)
             .frame(width: 36, height: 36)
             .foregroundStyle(GettingStartedPalette.ink)
             .background(

@@ -1,3 +1,4 @@
+import CurfewAtmosphere
 import CurfewKit
 import SwiftUI
 
@@ -26,13 +27,35 @@ struct OverrideComposerState: Equatable {
     var holdLabel: String {
         voice.overrideHold(minutes: minutes)
     }
+
+    /// Button label showing the active blocker while disabled (`<= 3` words)
+    /// so the cooldown feels deliberate rather than stuck.
+    var buttonLabel: String {
+        if canHold {
+            return holdLabel
+        }
+        if characters < minimum {
+            let needed = minimum - characters
+            return "\(needed) more chars"
+        }
+        if cooldown > 0 {
+            let mins = cooldown / 60
+            let secs = cooldown % 60
+            return String(format: "Ready in %d:%02d", mins, secs)
+        }
+        return holdLabel
+    }
 }
 
 /// "What can't wait?" The reason, progress toward the minimum, the cooling
 /// off, and a hold to confirm with keyboard and VoiceOver paths.
 struct OverrideComposer: View {
+    var unlockLine: String?
+    var glassID: String?
+    var glassNamespace: Namespace.ID?
+    var appliesPanelSurface = true
     @Environment(CurfewAppModel.self) private var model
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var editorFocused: Bool
     @Environment(\.coveringInput) private var coveringInput
 
@@ -55,19 +78,47 @@ struct OverrideComposer: View {
         @Bindable var model = model
         let state = state
         VStack(alignment: .leading, spacing: CurfewSpacing.medium) {
-            Text(voice.overrideQuestion)
-                .sundownFont(.title, size: 20)
+            HStack(alignment: .firstTextBaseline, spacing: CurfewSpacing.medium) {
+                Text(voice.overrideQuestion)
+                    .sundownFont(.title, size: 20)
+                Spacer(minLength: 0)
+                if let unlockLine {
+                    Label {
+                        Text(unlockLine)
+                    } icon: {
+                        HorizonSymbol.locked.image
+                            .font(.system(size: 11, weight: .medium))
+                    }
+                    .sundownFont(.body, size: 13)
+                    .foregroundStyle(SundownPalette.supportingText)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("override-unlock-line")
+                }
+            }
+            let editorShape = RoundedRectangle(
+                cornerRadius: HorizonOpticalMetrics.concentricRadius(
+                    outer: 24, inset: CurfewSpacing.large
+                ),
+                style: .continuous
+            )
             TextEditor(text: $model.overrideReasonDraft)
                 .foregroundStyle(SundownPalette.warmWhite)
-                .font(.system(size: 15))
+                .sundownFont(.body, size: 15)
                 .scrollContentBackground(.hidden)
                 .focused($editorFocused)
                 .frame(height: 96)
                 .padding(CurfewSpacing.small)
                 .background(
-                    SundownPalette.inputSurface(usesSolidPanels: reduceTransparency),
-                    in: RoundedRectangle(cornerRadius: CurfewRadius.control, style: .continuous)
+                    SundownPalette.warmWhite.opacity(editorFocused ? 0.11 : 0.07),
+                    in: editorShape
                 )
+                .overlay {
+                    editorShape.strokeBorder(
+                        SundownPalette.warmWhite.opacity(editorFocused ? 0.34 : 0.14),
+                        lineWidth: 0.75
+                    )
+                }
+                .onChange(of: model.overrideReasonDraft) { model.limitOverrideReasonDraft() }
                 .accessibilityLabel(voice.overrideQuestion)
                 .accessibilityIdentifier("override-reason")
             HStack(spacing: CurfewSpacing.medium) {
@@ -89,16 +140,22 @@ struct OverrideComposer: View {
                         .accessibilityIdentifier("override-cooldown")
                 }
             }
-            .font(.system(size: 13))
+            .sundownFont(.body, size: 13)
             .foregroundStyle(SundownPalette.supportingText)
             HStack(spacing: CurfewSpacing.large) {
                 HoldToConfirmButton(
-                    state.holdLabel, holdingLabel: voice.overrideHolding, symbol: .override,
-                    duration: OverrideRequestPolicy.confirmationHoldSeconds, prominent: true
+                    state.buttonLabel, holdingLabel: voice.overrideHolding, symbol: .override,
+                    duration: OverrideRequestPolicy.confirmationHoldSeconds,
+                    prominent: state.canHold
                 ) {
                     model.confirmOverride()
                 }
                 .disabled(!state.canHold)
+                .animation(
+                    CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                    value: state.canHold
+                )
+                .accessibilityHint("Unlocks for \(state.minutes) minutes.")
                 .accessibilityIdentifier("override-hold-confirm")
                 Button("Not now") {
                     model.isOverrideComposerVisible = false
@@ -109,10 +166,19 @@ struct OverrideComposer: View {
             }
         }
         .foregroundStyle(SundownPalette.warmWhite)
-        .padding(CurfewSpacing.xLarge)
+        .padding(CurfewSpacing.large)
         .frame(maxWidth: 520, alignment: .leading)
-        .nightPanel()
+        .fixedSize(horizontal: false, vertical: true)
+        .modifier(OptionalNightPanel(
+            enabled: appliesPanelSurface, cornerRadius: 24,
+            glassID: glassID, glassNamespace: glassNamespace
+        ))
         .onAppear { editorFocused = coveringInput?.takesKeyboard ?? true }
+        .onChange(of: state.canHold) { wasReady, isReady in
+            if !wasReady, isReady {
+                CurfewAccessibilityAnnouncer.shared.announce("Hold to unlock is ready.")
+            }
+        }
         .onKeyboardReturn {
             editorFocused = false
             await Task.yield()

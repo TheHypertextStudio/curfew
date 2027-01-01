@@ -7,7 +7,7 @@ import OSLog
 /// and consumed by ``CurfewEnforcementEngine`` to determine the current phase.
 /// Dates are absolute (not minutes-from-midnight) so DST transitions and
 /// calendar arithmetic are handled by `Calendar` rather than by the engine.
-public struct ScheduleWindow: Equatable {
+public struct ScheduleWindow: Equatable, Sendable {
     /// When the device locks today. May be after midnight if the user has a
     /// late curfew (e.g. 02:00 the next day).
     public var lockDate: Date
@@ -21,7 +21,7 @@ public struct ScheduleWindow: Equatable {
 ///
 /// Raw values match `Calendar.component(.weekday, from:)` so `Weekday` can
 /// be round-tripped through `Calendar` without a mapping table.
-public enum Weekday: Int, CaseIterable, Identifiable, Codable {
+public enum Weekday: Int, CaseIterable, Identifiable, Codable, Sendable {
     /// ISO weekday 2.
     case monday = 2
     /// ISO weekday 3.
@@ -43,8 +43,9 @@ public enum Weekday: Int, CaseIterable, Identifiable, Codable {
         rawValue
     }
 
-    /// Three-letter English abbreviation used in the schedule editor grid and
-    /// the reset-day picker. English only.
+    /// Three-letter English abbreviation used for machine tokens (such as audit
+    /// logs) and non-localized CLI output. Use ``localizedShortName(in:)`` for
+    /// user-facing display text.
     public var shortName: String {
         switch self {
         case .monday: "Mon"
@@ -97,7 +98,7 @@ public enum Weekday: Int, CaseIterable, Identifiable, Codable {
 /// - ``standardNineToFive`` — 18:00 lock, weekends off
 /// - ``startupHours`` — 20:00 lock, weekends off
 /// - ``halfDay`` — 13:00 lock, weekends off
-public struct WeeklySchedule: Equatable, Codable {
+public struct WeeklySchedule: Equatable, Codable, Sendable {
     /// Per-day rules keyed by weekday. Missing keys fall back to
     /// ``DayRule/weekdayDefault`` via ``rule(for:)-8b8m4``.
     public var rules: [Weekday: DayRule]
@@ -268,7 +269,15 @@ public struct WeeklySchedule: Equatable, Codable {
                 calendar: calendar
             )
         else {
-            return "Tomorrow is a day off. No curfew."
+            var resource = LocalizedStringResource(
+                "Tomorrow is a day off. No curfew.",
+                table: "Localizable",
+                locale: locale,
+                bundle: .atURL(Bundle.module.bundleURL),
+                comment: "Schedule summary when tomorrow has no curfew."
+            )
+            resource.locale = locale
+            return String(localized: resource)
         }
 
         var style = Date.FormatStyle(
@@ -281,7 +290,15 @@ public struct WeeklySchedule: Equatable, Codable {
 
         let lockText = style.format(window.lockDate)
         let unlockText = style.format(window.unlockDate)
-        return "Tomorrow, curfew at \(lockText). Unlocks at \(unlockText)."
+        var resource = LocalizedStringResource(
+            "Tomorrow, curfew at \(lockText). Unlocks at \(unlockText).",
+            table: "Localizable",
+            locale: locale,
+            bundle: .atURL(Bundle.module.bundleURL),
+            comment: "Schedule summary naming tomorrow's lock and unlock times."
+        )
+        resource.locale = locale
+        return String(localized: resource)
     }
 
     /// Returns the previous day's schedule window when `date` falls within

@@ -9,12 +9,16 @@ change without silently rewriting policy.
 
 The opening says what happens: you choose your work hours, and your Mac locks when they end. The page shows enforcement first, then weekly
 schedules and flexibility, followed by Sync/MCP, FAQ, and a closing landscape.
-Curfew Plus is explicitly coming soon. State availability once per page: under the opening button,
+Curfew Plus is explicitly coming soon and covers cross-platform end-to-end encrypted sync
+(previewed during the Curfew Account and Android beta) and widgets. Curfew for Android
+(Android 13+) is presented as open source and in beta on GitHub while Google Play release
+is underway. State availability once per page: under the opening button,
 in the Plus section, and in the lede of Download. Buttons that lead to Download say Get Curfew until
 a public download exists.
 The Security page states each boundary in plain words and names the algorithms and protocols behind it
-(AES-256-GCM, HKDF-SHA256, P-256, HPKE, OAuth 2.1 with PKCE), because people use it to decide whether
-to trust Curfew. Check every claim against the source. It leaves out names that only describe our own
+(AES-256-GCM, HKDF-SHA256, P-256, HPKE, OAuth 2.1 with PKCE), including 5-minute freshness for
+sensitive actions, Android Keystore parity, local Wi-Fi nearby unlock encryption, and Android limits,
+because people use it to decide whether to trust Curfew. Check every claim against the source. It leaves out names that only describe our own
 code, such as AAL2, Better Auth and the coordinator. Support is organized by problem, with the first
 fix on the page and a link to the full guide. The former standalone
 MCP fixture has been removed because it was not a real assistant conversation;

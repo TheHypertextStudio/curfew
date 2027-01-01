@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest';
 import {
   DEVELOPMENT_EXTENSION_ID,
   DEVELOPMENT_PUBLIC_KEY,
-  buildManifest,
   extensionIDFromPublicKey,
-} from '../scripts/manifest.mjs';
+  publicKeyFromStoreText,
+  validatedStoreIdentity,
+} from '../scripts/identity.mjs';
+import { buildManifest } from '../scripts/manifest.mjs';
 import {
   TEST_NON_RSA_PUBLIC_KEY,
   TEST_PRODUCTION_EXTENSION_ID,
+  TEST_PRODUCTION_IDENTITY,
   TEST_PRODUCTION_PUBLIC_KEY,
 } from './production-identity';
 
@@ -46,21 +49,31 @@ describe('buildManifest', () => {
     expect(extensionIDFromPublicKey(DEVELOPMENT_PUBLIC_KEY)).toBe(DEVELOPMENT_EXTENSION_ID);
   });
 
-  it('requires an explicit matching production identity', () => {
-    expect(() => buildManifest('production')).toThrowError(/production public key.*extension ID/i);
-    expect(() =>
-      buildManifest('production', {
-        productionPublicKey: TEST_PRODUCTION_PUBLIC_KEY,
-        productionExtensionID: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-      }),
-    ).toThrowError(/does not match/i);
+  it('puts the store key in a production build and refuses to build without one', () => {
+    expect(() => buildManifest('production')).toThrowError(/needs the Chrome Web Store identity/);
+    expect(buildManifest('production', TEST_PRODUCTION_IDENTITY).key).toBe(
+      TEST_PRODUCTION_PUBLIC_KEY,
+    );
+  });
 
-    const manifest = buildManifest('production', {
-      productionPublicKey: TEST_PRODUCTION_PUBLIC_KEY,
-      productionExtensionID: TEST_PRODUCTION_EXTENSION_ID,
-    });
-    expect(manifest.key).toBe(TEST_PRODUCTION_PUBLIC_KEY);
-    expect(extensionIDFromPublicKey(manifest.key ?? '')).toBe(TEST_PRODUCTION_EXTENSION_ID);
+  it('requires a store item ID that belongs to the store key', () => {
+    expect(validatedStoreIdentity({ itemID: '', publicKey: '' })).toBeNull();
+    expect(validatedStoreIdentity(TEST_PRODUCTION_IDENTITY)).toEqual(TEST_PRODUCTION_IDENTITY);
+    expect(() =>
+      validatedStoreIdentity({ itemID: TEST_PRODUCTION_EXTENSION_ID, publicKey: '' }),
+    ).toThrowError(/set together/);
+    expect(() =>
+      validatedStoreIdentity({ itemID: 'a'.repeat(32), publicKey: TEST_PRODUCTION_PUBLIC_KEY }),
+    ).toThrowError(/does not match/);
+    expect(() =>
+      validatedStoreIdentity({ itemID: 'z'.repeat(32), publicKey: TEST_PRODUCTION_PUBLIC_KEY }),
+    ).toThrowError(/range a-p/);
+  });
+
+  it('reads the key as the store shows it, between header lines', () => {
+    const shown = `-----BEGIN PUBLIC KEY-----\r\n${TEST_PRODUCTION_PUBLIC_KEY.replace(/(.{64})/g, '$1\r\n')}\r\n-----END PUBLIC KEY-----\n`;
+    expect(publicKeyFromStoreText(shown)).toBe(TEST_PRODUCTION_PUBLIC_KEY);
+    expect(publicKeyFromStoreText(TEST_PRODUCTION_PUBLIC_KEY)).toBe(TEST_PRODUCTION_PUBLIC_KEY);
   });
 
   it('builds a keyless draft before the Web Store assigns its identity', () => {
@@ -70,26 +83,20 @@ describe('buildManifest', () => {
     expect(manifest).not.toHaveProperty('key');
   });
 
-  it('rejects malformed keys and the development identity in production', () => {
-    for (const malformedKey of ['not base64', 'AQIDBA==']) {
-      expect(() =>
-        buildManifest('production', {
-          productionPublicKey: malformedKey,
-          productionExtensionID: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-        }),
-      ).toThrowError(/public key/i);
+  it('rejects malformed keys and the development identity', () => {
+    for (const publicKey of ['not base64', 'AQIDBA==']) {
+      expect(() => validatedStoreIdentity({ itemID: 'a'.repeat(32), publicKey })).toThrowError(
+        /public key/i,
+      );
     }
     expect(() =>
-      buildManifest('production', {
-        productionPublicKey: DEVELOPMENT_PUBLIC_KEY,
-        productionExtensionID: DEVELOPMENT_EXTENSION_ID,
+      validatedStoreIdentity({
+        itemID: DEVELOPMENT_EXTENSION_ID,
+        publicKey: DEVELOPMENT_PUBLIC_KEY,
       }),
     ).toThrowError(/development identity/i);
     expect(() =>
-      buildManifest('production', {
-        productionPublicKey: TEST_NON_RSA_PUBLIC_KEY,
-        productionExtensionID: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-      }),
+      validatedStoreIdentity({ itemID: 'a'.repeat(32), publicKey: TEST_NON_RSA_PUBLIC_KEY }),
     ).toThrowError(/RSA public key/i);
   });
 });

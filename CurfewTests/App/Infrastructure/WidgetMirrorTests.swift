@@ -10,6 +10,7 @@ final class RecordingWidgetMirrorSink: WidgetMirrorSink {
     private(set) var settings: [CurfewSettings] = []
     private(set) var snapshots: [WidgetEnforcementSnapshot] = []
     private(set) var reloads = 0
+    private(set) var controlReloads = 0
 
     func write(settings: CurfewSettings) throws {
         self.settings.append(settings)
@@ -21,6 +22,10 @@ final class RecordingWidgetMirrorSink: WidgetMirrorSink {
 
     func reloadTimelines() {
         reloads += 1
+    }
+
+    func reloadControls() {
+        controlReloads += 1
     }
 }
 
@@ -89,7 +94,9 @@ struct WidgetMirrorTests {
         mirror.publish(publication(later, deadline: at(22, 0), now: at(14, 1)))
         mirror.publish(publication(later, deadline: at(22, 0), now: at(14, 1, 30)))
         #expect(sink.reloads == 1)
-        #expect(sink.snapshots.count == 1)
+        #expect(sink.controlReloads == 2)
+        #expect(sink.snapshots.count == 2)
+        #expect(sink.settings.count == 1)
     }
 
     @Test("An extension or override triggers a reload")
@@ -159,6 +166,120 @@ struct WidgetMirrorTests {
             now: at(0, 0, day: 12), timeZone: TimeZone(identifier: "America/New_York")
         ))
         #expect(sink.reloads == 5)
+    }
+
+    @Test("An override release past unlock is mirrored and reloads")
+    func overrideReleaseMirrors() throws {
+        let sink = RecordingWidgetMirrorSink()
+        let mirror = WidgetMirror(sink: sink)
+        let releaseEnd = at(7, 30, day: 12)
+        let releasedEval = CurfewEvaluation(
+            phase: .working, warningStage: .none, minutesRemaining: 0,
+            canRequestExtension: false, lockDate: at(22, 0),
+            unlockDate: at(5, 0, day: 12)
+        )
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: releasedEval, deadline: nil,
+            overrideUntil: releaseEnd, enforcementRunning: true,
+            now: at(22, 15), calendar: calendar
+        ))
+        #expect(sink.reloads == 1)
+        #expect(try #require(sink.snapshots.last).overrideUntil == releaseEnd)
+
+        let extendedRelease = at(8, 0, day: 12)
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: releasedEval, deadline: nil,
+            overrideUntil: extendedRelease, enforcementRunning: true,
+            now: at(22, 20), calendar: calendar
+        ))
+        #expect(sink.reloads == 2)
+        #expect(try #require(sink.snapshots.last).overrideUntil == extendedRelease)
+    }
+
+    @Test("Hours-mode idle pauses once and suppresses per-minute deadline-drift reloads")
+    func hoursModeIdlePausesWithoutReloadSpam() throws {
+        let sink = RecordingWidgetMirrorSink()
+        let mirror = WidgetMirror(sink: sink)
+        let activeEval = CurfewEvaluation(
+            phase: .working, warningStage: .none, minutesRemaining: 120,
+            canRequestExtension: false, lockDate: at(16, 0),
+            unlockDate: at(5, 0, day: 12), trigger: .hours
+        )
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: activeEval, deadline: at(16, 0),
+            enforcementRunning: true, now: at(14, 0), calendar: calendar
+        ))
+        #expect(sink.reloads == 1)
+
+        // Entering idle triggers a single pause publication.
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: activeEval, deadline: at(16, 0),
+            isCountdownPaused: true, enforcementRunning: true,
+            now: at(14, 1), calendar: calendar
+        ))
+        #expect(sink.reloads == 2)
+        #expect(try #require(sink.snapshots.last).isCountdownPaused == true)
+
+        // Subsequent idle minutes shift the projected deadline forward without
+        // changing remaining work minutes, so WidgetKit stays quiet.
+        for minute in 2 ... 12 {
+            let shifted = at(16, minute)
+            let idleEval = CurfewEvaluation(
+                phase: .working, warningStage: .none, minutesRemaining: 120,
+                canRequestExtension: false, lockDate: shifted,
+                unlockDate: at(5, 0, day: 12), trigger: .hours
+            )
+            mirror.publish(WidgetPublication(
+                settings: .default, evaluation: idleEval, deadline: shifted,
+                isCountdownPaused: true, enforcementRunning: true,
+                now: at(14, minute), calendar: calendar
+            ))
+        }
+        #expect(sink.reloads == 2)
+
+        // Resuming from idle triggers one fresh publication with the live deadline.
+        let resumedDeadline = at(16, 13)
+        let resumedEval = CurfewEvaluation(
+            phase: .working, warningStage: .none, minutesRemaining: 120,
+            canRequestExtension: false, lockDate: resumedDeadline,
+            unlockDate: at(5, 0, day: 12), trigger: .hours
+        )
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: resumedEval, deadline: resumedDeadline,
+            isCountdownPaused: false, enforcementRunning: true,
+            now: at(14, 13), calendar: calendar
+        ))
+        #expect(sink.reloads == 3)
+        #expect(try #require(sink.snapshots.last).isCountdownPaused == false)
+    }
+
+    @Test("Changing the sky palette triggers a desktop timeline reload")
+    func paletteChangeReloads() throws {
+        let sink = RecordingWidgetMirrorSink()
+        let mirror = WidgetMirror(sink: sink)
+        let eval = working(until: at(22, 0))
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: eval, deadline: at(22, 0),
+            palette: .sundown, enforcementRunning: true,
+            now: at(14, 0), calendar: calendar
+        ))
+        #expect(sink.reloads == 1)
+        #expect(try #require(sink.snapshots.last).palette == .sundown)
+
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: eval, deadline: at(22, 0),
+            palette: .warmAmber, enforcementRunning: true,
+            now: at(14, 0), calendar: calendar
+        ))
+        #expect(sink.reloads == 2)
+        #expect(try #require(sink.snapshots.last).palette == .warmAmber)
+
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: eval, deadline: at(22, 0),
+            palette: .warmAmber, enforcementRunning: true,
+            now: at(14, 0, 30), calendar: calendar
+        ))
+        #expect(sink.reloads == 2)
     }
 
     @Test("Waking from sleep or a clock change republishes on the next tick")

@@ -26,6 +26,62 @@ const namedEntities: Record<string, string> = {
   quot: '"',
 };
 
+/** The site's own name from its home page, or `null` when it gives none. */
+export function siteNameFromHTML(html: string, hostname: string): string | null {
+  const head = html.slice(0, maximumHTMLCharacters);
+  const declared = metaContent(head, ['og:site_name', 'application-name']);
+  const titleMatch = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(head);
+  const name =
+    declared ?? (titleMatch === null ? null : nameFromTitle(clean(titleMatch[1]!), hostname));
+  if (name === null || name.length > maximumNameLength) {
+    return null;
+  }
+  return name;
+}
+
+export interface SiteNameStorage {
+  get(keys: string | string[] | null): Promise<Record<string, unknown>>;
+  set(items: Record<string, unknown>): Promise<void>;
+}
+
+export interface SiteNameDependencies {
+  storage: SiteNameStorage;
+  fetchHomePage(origin: string, signal: AbortSignal): Promise<string>;
+  now(): Date;
+}
+
+/**
+ * Looks up and remembers each site's name. A site that names nothing is
+ * remembered too, so the blocked page does not read it again on every visit.
+ */
+export function createSiteNameLookup(dependencies: SiteNameDependencies) {
+  return async function siteName(origin: string): Promise<string | null> {
+    const key = `${cacheKeyPrefix}${origin}`;
+    const now = dependencies.now();
+    const stored = (await dependencies.storage.get(key))[key];
+    if (
+      isCachedSiteName(stored) &&
+      now.getTime() - Date.parse(stored.checkedAt) < cacheLifetimeMilliseconds
+    ) {
+      return stored.name;
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), lookupTimeoutMilliseconds);
+    let name: string | null;
+    try {
+      const html = await dependencies.fetchHomePage(origin, controller.signal);
+      name = siteNameFromHTML(html, new URL(origin).hostname);
+    } catch {
+      // An unreachable site keeps its domain on the page and is tried again next time.
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
+    await dependencies.storage.set({ [key]: { name, checkedAt: now.toISOString() } });
+    return name;
+  };
+}
+
 function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, body: string) => {
     if (body[0] === '#') {
@@ -98,28 +154,6 @@ function nameFromTitle(title: string, hostname: string): string | null {
   return parts.length === 1 ? parts[0]! : null;
 }
 
-/** The site's own name from its home page, or `null` when it gives none. */
-export function siteNameFromHTML(html: string, hostname: string): string | null {
-  const head = html.slice(0, maximumHTMLCharacters);
-  const declared = metaContent(head, ['og:site_name', 'application-name']);
-  const titleMatch = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(head);
-  const name =
-    declared ?? (titleMatch === null ? null : nameFromTitle(clean(titleMatch[1]!), hostname));
-  if (name === null || name.length > maximumNameLength) {
-    return null;
-  }
-  return name;
-}
-
-export interface SiteNameDependencies {
-  storage: {
-    get(keys: string | string[] | null): Promise<Record<string, unknown>>;
-    set(items: Record<string, unknown>): Promise<void>;
-  };
-  fetchHomePage(origin: string, signal: AbortSignal): Promise<string>;
-  now(): Date;
-}
-
 interface CachedSiteName {
   name: string | null;
   checkedAt: string;
@@ -133,36 +167,4 @@ function isCachedSiteName(value: unknown): value is CachedSiteName {
   return (
     (entry.name === null || typeof entry.name === 'string') && typeof entry.checkedAt === 'string'
   );
-}
-
-/**
- * Looks up and remembers each site's name. A site that names nothing is
- * remembered too, so the blocked page does not read it again on every visit.
- */
-export function createSiteNameLookup(dependencies: SiteNameDependencies) {
-  return async function siteName(origin: string): Promise<string | null> {
-    const key = `${cacheKeyPrefix}${origin}`;
-    const now = dependencies.now();
-    const stored = (await dependencies.storage.get(key))[key];
-    if (
-      isCachedSiteName(stored) &&
-      now.getTime() - Date.parse(stored.checkedAt) < cacheLifetimeMilliseconds
-    ) {
-      return stored.name;
-    }
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), lookupTimeoutMilliseconds);
-    let name: string | null;
-    try {
-      const html = await dependencies.fetchHomePage(origin, controller.signal);
-      name = siteNameFromHTML(html, new URL(origin).hostname);
-    } catch {
-      // An unreachable site keeps its domain on the page and is tried again next time.
-      return null;
-    } finally {
-      clearTimeout(timeout);
-    }
-    await dependencies.storage.set({ [key]: { name, checkedAt: now.toISOString() } });
-    return name;
-  };
 }

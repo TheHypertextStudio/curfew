@@ -6,7 +6,7 @@ import Foundation
 /// looser, so the cancel applies at once, as setting the days back does in
 /// Curfew Settings.
 struct ScheduleCancelCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "cancel",
         abstract: "Withdraw the waiting schedule change and keep the rules in force."
     )

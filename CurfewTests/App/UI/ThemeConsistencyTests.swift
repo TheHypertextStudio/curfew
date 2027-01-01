@@ -317,7 +317,8 @@ extension ThemeConsistencyTests {
             "Curfew/UI/Destinations/TodaySundownView.swift"
         ), encoding: .utf8)
         #expect(!source.contains("textScrim"))
-        #expect(source.contains("HorizonSkyView(\n                today: horizon"))
+        #expect(source.contains("HorizonSkyView("))
+        #expect(source.contains("today: framedHorizon"))
         #expect(!source.contains(".blur("))
         #expect(!source.contains(".shadow("))
         #expect(!source.contains(".black.opacity(0.32)"))
@@ -337,32 +338,19 @@ extension ThemeConsistencyTests {
         ).last)
             .components(separatedBy: "Text(").first ?? ""
         #expect(editor.contains(".foregroundStyle(SundownPalette.warmWhite)"))
-        #expect(editor.contains("SundownPalette.inputSurface("))
+        #expect(editor.contains("SundownPalette.warmWhite.opacity("))
     }
 }
 
-private struct AccentAsset: Decodable {
-    let colors: [AccentEntry]
-}
-
+private struct AccentAsset: Decodable { let colors: [AccentEntry] }
 private struct AccentEntry: Decodable {
     let color: AccentValue
     let appearances: [AccentAppearance]?
 }
 
-private struct AccentAppearance: Decodable {
-    let value: String
-}
-
-private struct AccentValue: Decodable {
-    let components: AccentComponents
-}
-
-private struct AccentComponents: Decodable {
-    let red: String
-    let green: String
-    let blue: String
-}
+private struct AccentAppearance: Decodable { let value: String }
+private struct AccentValue: Decodable { let components: AccentComponents }
+private struct AccentComponents: Decodable { let red, green, blue: String }
 
 extension ThemeConsistencyTests {
     @Test("The menu bar draws the live glyph and its menu is native under the status card")
@@ -385,13 +373,13 @@ extension ThemeConsistencyTests {
         let controller = try source("Curfew/App/Infrastructure/CurfewStatusMenuController.swift")
         #expect(controller.contains("NSStatusBar.system.statusItem"))
         #expect(controller.contains("allowsQuit: model.allowsQuit"))
-        // The hold button keeps keyboard focus but never shows a resting ring.
+        // The hold button keeps keyboard focus and suppresses its resting ring
+        // only inside the menu status card, leaving focus rings visible on
+        // Today and Lockout.
         let hold = try source("Curfew/UI/Horizon/HoldToConfirm.swift")
-        #expect(hold.contains(".focusEffectDisabled()"))
-
-        let label = try String(contentsOf: root.appendingPathComponent(
-            "Curfew/UI/CurfewMenuBarLabel.swift"
-        ), encoding: .utf8)
+        #expect(hold.contains(".focusEffectDisabled(suppressFocusRing)"))
+        #expect(card.contains(#".environment(\.suppressHoldFocusRing, true)"#))
+        let label = try source("Curfew/UI/CurfewMenuBarLabel.swift")
         #expect(label.contains("curfew-status-item"))
         #expect(label.contains("HorizonMenuBarGlyph(state: model.menuBarGlyphState)"))
         #expect(label.contains(".accessibilityLabel(model.menuBarAccessibilityLabel)"))

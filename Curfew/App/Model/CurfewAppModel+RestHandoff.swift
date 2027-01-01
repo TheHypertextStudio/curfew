@@ -148,7 +148,11 @@ extension CurfewAppModel {
             runtime.lastInput = latestInput
             coordinator.handle(.input)
         }
+        // Only hold back the idle screen saver when the user has actually
+        // started drafting or is actively answering Sunrise, so an untouched
+        // evening close-out never blocks overnight handoff indefinitely.
         let form = restPresentation.layout != .quiet
+            && (reflectionState.eveningDraft.hasMeaningfulContent || beat.isSunrise)
         let modal = NSApp.modalWindow != nil || NSApp.windows.contains {
             $0.isVisible && $0.attachedSheet != nil
         }

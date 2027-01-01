@@ -42,7 +42,7 @@ enum AuditJSON {
 /// see the local hour the user actually experienced, and the offset is also
 /// the only on-disk evidence of a timezone change mid-window.
 public enum AuditTimestamp {
-    private static let formatter: ISO8601DateFormatter = {
+    private static func makeFormatter(timeZone: TimeZone) -> ISO8601DateFormatter {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [
             .withFullDate,
@@ -53,20 +53,15 @@ public enum AuditTimestamp {
             .withColonSeparatorInTimeZone,
             .withFractionalSeconds
         ]
-        formatter.timeZone = TimeZone.current
-        return formatter
-    }()
-
-    private static let lock = NSLock()
-
-    /// Renders `date` in the current timezone. Serialized behind a lock
-    /// because `ISO8601DateFormatter` is not thread-safe and the daemon may
-    /// format from a different thread than the app.
-    public static func string(from date: Date, timeZone: TimeZone = .current) -> String {
-        lock.lock()
-        defer { lock.unlock() }
         formatter.timeZone = timeZone
-        let text = formatter.string(from: date)
+        return formatter
+    }
+
+    /// Renders `date` in `timeZone`. Creates a formatter per call because
+    /// `ISO8601DateFormatter` is not `Sendable` or thread-safe and the daemon
+    /// may format from a different thread than the app.
+    public static func string(from date: Date, timeZone: TimeZone = .current) -> String {
+        let text = makeFormatter(timeZone: timeZone).string(from: date)
         // `ISO8601DateFormatter` writes `Z` for UTC. Both spellings are valid
         // ISO-8601, but the audit format promises exactly one shape so a
         // hand-written parser can slice the offset at a fixed position

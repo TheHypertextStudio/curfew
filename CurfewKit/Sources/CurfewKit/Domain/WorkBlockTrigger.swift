@@ -113,13 +113,29 @@ public nonisolated enum WorkBlockStartError: Error, Equatable, Codable, Sendable
     public var errorDescription: String? {
         switch self {
         case .malformedRequest:
-            "The request needs a profile name and an end time in UTC, such as 2027-01-15T08:00:00Z."
+            String(
+                localized: "The request needs a profile name and an end time in UTC, such as 2027-01-15T08:00:00Z.",
+                bundle: .module,
+                comment: "Error when a work block start request is malformed."
+            )
         case .unknownProfile(let name):
-            "No work block profile is named \u{201C}\(name)\u{201D}."
+            String(
+                localized: "No work block profile is named \u{201C}\(name)\u{201D}.",
+                bundle: .module,
+                comment: "Error when a requested work block profile does not exist."
+            )
         case .endIsNotInTheFuture:
-            "The end time has already passed."
+            String(
+                localized: "The end time has already passed.",
+                bundle: .module,
+                comment: "Error when a work block end time is in the past."
+            )
         case .tooLong(let hours):
-            "A work block started this way can run at most \(hours) hours."
+            String(
+                localized: "A work block started this way can run at most \(hours) hour(s).",
+                bundle: .module,
+                comment: "Error when a triggered work block exceeds the maximum duration."
+            )
         }
     }
 }

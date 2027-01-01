@@ -32,6 +32,15 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         case center, upperCenter, lowerLeft
     }
 
+    /// Unified constraint-based layout grammar shared by Today, Lockout,
+    /// Sunrise, and the theme previews.
+    public enum SceneLayout: String, Codable, Sendable, CaseIterable {
+        case centered
+        case editorialLeft
+        case cornerAnchor
+        case quietSplit
+    }
+
     public let background: Background
     public let palette: Palette
     public let solidRed: Double
@@ -39,6 +48,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
     public let solidBlue: Double
     public let clockStyle: ClockStyle
     public let clockPosition: ClockPosition
+    public let sceneLayout: SceneLayout
     public let staticBackground: Bool
     public let voice: Voice
     /// The person's own words, laid over the voice pack.
@@ -47,6 +57,9 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
     public let focalX: Double
     public let focalY: Double
     public let saverMessageEnabled: Bool
+    /// When false (default), the resting lock screen omits "Unlocks at …" and
+    /// reveals it on interaction, lead-in, or inside the override composer.
+    public let showsUnlockTimeAtRest: Bool
     public let sunriseWakeEnabled: Bool
     /// Minutes of brightening before unlock. Zero wakes the Mac at unlock, so
     /// waking, unlocking and Sunrise happen together.
@@ -61,6 +74,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         solidBlue: Double = 0.15,
         clockStyle: ClockStyle = .rounded,
         clockPosition: ClockPosition = .center,
+        sceneLayout: SceneLayout = .centered,
         staticBackground: Bool = false,
         voice: Voice = .standard,
         customLines: VoiceCustomLines = VoiceCustomLines(),
@@ -68,6 +82,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         focalX: Double = 0.5,
         focalY: Double = 0.5,
         saverMessageEnabled: Bool = false,
+        showsUnlockTimeAtRest: Bool = false,
         sunriseWakeEnabled: Bool = false,
         sunriseLeadMinutes: Int = 0,
         sunriseOnBatteryEnabled: Bool = false
@@ -80,6 +95,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         self.solidBlue = Self.unitValue(solidBlue, fallback: 0.15)
         self.clockStyle = clockStyle
         self.clockPosition = clockPosition
+        self.sceneLayout = sceneLayout
         self.staticBackground = staticBackground
         self.voice = voice
         self.customLines = customLines
@@ -87,6 +103,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         self.focalX = Self.unitValue(focalX, fallback: 0.5)
         self.focalY = Self.unitValue(focalY, fallback: 0.5)
         self.saverMessageEnabled = saverMessageEnabled
+        self.showsUnlockTimeAtRest = showsUnlockTimeAtRest
         self.sunriseWakeEnabled = sunriseWakeEnabled
         self.sunriseLeadMinutes = min(60, max(0, sunriseLeadMinutes))
         self.sunriseOnBatteryEnabled = sunriseOnBatteryEnabled
@@ -102,6 +119,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         self.solidBlue = presentationAppearance.solidBlue
         self.clockStyle = presentationAppearance.clockStyle
         self.clockPosition = presentationAppearance.clockPosition
+        self.sceneLayout = Self.migratedLayout(from: presentationAppearance.clockPosition)
         self.staticBackground = presentationAppearance.staticBackground
         self.voice = .standard
         self.customLines = VoiceCustomLines([.lockedHeadline: presentationAppearance.message])
@@ -109,6 +127,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         self.focalX = presentationAppearance.focalX
         self.focalY = presentationAppearance.focalY
         self.saverMessageEnabled = false
+        self.showsUnlockTimeAtRest = false
         self.sunriseWakeEnabled = false
         self.sunriseLeadMinutes = presentationAppearance.sunriseLeadMinutes
         self.sunriseOnBatteryEnabled = false
@@ -139,6 +158,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
             solidBlue: solidBlue,
             clockStyle: clockStyle,
             clockPosition: clockPosition,
+            sceneLayout: sceneLayout,
             staticBackground: staticBackground,
             voice: voice,
             customLines: customLines,
@@ -146,6 +166,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
             focalX: focalX,
             focalY: focalY,
             saverMessageEnabled: saverMessageEnabled,
+            showsUnlockTimeAtRest: showsUnlockTimeAtRest,
             sunriseWakeEnabled: enabled ?? sunriseWakeEnabled,
             sunriseLeadMinutes: leadMinutes ?? sunriseLeadMinutes,
             sunriseOnBatteryEnabled: onBattery ?? sunriseOnBatteryEnabled
@@ -154,8 +175,9 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
 
     private enum CodingKeys: String, CodingKey {
         case background, palette, solidRed, solidGreen, solidBlue
-        case clockStyle, clockPosition, staticBackground, voice, customLines, ownedImageFilename
-        case focalX, focalY, saverMessageEnabled
+        case clockStyle, clockPosition, sceneLayout, staticBackground, voice, customLines
+        case ownedImageFilename
+        case focalX, focalY, saverMessageEnabled, showsUnlockTimeAtRest
         case sunriseWakeEnabled, sunriseLeadMinutes, sunriseOnBatteryEnabled
         /// Before the theme editor, the person's words on the lock were a
         /// free-text "personal message". Read only, to migrate it.
@@ -171,6 +193,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         try container.encode(solidBlue, forKey: .solidBlue)
         try container.encode(clockStyle, forKey: .clockStyle)
         try container.encode(clockPosition, forKey: .clockPosition)
+        try container.encode(sceneLayout, forKey: .sceneLayout)
         try container.encode(staticBackground, forKey: .staticBackground)
         try container.encode(voice, forKey: .voice)
         try container.encode(customLines, forKey: .customLines)
@@ -178,6 +201,7 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
         try container.encode(focalX, forKey: .focalX)
         try container.encode(focalY, forKey: .focalY)
         try container.encode(saverMessageEnabled, forKey: .saverMessageEnabled)
+        try container.encode(showsUnlockTimeAtRest, forKey: .showsUnlockTimeAtRest)
         try container.encode(sunriseWakeEnabled, forKey: .sunriseWakeEnabled)
         try container.encode(sunriseLeadMinutes, forKey: .sunriseLeadMinutes)
         try container.encode(sunriseOnBatteryEnabled, forKey: .sunriseOnBatteryEnabled)
@@ -186,6 +210,11 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
     /// Missing or malformed fields migrate independently, retaining valid sibling choices.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        let decodedPosition = (try? container.decode(
+            ClockPosition.self, forKey: .clockPosition
+        )) ?? .center
+        let decodedLayout = (try? container.decode(SceneLayout.self, forKey: .sceneLayout))
+            ?? Self.migratedLayout(from: decodedPosition)
         self.init(
             background: (try? container.decode(Background.self, forKey: .background)) ??
                 .atmosphere,
@@ -194,8 +223,8 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
             solidGreen: (try? container.decode(Double.self, forKey: .solidGreen)) ?? 0.07,
             solidBlue: (try? container.decode(Double.self, forKey: .solidBlue)) ?? 0.15,
             clockStyle: (try? container.decode(ClockStyle.self, forKey: .clockStyle)) ?? .rounded,
-            clockPosition: (try? container.decode(ClockPosition.self, forKey: .clockPosition)) ??
-                .center,
+            clockPosition: decodedPosition,
+            sceneLayout: decodedLayout,
             staticBackground: (try? container.decode(Bool.self, forKey: .staticBackground)) ??
                 false,
             voice: (try? container.decode(Voice.self, forKey: .voice)) ?? .standard,
@@ -205,6 +234,10 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
             focalY: (try? container.decode(Double.self, forKey: .focalY)) ?? 0.5,
             saverMessageEnabled: (try? container.decode(Bool.self, forKey: .saverMessageEnabled)) ??
                 false,
+            showsUnlockTimeAtRest: (try? container.decode(
+                Bool.self,
+                forKey: .showsUnlockTimeAtRest
+            )) ?? false,
             sunriseWakeEnabled: (try? container.decode(Bool.self, forKey: .sunriseWakeEnabled)) ??
                 false,
             sunriseLeadMinutes: (try? container.decode(Int.self, forKey: .sunriseLeadMinutes)) ??
@@ -227,6 +260,13 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
               let message = try? container.decode(String.self, forKey: .message)
         else { return lines }
         return lines.setting(.lockedHeadline, to: message)
+    }
+
+    private static func migratedLayout(from position: ClockPosition) -> SceneLayout {
+        switch position {
+        case .lowerLeft: .cornerAnchor
+        case .center, .upperCenter: .centered
+        }
     }
 
     private static func unitValue(_ value: Double, fallback: Double) -> Double {

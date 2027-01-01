@@ -51,14 +51,6 @@ export function invoicePeriodEnd(invoice: StripeObject): number {
   return Number.isFinite(candidate) && candidate > 0 ? candidate : 0;
 }
 
-function constantTimeEqual(left: string, right: string): boolean {
-  if (left.length !== right.length) return false;
-  let difference = 0;
-  for (let index = 0; index < left.length; index += 1)
-    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
-  return difference === 0;
-}
-
 /** Authenticate the raw request before touching the entitlement database. */
 export async function authenticateStripeWebhook(
   request: LicenseRequest,
@@ -98,6 +90,14 @@ export async function authenticateStripeWebhook(
   if (!isStripeEvent(event, env.STRIPE_MODE === 'live'))
     return new Response('Stripe event environment does not match this issuer', { status: 400 });
   return event;
+}
+
+function constantTimeEqual(left: string, right: string): boolean {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1)
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  return difference === 0;
 }
 
 /** Checks the envelope; the signature already vouches for Stripe's nesting. */

@@ -1,8 +1,5 @@
 import deployment from '../../../deployment/generated/environments.mjs';
 
-type PurchaseProfile = { issuer: string; scheme: 'curfew' | 'curfew-dev' };
-type LicenseOrigins = Readonly<Record<'production' | 'staging', { licenseOrigin: string }>>;
-
 export function purchaseProfile(
   mode: string,
   profiles: LicenseOrigins = deployment,
@@ -15,3 +12,6 @@ export function purchaseProfile(
     scheme: mode === 'production' ? 'curfew' : 'curfew-dev',
   };
 }
+type PurchaseProfile = { issuer: string; scheme: 'curfew' | 'curfew-dev' };
+
+type LicenseOrigins = Readonly<Record<'production' | 'staging', { licenseOrigin: string }>>;

@@ -17,7 +17,7 @@ struct CurfewCLI: ParsableCommand {
     /// ArgumentParser root-command metadata — sub-command list and
     /// default. Defaults to `status` when the binary is invoked with
     /// no arguments so `curfew-ctl` alone prints current state.
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "curfew-ctl",
         abstract: CLIInstallation.summary,
         version: "curfew-ctl \(CLIVersion.current)",

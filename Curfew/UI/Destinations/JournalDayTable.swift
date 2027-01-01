@@ -41,7 +41,7 @@ struct JournalDayTable: View {
                 }
             }
             if let showAllTitle {
-                Button(showsAll ? "Show the latest 12" : showAllTitle) {
+                Button(showsAll ? "Show latest" : showAllTitle) {
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
                         showsAll.toggle()
                     }
@@ -186,7 +186,7 @@ private struct JournalDayRowView: View {
                 .lineLimit(1)
                 .frame(width: columns.ready, alignment: .leading)
             Image(systemName: "chevron.down")
-                .font(.system(size: 11, weight: .semibold))
+                .sundownFont(.label, size: 11)
                 .foregroundStyle(JournalStyle.soft)
                 .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 .frame(width: columns.chevron)
@@ -204,33 +204,66 @@ private struct JournalRowButtonStyle: ButtonStyle {
     }
 }
 
+/// Direction markers for Journal offset bars when color is suppressed.
+enum JournalOffsetCue {
+    enum Direction: Equatable, Sendable {
+        case none
+        case early
+        case onTime
+        case over
+    }
+
+    static func direction(for offset: Int?) -> Direction {
+        guard let offset else { return .none }
+        if offset == 0 { return .onTime }
+        return offset < 0 ? .early : .over
+    }
+
+    static func symbolName(for offset: Int?) -> String? {
+        switch direction(for: offset) {
+        case .none: nil
+        case .early: "arrow.left"
+        case .onTime: "minus"
+        case .over: "arrow.right"
+        }
+    }
+}
+
 /// The small curfew-centred bar in the table: early to the left, over to
 /// the right, a short neutral tick at curfew.
 struct JournalOffsetBar: View {
     let offset: Int?
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     var body: some View {
-        GeometryReader { proxy in
-            let mid = proxy.size.width / 2
-            ZStack(alignment: .topLeading) {
-                Rectangle()
-                    .fill(JournalStyle.ink.opacity(0.5))
-                    .frame(width: 1, height: proxy.size.height)
-                    .offset(x: mid - 0.5)
-                if let offset {
-                    if offset == 0 {
-                        Capsule()
-                            .fill(JournalStyle.atCurfew)
-                            .frame(width: 3, height: 10)
-                            .offset(x: mid - 1.5, y: 1)
-                    } else {
-                        let length = max(4, min(mid - 2, CGFloat(abs(offset)) / 90 * (mid - 2)))
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .fill(JournalStyle.color(JournalMark(offset: offset)))
-                            .frame(width: length, height: 8)
-                            .offset(x: offset < 0 ? mid - length : mid, y: 2)
+        HStack(spacing: 4) {
+            GeometryReader { proxy in
+                let mid = proxy.size.width / 2
+                ZStack(alignment: .topLeading) {
+                    Rectangle()
+                        .fill(JournalStyle.ink.opacity(0.5))
+                        .frame(width: 1, height: proxy.size.height)
+                        .offset(x: mid - 0.5)
+                    if let offset {
+                        if offset == 0 {
+                            Capsule()
+                                .fill(JournalStyle.atCurfew)
+                                .frame(width: 3, height: 10)
+                                .offset(x: mid - 1.5, y: 1)
+                        } else {
+                            let length = max(4, min(mid - 2, CGFloat(abs(offset)) / 90 * (mid - 2)))
+                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .fill(JournalStyle.color(JournalMark(offset: offset)))
+                                .frame(width: length, height: 8)
+                                .offset(x: offset < 0 ? mid - length : mid, y: 2)
+                        }
                     }
                 }
+            }
+            if differentiateWithoutColor, let symbol = JournalOffsetCue.symbolName(for: offset) {
+                Image(systemName: symbol)
+                    .sundownFont(.label, size: 9)
+                    .foregroundStyle(JournalStyle.ink)
             }
         }
         .accessibilityHidden(true)

@@ -1,3 +1,4 @@
+import CurfewKit
 import Foundation
 import WidgetKit
 
@@ -5,24 +6,33 @@ import WidgetKit
 /// two times the widget can name.
 struct CurfewWidgetEntry: TimelineEntry {
     let date: Date
-    /// `working`, `warning`, `locked` or `day_off`.
+    /// `working`, `warning`, `locked`, `released` or `day_off`.
     let phase: String
     /// Whole minutes until curfew; never negative.
     let minutesRemaining: Int
-    /// Today's curfew, or `nil` on a day off.
+    /// Today's curfew, or `nil` on a day off or release.
     let lockDate: Date?
     /// When this Mac unlocks, or `nil` on a day off.
     let unlockDate: Date?
     /// Length of the waking day the sun is measured against.
     let dayMinutes: Int
+    /// Live countdown range rendered directly by WidgetKit.
+    let countdownRange: Range<Date>?
+    /// True when an hours-based countdown is paused while the user is idle.
+    let isCountdownPaused: Bool
+    /// The sky palette mirrored from Settings.
+    let palette: RestAppearancePreferences.Palette
 
-    init(_ moment: CurfewWidgetMoment) {
+    init(_ moment: CurfewWidgetMoment, palette: RestAppearancePreferences.Palette = .sundown) {
         self.date = moment.date
         self.phase = moment.phase
         self.minutesRemaining = moment.minutesRemaining
         self.lockDate = moment.lockDate
         self.unlockDate = moment.unlockDate
         self.dayMinutes = moment.dayMinutes
+        self.countdownRange = moment.countdownRange
+        self.isCountdownPaused = moment.isCountdownPaused
+        self.palette = palette
     }
 
     static var placeholder: CurfewWidgetEntry {

@@ -1,17 +1,20 @@
 /** Whether this Chrome profile can reach Curfew for Mac. */
 export type AppConnection = 'connected' | 'missing' | 'outdated' | 'unanswered';
 
+/** The limits currently active in Curfew. */
+export interface ExtensionLimits {
+  title: string;
+  kind: 'block' | 'task';
+  startedAt?: string;
+  endsAt?: string;
+  breakEndsAt?: string;
+}
+
 /** What the toolbar popup and the setup page show. */
 export interface ExtensionStatus {
   connection: AppConnection;
   /** The limits in force now, or null when every site opens. */
-  limits: {
-    title: string;
-    kind: 'block' | 'task';
-    startedAt?: string;
-    endsAt?: string;
-    breakEndsAt?: string;
-  } | null;
+  limits: ExtensionLimits | null;
 }
 
 /**

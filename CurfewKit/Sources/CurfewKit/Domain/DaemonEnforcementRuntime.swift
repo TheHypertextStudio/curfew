@@ -242,7 +242,8 @@ public struct DaemonEnforcementRuntime {
         case .hold: "protected_work"
         case .standDown: "break_glass"
         case .exit: "lockout_ended"
-        case .shutDown, .wait: "unknown"
+        case .wait: "auto_shutdown_disabled"
+        case .shutDown: "unknown"
         }
     }
 }

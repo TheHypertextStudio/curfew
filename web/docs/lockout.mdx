@@ -7,25 +7,35 @@ Check **Today** or Curfew's menu bar item for your status and time remaining.
 
 ## Before work ends
 
-With the default intervals, warnings begin 30 minutes before lockout and
-increase in urgency as time runs out. The 30- and 15-minute warnings are
-notifications; on-screen warnings begin at 5 minutes. Save documents and
-finish calls before lockout.
+With the default intervals, Curfew gives **five warnings**: **30, 15, 5, 2, and
+1 minute** before curfew. The 30- and 15-minute warnings are notifications with
+a subtle shimmer at the top edge, and extensions remain available. On-screen
+dimming and the floating countdown begin at 5 minutes (10% dim at 5 minutes,
+25% at 2 minutes, 40% plus a border at 1 minute), and extensions close. A
+fallback chime plays in the last 5 minutes when notifications are off.
 
-Change intervals in **Settings → Lockout → Change warning times**.
+Change intervals in **Settings → Warnings and limits → Warning times**.
+
+## Full-screen apps
+
+Choose how Curfew handles full-screen apps under **Settings → Warnings and
+limits → Full-screen apps**: **Cover and recover**, **Cover only**, or **Exit
+full screen**.
 
 ## During lockout
 
-Curfew covers your displays. With Accessibility access, it also blocks dismissal shortcuts. The lockout screen
-shows when access resumes. Lockout persists across app restarts.
+Curfew covers every display. With Accessibility access, **Shortcut blocking**
+also blocks dismissal shortcuts. Customize the look, clock, sky, voice lines,
+and screen saver under [Rest screen](/rest-screen).
 
 For temporary access, use [an emergency override](/exceptions). Lockout ends at
-the scheduled resume time unless another active limit applies.
+the scheduled unlock time unless [Sunrise](/sunrise) or another active limit
+applies.
 
 ## Optional shutdown
 
-In **Settings → Shutdown**, turn on **Enable auto shutdown** and
-choose a delay after lockout begins.
+In **Settings → Shutdown**, turn on **Shut down this Mac after curfew** and
+choose **Wait before shutting down** (1 to 60 minutes, default 10).
 
 <Warning>
   Auto shutdown turns off the Mac and can interrupt unsaved work. Save your work before the
@@ -36,6 +46,7 @@ If shutdown controls are unavailable, follow the explanation in the panel.
 
 ## If enforcement is degraded
 
-Check **Settings → Protection** (**General** in earlier versions). Missing Accessibility
-access makes keyboard shortcut blocking unavailable. A helper problem affects background protection. Use the repair action and
+Check **Settings → Protection** (**General** in earlier versions). Review
+**Curfew helper** for background protection and **Shortcut blocking** for
+Accessibility access. Use the repair action and
 [troubleshooting guide](/troubleshooting).

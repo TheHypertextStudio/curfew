@@ -6,7 +6,7 @@ import Foundation
 ///
 /// Each tool is responsible for reading shared storage and returning content
 /// that the MCP client (Claude, Cursor, …) can interpret.
-struct MCPTool {
+struct MCPTool: @unchecked Sendable {
     /// Stable identifier sent in `tools/list` and matched in `tools/call`.
     let name: String
 

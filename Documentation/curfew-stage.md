@@ -113,7 +113,7 @@ Launch them with the `lockout` scenario, for example `CURFEW_DEMO_FIXTURE=1 CURF
 ## Tests
 
 - `CurfewBeatResolverTests` builds every phase, every warning stage, and all 256 combinations of the eight flags the resolver reads, and checks that each yields exactly one beat and obeys the precedence above.
-- `CurfewBeatModelTests` checks the model's beat for the 08:53 cold start, for resolving Sunrise, for a disarmed lock, and for an evening behind Sunrise.
+- `CurfewBeatModelTests` checks the model's beat for the 08:53 cold start, for resolving Sunrise, for a disarmed lock, and for an unfinished evening carrying over ahead of Sunrise.
 - `CurfewStageTests` drives the stage with a fake `StageEnvironment` of two displays. It covers a relaunch into Sunrise, a gate that shows its scene at once on awake displays, a sleep or session notice that never ends, an asleep display that shows its scene when it wakes, all displays asleep or a system-owned lock-screen session yielding focus without logging repairs until wake or unlock, a stage that fails to become key three times, focus taken by another app, renders with no tick during helper maintenance, an attached display, a new Space, a departing Sunrise, and the dusk report.
 - `LockoutFocusControllerTests` checks that a gate hold takes the keyboard without kiosk options, that the night arriving over a gate switches to the kiosk hold, and that engaging while focus is yielded skips activation while keeping lock kiosk options and window hiding intact.
 - `DemoBeatStateTests` checks that each demo state resolves to its beat.

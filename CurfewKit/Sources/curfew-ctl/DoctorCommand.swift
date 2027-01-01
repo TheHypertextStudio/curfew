@@ -25,7 +25,7 @@ struct DoctorReport: Equatable {
 
 /// Diagnoses local Curfew state without writing to disk.
 struct DoctorCommand: ParsableCommand {
-    static var configuration = CommandConfiguration(
+    static let configuration = CommandConfiguration(
         commandName: "doctor",
         abstract: "Inspect local settings, app status, helper state, and stores without editing."
     )

@@ -72,13 +72,32 @@ public enum BreakGlassError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .reasonTooShort(let minimum):
-            "Break-glass needs a reason of at least \(minimum) characters."
+            String(
+                localized: "Break-glass needs a reason of at least \(minimum) character(s).",
+                bundle: .module,
+                comment: "Error when a break-glass reason is too short."
+            )
         case .signingUnavailable:
-            "Could not read or create the break-glass signing key."
+            String(
+                localized: "Could not read or create the break-glass signing key.",
+                bundle: .module,
+                comment: "Error when break-glass signing key cannot be loaded or created."
+            )
         case .recordTooLarge(let maximumBytes):
-            "The break-glass record exceeds \(maximumBytes) encoded bytes. Shorten the reason or issuer."
+            String(
+                localized: """
+                The break-glass record exceeds \(maximumBytes) encoded byte(s). \
+                Shorten the reason or issuer.
+                """,
+                bundle: .module,
+                comment: "Error when encoded break-glass record exceeds maximum size."
+            )
         case .writeFailed(let message):
-            "Could not write the break-glass record: \(message)."
+            String(
+                localized: "Could not write the break-glass record: \(message).",
+                bundle: .module,
+                comment: "Error when persisting break-glass record fails."
+            )
         }
     }
 }
@@ -97,6 +116,10 @@ public struct BreakGlassStore {
     /// and expires before the next one, so a forgotten record cannot quietly
     /// disable every future lockout.
     public static let defaultValidity: TimeInterval = 12 * 60 * 60
+
+    /// `issuedBy` of a release that the account allowed from the web or an
+    /// assistant, which the account records as an unlock of its own.
+    public static let coordinatorIssuer = "remote-mcp@curfew"
 
     private let fileManager: FileManager
 
@@ -237,7 +260,7 @@ public struct BreakGlassStore {
     /// before the lock it releases, so its signed exact expiry is the bound.
     public func activeCoordinatorRelease(now: Date) -> BreakGlassRelease? {
         guard let release = activeRelease(now: now, validity: .infinity),
-              release.issuedBy == "remote-mcp@curfew",
+              release.issuedBy == Self.coordinatorIssuer,
               let expiresAt = release.expiresAt,
               expiresAt > release.issuedAt
         else { return nil }

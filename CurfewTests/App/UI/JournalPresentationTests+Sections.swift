@@ -89,7 +89,7 @@ extension JournalPresentationTests {
         #expect(screen.rows.count > 12)
         #expect(screen.collapsedRowLimit == 12)
         #expect(screen.rows.first?.day == sample.records.last?.day)
-        #expect(screen.showAllTitle == "Show all \(screen.rows.count) days")
+        #expect(screen.showAllTitle == "Show all \(screen.rows.count)")
         let week = self.screen(
             sample.records,
             range: .week,

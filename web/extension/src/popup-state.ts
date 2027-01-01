@@ -1,13 +1,14 @@
 import type { ExtensionStatus } from './connection';
 
+export interface PopupAction {
+  label: string;
+  opens: 'setup' | 'app';
+}
+
 export interface PopupView {
   title: string;
   detail: string;
-  action: { label: string; opens: 'setup' | 'app' };
-}
-
-function clock(date: string, locale?: string): string {
-  return new Date(date).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  action: PopupAction;
 }
 
 export function popupView(status: ExtensionStatus, locale?: string): PopupView {
@@ -49,4 +50,8 @@ export function popupView(status: ExtensionStatus, locale?: string): PopupView {
         : `Website limits end at ${clock(limits.endsAt, locale)}.`,
     action,
   };
+}
+
+function clock(date: string, locale?: string): string {
+  return new Date(date).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
 }

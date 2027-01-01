@@ -291,29 +291,46 @@ struct ShutdownWorkflow: Equatable {
     func statusLine(now: Date) -> String? {
         switch phase {
         case .scheduled(let date):
-            let remaining = max(0, Int(date.timeIntervalSince(now)))
-            return "Your Mac will shut down in \(ShutdownWorkflow.format(seconds: remaining))."
+            let remaining = Self.format(seconds: max(0, Int(date.timeIntervalSince(now))))
+            return String(
+                localized: "Your Mac will shut down in \(remaining).",
+                comment: "Shutdown countdown status line."
+            )
         case .retryScheduled(let date):
-            let remaining = max(0, Int(date.timeIntervalSince(now)))
-            return "Retrying shutdown in \(ShutdownWorkflow.format(seconds: remaining))."
+            let remaining = Self.format(seconds: max(0, Int(date.timeIntervalSince(now))))
+            return String(
+                localized: "Retrying shutdown in \(remaining).",
+                comment: "Shutdown retry countdown status line."
+            )
         case .permissionDenied:
-            return """
-            Auto shutdown needs permission in System Settings > Privacy & Security > \
-            Automation > Curfew > System Events. Lockout remains active.
-            """
+            return String(
+                localized: """
+                Auto shutdown needs permission in System Settings > Privacy & Security > \
+                Automation > Curfew > System Events. Lockout remains active.
+                """,
+                comment: "Auto shutdown permission denied message."
+            )
         case .failed:
-            return "Shutdown failed. Lockout remains active."
+            return String(
+                localized: "Shutdown failed. Lockout remains active.",
+                comment: "Auto shutdown failure message."
+            )
         case .deferred(let until):
-            let remaining = max(0, Int(until.timeIntervalSince(now)))
-            return """
-            Protected work is running. Shutdown is delayed for up to \
-            \(ShutdownWorkflow.format(seconds: remaining)) more. Lockout remains active.
-            """
+            let remaining = Self.format(seconds: max(0, Int(until.timeIntervalSince(now))))
+            return String(
+                localized: """
+                Protected work is running. Shutdown is delayed for up to \(remaining) more. \
+                Lockout remains active.
+                """,
+                comment: "Auto shutdown deferral message while protected work runs."
+            )
         case .releasedByBreakGlass:
-            return """
-            Emergency release in effect. Auto shutdown is suspended; \
-            lockout remains active.
-            """
+            return String(
+                localized: """
+                Emergency release in effect. Auto shutdown is suspended; lockout remains active.
+                """,
+                comment: "Auto shutdown suspended by break-glass release."
+            )
         case .completed, .idle:
             return nil
         }

@@ -20,7 +20,9 @@ public enum HorizonField {
         let moon = 1 - exp(-toMoon * 3.2) * frame.moonWeight * 0.7
         let quiet = 1 - hush.glow * hush.weight(at: point, aspect: aspect)
         let sky = 1 - exp(-above * 3.2) * mix(0.34, 0.9, low) * quiet
-        return hush.toned(1 - sun * moon * sky)
+        let raw = 1 - sun * moon * sky
+        let toneFactor = hush.toneWeight(at: point, aspect: aspect)
+        return mix(raw, hush.toned(raw), toneFactor)
     }
 
     /// The step a brightness falls in, as a ramp position. `edgeWidth` is the
@@ -71,7 +73,7 @@ public enum HorizonField {
         palette.fieldColor(
             at: point,
             level: brightness(at: point, aspect: canvas.aspect, frame: frame, hush: hush),
-            canvas: canvas, frame: frame, bands: bands
+            canvas: canvas, frame: frame, bands: bands, hush: hush
         )
     }
 }
@@ -81,7 +83,7 @@ extension HorizonPalette {
     /// this palette.
     func fieldColor(
         at point: HorizonPoint, level: Double, canvas: HorizonField.Canvas, frame: HorizonFrame,
-        bands: HorizonField.Bands
+        bands: HorizonField.Bands, hush: HorizonHush = .none
     ) -> HorizonRGB {
         if point.y < HorizonGeometry.horizon {
             return ground(elevation: frame.elevation)
@@ -90,12 +92,13 @@ extension HorizonPalette {
         let step = HorizonField.quantised(level, bandPhase: bands.phase, edgeWidth: bands.edgeWidth)
         var color = ramp(step, elevation: frame.elevation + (step - 0.5) * 0.24)
         let edge = 1.5 / max(canvas.pixelHeight, 1)
+        let visibility = hush.discVisibility(at: point, aspect: aspect)
 
         // The sun disc, in the brightest stop of a slightly higher sky.
         let toSun = hypot((point.x - frame.sun.x) * aspect, point.y - frame.sun.y)
         let radius = HorizonGeometry.sunRadius
         let disc = (1 - smoothstep(radius - edge, radius + edge, toSun))
-            * (frame.sunWeight >= 0.01 ? 1 : 0)
+            * (frame.sunWeight >= 0.01 ? 1 : 0) * visibility
         let sunColor = ramp(1, elevation: frame.elevation + 0.12)
             .scaled(1.02).offset(0.03)
         color = color.mixed(with: sunColor, disc)
@@ -108,7 +111,53 @@ extension HorizonPalette {
             cos(frame.moonPhase)
         let face = terminator >= 0 ? moonLit : moonDark
         let moonDisc = (1 - smoothstep(1 - edge * 40, 1 + edge * 40, squared))
-            * smoothstep(0, 0.25, frame.moonWeight)
+            * smoothstep(0, 0.25, frame.moonWeight) * visibility
+        let star = starIntensity(
+            at: point, aspect: aspect, frame: frame, bands: bands, hush: hush
+        )
+        color = color.mixed(with: moonLit, min(max(star, 0), 1))
         return color.mixed(with: face, moonDisc)
+    }
+
+    private func starHash(_ cellX: Double, _ cellY: Double, seed: Double) -> Double {
+        let dotProduct = cellX * (127.1 + seed) + cellY * (311.7 + seed * 1.7)
+        let value = sin(dotProduct) * 43758.5453
+        return value - floor(value)
+    }
+
+    /// Deterministic night starfield matching `HorizonSky.metal`, masked away
+    /// from the horizon, the moon halo, and hushed text cores.
+    private func starIntensity(
+        at point: HorizonPoint, aspect: Double, frame: HorizonFrame,
+        bands: HorizonField.Bands, hush: HorizonHush
+    ) -> Double {
+        let horizon = HorizonGeometry.horizon
+        guard point.y > horizon, frame.elevation < -0.10 else { return 0 }
+        let nightFactor = 1 - smoothstep(-0.38, -0.10, frame.elevation)
+        let above = max((point.y - horizon) / (1 - horizon), 0)
+        let horizonFade = smoothstep(0, 0.18, above)
+        let toMoon = hypot((point.x - frame.moon.x) * aspect, point.y - frame.moon.y)
+        let moonFade = frame.moonWeight > 0.01 ? smoothstep(0.08, 0.22, toMoon) : 1
+        let textMask = 1 - 0.9 * max(
+            hush.toneWeight(at: point, aspect: aspect),
+            hush.weight(at: point, aspect: aspect)
+        )
+        let scaledX = point.x * aspect * 42.0
+        let scaledY = point.y * 42.0
+        let cellX = floor(scaledX)
+        let cellY = floor(scaledY)
+        let localX = scaledX - cellX
+        let localY = scaledY - cellY
+        let starSeed = starHash(cellX, cellY, seed: 0)
+        guard starSeed > 0.915 else { return 0 }
+        let jitterX = starHash(cellX, cellY, seed: 17.3)
+        let jitterY = starHash(cellX, cellY, seed: 43.9)
+        let brightnessSeed = starHash(cellX, cellY, seed: 89.1)
+        let deltaX = localX - (0.2 + 0.6 * jitterX)
+        let deltaY = localY - (0.2 + 0.6 * jitterY)
+        let core = exp(-(deltaX * deltaX + deltaY * deltaY) * 65.0)
+        let twinkle = 0.86 + 0.14 * sin((bands.phase + jitterX) * 6.28318)
+        return core * (0.28 + 0.34 * brightnessSeed) * twinkle * nightFactor * horizonFade
+            * moonFade * textMask
     }
 }

@@ -2,91 +2,6 @@ import CurfewAtmosphere
 import CurfewKit
 import SwiftUI
 
-/// What the lock says right now, from the restriction status and the voice
-/// pack. Pure, so tests read the words without SwiftUI.
-struct LockScreenContent: Equatable {
-    let headline: String
-    let line: String?
-    let symbol: HorizonSymbol
-    let isLeadIn: Bool
-    /// One sentence for VoiceOver as the lock appears.
-    let accessibilitySummary: String
-
-    static func resolve(
-        status: RestRestrictionStatus, now: Date, leadMinutes: Int, voice: VoicePack
-    ) -> LockScreenContent {
-        switch status {
-        case .lockedUntil(let unlock):
-            let seconds = unlock.timeIntervalSince(now)
-            if leadMinutes > 0, seconds <= TimeInterval(leadMinutes) * 60 {
-                let minutes = Int((seconds / 60).rounded(.up))
-                return LockScreenContent(
-                    headline: voice.leadInHeadline, line: voice.unlocksIn(minutes: minutes),
-                    symbol: .sunrise, isLeadIn: true,
-                    accessibilitySummary: voice.leadInSummary(minutes: minutes)
-                )
-            }
-            return LockScreenContent(
-                headline: voice.lockedHeadline, line: voice.unlocksAt(unlock), symbol: .locked,
-                isLeadIn: false, accessibilitySummary: voice.lockedSummary(until: unlock)
-            )
-        case .stillLocked:
-            return LockScreenContent(
-                headline: voice.lockedHeadline, line: voice.unlockPassed, symbol: .locked,
-                isLeadIn: false, accessibilitySummary: voice.unlockPassed
-            )
-        case .unknown:
-            return LockScreenContent(
-                headline: voice.lockedHeadline, line: voice.unlockUnknown, symbol: .locked,
-                isLeadIn: false, accessibilitySummary: voice.unlockUnknown
-            )
-        case .released:
-            return LockScreenContent(
-                headline: voice.released, line: nil, symbol: .override, isLeadIn: false,
-                accessibilitySummary: voice.released
-            )
-        }
-    }
-}
-
-/// Accessibility-driven visual tuning for the lock screen.
-struct LockoutVisualConfiguration: Equatable {
-    /// When `false`, moves are replaced by short fades.
-    var animateBackground: Bool
-    /// When `true`, translucent panels switch to solid fills.
-    var usesSolidPanels: Bool
-
-    static func resolve(
-        reduceMotion: Bool,
-        reduceTransparency: Bool
-    ) -> LockoutVisualConfiguration {
-        LockoutVisualConfiguration(
-            animateBackground: !reduceMotion,
-            usesSolidPanels: reduceTransparency
-        )
-    }
-}
-
-/// The clock's numerals and day period, split so the period can sit small
-/// beside the numerals as in the prototype.
-enum LockClockText {
-    static func numerals(_ date: Date, locale: Locale = .autoupdatingCurrent) -> String {
-        var style = Date.FormatStyle.dateTime.hour(.defaultDigits(amPM: .omitted))
-            .minute(.twoDigits)
-        style.locale = locale
-        return date.formatted(style)
-    }
-
-    static func period(_ date: Date, locale: Locale = .autoupdatingCurrent) -> String? {
-        let template = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? ""
-        guard template.contains("a") else { return nil }
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.dateFormat = "a"
-        return formatter.string(from: date)
-    }
-}
-
 /// The lock, laid out like the prototype's `lock` phase: the clock centred
 /// in the sky, "That's the day." under it, the unlock line with the lock
 /// symbol, and one quiet text button on the ground, "Need to get back in?".
@@ -96,8 +11,12 @@ struct LockoutScreenView: View {
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.curfewBeat) private var stageBeat
     @AccessibilityFocusState private var clockFocused: Bool
+    @State private var panelContentHeight: CGFloat = 0
+    @State private var isUnlockHovered = false
+    @Namespace private var overrideGlass
 
     var scene: LockScene?
     /// The instant the scene is drawn for; the timeline's progress reads it.
@@ -105,8 +24,11 @@ struct LockoutScreenView: View {
     /// A still lock for the theme editor: its own clock and unlock, nothing
     /// pressable, nothing announced.
     var preview: RestScreenPreview?
+    /// Shared namespace connecting the clock seamlessly across Lockout,
+    /// Sunrise, and the ambient screen saver.
+    var clockNamespace: Namespace.ID?
+    var safeInsets: HorizonSceneLayout.Insets = .zero
 
-    /// The active voice: the chosen pack with the person's own words.
     private var voice: VoicePack {
         model.voice
     }
@@ -115,7 +37,6 @@ struct LockoutScreenView: View {
         preview?.now ?? model.currentTime
     }
 
-    /// The covering beat the lock draws: its restriction, lead-in and panel.
     private var beat: CurfewBeat {
         stageBeat ?? model.beat
     }
@@ -147,6 +68,19 @@ struct LockoutScreenView: View {
         preview == nil && beat.panel != .none
     }
 
+    private var restrictionStatus: RestRestrictionStatus {
+        preview.map { .lockedUntil($0.unlock) } ?? restriction
+    }
+
+    private var showsUnlockInStatus: Bool {
+        LockScreenContent.showsUnlockLineAtRest(
+            status: restrictionStatus,
+            isLeadIn: content.isLeadIn,
+            showsUnlockTimeAtRest: model.restAppearance.showsUnlockTimeAtRest,
+            isInteracting: false
+        )
+    }
+
     private var clockDesign: Font.Design {
         model.restAppearance.clockStyle.fontDesign
     }
@@ -162,143 +96,172 @@ struct LockoutScreenView: View {
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let layout = textLayout(in: size)
-            ZStack(alignment: .topLeading) {
-                textBlock(layout)
-                    .frame(width: layout.block.width, height: layout.block.height)
-                    .position(x: layout.block.midX, y: layout.block.midY)
-                if isCompact {
-                    let below = max(0, size.height - layout.block.maxY)
-                    ScrollView {
-                        panel
-                            .padding(.vertical, CurfewSpacing.xLarge)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
-                    .frame(width: size.width, height: below)
-                    .position(x: size.width / 2, y: layout.block.maxY + below / 2)
-                    .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 12)))
-                } else {
-                    supporting(width: size.width)
-                        .frame(width: size.width)
-                        .position(x: size.width / 2, y: layout.block.maxY + CurfewSpacing.xLarge)
-                        .opacity(wordsProgress)
-                    ground
-                        .position(x: size.width / 2, y: size.height * 0.85)
-                        .opacity(wordsProgress)
-                }
-            }
-            .frame(width: size.width, height: size.height)
-            .animation(.smooth(duration: reduceMotion ? 0.2 : 0.6), value: isCompact)
+            let preset = model.restAppearance.sceneLayout
+            let typeScale: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1.6 : 1.0
+            let frames = Self.sceneFrames(
+                in: size,
+                preset: preset,
+                compact: isCompact,
+                showsUnlockLine: showsUnlockInStatus,
+                clockStyle: model.restAppearance.clockStyle,
+                safeInsets: safeInsets,
+                dynamicTypeScale: typeScale
+            )
+            sceneLayer(frames: frames, size: size)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(content.accessibilitySummary)
         .accessibilityIdentifier("lockout-screen")
         .onAppear(perform: announce)
+        .onChange(of: content.isLeadIn) { wasLeadIn, isLeadIn in
+            guard preview == nil, !wasLeadIn, isLeadIn else { return }
+            CurfewAccessibilityAnnouncer.shared.announce(content.accessibilitySummary)
+        }
     }
 
-    // MARK: Clock and words
+    private func sceneLayer(frames: HorizonSceneFrames, size: CGSize) -> some View {
+        let fittedClock = Self.fittedClockSize(
+            for: now, in: size, preset: model.restAppearance.sceneLayout,
+            compact: isCompact, style: model.restAppearance.clockStyle
+        )
+        let leading = frames.effectivePreset != .centered
+        let headlineSize = HorizonOpticalMetrics.lockoutHeadlineSize(forClockSize: fittedClock)
+        let lockupGap = HorizonOpticalMetrics.displayToSubtitleGap(
+            clockSize: fittedClock, subtitleSize: headlineSize,
+            style: model.restAppearance.clockStyle
+        )
+        return ZStack(alignment: .topLeading) {
+            VStack(alignment: leading ? .leading : .center, spacing: lockupGap) {
+                HorizonClockView(
+                    date: now, design: clockDesign, baseFontSize: fittedClock,
+                    scale: 1.0, scaleAnchor: leading ? .leading : .center,
+                    progress: clockProgress,
+                    namespace: clockNamespace, reduceMotion: reduceMotion
+                )
+                .foregroundStyle(SundownPalette.warmWhite)
+                .accessibilityFocused($clockFocused)
 
-    private func textLayout(in size: CGSize) -> LockTextLayout {
-        LockTextLayout.resolve(
-            size: size,
-            content: LockTextContent(
-                clock: LockClockText.numerals(now),
-                period: LockClockText.period(now),
-                headline: content.headline, line: content.line
-            ),
-            compact: isCompact
+                statusCluster(leading: leading, clockSize: fittedClock)
+                    .opacity(wordsProgress)
+            }
+            .frame(
+                width: frames.hero.width, height: frames.hero.height,
+                alignment: leading ? .leading : .center
+            )
+            .position(x: frames.hero.midX, y: frames.hero.midY)
+
+            lowerLayer(frames: frames, leading: leading)
+        }
+        .frame(width: size.width, height: size.height)
+        .animation(
+            CurfewMotion.animation(.clockMorph, reduceMotion: reduceMotion), value: isCompact
+        )
+        .animation(
+            CurfewMotion.animation(.clockMorph, reduceMotion: reduceMotion),
+            value: model.restAppearance.sceneLayout
+        )
+        .animation(
+            CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion), value: beat.panel
         )
     }
 
-    /// The clock, headline and unlock line, each held to its slot so the
-    /// block's frame is exactly what is drawn.
-    private func textBlock(_ layout: LockTextLayout) -> some View {
-        VStack(spacing: 0) {
-            clock(layout)
-                .frame(height: layout.clockHeight)
-            Color.clear.frame(height: layout.clockGap)
+    @ViewBuilder
+    private func lowerLayer(frames: HorizonSceneFrames, leading: Bool) -> some View {
+        let trailing = frames.effectivePreset == .cornerAnchor
+            || frames.effectivePreset == .quietSplit
+        let align: Alignment = trailing ? .trailing : (leading ? .leading : .center)
+        if isCompact, frames.panel.height > 0 {
+            let panelAnchor: UnitPoint = trailing
+                ? .bottomTrailing : (leading ? .bottomLeading : .bottom)
+            LockoutPanelContainer(
+                panel: panel,
+                size: frames.panel,
+                panelKey: beat.panel,
+                measuredHeight: $panelContentHeight
+            )
+            .position(x: frames.panel.midX, y: frames.panel.midY)
+            .transition(
+                reduceMotion
+                    ? .opacity
+                    : .scale(scale: 0.94, anchor: panelAnchor).combined(with: .opacity)
+            )
+        } else if frames.footer.height > 0 {
+            GlassEffectContainer(spacing: CurfewSpacing.xLarge) {
+                ground(leading: align == .leading)
+                    .frame(
+                        width: frames.footer.width, height: frames.footer.height,
+                        alignment: align
+                    )
+                    .position(x: frames.footer.midX, y: frames.footer.midY)
+                    .opacity(wordsProgress)
+            }
+        }
+    }
+
+    private func statusCluster(leading: Bool, clockSize: CGFloat) -> some View {
+        let headlineSize = HorizonOpticalMetrics.lockoutHeadlineSize(forClockSize: clockSize)
+        return VStack(alignment: leading ? .leading : .center, spacing: CurfewSpacing.xSmall) {
             Text(content.headline)
-                .font(.system(size: layout.headlineSize, weight: .semibold, design: .rounded))
+                .sundownFont(.headline, size: headlineSize)
                 .lineLimit(1)
-                .minimumScaleFactor(0.4)
+                .minimumScaleFactor(0.5)
                 .contentTransition(.opacity)
-                .frame(height: layout.headlineHeight)
-                .opacity(wordsProgress)
-            if layout.lineHeight > 0, let line = content.line {
-                Color.clear.frame(height: layout.lineGap)
+            if showsUnlockInStatus, let line = content.line, !isCompact {
                 Label {
                     Text(line)
                 } icon: {
                     content.symbol.image
+                        .font(.system(size: 12, weight: .medium))
                 }
-                .font(.system(size: layout.lineSize, weight: .medium))
+                .sundownFont(.body, size: 14)
+                .foregroundStyle(SundownPalette.supportingText)
                 .lineLimit(1)
-                .minimumScaleFactor(0.4)
-                .contentTransition(.opacity)
-                .frame(height: layout.lineHeight)
-                .opacity(wordsProgress)
+                .minimumScaleFactor(0.6)
+                .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion, offsetY: 4))
                 .accessibilityIdentifier("lockout-unlock-line")
             }
-        }
-        .frame(width: layout.block.width)
-        .foregroundStyle(SundownPalette.warmWhite)
-        .animation(.easeInOut(duration: 0.6), value: content.headline)
-    }
-
-    private func clock(_ layout: LockTextLayout) -> some View {
-        let numerals = LockClockText.numerals(now)
-        var text = Text(numerals)
-            .font(.system(size: layout.clockSize, weight: .semibold, design: clockDesign))
-        if let period = LockClockText.period(now) {
-            text = text + Text(" ") + Text(period)
-                .font(.system(
-                    size: layout.clockSize * 0.28, weight: .semibold, design: clockDesign
-                ))
-                .foregroundStyle(SundownPalette.warmWhite.opacity(0.85))
-        }
-        return text
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.4)
-            .contentTransition(.numericText())
-            .scaleEffect(0.9 + 0.1 * clockProgress)
-            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: numerals)
-            .accessibilityLabel(now.formatted(date: .omitted, time: .shortened))
-            .accessibilityAddTraits(.isStaticText)
-            .accessibilityFocused($clockFocused)
-            .accessibilityIdentifier("rest-clock")
-    }
-
-    /// Any shutdown notice, under the block. The person's own words are the
-    /// headline itself.
-    private func supporting(width: CGFloat) -> some View {
-        let size = max(13, width * 0.014)
-        return VStack(spacing: CurfewSpacing.small) {
-            if preview == nil, let shutdown = model.shutdownStatusLine {
+            if !isCompact, preview == nil, let shutdown = model.shutdownStatusLine {
                 Text(shutdown)
+                    .sundownFont(.body, size: 13)
+                    .foregroundStyle(SundownPalette.supportingText)
             }
         }
-        .font(.system(size: size))
-        .foregroundStyle(SundownPalette.supportingText)
+        .foregroundStyle(SundownPalette.warmWhite)
+        .multilineTextAlignment(leading ? .leading : .center)
+        .animation(
+            CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+            value: showsUnlockInStatus
+        )
+        .animation(
+            CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+            value: content.headline
+        )
     }
+}
 
+extension LockoutScreenView {
     // MARK: Ground
 
-    private var ground: some View {
-        HStack(spacing: CurfewSpacing.xLarge) {
+    private func ground(leading: Bool) -> some View {
+        HStack(spacing: CurfewSpacing.large) {
             if preview != nil {
-                QuietLockButton(title: voice.overrideEntry, symbol: .override) {}
+                QuietLockButton(
+                    title: voice.overrideEntry, symbol: .override,
+                    glassID: "override-dialog", glassNamespace: overrideGlass
+                ) {}
                     .allowsHitTesting(false)
             } else if beat.scene.isCurfew {
                 if model.overridesRemaining == 0 {
                     Text(voice.noOverridesLeft)
                         .foregroundStyle(SundownPalette.supportingText)
                 } else {
-                    QuietLockButton(title: voice.overrideEntry, symbol: .override) {
+                    QuietLockButton(
+                        title: voice.overrideEntry, symbol: .override,
+                        glassID: "override-dialog", glassNamespace: overrideGlass
+                    ) {
                         model.beginOverrideRequest()
                     }
+                    .onHover { isUnlockHovered = $0 }
                     .accessibilityIdentifier("override-entry")
                 }
             }
@@ -307,15 +270,58 @@ struct LockoutScreenView: View {
             }
         }
         .font(.system(size: 15, weight: .medium))
+        .overlay(alignment: leading ? .trailing : .leading) {
+            hoveredUnlockLine(leading: leading)
+        }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: isUnlockHovered
+        )
+    }
+
+    /// The unlock time beside the controls while the pointer is on Unlock Mac.
+    /// It hangs off their edge and takes no room in the row: making room for it
+    /// slid the button out from under the pointer, and the click was lost.
+    @ViewBuilder
+    private func hoveredUnlockLine(leading: Bool) -> some View {
+        if !showsUnlockInStatus, isUnlockHovered, let line = content.line {
+            Label {
+                Text(line)
+            } icon: {
+                content.symbol.image
+                    .font(.system(size: 11, weight: .medium))
+            }
+            .sundownFont(.body, size: 13)
+            .foregroundStyle(SundownPalette.supportingText)
+            .lineLimit(1)
+            .fixedSize()
+            .accessibilityIdentifier("lockout-hover-unlock-line")
+            .padding(leading ? .leading : .trailing, CurfewSpacing.large)
+            // No width of its own, so the text grows away from the controls.
+            .frame(width: 0, alignment: leading ? .leading : .trailing)
+            .allowsHitTesting(false)
+            .transition(
+                reduceMotion
+                    ? .opacity
+                    : .opacity.combined(with: .move(edge: leading ? .leading : .trailing))
+            )
+        }
     }
 
     @ViewBuilder
     private var panel: some View {
         switch beat.panel {
         case .overrideComposer:
-            OverrideComposer()
+            OverrideComposer(
+                unlockLine: content.line,
+                glassID: "override-dialog",
+                glassNamespace: overrideGlass,
+                appliesPanelSurface: false
+            )
         case .eveningReflection:
-            EveningReflectionCard(usesSolidPanels: reduceTransparency)
+            EveningReflectionCard(
+                usesSolidPanels: reduceTransparency, appliesPanelSurface: false
+            )
         case .none:
             EmptyView()
         }
@@ -323,7 +329,7 @@ struct LockoutScreenView: View {
 
     private func announce() {
         guard preview == nil, beat.scene.isCurfew else { return }
-        AccessibilityNotification.Announcement(content.accessibilitySummary).post()
+        CurfewAccessibilityAnnouncer.shared.announce(content.accessibilitySummary)
         clockFocused = Self.clockTakesFocus(
             closeOutPending: beat.restContent == .evening,
             composerVisible: beat.panel == .overrideComposer
@@ -338,62 +344,35 @@ struct LockoutScreenView: View {
     }
 }
 
-/// The surface under panels that float over the sky or the desktop: system
-/// glass tinted toward night so warm white text reads over any wallpaper,
-/// a solid night panel under Reduce Transparency, and an outline under
-/// Increase Contrast.
-struct NightPanelSurface: ViewModifier {
-    var cornerRadius = CurfewRadius.panel
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.horizonPalette) private var palette
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        let fill = HorizonGlassLook.solidFill(palette)
-        Group {
-            if reduceTransparency {
-                content.background(fill.opacity(0.94), in: shape)
-            } else {
-                // The glass sits behind the panel rather than around it, so
-                // a click still reaches the close-out's text field and gives
-                // it keyboard focus.
-                content.background {
-                    Color.clear.glassEffect(.regular.tint(fill.opacity(0.55)), in: shape)
-                }
-            }
-        }
-        .overlay {
-            if contrast == .increased {
-                shape.stroke(HorizonGlassLook.outline, lineWidth: 1)
-            }
-        }
-    }
-}
-
-extension View {
-    func nightPanel(cornerRadius: CGFloat = CurfewRadius.panel) -> some View {
-        modifier(NightPanelSurface(cornerRadius: cornerRadius))
-    }
-}
-
-/// The lock's one kind of secondary control: quiet text over the ground, led
-/// by a symbol. Not glass; it does not compete with the clock.
-struct QuietLockButton: View {
-    let title: String
-    let symbol: HorizonSymbol
-    let action: () -> Void
+/// Hosts the evening close-out or override dialog outside
+/// `GlassEffectContainer`, keeping `.nightPanel()` outside `ScrollView` so
+/// macOS 27.2 composites Liquid Glass behind the form instead of over it.
+private struct LockoutPanelContainer<Panel: View>: View {
+    let panel: Panel
+    let size: CGRect
+    let panelKey: BeatPanel
+    @Binding var measuredHeight: CGFloat
 
     var body: some View {
-        Button(action: action) {
-            Label {
-                Text(title)
-            } icon: {
-                symbol.image
-            }
+        let shape = RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
+        let fittedHeight = measuredHeight > 0 ? min(measuredHeight, size.height) : size.height
+        ScrollView {
+            panel
+                .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    measuredHeight = height
+                }
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(SundownPalette.warmWhite.opacity(0.78))
-        .contentShape(Rectangle())
+        .defaultScrollAnchor(.top)
+        .scrollIndicators(.never)
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(width: size.width, height: fittedHeight)
+        .clipShape(shape)
+        .nightPanel()
+        .onChange(of: panelKey) {
+            measuredHeight = 0
+        }
     }
 }

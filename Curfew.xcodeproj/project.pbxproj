@@ -13,6 +13,8 @@
 		C0FE00000000000000000111 /* CurfewKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000101 /* CurfewKit */; };
 		C0FE00000000000000000112 /* CurfewKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000102 /* CurfewKit */; };
 		C0FE00000000000000000113 /* CurfewKit in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000103 /* CurfewKit */; };
+		C0FE00000000000000000118 /* CurfewAtmosphere in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000108 /* CurfewAtmosphere */; };
+		C0FE00000000000000000119 /* CurfewAtmosphere in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000109 /* CurfewAtmosphere */; };
 		C0FE00000000000000000114 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = C0FE00000000000000000105 /* Sparkle */; };
 		CF5A00000000000000000006 = { isa = PBXBuildFile; fileRef = CF5A00000000000000000003; };
 		CF5A00000000000000000007 = { isa = PBXBuildFile; fileRef = CF5A00000000000000000002; };
@@ -136,9 +138,11 @@
 				CurfewWidget.entitlements,
 				CurfewWidget.swift,
 				CurfewWidgetEntry.swift,
+				CurfewWidgetIntents.swift,
 				CurfewWidgetProvider.swift,
 				CurfewWidgetView.swift,
 				Info.plist,
+				Resources/PrivacyInfo.xcprivacy,
 			);
 			target = 9BD3FB902F4D4587007B2E95 /* CurfewTests */;
 		};
@@ -198,6 +202,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C0FE00000000000000000113 /* CurfewKit in Frameworks */,
+				C0FE00000000000000000119 /* CurfewAtmosphere in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -213,6 +218,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C0FE00000000000000000112 /* CurfewKit in Frameworks */,
+				C0FE00000000000000000118 /* CurfewAtmosphere in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -342,6 +348,7 @@
 			name = CurfewTests;
 			packageProductDependencies = (
 				C0FE00000000000000000103 /* CurfewKit */,
+				C0FE00000000000000000109 /* CurfewAtmosphere */,
 			);
 			productName = CurfewTests;
 			productReference = 9BD3FB912F4D4587007B2E95 /* CurfewTests.xctest */;
@@ -386,6 +393,7 @@
 			name = CurfewWidget;
 			packageProductDependencies = (
 				C0FE00000000000000000102 /* CurfewKit */,
+				C0FE00000000000000000108 /* CurfewAtmosphere */,
 			);
 			productName = CurfewWidget;
 			productReference = C0FE00000000000000000004 /* CurfewWidget.appex */;
@@ -453,7 +461,7 @@
 			repositoryURL = "https://github.com/TheHypertextStudio/curfew-protocols.git";
 			requirement = {
 				kind = revision;
-				revision = f146e2aaf1aa847a22061a9b90e69764c7f92240;
+				revision = 3732ddf176ea52d95ab0039d67d90efedb9c2c72;
 			};
 		};
 		C0FE00000000000000000104 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
@@ -497,6 +505,14 @@
 		C0FE00000000000000000103 /* CurfewKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = CurfewKit;
+		};
+		C0FE00000000000000000108 /* CurfewAtmosphere */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CurfewAtmosphere;
+		};
+		C0FE00000000000000000109 /* CurfewAtmosphere */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CurfewAtmosphere;
 		};
 		C0FE00000000000000000105 /* Sparkle */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -796,6 +812,7 @@
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "Curfew reads today's calendar events to show meetings on the lockout screen and warn you when a meeting overlaps your scheduled lockout. Curfew never edits your calendar.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Curfew analyses camera frames on this Mac to detect a human shape and estimate your presence. It does not identify people, save images, or send frames elsewhere. You must enable this in Settings.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 Hypertext Studio. MIT licensed.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Curfew uses your local network to unlock your other devices when the internet is down.";
 				INFOPLIST_KEY_SUFeedURL = "$(CURFEW_APPCAST_URL)";
 				INFOPLIST_KEY_SUPublicEDKey = "/nTixzbNLaV9ZMpWlLHn6E03k4FDhWp+rolbmGAV8Is=";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -811,6 +828,7 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
 				WRAPPER_NAME = "Curfew Dev.app";
 			};
@@ -825,7 +843,6 @@
 				CODE_SIGN_ENTITLEMENTS = "Curfew/Curfew-Release.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURFEW_BROWSER_EXTENSION_ID = "";
 				CURFEW_DAEMON_PLIST_NAME = studio.hypertext.curfew.daemon.plist;
 				CURFEW_DOCKET_CALLBACK_SCHEME = studio.hypertext.curfew;
 				CURFEW_LICENSE_SCHEME = curfew;
@@ -846,6 +863,7 @@
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "Curfew reads today's calendar events to show meetings on the lockout screen and warn you when a meeting overlaps your scheduled lockout. Curfew never edits your calendar.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Curfew analyses camera frames on this Mac to detect a human shape and estimate your presence. It does not identify people, save images, or send frames elsewhere. You must enable this in Settings.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 Hypertext Studio. MIT licensed.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Curfew uses your local network to unlock your other devices when the internet is down.";
 				INFOPLIST_KEY_SUFeedURL = "$(CURFEW_APPCAST_URL)";
 				INFOPLIST_KEY_SUPublicEDKey = REPLACE_WITH_SPARKLE_PUBLIC_ED_KEY;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -863,6 +881,7 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -884,6 +903,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Curfew Dev.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Curfew";
 			};
@@ -905,6 +925,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Curfew.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Curfew";
 			};
@@ -925,6 +946,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
 				TEST_TARGET_NAME = Curfew;
 			};
@@ -944,6 +966,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
 				TEST_TARGET_NAME = Curfew;
 			};
@@ -976,7 +999,8 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
@@ -1009,7 +1033,8 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};
@@ -1031,6 +1056,9 @@
 				CURFEW_SAVER_BUILD_VERSION = 1;
 				CURRENT_PROJECT_VERSION = 1;
 				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -1057,6 +1085,9 @@
 				CURFEW_SAVER_BUILD_VERSION = 1;
 				CURRENT_PROJECT_VERSION = 1;
 				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;

@@ -133,6 +133,9 @@ nonisolated struct TaskBrowserEnforcementViewModel: Equatable, Sendable {
             return "Last seen just now"
         }
         let minutes = elapsed / 60
-        return "Last seen \(minutes) minute\(minutes == 1 ? "" : "s") ago"
+        return String(
+            localized: "Last seen \(minutes) minute(s) ago",
+            comment: "Relative elapsed minutes since last heartbeat."
+        )
     }
 }

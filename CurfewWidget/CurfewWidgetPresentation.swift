@@ -1,0 +1,330 @@
+import CurfewAtmosphere
+import CurfewKit
+import SwiftUI
+import WidgetKit
+
+/// Per-widget sky palette choice stored by Edit Widget configuration.
+enum CurfewWidgetPaletteChoice: String, CaseIterable, Sendable {
+    case matchApp
+    case sundown
+    case warmAmber
+    case coolTwilight
+
+    func resolvedPalette(
+        appPalette: RestAppearancePreferences.Palette
+    ) -> RestAppearancePreferences.Palette {
+        switch self {
+        case .matchApp: appPalette
+        case .sundown: .sundown
+        case .warmAmber: .warmAmber
+        case .coolTwilight: .coolTwilight
+        }
+    }
+}
+
+/// What the widget says for one moment, free of WidgetKit so it can be
+/// tested and rendered anywhere.
+struct CurfewWidgetPresentation: Equatable {
+    enum Phase: String {
+        case working
+        case warning
+        case locked
+        case released
+        case dayOff = "day_off"
+    }
+
+    let phase: Phase
+    /// Big rounded numerals: "2:30" before curfew, otherwise a short word.
+    let headline: String
+    /// Whether the headline is a countdown (numerals) or words.
+    let headlineIsCountdown: Bool
+    /// "until curfew at 6:00 PM", "Unlocks at 7:00 AM", "No curfew today."
+    let line: String
+    /// Height of the sun above the horizon, 0 (at the line) to 1. `nil`
+    /// hides the sun entirely, as it does while this Mac is locked.
+    let sunHeight: Double?
+    /// One sentence VoiceOver reads for the whole widget.
+    let accessibilityLabel: String
+    /// Live countdown interval rendered by WidgetKit when the countdown is
+    /// actively running; `nil` falls back to the static `headline` string.
+    let liveCountdownRange: ClosedRange<Date>?
+    /// True when an hours-based countdown is paused while the user is idle.
+    let isPaused: Bool
+    /// Sky palette mirrored from Settings.
+    let palette: RestAppearancePreferences.Palette
+    /// SF Symbol shown beside the ground status line.
+    let statusSymbol: String
+    /// Visual sky mood derived from phase, sun height, and pause state.
+    let skyMood: CurfewWidgetSkyMood
+    /// Instant this entry represents, used for tonight's real moon phase.
+    let date: Date
+
+    /// Shows the compact "More time" action only on Medium widgets during an
+    /// active (non-paused) warning window.
+    func showsMoreTimeAction(isMedium: Bool) -> Bool {
+        isMedium && phase == .warning && !isPaused
+    }
+
+    /// The day the sun's height is measured against when the waking day's
+    /// length is unknown.
+    static let dayLengthMinutes = 8 * 60
+
+    init(
+        phase rawPhase: String,
+        minutesRemaining: Int,
+        lockDate: Date?,
+        unlockDate: Date?,
+        dayMinutes: Int = dayLengthMinutes,
+        countdownRange: Range<Date>? = nil,
+        isCountdownPaused: Bool = false,
+        palette: RestAppearancePreferences.Palette = .sundown,
+        date: Date = Date(),
+        locale: Locale = .autoupdatingCurrent,
+        timeFormatter: ((Date) -> String)? = nil
+    ) {
+        let phase = Phase(rawValue: rawPhase) ?? .working
+        self.phase = phase
+        self.isPaused = isCountdownPaused
+        self.palette = palette
+        self.date = date
+
+        let formatTime: (Date) -> String = timeFormatter ?? {
+            VoicePack.time($0, locale: locale)
+        }
+        let resolved = Self.resolve(Input(
+            phase: phase,
+            minutesRemaining: minutesRemaining,
+            formattedLock: lockDate.map(formatTime),
+            formattedUnlock: unlockDate.map(formatTime),
+            dayMinutes: dayMinutes,
+            countdownRange: countdownRange,
+            isCountdownPaused: isCountdownPaused,
+            locale: locale
+        ))
+        self.headline = resolved.headline
+        self.headlineIsCountdown = resolved.headlineIsCountdown
+        self.line = resolved.line
+        self.sunHeight = resolved.sunHeight
+        self.accessibilityLabel = resolved.accessibilityLabel
+        self.liveCountdownRange = resolved.liveCountdownRange
+        self.statusSymbol = resolved.statusSymbol
+        self.skyMood = CurfewWidgetSkyMood(
+            phase: phase, sunHeight: resolved.sunHeight, isPaused: isCountdownPaused
+        )
+    }
+
+    private struct Input {
+        let phase: Phase
+        let minutesRemaining: Int
+        let formattedLock: String?
+        let formattedUnlock: String?
+        let dayMinutes: Int
+        let countdownRange: Range<Date>?
+        let isCountdownPaused: Bool
+        let locale: Locale
+    }
+
+    private struct Resolved {
+        let headline: String
+        let headlineIsCountdown: Bool
+        let line: String
+        let sunHeight: Double?
+        let accessibilityLabel: String
+        let liveCountdownRange: ClosedRange<Date>?
+        let statusSymbol: String
+    }
+
+    private static func resolve(_ input: Input) -> Resolved {
+        switch input.phase {
+        case .working, .warning: resolveActive(input)
+        case .locked: resolveLocked(input)
+        case .released: resolveReleased(input)
+        case .dayOff: resolveDayOff(input)
+        }
+    }
+
+    private static func resolveActive(_ input: Input) -> Resolved {
+        let locale = input.locale
+        let minutes = max(0, input.minutesRemaining)
+        let line = input.formattedLock.map {
+            CurfewWidgetStrings.string(
+                "until curfew at \($0)",
+                locale: locale,
+                comment: "Widget status line naming today's curfew time."
+            )
+        } ?? CurfewWidgetStrings.string(
+            "until curfew",
+            locale: locale,
+            comment: "Widget status line when curfew clock time is unavailable."
+        )
+        let candidate = input.isCountdownPaused ? nil : input.countdownRange
+        let liveRange = candidate.flatMap {
+            $0.lowerBound < $0.upperBound ? $0.lowerBound ... $0.upperBound : nil
+        }
+        let duration = spokenDuration(minutes: minutes, locale: locale)
+        return Resolved(
+            headline: countdown(minutes: minutes, locale: locale),
+            headlineIsCountdown: true,
+            line: line,
+            sunHeight: min(1, Double(minutes) / Double(max(1, input.dayMinutes))),
+            accessibilityLabel: CurfewWidgetStrings.string(
+                "\(duration) \(line).",
+                locale: locale,
+                comment: "Widget VoiceOver announcement combining remaining duration and curfew line."
+            ),
+            liveCountdownRange: liveRange,
+            statusSymbol: input.isCountdownPaused ? "pause.circle" : "sunset"
+        )
+    }
+
+    private static func resolveLocked(_ input: Input) -> Resolved {
+        let locale = input.locale
+        let line = input.formattedUnlock.map {
+            CurfewWidgetStrings.string(
+                "Unlocks at \($0)",
+                locale: locale,
+                comment: "Widget status line naming morning unlock time."
+            )
+        } ?? VoicePack.standard.menuLocked
+        return Resolved(
+            headline: CurfewWidgetStrings.string(
+                "Still up, are we?",
+                locale: locale,
+                comment: "Widget headline while the Mac is locked."
+            ),
+            headlineIsCountdown: false,
+            line: line,
+            sunHeight: nil,
+            accessibilityLabel: CurfewWidgetStrings.string(
+                "Locked. \(line).",
+                locale: locale,
+                comment: "Widget VoiceOver announcement while locked."
+            ),
+            liveCountdownRange: nil,
+            statusSymbol: input.formattedUnlock == nil ? "moon.stars" : "sunrise"
+        )
+    }
+
+    private static func resolveReleased(_ input: Input) -> Resolved {
+        let locale = input.locale
+        let line = input.formattedUnlock.map {
+            CurfewWidgetStrings.string(
+                "Until \($0)",
+                locale: locale,
+                comment: "Widget status line naming when a release ends."
+            )
+        } ?? CurfewWidgetStrings.string(
+            "No curfew tonight.",
+            locale: locale,
+            comment: "Widget status line when released with no curfew tonight."
+        )
+        return Resolved(
+            headline: CurfewWidgetStrings.string(
+                "Unlocked",
+                locale: locale,
+                comment: "Widget headline while released past curfew."
+            ),
+            headlineIsCountdown: false,
+            line: line,
+            sunHeight: 1,
+            accessibilityLabel: CurfewWidgetStrings.string(
+                "Unlocked. \(line).",
+                locale: locale,
+                comment: "Widget VoiceOver announcement while released."
+            ),
+            liveCountdownRange: nil,
+            statusSymbol: "lock.open"
+        )
+    }
+
+    private static func resolveDayOff(_ input: Input) -> Resolved {
+        Resolved(
+            headline: CopyDeck.Phase.dayOff,
+            headlineIsCountdown: false,
+            line: VoicePack.standard.noCurfewToday,
+            sunHeight: 1,
+            accessibilityLabel: CurfewWidgetStrings.string(
+                "Day off. No curfew today.",
+                locale: input.locale,
+                comment: "Widget VoiceOver announcement on a day off."
+            ),
+            liveCountdownRange: nil,
+            statusSymbol: "sun.max"
+        )
+    }
+
+    /// Hours and minutes as the app shows them: "2:30", "0:05".
+    static func countdown(minutes: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        let clamped = max(0, minutes)
+        let hoursPart = (clamped / 60).formatted(.number.grouping(.never).locale(locale))
+        let minutesPart = (clamped % 60).formatted(
+            .number.grouping(.never).precision(.integerLength(2)).locale(locale)
+        )
+        return "\(hoursPart):\(minutesPart)"
+    }
+
+    static func spokenDuration(minutes: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        let clamped = max(0, minutes)
+        if clamped == 0 {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.locale = locale
+            let formatter = DateComponentsFormatter()
+            formatter.calendar = calendar
+            formatter.unitsStyle = .full
+            formatter.allowedUnits = [.minute]
+            return formatter.string(from: 0) ?? Duration.seconds(0).formatted(
+                .units(allowed: [.minutes], width: .wide).locale(locale)
+            )
+        }
+        return VoicePack.spokenDuration(TimeInterval(clamped * 60), locale: locale)
+            .replacingOccurrences(of: ", ", with: " ")
+    }
+}
+
+/// What the Control Center control renders for one moment, kept free of
+/// WidgetKit so unit tests can cover every phase and live-countdown gate.
+struct CurfewControlPresentation: Equatable {
+    let label: String
+    let symbolName: String
+    let liveCountdownRange: ClosedRange<Date>?
+
+    init(
+        phase: String,
+        minutesRemaining: Int,
+        countdownRange: Range<Date>?,
+        isCountdownPaused: Bool,
+        locale: Locale = .autoupdatingCurrent
+    ) {
+        switch phase {
+        case "locked":
+            self.label = VoicePack.standard.menuLocked
+            self.symbolName = "lock.fill"
+            self.liveCountdownRange = nil
+        case "released":
+            self.label = CurfewWidgetStrings.string(
+                "Unlocked",
+                locale: locale,
+                comment: "Control Center label while released past curfew."
+            )
+            self.symbolName = "lock.open"
+            self.liveCountdownRange = nil
+        case "day_off":
+            self.label = CopyDeck.Phase.dayOff
+            self.symbolName = "sun.max"
+            self.liveCountdownRange = nil
+        default:
+            self.label = CurfewWidgetPresentation.countdown(
+                minutes: minutesRemaining,
+                locale: locale
+            )
+            self.symbolName = "sun.horizon"
+            if !isCountdownPaused,
+               let range = countdownRange,
+               range.lowerBound < range.upperBound {
+                self.liveCountdownRange = range.lowerBound ... range.upperBound
+            } else {
+                self.liveCountdownRange = nil
+            }
+        }
+    }
+}

@@ -15,12 +15,9 @@ test('policies identify the operator, official contact, notice, and history', as
     assert.match(policy, /mailto:legal@hypertext\.studio/);
     assert.match(policy, /1810 East Sahara Avenue STE75246/);
     assert.match(policy, /href="\/legal\/history"/);
-    assert.match(
-      policy,
-      ['privacy', 'retention'].includes(name) ? /November 16, 2026/ : /October 14, 2026/,
-    );
+    assert.match(policy, /December 28, 2026/);
   }
-  assert.match(await content('terms'), /November 13, 2026/);
+  assert.match(await content('terms'), /December 28, 2026/);
 });
 
 test('terms preserve purchases, open-source rights, and mandatory consumer rights', async () => {
@@ -64,20 +61,22 @@ test('native history routes preserve all prior documents', async () => {
   );
   assert.match(index, /Experience/);
   for (const name of ['privacy', 'terms', 'refund', 'retention']) {
-    const page = await readFile(
-      new URL(`../../src/pages/legal/history/2026-10-13/${name}.astro`, import.meta.url),
-      'utf8',
-    );
-    assert.match(page, /content\/legal-history/);
-    assert.ok(
-      (
-        await readFile(
-          new URL(`../../src/content/legal-history/2026-10-13/${name}.html`, import.meta.url),
-          'utf8',
-        )
-      ).length > 500,
-    );
-    assert.match(index, new RegExp(`/legal/history/2026-10-13/${name}`));
+    for (const version of ['2026-10-13', '2026-11-16']) {
+      const page = await readFile(
+        new URL(`../../src/pages/legal/history/${version}/${name}.astro`, import.meta.url),
+        'utf8',
+      );
+      assert.match(page, /content\/legal-history/);
+      assert.ok(
+        (
+          await readFile(
+            new URL(`../../src/content/legal-history/${version}/${name}.html`, import.meta.url),
+            'utf8',
+          )
+        ).length > 500,
+      );
+      assert.match(index, new RegExp(`/legal/history/${version}/${name}`));
+    }
   }
 });
 
@@ -161,8 +160,11 @@ test('current policy headings group their readable publication metadata', async 
     assert.ok(header, `${name} has a grouped policy header`);
     assert.match(header, /<h1>/);
     assert.match(header, /class="policy-meta"/);
-    const effective = ['privacy', 'retention'].includes(name) ? '2026-11-16' : '2026-10-14';
-    assert.equal((header.match(new RegExp(`datetime="${effective}"`, 'g')) ?? []).length, 1);
+    const effective = '2026-12-28';
+    assert.equal(
+      (header.match(new RegExp(`datetime="${effective}"`, 'g')) ?? []).length,
+      name === 'terms' ? 2 : 1,
+    );
     assert.match(header, /href="\/legal\/history"/);
     assert.doesNotMatch(header.match(/class="privacy-lede">.*?<\/p>/)?.[0] ?? '', /Published/);
   }

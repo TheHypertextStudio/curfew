@@ -3,16 +3,16 @@ import Foundation
 /// Checks a saved local goal without applying an obsolete asynchronous result.
 @MainActor
 public final class CommitmentTimeGoalService {
-    public enum ServiceError: Error, Equatable {
+    public enum ServiceError: Error, Equatable, Sendable {
         case missing
         case changed
     }
 
-    public enum ResultStatus: Equatable {
+    public enum ResultStatus: Equatable, Sendable {
         case pending, satisfied, unavailable
     }
 
-    public struct PreparedResult: Equatable {
+    public struct PreparedResult: Equatable, Sendable {
         public let occurrenceID: UUID
         public let conditionID: UUID
         public let revision: Int

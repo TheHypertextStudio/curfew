@@ -76,6 +76,10 @@ public struct ProtectedWorkPolicy: Codable, Equatable, Sendable {
     /// file a claim.
     public var acceptsAgentClaims: Bool
 
+    /// Mirrors `CurfewSettings.autoShutdownEnabled` so the root daemon honors
+    /// the user's opt-in shutdown setting instead of powering off by default.
+    public var autoShutdownEnabled: Bool
+
     /// Longest a destructive action may be postponed while a claim is live,
     /// measured from the moment that action first came due. Clamped to
     /// `1 ... deferralCeilingMinutes`.
@@ -91,6 +95,7 @@ public struct ProtectedWorkPolicy: Codable, Equatable, Sendable {
         case deferringProcessNames
         case defersForRemoteSessions
         case acceptsAgentClaims
+        case autoShutdownEnabled
         case maximumDeferralMinutes
         case defaultLeaseMinutes
     }
@@ -104,6 +109,7 @@ public struct ProtectedWorkPolicy: Codable, Equatable, Sendable {
         deferringProcessNames: [String] = ProtectedWorkPolicy.defaultDeferringProcessNames,
         defersForRemoteSessions: Bool = true,
         acceptsAgentClaims: Bool,
+        autoShutdownEnabled: Bool = false,
         maximumDeferralMinutes: Int,
         defaultLeaseMinutes: Int
     ) {
@@ -112,6 +118,7 @@ public struct ProtectedWorkPolicy: Codable, Equatable, Sendable {
         self.deferringProcessNames = deferringProcessNames
         self.defersForRemoteSessions = defersForRemoteSessions
         self.acceptsAgentClaims = acceptsAgentClaims
+        self.autoShutdownEnabled = autoShutdownEnabled
         self.maximumDeferralMinutes = Self.clampDeferral(maximumDeferralMinutes)
         self.defaultLeaseMinutes = Self.clampLease(defaultLeaseMinutes)
     }
@@ -141,6 +148,10 @@ public struct ProtectedWorkPolicy: Codable, Equatable, Sendable {
             Bool.self,
             forKey: .acceptsAgentClaims
         ) ?? fallback.acceptsAgentClaims
+        self.autoShutdownEnabled = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .autoShutdownEnabled
+        ) ?? fallback.autoShutdownEnabled
         self.maximumDeferralMinutes = try Self.clampDeferral(
             container.decodeIfPresent(Int.self, forKey: .maximumDeferralMinutes)
                 ?? fallback.maximumDeferralMinutes
@@ -260,6 +271,7 @@ public struct ProtectedWorkPolicy: Codable, Equatable, Sendable {
         deferringProcessNames: defaultDeferringProcessNames,
         defersForRemoteSessions: true,
         acceptsAgentClaims: true,
+        autoShutdownEnabled: false,
         maximumDeferralMinutes: 30,
         defaultLeaseMinutes: 10
     )

@@ -1,14 +1,20 @@
 import type { BrowserDestinationScope, BrowserPolicySnapshot } from './protocol';
 
+export interface DynamicRuleAction {
+  type: 'allow' | 'block';
+}
+
+export interface DynamicRuleCondition {
+  regexFilter: string;
+  isUrlFilterCaseSensitive: true;
+  resourceTypes: ['main_frame'];
+}
+
 export interface DynamicRule {
   id: number;
   priority: number;
-  action: { type: 'allow' | 'block' };
-  condition: {
-    regexFilter: string;
-    isUrlFilterCaseSensitive: true;
-    resourceTypes: ['main_frame'];
-  };
+  action: DynamicRuleAction;
+  condition: DynamicRuleCondition;
 }
 
 const blockRule: DynamicRule = {
@@ -35,25 +41,6 @@ const breakRule: DynamicRule = {
 
 export function buildFailClosedRules(): DynamicRule[] {
   return [blockRule];
-}
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function scopeKey(scope: BrowserDestinationScope): string {
-  return `${scope.kind}\u0000${scope.origin}\u0000${scope.kind === 'path_prefix' ? scope.path : ''}`;
-}
-
-function scopeRegex(scope: BrowserDestinationScope): string {
-  const origin = escapeRegex(scope.origin);
-  if (scope.kind === 'origin' || scope.path === '/') {
-    return `^${origin}(/|$)`;
-  }
-  if (scope.path.endsWith('/')) {
-    return `^${origin}${escapeRegex(scope.path)}`;
-  }
-  return `^${origin}${escapeRegex(scope.path)}(/|[?#]|$)`;
 }
 
 /**
@@ -153,4 +140,23 @@ export function buildDynamicRules(
     })),
   );
   return rules;
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function scopeKey(scope: BrowserDestinationScope): string {
+  return `${scope.kind}\u0000${scope.origin}\u0000${scope.kind === 'path_prefix' ? scope.path : ''}`;
+}
+
+function scopeRegex(scope: BrowserDestinationScope): string {
+  const origin = escapeRegex(scope.origin);
+  if (scope.kind === 'origin' || scope.path === '/') {
+    return `^${origin}(/|$)`;
+  }
+  if (scope.path.endsWith('/')) {
+    return `^${origin}${escapeRegex(scope.path)}`;
+  }
+  return `^${origin}${escapeRegex(scope.path)}(/|[?#]|$)`;
 }

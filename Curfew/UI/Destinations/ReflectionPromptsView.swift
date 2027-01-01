@@ -172,7 +172,7 @@ struct ReflectionPromptsView: View {
             }
         } label: {
             Image(systemName: "ellipsis.circle")
-                .font(.system(size: 16))
+                .sundownFont(.body, size: 16)
                 .foregroundStyle(CurfewTheme.mutedInk)
         }
         .menuStyle(.borderlessButton)
@@ -223,7 +223,7 @@ struct ReflectionPromptsView: View {
                 HStack(spacing: 4) {
                     ForEach(ReflectionMood.allCases, id: \.self) { mood in
                         Text(ReflectionFormView.moodGlyph(mood))
-                            .font(.system(size: 16))
+                            .sundownFont(.body, size: 16)
                     }
                 }
             }

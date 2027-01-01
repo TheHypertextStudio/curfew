@@ -66,9 +66,17 @@ public enum ShutdownCancellationError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .commandFailed(let status):
-            "Could not cancel a pending shutdown: /usr/bin/pkill exited with status \(status)."
+            String(
+                localized: "Could not cancel a pending shutdown: /usr/bin/pkill exited with status \(status).",
+                bundle: .module,
+                comment: "Error when pkill exits non-zero while cancelling shutdown."
+            )
         case .commandTerminated(let signal):
-            "Could not cancel a pending shutdown: /usr/bin/pkill was terminated by signal \(signal)."
+            String(
+                localized: "Could not cancel a pending shutdown: /usr/bin/pkill was terminated by signal \(signal).",
+                bundle: .module,
+                comment: "Error when pkill is terminated by a signal while cancelling shutdown."
+            )
         }
     }
 }

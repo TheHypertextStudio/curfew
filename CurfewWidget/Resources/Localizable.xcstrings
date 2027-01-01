@@ -1,0 +1,292 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ %@.": {
+      "comment": "Widget VoiceOver announcement combining remaining duration and curfew line.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@."
+          }
+        }
+      }
+    },
+    "Ask for more time before curfew.": {
+      "comment": "Control Center description for requesting more time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask for more time before curfew."
+          }
+        }
+      }
+    },
+    "Choose the sky palette for this Curfew widget.": {
+      "comment": "Widget configuration intent description.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the sky palette for this Curfew widget."
+          }
+        }
+      }
+    },
+    "Curfew": {
+      "comment": "Widget gallery display name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curfew"
+          }
+        }
+      }
+    },
+    "Day off. No curfew today.": {
+      "comment": "Widget VoiceOver announcement on a day off.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day off. No curfew today."
+          }
+        }
+      }
+    },
+    "Desert": {
+      "comment": "Widget palette option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desert"
+          }
+        }
+      }
+    },
+    "Locked. %@.": {
+      "comment": "Widget VoiceOver announcement while locked.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked. %@."
+          }
+        }
+      }
+    },
+    "Match app": {
+      "comment": "Widget palette option following the app setting.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match app"
+          }
+        }
+      }
+    },
+    "More Time": {
+      "comment": "Control Center display name and button label for requesting more time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Time"
+          }
+        }
+      }
+    },
+    "More time": {
+      "comment": "Medium warning widget button and intent title asking for more time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More time"
+          }
+        }
+      }
+    },
+    "No curfew tonight.": {
+      "comment": "Widget status line when released with no curfew tonight.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No curfew tonight."
+          }
+        }
+      }
+    },
+    "Open Curfew": {
+      "comment": "App Intent title for the Control Center control.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Curfew"
+          }
+        }
+      }
+    },
+    "Opens Curfew to ask for more time before curfew.": {
+      "comment": "App Intent description for requesting more time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens Curfew to ask for more time before curfew."
+          }
+        }
+      }
+    },
+    "Paused": {
+      "comment": "Badge indicating an hours-based countdown is paused.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused"
+          }
+        }
+      }
+    },
+    "Polar": {
+      "comment": "Widget palette option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polar"
+          }
+        }
+      }
+    },
+    "Sky Palette": {
+      "comment": "Edit Widget configuration parameter title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sky Palette"
+          }
+        }
+      }
+    },
+    "Still up, are we?": {
+      "comment": "Widget headline while the Mac is locked.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still up, are we?"
+          }
+        }
+      }
+    },
+    "Sundown": {
+      "comment": "Widget palette option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sundown"
+          }
+        }
+      }
+    },
+    "Time left until curfew.": {
+      "comment": "Widget gallery description.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time left until curfew."
+          }
+        }
+      }
+    },
+    "Time left until curfew. Opens Curfew.": {
+      "comment": "Control Center description.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time left until curfew. Opens Curfew."
+          }
+        }
+      }
+    },
+    "Unlocked": {
+      "comment": "Control Center label while released past curfew.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocked"
+          }
+        }
+      }
+    },
+    "Unlocked. %@.": {
+      "comment": "Widget VoiceOver announcement while released.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocked. %@."
+          }
+        }
+      }
+    },
+    "Unlocks at %@": {
+      "comment": "Widget status line naming morning unlock time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocks at %@"
+          }
+        }
+      }
+    },
+    "Until %@": {
+      "comment": "Widget status line naming when a release ends.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until %@"
+          }
+        }
+      }
+    },
+    "until curfew": {
+      "comment": "Widget status line when curfew clock time is unavailable.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until curfew"
+          }
+        }
+      }
+    },
+    "until curfew at %@": {
+      "comment": "Widget status line naming today's curfew time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until curfew at %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

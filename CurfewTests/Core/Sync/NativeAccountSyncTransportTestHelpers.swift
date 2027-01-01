@@ -42,6 +42,7 @@ extension NativeAccountSyncTransportTests {
         resultExchangeStore: RemoteCommandResultExchangeStore? = nil,
         enrollmentStore: RemoteCommandEnrollmentStore? = nil,
         pollingInterval: Duration = .seconds(15),
+        nearby: NearbyUnlockSync? = nil,
         now: @escaping () -> Date = Date.init
     ) -> NativeAccountSyncTransport {
         let root = temporaryDirectory()
@@ -66,6 +67,7 @@ extension NativeAccountSyncTransportTests {
             ),
             pollingInterval: pollingInterval,
             socketEnabled: false,
+            nearby: nearby,
             now: now
         )
     }

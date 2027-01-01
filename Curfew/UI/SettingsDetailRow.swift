@@ -39,7 +39,7 @@ struct SettingsDetailRow<Content: View>: View {
                         .lineLimit(1)
                 }
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .sundownFont(.label, size: 12)
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
             }

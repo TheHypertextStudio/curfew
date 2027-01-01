@@ -72,19 +72,15 @@ Mintlify service or protected preview behavior.
 ## Mintlify
 
 Product MDX, navigation and branding live in `web/docs/`. The existing Mintlify
-Git connection publishes that directory from main. Shared `studio-docs` owns
-configuration generation and launches the pinned native validator:
+Git connection publishes that directory from main. Local scripts run the
+pinned `mint@4.2.854` validator directly against `web/docs/docs.json`:
 
 ```sh
-pnpm docs:config
-pnpm docs:config:check
 pnpm docs:dev
 pnpm docs:check
 ```
 
-`docs.site.json` owns product navigation and branding; generated `docs.json`
-combines it with the shared base. Follow [website authoring](website-authoring.md)
-when editing either.
+Edit `docs.json` directly and follow [website authoring](website-authoring.md).
 
 Documentation typography and colors follow the homepage roles in
 `landing/public/site-assets/design/tokens.css`: Hanken Grotesk for body text,

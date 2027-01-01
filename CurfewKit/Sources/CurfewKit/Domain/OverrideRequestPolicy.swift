@@ -11,7 +11,7 @@ import Foundation
 /// confirm action.
 public enum OverrideRequestPolicy {
     /// Prompt shown at the top of the override composer sheet.
-    public static let entryPrompt = "Need to get back in?"
+    public static let entryPrompt = "Unlock Mac"
 
     /// Minimum non-whitespace character count required in the justification
     /// field. Enforces a meaningful reason rather than accepting a single word.

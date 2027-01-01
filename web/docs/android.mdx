@@ -1,0 +1,69 @@
+---
+title: Curfew for Android (beta)
+description: Repeating wake alarms, place-code check-in, bedtime app blocking, work blocks, checkpoints, and encrypted sync on Android.
+---
+
+<Note>
+  Curfew for Android is in **beta**. It requires **Android 13 or later**, is free and open source
+  under the MIT license, and is not on Google Play yet. Build it from
+  [GitHub](https://github.com/TheHypertextStudio/curfew-android) while the Play release is underway.
+</Note>
+
+Curfew for Android works without an account or Google services (`plain` build).
+The Google Play edition (`gms` build) adds optional Firebase Cloud Messaging
+wake hints and Gemini Nano work-block judging.
+
+<CardGroup cols={2}>
+  <img
+    src="/images/android-alarm.png"
+    alt="Curfew for Android alarm ringing at 7:00 AM waiting for a place code scan."
+  />
+  <img
+    src="/images/android-work-block.png"
+    alt="Curfew for Android work block screen showing time remaining and allowed apps."
+  />
+</CardGroup>
+
+## Repeating wake alarm and check-in
+
+- **No snooze.** The alarm repeats in a 2-minute ring / 1-minute quiet cycle until you check in.
+- **Mandatory sound check.** Setup plays a 2-second rehearsal and asks you to tap **I heard it** before arming the alarm.
+- **Printed QR place code (default).** Generate a random QR code, name the place (for example, bathroom), print or save it away from bed, and scan it to stop the alarm. Frames are decoded on-device and never stored or uploaded.
+- **HTTPS callback verifier (advanced).** Connect a custom HMAC-SHA256 webhook for check-in confirmation.
+- **Deliberate owner recovery.** If you cannot scan your code, hold confirmation, write a reason, and unlock with your Android screen lock. The exit is recorded as an early unlock.
+
+## Weekly bedtime schedule and app blocking
+
+- Set per-day bedtimes and wake times and view the whole week on a clock chart.
+- Scheduled bedtimes start blocking your chosen distracting apps automatically and end at your morning alarm (you can also start bedtime manually).
+- App blocking is opt-in and off by default. It uses either Curfew's Accessibility service or Usage access plus Display over other apps.
+- Calls, SMS, contacts, maps, home, settings, keyboards, and chosen banking/authenticator apps always stay allowed.
+- **Ending bedtime early** asks **What can’t wait?**, requires at least 50 characters and a 3-second hold, and logs the reason to shared early-unlock history.
+
+## Work blocks
+
+- Allow-list mode keeps only apps needed for the current work open (plus the safety set) and pauses picture-in-picture video.
+- Start blocks from a **weekly schedule**, an **Android calendar** (free), or your active task in **Docket**.
+- An optional on-device AI judge (Gemini Nano on GMS builds, or an optional downloadable Qwen2.5 1.5B model on any phone) evaluates unlisted apps with a 2-second timeout.
+- **Ending a work block early** asks why, enforces a **10-minute wait**, and records the exit and reason in history.
+
+## Checkpoints and history
+
+- Write custom question sets (Rating, Yes/No, Choice, or Text note) asked on chosen days and times.
+- Browse answers in a month calendar with a readable **rating trend chart**, search/filters, and interleaved **early-unlock records** (Alarm, Bedtime, Work block).
+- Synced Mac morning and evening reflections appear together with Android checkpoints when signed in to a Curfew Account.
+
+## Account sync and Nearby Unlock
+
+Sign in under **Settings → Account** to join the same [Curfew Account](/sync)
+as your Mac (part of Curfew Plus, previewed during beta). Weekly schedules,
+checkpoints, morning unlocks, and early-unlock reasons sync end-to-end
+encrypted. On the same Wi-Fi network without internet, **Nearby Unlock** shares
+morning unlocks directly with your Mac.
+
+## Limits and permissions
+
+- Curfew cannot stop you from powering off the phone, force-stopping the app, or uninstalling it.
+- After a reboot, alarms resume once you unlock the phone.
+- Remote lock commands from web/assistants are not yet supported on Android.
+- Report Android beta bugs on [GitHub](https://github.com/TheHypertextStudio/curfew-android/issues).

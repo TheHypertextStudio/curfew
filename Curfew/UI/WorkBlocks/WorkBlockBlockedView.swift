@@ -65,7 +65,7 @@ struct WorkBlockBlockedView: View {
                 reasonField
             } else if let explanation = state.explanation {
                 Text(explanation)
-                    .font(.system(size: 13, weight: .medium))
+                    .sundownFont(.strong, size: 13)
                     .fixedSize(horizontal: false, vertical: true)
             }
             actions
@@ -103,10 +103,10 @@ struct WorkBlockBlockedView: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: CurfewSpacing.xSmall) {
                 Text(state.title)
-                    .font(.system(size: 19, weight: .semibold, design: .rounded))
+                    .sundownFont(.title, size: 19)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(state.blockTitle)
-                    .font(.system(size: 13))
+                    .sundownFont(.body, size: 13)
                     .foregroundStyle(SundownPalette.supportingText)
             }
             .padding(.trailing, CurfewSpacing.large)
@@ -116,7 +116,7 @@ struct WorkBlockBlockedView: View {
     private var reasonField: some View {
         VStack(alignment: .leading, spacing: CurfewSpacing.small) {
             Text(state.reasonPrompt ?? "")
-                .font(.system(size: 13, weight: .medium))
+                .sundownFont(.strong, size: 13)
                 .fixedSize(horizontal: false, vertical: true)
             TextField(
                 "",
@@ -125,7 +125,7 @@ struct WorkBlockBlockedView: View {
                     .foregroundStyle(Self.text.opacity(0.4))
             )
             .textFieldStyle(.plain)
-            .font(.system(size: 13))
+            .sundownFont(.body, size: 13)
             .focused($reasonFocused)
             .padding(.horizontal, CurfewSpacing.medium)
             .padding(.vertical, CurfewSpacing.small)
@@ -142,7 +142,7 @@ struct WorkBlockBlockedView: View {
     private var actions: some View {
         HStack(spacing: CurfewSpacing.large) {
             if state.reasonPrompt != nil {
-                Button("Allow until block ends", action: add)
+                Button("Allow temporarily", action: add)
                     .buttonStyle(.horizonGlassProminent)
                     .disabled(!state.reasonIsLongEnough)
                     .accessibilityIdentifier("work-block-add")

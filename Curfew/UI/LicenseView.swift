@@ -139,7 +139,7 @@ struct LicenseView: View {
                     if activation.isBusy {
                         ProgressView().controlSize(.small)
                     }
-                    Button("Enter a license key") {
+                    Button("Enter key") {
                         manualEntryExpanded.toggle()
                     }
                     .buttonStyle(CurfewSecondaryButtonStyle())
