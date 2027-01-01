@@ -73,6 +73,11 @@ extension OneThingView {
             .lineLimit(1 ... 3)
             .fixedSize(horizontal: false, vertical: true)
             .focused($fieldFocused)
+            .background {
+                if !startsEditing {
+                    FieldCursor()
+                }
+            }
             .sundownFont(.title, size: max(16, size - 1))
             .foregroundStyle(SundownPalette.warmWhite)
             .onChange(of: draft) { _, value in
@@ -115,11 +120,6 @@ extension OneThingView {
         .padding(.horizontal, CurfewSpacing.medium)
         .padding(.vertical, CurfewSpacing.medium)
         .nightPanel(cornerRadius: 20)
-        .onAppear {
-            if !startsEditing {
-                fieldFocused = true
-            }
-        }
     }
 
     func editorChip(

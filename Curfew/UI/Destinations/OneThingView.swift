@@ -307,9 +307,13 @@ extension OneThingView {
     }
 
     func beginEditing() {
+        guard !isEditing else {
+            fieldFocused = true
+            return
+        }
         draft = oneThing?.text ?? ""
+        // The field isn't on screen yet. It takes the cursor when it appears.
         isEditing = true
-        fieldFocused = true
     }
 
     func cancelEditing() {
