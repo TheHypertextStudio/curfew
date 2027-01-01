@@ -16,6 +16,15 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
     /// so a choice made before the theme editor keeps its warm or cool mood.
     public enum Palette: String, Codable, Sendable, CaseIterable {
         case sundown, warmAmber, coolTwilight
+        case kyoto, pacificFog, forest, eclipse, aurora
+
+        /// Whether this sky palette is part of Curfew Plus.
+        public var requiresPlus: Bool {
+            switch self {
+            case .sundown, .warmAmber, .coolTwilight: false
+            case .kyoto, .pacificFog, .forest, .eclipse, .aurora: true
+            }
+        }
     }
 
     /// The voice pack, by its ``VoicePack/id``.

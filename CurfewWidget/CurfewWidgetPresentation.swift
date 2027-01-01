@@ -9,6 +9,11 @@ enum CurfewWidgetPaletteChoice: String, CaseIterable, Sendable {
     case sundown
     case warmAmber
     case coolTwilight
+    case kyoto
+    case pacificFog
+    case forest
+    case eclipse
+    case aurora
 
     func resolvedPalette(
         appPalette: RestAppearancePreferences.Palette
@@ -18,6 +23,11 @@ enum CurfewWidgetPaletteChoice: String, CaseIterable, Sendable {
         case .sundown: .sundown
         case .warmAmber: .warmAmber
         case .coolTwilight: .coolTwilight
+        case .kyoto: .kyoto
+        case .pacificFog: .pacificFog
+        case .forest: .forest
+        case .eclipse: .eclipse
+        case .aurora: .aurora
         }
     }
 }

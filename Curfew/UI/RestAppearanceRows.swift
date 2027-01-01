@@ -10,6 +10,11 @@ enum RestAppearanceCopy {
         case .sundown: String(localized: "Sundown", comment: "Sky palette name.")
         case .warmAmber: String(localized: "Desert", comment: "Sky palette name.")
         case .coolTwilight: String(localized: "Polar", comment: "Sky palette name.")
+        case .kyoto: String(localized: "Kyoto", comment: "Sky palette name.")
+        case .pacificFog: String(localized: "Coast", comment: "Sky palette name.")
+        case .forest: String(localized: "Forest", comment: "Sky palette name.")
+        case .eclipse: String(localized: "Eclipse", comment: "Sky palette name.")
+        case .aurora: String(localized: "Aurora", comment: "Sky palette name.")
         }
     }
 
@@ -26,6 +31,26 @@ enum RestAppearanceCopy {
         case .coolTwilight: String(
                 localized: "Cold teal days, rose evenings, a green-blue night.",
                 comment: "Polar palette summary."
+            )
+        case .kyoto: String(
+                localized: "Pale blossom days, vermilion dusk, a plum-ink night.",
+                comment: "Kyoto palette summary."
+            )
+        case .pacificFog: String(
+                localized: "Coastal slate days, misty peach dusk, an ocean night.",
+                comment: "Pacific Fog palette summary."
+            )
+        case .forest: String(
+                localized: "Sage days, pine evenings, and fireflies at night.",
+                comment: "Forest palette summary."
+            )
+        case .eclipse: String(
+                localized: "Cobalt days with a glowing corona before curfew.",
+                comment: "Eclipse palette summary."
+            )
+        case .aurora: String(
+                localized: "Glacial days with emerald ribbons after dark.",
+                comment: "Aurora palette summary."
             )
         }
     }

@@ -44,8 +44,18 @@ The Control Center bundle ships two controls:
 
 `CurfewWidget` uses `AppIntentConfiguration` with
 `CurfewWidgetConfigurationIntent` so each desktop widget instance can follow the
-app palette (`Match app`, the default) or pin `Sundown`, `Desert`, or `Polar`
-independently in Edit Widget.
+app palette (`Match app`, the default) or pin any of the eight authored Horizon
+palettes independently in Edit Widget: `Sundown`, `Desert`, `Polar`, `Kyoto`,
+`Coast`, `Forest`, `Eclipse`, or `Aurora`.
+
+`CurfewWidgetSkyAccents` adds lightweight SwiftUI atmospheric details on the
+desktop widget without modifying `HorizonSky.metallib`:
+
+- `Eclipse` draws a glowing solar corona ring around a darkened eclipse disc
+  during the `warning` window.
+- `Aurora` layers soft emerald-to-violet ribbon light across the upper night
+  sky, masked clear of the countdown and status lockup.
+- `Forest` adds subtle warm fireflies in the mid-upper night sky.
 
 During an active (non-paused) `warning` window, the Medium desktop widget shows
 a compact "More time" capsule in the quiet ground band (top-trailing in tinted

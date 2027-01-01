@@ -63,34 +63,43 @@ struct CustomizationSkyTray: View {
 
     var body: some View {
         HStack(spacing: CurfewSpacing.medium) {
-            ForEach(RestAppearancePreferences.Palette.allCases, id: \.self) { palette in
-                StudioTrayCard(isSelected: model.restAppearance.palette == palette) {
-                    onUpdate { $0.palette = palette }
-                    if model.restAppearance.background != .atmosphere,
-                       scene == .lock || scene == .screenSaver {
-                        onSwitchScene(.today)
-                    }
-                    CurfewAccessibilityAnnouncer.shared.announce(
-                        "\(RestAppearanceCopy.paletteName(palette)) sky"
-                    )
-                } content: {
-                    VStack(spacing: 5) {
-                        RestPaletteSwatch(palette: palette)
-                        Text(RestAppearanceCopy.paletteName(palette))
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(SundownPalette.warmWhite)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: CurfewSpacing.small) {
+                    ForEach(RestAppearancePreferences.Palette.allCases, id: \.self) { palette in
+                        paletteCard(palette)
                     }
                 }
-                .accessibilityLabel("\(RestAppearanceCopy.paletteName(palette)) sky")
-                .accessibilityAddTraits(
-                    model.restAppearance.palette == palette ? [.isButton, .isSelected] : .isButton
-                )
             }
+            .frame(maxWidth: 460)
             Divider()
                 .frame(height: 44)
                 .overlay(SundownPalette.warmWhite.opacity(0.16))
             backdropControls
         }
+    }
+
+    private func paletteCard(_ palette: RestAppearancePreferences.Palette) -> some View {
+        StudioTrayCard(isSelected: model.restAppearance.palette == palette) {
+            onUpdate { $0.palette = palette }
+            if model.restAppearance.background != .atmosphere,
+               scene == .lock || scene == .screenSaver {
+                onSwitchScene(.today)
+            }
+            CurfewAccessibilityAnnouncer.shared.announce(
+                "\(RestAppearanceCopy.paletteName(palette)) sky"
+            )
+        } content: {
+            VStack(spacing: 5) {
+                RestPaletteSwatch(palette: palette)
+                Text(RestAppearanceCopy.paletteName(palette))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(SundownPalette.warmWhite)
+            }
+        }
+        .accessibilityLabel("\(RestAppearanceCopy.paletteName(palette)) sky")
+        .accessibilityAddTraits(
+            model.restAppearance.palette == palette ? [.isButton, .isSelected] : .isButton
+        )
     }
 
     private var backdropControls: some View {

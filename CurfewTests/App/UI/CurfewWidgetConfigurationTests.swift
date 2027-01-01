@@ -22,6 +22,22 @@ struct CurfewWidgetConfigurationTests {
             CurfewWidgetPaletteChoice.coolTwilight.resolvedPalette(appPalette: .warmAmber)
                 == .coolTwilight
         )
+        #expect(
+            CurfewWidgetPaletteChoice.kyoto.resolvedPalette(appPalette: .sundown) == .kyoto
+        )
+        #expect(
+            CurfewWidgetPaletteChoice.pacificFog.resolvedPalette(appPalette: .sundown)
+                == .pacificFog
+        )
+        #expect(
+            CurfewWidgetPaletteChoice.forest.resolvedPalette(appPalette: .sundown) == .forest
+        )
+        #expect(
+            CurfewWidgetPaletteChoice.eclipse.resolvedPalette(appPalette: .sundown) == .eclipse
+        )
+        #expect(
+            CurfewWidgetPaletteChoice.aurora.resolvedPalette(appPalette: .sundown) == .aurora
+        )
     }
 
     @Test("More time button shows only on medium widgets during warning")

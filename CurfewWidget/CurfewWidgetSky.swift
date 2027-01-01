@@ -232,6 +232,14 @@ struct CurfewWidgetSky: View {
                 .resizable()
                 .interpolation(.none)
                 .frame(width: size.width, height: size.height)
+                .overlay {
+                    CurfewWidgetSkyAccents(
+                        palette: palette,
+                        mood: mood,
+                        frame: frame,
+                        size: size
+                    )
+                }
         } else {
             let ground = horizonPalette.ground(elevation: mood.elevation)
             Color(red: ground.red, green: ground.green, blue: ground.blue)

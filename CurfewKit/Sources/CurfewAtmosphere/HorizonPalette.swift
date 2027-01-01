@@ -89,6 +89,11 @@ public struct HorizonPalette: Equatable, Sendable {
         case .sundown: self = .standard
         case .warmAmber: self = .desert
         case .coolTwilight: self = .polar
+        case .kyoto: self = .kyoto
+        case .pacificFog: self = .pacificFog
+        case .forest: self = .forest
+        case .eclipse: self = .eclipse
+        case .aurora: self = .aurora
         }
     }
 
@@ -256,5 +261,7 @@ public extension HorizonPalette {
     )
 
     /// Every palette Curfew ships, in the order the editor lists them.
-    static let all: [HorizonPalette] = [.standard, .desert, .polar]
+    static let all: [HorizonPalette] = [
+        .standard, .desert, .polar, .kyoto, .pacificFog, .forest, .eclipse, .aurora
+    ]
 }
