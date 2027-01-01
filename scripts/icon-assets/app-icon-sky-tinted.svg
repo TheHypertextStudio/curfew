@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>The bands of the sky and the ground</title>
+  <!-- Outer band -->
+  <path fill="#454545" d="M-48,704A560,560 0,0 1,1072,704Z"/>
+  <!-- Middle band -->
+  <path fill="#616161" d="M92,704A420,420 0,0 1,932,704Z"/>
+  <!-- Inner band -->
+  <path fill="#8C8C8C" d="M222,704A290,290 0,0 1,802,704Z"/>
+  <!-- Ground -->
+  <path fill="#0F0F0F" d="M0,704H1024V1024H0Z"/>
+</svg>
