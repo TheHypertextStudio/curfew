@@ -64,6 +64,8 @@ struct HorizonClockView: View {
             reduceMotion ? nil : CurfewMotion.animation(.microFeedback, reduceMotion: false),
             value: numerals
         )
+        // The numerals and AM/PM are separate texts; VoiceOver reads one time.
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(date.formatted(date: .omitted, time: .shortened))
         .accessibilityAddTraits(.isStaticText)
         .accessibilityIdentifier("rest-clock")

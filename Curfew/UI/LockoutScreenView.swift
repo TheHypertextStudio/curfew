@@ -187,7 +187,7 @@ struct LockoutScreenView: View {
             )
         } else if frames.footer.height > 0 {
             GlassEffectContainer(spacing: CurfewSpacing.xLarge) {
-                ground
+                ground(leading: align == .leading)
                     .frame(
                         width: frames.footer.width, height: frames.footer.height,
                         alignment: align
@@ -242,25 +242,8 @@ struct LockoutScreenView: View {
 extension LockoutScreenView {
     // MARK: Ground
 
-    private var ground: some View {
+    private func ground(leading: Bool) -> some View {
         HStack(spacing: CurfewSpacing.large) {
-            if !showsUnlockInStatus, isUnlockHovered, let line = content.line {
-                Label {
-                    Text(line)
-                } icon: {
-                    content.symbol.image
-                        .font(.system(size: 11, weight: .medium))
-                }
-                .sundownFont(.body, size: 13)
-                .foregroundStyle(SundownPalette.supportingText)
-                .lineLimit(1)
-                .transition(
-                    reduceMotion
-                        ? .opacity
-                        : .opacity.combined(with: .move(edge: .trailing))
-                )
-                .accessibilityIdentifier("lockout-hover-unlock-line")
-            }
             if preview != nil {
                 QuietLockButton(
                     title: voice.overrideEntry, symbol: .override,
@@ -287,10 +270,42 @@ extension LockoutScreenView {
             }
         }
         .font(.system(size: 15, weight: .medium))
+        .overlay(alignment: leading ? .trailing : .leading) {
+            hoveredUnlockLine(leading: leading)
+        }
         .animation(
             CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
             value: isUnlockHovered
         )
+    }
+
+    /// The unlock time beside the controls while the pointer is on Unlock Mac.
+    /// It hangs off their edge and takes no room in the row: making room for it
+    /// slid the button out from under the pointer, and the click was lost.
+    @ViewBuilder
+    private func hoveredUnlockLine(leading: Bool) -> some View {
+        if !showsUnlockInStatus, isUnlockHovered, let line = content.line {
+            Label {
+                Text(line)
+            } icon: {
+                content.symbol.image
+                    .font(.system(size: 11, weight: .medium))
+            }
+            .sundownFont(.body, size: 13)
+            .foregroundStyle(SundownPalette.supportingText)
+            .lineLimit(1)
+            .fixedSize()
+            .accessibilityIdentifier("lockout-hover-unlock-line")
+            .padding(leading ? .leading : .trailing, CurfewSpacing.large)
+            // No width of its own, so the text grows away from the controls.
+            .frame(width: 0, alignment: leading ? .leading : .trailing)
+            .allowsHitTesting(false)
+            .transition(
+                reduceMotion
+                    ? .opacity
+                    : .opacity.combined(with: .move(edge: leading ? .leading : .trailing))
+            )
+        }
     }
 
     @ViewBuilder
