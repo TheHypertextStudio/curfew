@@ -4,7 +4,7 @@ on:
   push:
     branches: ['claude/project-thread-8tbfcz']
 permissions:
-  contents: read
+  contents: write
 jobs:
   pictures:
     runs-on: macos-26
@@ -49,9 +49,16 @@ jobs:
           killall Dock; sleep 6
           screencapture -x out/dark.png
           true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Push the pictures to this branch
         if: always()
-        with:
-          name: pictures
-          path: out/**
-          retention-days: 3
+        run: |
+          mv out "$RUNNER_TEMP/pictures"
+          git fetch --depth 1 origin "$GITHUB_REF_NAME"
+          git switch -f -C pictures FETCH_HEAD
+          rm -rf icon-pictures
+          mv "$RUNNER_TEMP/pictures" icon-pictures
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add icon-pictures
+          git commit -m "chore(ui): Save the icon pictures for review"
+          git push origin "HEAD:$GITHUB_REF_NAME"
