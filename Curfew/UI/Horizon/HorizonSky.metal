@@ -125,6 +125,16 @@ float starIntensity(
     return core * (0.28 + 0.34 * h4) * twinkle * nightFactor * horizonFade * moonFade * textMask;
 }
 
+// HorizonField.moonLight: the lit face's share at a point in moon radii.
+float moonLight(float2 q, float MO, float softness) {
+    float width = cos(MO);
+    float reach = sqrt(max(1.0 - q.y * q.y, 0.0));
+    float slope = max(sqrt(reach * reach + width * width * q.y * q.y), 1e-4);
+    float side = sin(MO) >= 0.0 ? q.x : -q.x;
+    float away = (side - reach * width) * reach / slope;
+    return smoothstep(-softness, softness, away - softness * width);
+}
+
 }  // namespace horizon
 
 /// SwiftUI colour effect. `position` is in points with y down; the scene
@@ -163,7 +173,7 @@ float starIntensity(
 
     float2 q = float2((uv.x - M.x) * asp, uv.y - M.y) / 0.04;
     float mq = dot(q, q);
-    float lit = step(0.0, q.x * sin(MO) - sqrt(max(1.0 - mq, 0.0)) * cos(MO));
+    float lit = moonLight(q, MO, aa / 0.04);
     float moon = (1.0 - smoothstep(1.0 - aa * 40.0, 1.0 + aa * 40.0, mq)) * smoothstep(0.0, 0.25, W.y) * vis;
     float3 moonLit = float3(table[MOON], table[MOON + 1], table[MOON + 2]);
     float3 moonDark = float3(table[MOON + 3], table[MOON + 4], table[MOON + 5]);

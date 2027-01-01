@@ -65,6 +65,22 @@ public enum HorizonField {
         }
     }
 
+    /// How much of the moon's lit face shows at a point given in moon radii
+    /// from its centre, 0 to 1. The line between the faces is half an ellipse
+    /// as tall as the disc. It is `softness` wide to each side, and it moves
+    /// that far out of the way as the moon fills or empties, so a full moon is
+    /// lit up to its edge all the way round and a new one has no bright rim.
+    static func moonLight(
+        across: Double, upward: Double, phase: Double, softness: Double
+    ) -> Double {
+        let width = cos(phase)
+        let half = sqrt(max(1 - upward * upward, 0))
+        let slope = max(sqrt(half * half + width * width * upward * upward), 1e-4)
+        let side = sin(phase) >= 0 ? across : -across
+        let distance = (side - half * width) * half / slope
+        return smoothstep(-softness, softness, distance - softness * width)
+    }
+
     /// The final colour at a point, in `palette`.
     public static func color(
         at point: HorizonPoint, canvas: Canvas, frame: HorizonFrame, bands: Bands,
@@ -107,9 +123,10 @@ extension HorizonPalette {
         let across = (point.x - frame.moon.x) * aspect / HorizonGeometry.moonRadius
         let upward = (point.y - frame.moon.y) / HorizonGeometry.moonRadius
         let squared = across * across + upward * upward
-        let terminator = across * sin(frame.moonPhase) - sqrt(max(1 - squared, 0)) *
-            cos(frame.moonPhase)
-        let face = terminator >= 0 ? moonLit : moonDark
+        let face = moonDark.mixed(with: moonLit, HorizonField.moonLight(
+            across: across, upward: upward, phase: frame.moonPhase,
+            softness: edge / HorizonGeometry.moonRadius
+        ))
         let moonDisc = (1 - smoothstep(1 - edge * 40, 1 + edge * 40, squared))
             * smoothstep(0, 0.25, frame.moonWeight) * visibility
         let star = starIntensity(
