@@ -82,7 +82,10 @@
             let model = Self.demoModel()
             let calendar = Calendar.current
             let now = model.currentTime
-            let period = JournalPeriod.containing(now, range: .year, calendar: calendar)
+            // A new year has too few days for a card, so January and February
+            // show the year that just ended.
+            let shownYear = try XCTUnwrap(calendar.date(byAdding: .day, value: -60, to: now))
+            let period = JournalPeriod.containing(shownYear, range: .year, calendar: calendar)
             let records = period.records(from: model.journalDayRecords(
                 in: period.interval.start ... now, calendar: calendar
             ).filter { $0.day < calendar.startOfDay(for: now) })
