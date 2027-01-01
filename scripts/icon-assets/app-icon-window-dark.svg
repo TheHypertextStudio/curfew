@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="162" x2="0" y2="690">
+      <stop offset="0" stop-color="#1C3166"/>
+      <stop offset="0.38" stop-color="#405390"/>
+      <stop offset="0.62" stop-color="#9C627B"/>
+      <stop offset="0.82" stop-color="#D98052"/>
+      <stop offset="1" stop-color="#F7C476"/>
+    </linearGradient>
+  </defs>
+  <!-- Frame -->
+  <path fill="#455173" d="M194,476A318,318 0,0 1,830,476L830,812A34,34 0,0 1,796,846L228,846A34,34 0,0 1,194,812Z"/>
+  <!-- Sky -->
+  <path fill="url(#g1)" d="M198,476A314,314 0,0 1,826,476L826,812A30,30 0,0 1,796,842L228,842A30,30 0,0 1,198,812Z"/>
+  <!-- Sun -->
+  <path fill="#FFF0CC" d="M411,690A101.672,101.672 0,0 1,613,690Z"/>
+  <!-- Sea -->
+  <path fill="#1B2646" d="M198,690L826,690L826,812A30,30 0,0 1,796,842L228,842A30,30 0,0 1,198,812Z"/>
+</svg>
