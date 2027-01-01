@@ -12,9 +12,9 @@ into the bundle's `Assets.car`, and the system cuts the rounded square.
 
 ## What is in the document
 
-| Part    | Light     | Dark      | Where                                       |
-| ------- | --------- | --------- | ------------------------------------------- |
-| Far sky | `#4C3C8C` | `#27205B` | `fill-specializations` in `icon.json`       |
+| Part    | Light     | Dark           | Where                                   |
+| ------- | --------- | -------------- | --------------------------------------- |
+| Far sky | `#4C3C8C` | `#27205B`      | `fill-specializations` in `icon.json`   |
 | Bands   | `sky.png` | `sky-dark.png` | `image-name-specializations` on **Sky** |
 | Sun     | `sun.png` | `sun-dark.png` | `image-name-specializations` on **Sun** |
 
