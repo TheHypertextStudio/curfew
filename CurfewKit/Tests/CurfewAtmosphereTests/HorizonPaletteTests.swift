@@ -30,7 +30,22 @@ struct HorizonPaletteTests {
         #expect(HorizonPalette(.sundown) == .standard)
         #expect(HorizonPalette(.warmAmber) == .desert)
         #expect(HorizonPalette(.coolTwilight) == .polar)
-        #expect(HorizonPalette.all == [.standard, .desert, .polar])
+        #expect(HorizonPalette(.kyoto) == .kyoto)
+        #expect(HorizonPalette(.pacificFog) == .pacificFog)
+        #expect(HorizonPalette(.forest) == .forest)
+        #expect(HorizonPalette(.eclipse) == .eclipse)
+        #expect(HorizonPalette(.aurora) == .aurora)
+        #expect(HorizonPalette.all == [
+            .standard, .desert, .polar, .kyoto, .pacificFog, .forest, .eclipse, .aurora
+        ])
+        #expect(!RestAppearancePreferences.Palette.sundown.requiresPlus)
+        #expect(!RestAppearancePreferences.Palette.warmAmber.requiresPlus)
+        #expect(!RestAppearancePreferences.Palette.coolTwilight.requiresPlus)
+        for plus in [
+            RestAppearancePreferences.Palette.kyoto, .pacificFog, .forest, .eclipse, .aurora
+        ] {
+            #expect(plus.requiresPlus)
+        }
     }
 
     @Test("Every palette is distinct from the others at every moment")

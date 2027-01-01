@@ -23,6 +23,17 @@
         }
       }
     },
+    "Aurora": {
+      "comment": "Widget palette option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aurora"
+          }
+        }
+      }
+    },
     "Choose the sky palette for this Curfew widget.": {
       "comment": "Widget configuration intent description.",
       "localizations": {
@@ -30,6 +41,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose the sky palette for this Curfew widget."
+          }
+        }
+      }
+    },
+    "Coast": {
+      "comment": "Widget palette option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coast"
           }
         }
       }
@@ -63,6 +85,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desert"
+          }
+        }
+      }
+    },
+    "Eclipse": {
+      "comment": "Widget palette option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eclipse"
+          }
+        }
+      }
+    },
+    "Forest": {
+      "comment": "Widget palette option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forest"
+          }
+        }
+      }
+    },
+    "Kyoto": {
+      "comment": "Widget palette option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kyoto"
           }
         }
       }

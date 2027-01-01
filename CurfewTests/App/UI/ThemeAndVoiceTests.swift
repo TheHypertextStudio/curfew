@@ -177,7 +177,9 @@ struct ThemeAndVoiceTests {
     @Test("The editor names the palettes in one plain word each")
     func paletteNames() {
         let names = RestAppearancePreferences.Palette.allCases.map(RestAppearanceCopy.paletteName)
-        #expect(names == ["Sundown", "Desert", "Polar"])
+        #expect(names == [
+            "Sundown", "Desert", "Polar", "Kyoto", "Coast", "Forest", "Eclipse", "Aurora"
+        ])
         for name in names {
             #expect(!name.contains(" "))
         }

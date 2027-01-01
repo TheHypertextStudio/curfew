@@ -8,6 +8,11 @@ enum CurfewWidgetPaletteOption: String, AppEnum, Sendable {
     case sundown
     case warmAmber
     case coolTwilight
+    case kyoto
+    case pacificFog
+    case forest
+    case eclipse
+    case aurora
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Sky Palette"
 
@@ -15,7 +20,12 @@ enum CurfewWidgetPaletteOption: String, AppEnum, Sendable {
         .matchApp: "Match app",
         .sundown: "Sundown",
         .warmAmber: "Desert",
-        .coolTwilight: "Polar"
+        .coolTwilight: "Polar",
+        .kyoto: "Kyoto",
+        .pacificFog: "Coast",
+        .forest: "Forest",
+        .eclipse: "Eclipse",
+        .aurora: "Aurora"
     ]
 
     var choice: CurfewWidgetPaletteChoice {
@@ -24,6 +34,11 @@ enum CurfewWidgetPaletteOption: String, AppEnum, Sendable {
         case .sundown: .sundown
         case .warmAmber: .warmAmber
         case .coolTwilight: .coolTwilight
+        case .kyoto: .kyoto
+        case .pacificFog: .pacificFog
+        case .forest: .forest
+        case .eclipse: .eclipse
+        case .aurora: .aurora
         }
     }
 
