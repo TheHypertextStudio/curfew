@@ -205,6 +205,42 @@ struct HorizonFieldTests {
         #expect(near(moonColor(phase: .pi / 2, offset: -0.5), dark))
     }
 
+    @Test("The edge of the moon is as soft on one side as on the other, a day off full")
+    func moonEdgeIsSoft() throws {
+        for phase in [Double.pi - 0.2, .pi, .pi + 0.2] {
+            // The moon is 40 pixels across, in the middle of a square sky.
+            let frame = HorizonFrame(
+                sun: HorizonPoint(x: 0.5, y: -1), sunWeight: 0,
+                moon: HorizonPoint(x: 0.5, y: 0.6), moonWeight: 1,
+                elevation: -0.9, moonPhase: phase
+            )
+            let size = 500
+            let pixels = try #require(HorizonRenderer.pixels(
+                frame: frame, bandPhase: 0, pixelWidth: size, pixelHeight: size
+            ))
+            // Along each row, the largest step in red between neighbours. The
+            // sky's red is under 40 and the lit moon's is 237.
+            for row in 182 ..< 219 {
+                let reds = (220 ..< 280).map { Int(pixels[(row * size + $0) * 4]) }
+                let steps = zip(reds.dropFirst(), reds).map { $0 - $1 }
+                let left = try #require(steps.max())
+                let right = try #require(steps.min())
+                #expect(left < 150, "left edge, row \(row), phase \(phase)")
+                #expect(-right < 150, "right edge, row \(row), phase \(phase)")
+            }
+        }
+    }
+
+    @Test("A new moon has no bright rim")
+    func newMoonHasNoRim() {
+        for angle in stride(from: 0.0, to: 2 * .pi, by: 0.1) {
+            let light = HorizonField.moonLight(
+                across: cos(angle), upward: sin(angle), phase: 0, softness: 0.05
+            )
+            #expect(light < 0.01, "\(angle)")
+        }
+    }
+
     @Test("The reference renderer produces an image of the requested pixel size")
     func rendererSize() throws {
         let frame = HorizonMoment(
