@@ -91,6 +91,8 @@ over `Today` (triggered via the top-trailing `Customize` capsule,
   default (`showsUnlockTimeAtRest == false`), fading it in on hover beside
   `Unlock Mac` (`microFeedback`), showing it in the `OverrideComposer` header,
   and honoring the `Unlock time` toggle with `sceneTransition` animation.
+  The line hangs off the controls' edge and takes no room in their row, so
+  Unlock Mac never moves under the pointer.
 
 See [Liquid Glass and optical layout](liquid-glass-and-optical-layout.md) for
 optical glyph measurement, concentric radii, and glass layer rules.

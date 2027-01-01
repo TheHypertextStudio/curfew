@@ -115,6 +115,19 @@ extension CurfewUITests {
         XCTAssertFalse(restNow.exists, "Confirmation must keep the interactive form in control.")
     }
 
+    func testPointingAtUnlockShowsTheTimeWithoutMovingTheButton() {
+        let app = launchFixture("lockout")
+        let entry = app.buttons["override-entry"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 8))
+        let resting = entry.frame
+        entry.hover()
+        let line = app.descendants(matching: .any)["lockout-hover-unlock-line"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        XCTAssertEqual(entry.frame.minX, resting.minX, accuracy: 1)
+        XCTAssertGreaterThan(line.frame.width, 0)
+        XCTAssertFalse(line.frame.intersects(entry.frame), "The time must not cover the button.")
+    }
+
     func testWorkspaceHasReadableAccessibleControlsWithoutRestCoveringIt() throws {
         let app = launchFixture("overview")
         let workspace = app.windows["main-workspace"]
