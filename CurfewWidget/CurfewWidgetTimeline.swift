@@ -47,12 +47,8 @@ struct CurfewWidgetMoment: Equatable {
     let minutesRemaining: Int
     let lockDate: Date?
     let unlockDate: Date?
-    /// Length of the waking day the sun is measured against.
     let dayMinutes: Int
-    /// Active countdown interval rendered natively by WidgetKit when the
-    /// countdown is running.
     let countdownRange: Range<Date>?
-    /// True when an hours-based countdown is paused while the user is idle.
     let isCountdownPaused: Bool
 
     init(
@@ -142,7 +138,7 @@ struct CurfewWidgetForecast {
                 lockDate: deadline,
                 unlockDate: unlock,
                 dayMinutes: dayMinutes(endingAt: deadline),
-                countdownRange: date ..< deadline
+                countdownRange: nil
             )
         case .countdown(let deadline, let unlock):
             return Self.staticMoment(
@@ -182,11 +178,8 @@ struct CurfewWidgetForecast {
         )
     }
 
-    /// The next coarse timeline entry after `date`: every 15 minutes during
-    /// working hours, every 5 minutes inside the warning window, and always on
-    /// exact warning, lock, unlock, release-end, and day-off midnight edges.
-    /// Live countdown text handles second-level and minute-level progression
-    /// between entries without archiving 1,400+ snapshots per reload.
+    /// Coarse timeline step beyond `highResolutionHorizon` (15m working, 5m
+    /// warning, plus exact phase edges) to keep the archive lean.
     func nextTimelineDate(after date: Date) -> Date {
         let next: Date? = switch window(at: date) {
         case .countdown(let deadline, _) where date < deadline:
@@ -220,9 +213,7 @@ struct CurfewWidgetForecast {
         return Date(timeIntervalSinceReferenceDate: nextTick)
     }
 
-    /// The first moment after `date` at which the widget shows something
-    /// different: the next whole minute of the countdown, the curfew, the
-    /// unlock, the end of a release, or midnight on a day off.
+    /// Next moment at which the face changes: minute drop, lock, unlock, release end, or midnight.
     func nextChange(after date: Date) -> Date {
         let next: Date? = switch window(at: date) {
         case .countdown(let deadline, _) where date < deadline:
@@ -349,9 +340,9 @@ struct CurfewWidgetForecast {
     }
 }
 
-/// The widget's timeline: one moment for every change the face shows over
-/// the next day, so it stays exact to the minute however long macOS waits to
-/// reload it.
+/// The widget's timeline: minute-exact entries for the next three hours so
+/// calm `H:MM` text drops on the exact minute without ticking seconds, then
+/// coarse fallback steps out to 24 hours in case macOS defers reloads.
 ///
 /// The app reloads the timeline whenever anything it was built from changes,
 /// so the reload WidgetKit schedules only ever extends the horizon.
@@ -359,11 +350,13 @@ struct CurfewWidgetTimeline {
     let moments: [CurfewWidgetMoment]
     let reloadDate: Date
 
-    /// How far ahead the timeline is exact without a reload.
+    /// How far ahead the timeline keeps exact 1-minute steps without a reload.
+    static let highResolutionHorizon: TimeInterval = 3 * 60 * 60
+    /// How far ahead the timeline falls back with coarse steps without a reload.
     static let horizon: TimeInterval = 24 * 60 * 60
-    /// When WidgetKit should ask for the next timeline: early enough that a
-    /// reload macOS defers by many hours still lands inside the horizon.
-    static let refreshInterval: TimeInterval = 6 * 60 * 60
+    /// When WidgetKit should ask for the next timeline: leaves a one-hour
+    /// buffer inside the three-hour minute-exact window.
+    static let refreshInterval: TimeInterval = 2 * 60 * 60
 
     init(
         now: Date,
@@ -379,12 +372,17 @@ struct CurfewWidgetTimeline {
             live: live,
             calendar: calendar
         )
+        let highResEnd = now.addingTimeInterval(Self.highResolutionHorizon)
         let end = now.addingTimeInterval(Self.horizon)
         var moments: [CurfewWidgetMoment] = []
         var date = now
         while date <= end {
             moments.append(forecast.moment(at: date))
-            date = forecast.nextTimelineDate(after: date)
+            date = if date < highResEnd {
+                forecast.nextChange(after: date)
+            } else {
+                forecast.nextTimelineDate(after: date)
+            }
         }
         self.moments = moments
         self.reloadDate = now.addingTimeInterval(Self.refreshInterval)
