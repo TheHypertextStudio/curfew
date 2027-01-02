@@ -41,6 +41,8 @@ extension CurfewAppModel {
             overrideUntil: overrideReleaseEnd,
             isCountdownPaused: isCountdownPaused,
             palette: restAppearance.palette,
+            voice: restAppearance.voice,
+            customLockedHeadline: restAppearance.customLines[.lockedHeadline],
             enforcementRunning: isEnforcementRunning,
             now: currentTime,
             calendar: .autoupdatingCurrent

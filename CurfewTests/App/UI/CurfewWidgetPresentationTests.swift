@@ -1,4 +1,5 @@
 @testable import Curfew
+import CurfewKit
 import Foundation
 import Testing
 
@@ -177,6 +178,77 @@ struct CurfewWidgetPresentationTests {
                     !spoken.contains("hours"),
                     "Expected localized duration for \(locale.identifier), got \(spoken)"
                 )
+            }
+        }
+    }
+
+    @Test("Voice packs and custom locked headline shape widget copy safely")
+    func voicePacksAndCustomLockedHeadline() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let lock = now.addingTimeInterval(12 * 60)
+        let unlock = now.addingTimeInterval(8 * 3600)
+        let formatTime: (Date) -> String = { _ in "6:00 PM" }
+
+        let gentleWarning = CurfewWidgetPresentation(
+            phase: "warning", minutesRemaining: 12, lockDate: lock, unlockDate: unlock,
+            voice: .gentle, timeFormatter: formatTime
+        )
+        #expect(gentleWarning.line == "Wind down by 6:00 PM")
+
+        let gentleLocked = CurfewWidgetPresentation(
+            phase: "locked", minutesRemaining: 0, lockDate: nil, unlockDate: unlock,
+            voice: .gentle, timeFormatter: { _ in "7:00 AM" }
+        )
+        #expect(gentleLocked.headline == "Rest well")
+        #expect(gentleLocked.line == "Back at 7:00 AM")
+
+        let playfulReleased = CurfewWidgetPresentation(
+            phase: "released", minutesRemaining: 0, lockDate: nil, unlockDate: unlock,
+            voice: .playful, timeFormatter: { _ in "7:00 AM" }
+        )
+        #expect(playfulReleased.headline == "One more")
+        #expect(playfulReleased.line == "Until 7:00 AM sharp.")
+
+        let minimalActive = CurfewWidgetPresentation(
+            phase: "working", minutesRemaining: 120, lockDate: lock, unlockDate: unlock,
+            voice: .minimal, timeFormatter: formatTime
+        )
+        #expect(minimalActive.line == "6:00 PM")
+
+        let minimalDayOff = CurfewWidgetPresentation(
+            phase: "day_off", minutesRemaining: 0, lockDate: nil, unlockDate: nil,
+            voice: .minimal, timeFormatter: formatTime
+        )
+        #expect(minimalDayOff.headline == "Off")
+        #expect(minimalDayOff.line == "—")
+
+        let customLocked = CurfewWidgetPresentation(
+            phase: "locked", minutesRemaining: 0, lockDate: nil, unlockDate: unlock,
+            voice: .gentle, customLockedHeadline: "  Close the lid  ",
+            timeFormatter: { _ in "7:00 AM" }
+        )
+        #expect(customLocked.headline == "Close the lid")
+    }
+
+    @Test("Every widget voice avoids internal terms across all phases")
+    func voicePackVocabulary() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let lock = now.addingTimeInterval(12 * 60)
+        let unlock = now.addingTimeInterval(8 * 3600)
+        let formatTime: (Date) -> String = { _ in "6:00 PM" }
+        for choice in CurfewWidgetVoiceChoice.allCases {
+            for phase in ["working", "warning", "locked", "released", "day_off"] {
+                let presentation = CurfewWidgetPresentation(
+                    phase: phase, minutesRemaining: 12, lockDate: lock, unlockDate: unlock,
+                    voice: choice.resolved(appVoice: .standard), timeFormatter: formatTime
+                )
+                for text in [
+                    presentation.headline, presentation.line, presentation.accessibilityLabel
+                ] {
+                    for banned in ["enforcement", "Warning", "T-", "streak", "lockout"] {
+                        #expect(!text.contains(banned), "\(choice)/\(phase): \(text)")
+                    }
+                }
             }
         }
     }

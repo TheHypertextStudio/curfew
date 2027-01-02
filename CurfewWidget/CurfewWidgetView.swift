@@ -28,6 +28,8 @@ struct CurfewWidgetView: View {
             countdownRange: entry.countdownRange,
             isCountdownPaused: entry.isCountdownPaused,
             palette: entry.palette,
+            voice: entry.voice,
+            customLockedHeadline: entry.customLockedHeadline,
             date: entry.date
         )
     }

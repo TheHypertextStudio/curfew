@@ -22,8 +22,17 @@ struct CurfewWidgetEntry: TimelineEntry {
     let isCountdownPaused: Bool
     /// The sky palette mirrored from Settings.
     let palette: RestAppearancePreferences.Palette
+    /// Resolved voice pack shaping widget copy.
+    let voice: CurfewWidgetVoice
+    /// Optional custom locked headline mirrored from Settings.
+    let customLockedHeadline: String?
 
-    init(_ moment: CurfewWidgetMoment, palette: RestAppearancePreferences.Palette = .sundown) {
+    init(
+        _ moment: CurfewWidgetMoment,
+        palette: RestAppearancePreferences.Palette = .sundown,
+        voice: CurfewWidgetVoice = .standard,
+        customLockedHeadline: String? = nil
+    ) {
         self.date = moment.date
         self.phase = moment.phase
         self.minutesRemaining = moment.minutesRemaining
@@ -33,6 +42,8 @@ struct CurfewWidgetEntry: TimelineEntry {
         self.countdownRange = moment.countdownRange
         self.isCountdownPaused = moment.isCountdownPaused
         self.palette = palette
+        self.voice = voice
+        self.customLockedHeadline = customLockedHeadline
     }
 
     static var placeholder: CurfewWidgetEntry {

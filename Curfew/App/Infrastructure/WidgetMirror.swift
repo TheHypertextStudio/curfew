@@ -36,6 +36,10 @@ struct WidgetPublication {
     var isCountdownPaused: Bool
     /// The sky palette chosen in Settings so the desktop widget matches the app.
     var palette: RestAppearancePreferences.Palette
+    /// The voice pack chosen in Settings so widget copy matches the app.
+    var voice: RestAppearancePreferences.Voice
+    /// Optional custom locked headline written by the user in Settings.
+    var customLockedHeadline: String?
     var enforcementRunning: Bool
     var now: Date
     var day: Date
@@ -48,6 +52,8 @@ struct WidgetPublication {
         overrideUntil: Date? = nil,
         isCountdownPaused: Bool = false,
         palette: RestAppearancePreferences.Palette = .sundown,
+        voice: RestAppearancePreferences.Voice = .standard,
+        customLockedHeadline: String? = nil,
         enforcementRunning: Bool,
         now: Date,
         calendar: Calendar
@@ -58,6 +64,8 @@ struct WidgetPublication {
         self.overrideUntil = overrideUntil
         self.isCountdownPaused = isCountdownPaused
         self.palette = palette
+        self.voice = voice
+        self.customLockedHeadline = customLockedHeadline
         self.enforcementRunning = enforcementRunning
         self.now = now
         self.day = calendar.startOfDay(for: now)
@@ -75,7 +83,9 @@ struct WidgetPublication {
             deadline: deadline,
             overrideUntil: overrideUntil,
             isCountdownPaused: isCountdownPaused,
-            palette: palette
+            palette: palette,
+            voice: voice,
+            customLockedHeadline: customLockedHeadline
         )
     }
 
@@ -99,6 +109,8 @@ struct WidgetPublication {
             && evaluation.phase == other.evaluation.phase
             && isCountdownPaused == other.isCountdownPaused
             && palette == other.palette
+            && voice == other.voice
+            && customLockedHeadline == other.customLockedHeadline
             && enforcementRunning == other.enforcementRunning
             && day == other.day
             && timeZone.identifier == other.timeZone.identifier

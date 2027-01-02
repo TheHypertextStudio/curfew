@@ -29,6 +29,10 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
     public var isCountdownPaused: Bool
     /// The sky palette chosen in Settings so the desktop widget matches the app.
     public var palette: RestAppearancePreferences.Palette
+    /// The voice pack chosen in Settings so widget copy matches the app.
+    public var voice: RestAppearancePreferences.Voice
+    /// Optional custom locked headline written by the user in Settings.
+    public var customLockedHeadline: String?
 
     public init(
         phase: String,
@@ -40,7 +44,9 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         deadline: Date? = nil,
         overrideUntil: Date? = nil,
         isCountdownPaused: Bool = false,
-        palette: RestAppearancePreferences.Palette = .sundown
+        palette: RestAppearancePreferences.Palette = .sundown,
+        voice: RestAppearancePreferences.Voice = .standard,
+        customLockedHeadline: String? = nil
     ) {
         self.phase = phase
         self.minutesRemaining = minutesRemaining
@@ -52,6 +58,8 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         self.overrideUntil = overrideUntil
         self.isCountdownPaused = isCountdownPaused
         self.palette = palette
+        self.voice = voice
+        self.customLockedHeadline = customLockedHeadline
     }
 
     public init(from decoder: any Decoder) throws {
@@ -70,6 +78,12 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         self.palette = try container.decodeIfPresent(
             RestAppearancePreferences.Palette.self, forKey: .palette
         ) ?? .sundown
+        self.voice = try container.decodeIfPresent(
+            RestAppearancePreferences.Voice.self, forKey: .voice
+        ) ?? .standard
+        self.customLockedHeadline = try container.decodeIfPresent(
+            String.self, forKey: .customLockedHeadline
+        )
     }
 }
 

@@ -10,6 +10,8 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
         let settings: CurfewSettings
         let live: CurfewWidgetLiveState?
         let palette: RestAppearancePreferences.Palette
+        let voice: RestAppearancePreferences.Voice
+        let customLockedHeadline: String?
     }
 
     /// Returns the safe placeholder entry rendered in the widget
@@ -27,13 +29,19 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
         let now = Date()
         let state = Self.mirroredState()
         let palette = configuration.palette.resolvedPalette(appPalette: state.palette)
+        let voice = configuration.voice.choice.resolved(appVoice: state.voice)
         let forecast = CurfewWidgetForecast(
             now: now,
             schedule: state.settings.schedule,
             warningIntervals: state.settings.warningIntervals,
             live: state.live
         )
-        return CurfewWidgetEntry(forecast.moment(at: now), palette: palette)
+        return CurfewWidgetEntry(
+            forecast.moment(at: now),
+            palette: palette,
+            voice: voice,
+            customLockedHeadline: state.customLockedHeadline
+        )
     }
 
     func timeline(
@@ -43,6 +51,7 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
         let now = Date()
         let state = Self.mirroredState()
         let palette = configuration.palette.resolvedPalette(appPalette: state.palette)
+        let voice = configuration.voice.choice.resolved(appVoice: state.voice)
         let timeline = CurfewWidgetTimeline(
             now: now,
             schedule: state.settings.schedule,
@@ -50,7 +59,14 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
             live: state.live
         )
         return Timeline(
-            entries: timeline.moments.map { CurfewWidgetEntry($0, palette: palette) },
+            entries: timeline.moments.map {
+                CurfewWidgetEntry(
+                    $0,
+                    palette: palette,
+                    voice: voice,
+                    customLockedHeadline: state.customLockedHeadline
+                )
+            },
             policy: .after(timeline.reloadDate)
         )
     }
@@ -85,7 +101,9 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
         return MirroredState(
             settings: store.loadSettings(),
             live: live,
-            palette: snapshot?.palette ?? .sundown
+            palette: snapshot?.palette ?? .sundown,
+            voice: snapshot?.voice ?? .standard,
+            customLockedHeadline: snapshot?.customLockedHeadline
         )
     }
 }

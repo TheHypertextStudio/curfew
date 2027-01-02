@@ -48,6 +48,12 @@ app palette (`Match app`, the default) or pin any of the eight authored Horizon
 palettes independently in Edit Widget: `Sundown`, `Desert`, `Polar`, `Kyoto`,
 `Coast`, `Forest`, `Eclipse`, or `Aurora`.
 
+Each desktop widget also mirrors the app's voice pack and custom locked
+headline (`voice` and `customLockedHeadline` on `WidgetEnforcementSnapshot`,
+defaulting to `.standard` and `nil` on legacy snapshots). In Edit Widget, users
+can leave `Voice` on `Match app` or pick `Standard`, `Gentle`, `Playful`, or
+`Minimal` per widget instance.
+
 `CurfewWidgetSkyAccents` adds lightweight SwiftUI atmospheric details on the
 desktop widget without modifying `HorizonSky.metallib`:
 
