@@ -58,6 +58,18 @@ struct SunriseSettingsView: View {
                 SunriseQuestionRow(step: step)
             }
             .onMove { model.moveSunriseSteps(fromOffsets: $0, toOffset: $1) }
+            if !model.sunriseSteps.contains(where: { $0.kind == .dailyPlan }) {
+                Toggle("Hold until today's Docket plan is ready", isOn: Binding(
+                    get: { false },
+                    set: { enabled in
+                        if enabled {
+                            model.setSunriseStep(.dailyPlan, shown: true)
+                        }
+                    }
+                ))
+                .toggleStyle(.switch)
+                .accessibilityIdentifier("sunrise-enable-daily-plan")
+            }
             Button("Add a question") {
                 let id = model.addSunriseQuestion("")
                 model.sunriseRuntime.editingStep = .question(id)

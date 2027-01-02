@@ -190,6 +190,7 @@ func sunriseStepIdentifier(_ kind: SunriseStepKind) -> String {
     case .lastNightNote: "last-night"
     case .oneThing: "one-thing"
     case .readiness: "readiness"
+    case .dailyPlan: "daily-plan"
     case .question(let id): id.uuidString.lowercased()
     }
 }
@@ -200,6 +201,7 @@ func sunriseStepTitle(_ step: SunriseStep, prompts: [ReflectionPrompt]) -> Strin
     case .oneThing: SunriseVoice.question
     case .readiness: prompts.first { $0.id == JournalPromptIDs.readiness }?.text
         ?? SunriseVoice.readiness
+    case .dailyPlan: "Daily plan"
     case .question(let id): prompts.first { $0.id == id }?.text ?? id.uuidString
     }
 }

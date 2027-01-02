@@ -23,6 +23,12 @@ extension CurfewAppModel {
     }
 
     func setSunriseStep(_ kind: SunriseStepKind, shown: Bool) {
+        if kind == .dailyPlan, shown, !sunriseSteps.contains(where: { $0.kind == .dailyPlan }) {
+            var steps = sunriseSteps
+            steps.insert(SunriseStep(kind: .dailyPlan, isEnabled: true, isRequired: true), at: 0)
+            updateSunriseSteps(steps)
+            return
+        }
         changeSunriseStep(kind) { $0.isEnabled = shown }
     }
 
@@ -53,6 +59,7 @@ extension CurfewAppModel {
         case .readiness:
             return prompts.first { $0.id == JournalPromptIDs.readiness }?.text ?? SunriseVoice
                 .readiness
+        case .dailyPlan: return "Daily plan"
         case .question(let id):
             return prompts.first { $0.id == id }?.text ?? ""
         }
