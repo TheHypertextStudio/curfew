@@ -10,11 +10,16 @@ extension CurfewAppModel {
     /// Capture schedule evaluation before durable/account authority can replace
     /// its dates. A held restriction cannot move the visual morning anchor.
     func retainScheduledRestInterval(from evaluation: CurfewEvaluation) {
-        reflectionState.scheduledPhase = evaluation.phase
+        if reflectionState.scheduledPhase != evaluation.phase {
+            reflectionState.scheduledPhase = evaluation.phase
+        }
         guard evaluation.phase == .locked,
               let start = evaluation.lockDate, let end = evaluation.unlockDate,
               end > start, end != .distantFuture else { return }
-        reflectionState.scheduledInterval = DateInterval(start: start, end: end)
+        let interval = DateInterval(start: start, end: end)
+        if reflectionState.scheduledInterval != interval {
+            reflectionState.scheduledInterval = interval
+        }
     }
 
     var isTemporaryRestRelease: Bool {

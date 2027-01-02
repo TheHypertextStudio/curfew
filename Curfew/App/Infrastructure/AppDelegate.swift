@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var powerOffObserved = false
     private var powerOffObserver: NSObjectProtocol?
+    private var headlessAdoptionInFlight = false
 
     func applicationDidFinishLaunching(_: Notification) {
         powerOffObserver = NSWorkspace.shared.notificationCenter.addObserver(
@@ -51,6 +52,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// was running, then consumes its marker.
     private func adoptHeadlessEnrollmentIfReady() {
         guard let model else { return }
+        if RuntimeEnvironment.isUnitTestHost {
+            applyHeadlessEnrollment(for: model)
+            return
+        }
+        guard !headlessAdoptionInFlight else { return }
+        headlessAdoptionInFlight = true
+        let store = secretStore
+        let current = model.settings.accountSync.enrollment
+        Task.detached(priority: .utility) { [weak self] in
+            let pending = AccountEnrollmentPendingStore(secretStore: store)
+            let adopted: AccountDeviceEnrollment?
+            do {
+                adopted = try pending.pendingHeadlessAdoption(current: current)
+            } catch {
+                accountOAuthLogger.error(
+                    "Could not adopt SSH enrollment: \(error.localizedDescription, privacy: .public)"
+                )
+                adopted = nil
+            }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                headlessAdoptionInFlight = false
+                guard let adopted, let model = self.model else { return }
+                if model.settings.accountSync.enrollment != adopted {
+                    model.settings.accountSync.enrollment = adopted
+                }
+                do {
+                    try pending.clearHeadlessActivation(adopted)
+                } catch {
+                    accountOAuthLogger.error(
+                        "Could not clear SSH enrollment marker: \(error.localizedDescription, privacy: .public)"
+                    )
+                }
+            }
+        }
+    }
+
+    private func applyHeadlessEnrollment(for model: CurfewAppModel) {
         let pending = AccountEnrollmentPendingStore(secretStore: secretStore)
         do {
             guard let enrollment = try pending.pendingHeadlessAdoption(
@@ -158,6 +197,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return callbackRouter.route(callback)
     }
 
+    func application(_: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+        model?.handleCloudKitRemoteNotification(userInfo)
+    }
+
     /// AppKit calls this whenever Curfew becomes the active app — including the
     /// user clicking back into a Curfew window after being away. Re-assert
     /// enforcement so a lockout that degraded while we were in the background
@@ -171,11 +214,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         adoptHeadlessEnrollmentIfReady()
         model?.backgroundServiceManager.refreshStatus()
-        model?.reassertEnforcementIfNeeded()
-        // Re-poll Accessibility trust immediately on return, so granting access
-        // in System Settings and switching back clears the warning banner at
-        // once rather than waiting up to a second for the display clock's tick.
-        model?.refreshAccessibilityTrust()
+        if let model, model.featureFlags.privilegedHelperEnabled {
+            model.privilegedHelperManager.refreshStatus()
+        }
+        if let model, !model.privilegedHelperManager.maintenancePaused {
+            // `reassertEnforcementIfNeeded()` already polls Accessibility and health.
+            model.reassertEnforcementIfNeeded()
+        } else {
+            model?.refreshAccessibilityTrust()
+        }
     }
 
     /// Closes the audit trail on a normal quit. A launch with no preceding

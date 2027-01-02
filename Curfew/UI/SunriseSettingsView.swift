@@ -148,7 +148,8 @@ struct SunriseSettingsView: View {
         let hardware = model.sunriseRuntime.hardware
         let status = SunriseWakeStatusCopy.resolve(
             wakeEnabled: wake, curfewOn: model.isCurfewOnForSunrise,
-            status: model.sunriseStatus, plan: model.sunriseWakePlan, now: model.currentTime
+            status: model.sunriseStatus, plan: model.sunriseWakePlan,
+            now: model.sunrisePreviewAnchorDate
         )
         let shutdown = SunriseWakeStatusCopy.shutdownWarning(
             autoShutdownEnabled: model.settings.autoShutdownEnabled, wakeEnabled: wake

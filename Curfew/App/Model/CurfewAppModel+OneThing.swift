@@ -43,6 +43,7 @@ extension CurfewAppModel {
         let anchor = state.phase == .locked ? eveningAnchorDate : max(currentTime, cutoff)
         recordOneThingOutcome(done: done, at: anchor)
         runtimeState.oneThingRevision += 1
+        runtimeState.journalRevision += 1
     }
 
     private var journalCutoffHours: Int {
@@ -70,6 +71,7 @@ extension CurfewAppModel {
         activityRecorder.recordReflectionRecorded(gate: .morning, at: currentTime)
         reflectionState.gatesResolvedToday.insert(.morning)
         runtimeState.oneThingRevision += 1
+        runtimeState.journalRevision += 1
         // Editing a completed One Thing into a new goal must not leave the new
         // goal rendered struck through as Done.
         if previous?.isDone == true, previous?.text != trimmed {

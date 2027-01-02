@@ -16,6 +16,7 @@ extension CurfewAppModel {
             snapshot.unlocks.filter { !localIDs.contains($0.id) },
             keepingSince: currentTime.addingTimeInterval(-Self.activityRetentionSeconds)
         )
+        runtimeState.journalRevision += 1
         accountSyncEngine.publishUnlocks(
             (local + store.recordedHere).filter { !snapshot.recordIDs.contains($0.id) },
             enrollment: enrollment
@@ -35,6 +36,7 @@ extension CurfewAppModel {
               let unlock = EarlyUnlock(override, deviceID: enrollment.deviceID),
               reflectionState.syncedUnlocks.record(unlock)
         else { return }
+        runtimeState.journalRevision += 1
         accountSyncEngine.publishUnlocks([unlock], enrollment: enrollment)
     }
 
@@ -52,7 +54,11 @@ extension CurfewAppModel {
         let unlock = EarlyUnlock(release)
         guard reflectionState.syncedUnlocks.record(unlock),
               let enrollment = settings.accountSync.enrollment
-        else { return }
+        else {
+            runtimeState.journalRevision += 1
+            return
+        }
+        runtimeState.journalRevision += 1
         accountSyncEngine.publishUnlocks([unlock], enrollment: enrollment)
     }
 

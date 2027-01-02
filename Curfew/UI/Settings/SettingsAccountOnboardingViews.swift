@@ -94,13 +94,10 @@ struct AccountOnboardingControlsView: View {
             saveRecoveryKeyControls(key: key)
         case .enterRecoveryKey:
             enterRecoveryKeyControls
-        case .ready(let enrollment):
+        case .ready:
             SettingsActionRow(
                 title: "Connected", detail: "Encrypted account sync is ready.", actionTitle: nil
             )
-            .onAppear {
-                model.settings.accountSync.enrollment = enrollment
-            }
         case .failed(let message):
             SettingsActionRow(
                 title: "Couldn't connect this Mac",

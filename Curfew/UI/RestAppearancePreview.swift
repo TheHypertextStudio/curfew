@@ -84,7 +84,8 @@ struct RestAppearancePreview: View {
 
     private var night: RestScreenPreview {
         RestScreenPreview.tonight(
-            subject == .screenSaver ? .screenSaver : .lock, near: model.currentTime,
+            subject == .screenSaver ? .screenSaver : .lock,
+            near: model.sunrisePreviewAnchorDate,
             unlockMinutes: model.previewUnlockMinutes
         )
     }

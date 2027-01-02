@@ -26,6 +26,10 @@ extension CurfewAppModel {
         if restAppearance.palette != previous.palette {
             mirrorWidgetState()
         }
+        runtimeState.lastRestReadbackAt = .distantPast
+        if restRuntime.companionReadbackVerified {
+            restRuntime.companionReadbackVerified = false
+        }
         advanceRestExperience()
     }
 
@@ -87,7 +91,15 @@ extension CurfewAppModel {
         if let publisher = restRuntime.publisher {
             Task { await publisher.reconcile(snapshot: snapshot, allowsPublication: true) }
         }
-        restRuntime.companionReadbackVerified = restRuntime.readback()
+        let readbackDue = !restRuntime.companionReadbackVerified
+            && abs(currentTime.timeIntervalSince(runtimeState.lastRestReadbackAt)) >= 5
+        if readbackDue {
+            runtimeState.lastRestReadbackAt = currentTime
+            let verified = restRuntime.readback()
+            if restRuntime.companionReadbackVerified != verified {
+                restRuntime.companionReadbackVerified = verified
+            }
+        }
         Task { await reconcileSunriseWake() }
         updateRestHandoff()
     }

@@ -8,9 +8,12 @@ extension CurfewAppModel {
     /// `Documentation/background-enforcement.md`.
     func recoverHelpersAfterUpgradeIfNeeded() {
         guard BackgroundServiceManager.automaticRegistrationAllowed, !isDemoSession,
+              !runtimeState.helperUpgradeCheckInFlight,
+              abs(currentTime.timeIntervalSince(runtimeState.lastHelperUpgradeCheckAt)) >= 30,
               let appVersion = Bundle.main
                   .object(forInfoDictionaryKey: "CFBundleVersion") as? String
         else { return }
+        runtimeState.lastHelperUpgradeCheckAt = currentTime
         let installedVersion = BundleVersion.read(application: Bundle.main.bundleURL)
         if backgroundServiceManager.shouldQuitForReplacement(
             runningVersion: appVersion, installedVersion: installedVersion,
@@ -22,8 +25,10 @@ extension CurfewAppModel {
         // A copy still running after its own bundle was replaced must not
         // register anything on the new bundle's behalf.
         guard installedVersion == appVersion else { return }
+        runtimeState.helperUpgradeCheckInFlight = true
         Task { [weak self] in
             guard let self else { return }
+            defer { runtimeState.helperUpgradeCheckInFlight = false }
             // Asked again immediately before any removal.
             let blocked: @MainActor () -> Bool = { [weak self] in
                 self?.helperRemovalWouldRiskLockout ?? true

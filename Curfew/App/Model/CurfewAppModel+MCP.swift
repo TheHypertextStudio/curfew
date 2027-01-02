@@ -73,6 +73,10 @@ extension CurfewAppModel {
                 if !pendingMCPRequests.contains(where: { $0.id == request.id }) {
                     pendingMCPRequests.append(request)
                     recordAuditMCPDecision(.mcpRequestQueued, request: request, actor: .app)
+                    if !isDemoSession {
+                        appRouter.activate()
+                        appRouter.openWindow(id: MainWorkspaceSection.windowID)
+                    }
                 }
             }
         }
@@ -154,6 +158,7 @@ extension CurfewAppModel {
                 minutes: settings.extensionDurationMinutes,
                 at: currentTime
             )
+            runtimeState.journalRevision += 1
             recordAuditExtensionGranted(
                 minutes: settings.extensionDurationMinutes, actor: Self.auditActor(for: request)
             )

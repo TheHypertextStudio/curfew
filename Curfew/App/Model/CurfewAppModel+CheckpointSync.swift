@@ -24,6 +24,7 @@ extension CurfewAppModel {
             }
         }
         reflectionState.syncedCheckpoints.merge(fromOtherDevices, keepingSince: cutoff)
+        runtimeState.journalRevision += 1
 
         accountSyncEngine.publishReflections(
             local.filter { !snapshot.recordIDs.contains($0.id) }, enrollment: enrollment
@@ -33,6 +34,7 @@ extension CurfewAppModel {
     /// Records a reflection made on this Mac and sends it to the account.
     func recordAndPublish(_ reflection: Reflection) {
         reflectionState.recorder.record(reflection)
+        runtimeState.journalRevision += 1
         guard !isDemoSession, let enrollment = settings.accountSync.enrollment else { return }
         accountSyncEngine.publishReflections([reflection], enrollment: enrollment)
     }

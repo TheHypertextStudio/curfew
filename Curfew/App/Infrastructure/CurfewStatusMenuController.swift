@@ -118,15 +118,27 @@ enum CurfewStatusMenu {
 /// window the app has to dress up as a menu; only an `NSMenu` with a
 /// view-based item gives both the custom card and real menu items.
 @MainActor
+@Observable
+final class StatusMenuVisibilityState {
+    var isOpen = false
+}
+
+@MainActor
 final class CurfewStatusMenuController: NSObject, NSMenuDelegate {
     private let model: CurfewAppModel
+    private let displayActivityState: DisplayActivityState
+    let visibility = StatusMenuVisibilityState()
     private let statusItem: NSStatusItem
     private let menu = NSMenu()
     private let cardHost: NSHostingView<AnyView>
     private let labelHost: PassThroughHostingView<AnyView>
 
-    init(model: CurfewAppModel) {
+    init(
+        model: CurfewAppModel,
+        displayActivityState: DisplayActivityState = .shared
+    ) {
         self.model = model
+        self.displayActivityState = displayActivityState
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         // A named item keeps its own position and visibility defaults instead
         // of the generic "Item-0" slot. The old MenuBarExtra in unit-test hosts
@@ -144,12 +156,12 @@ final class CurfewStatusMenuController: NSObject, NSMenuDelegate {
         ))
         super.init()
         cardHost.rootView = AnyView(
-            MenuStatusCard()
-                .environment(model)
-                .environment(\.dismissStatusMenu) { [weak self] in
-                    self?.menu.cancelTracking()
-                }
-                .curfewTheme(model)
+            StatusMenuCardContainer(
+                model: model,
+                displayActivityState: displayActivityState,
+                visibility: visibility,
+                dismiss: { [weak self] in self?.menu.cancelTracking() }
+            )
         )
         menu.delegate = self
         menu.autoenablesItems = false
@@ -175,11 +187,21 @@ final class CurfewStatusMenuController: NSObject, NSMenuDelegate {
         }
     }
 
+    func menuWillOpen(_: NSMenu) {
+        visibility.isOpen = true
+        rebuild()
+    }
+
+    func menuDidClose(_: NSMenu) {
+        visibility.isOpen = false
+    }
+
     func menuNeedsUpdate(_: NSMenu) {
         rebuild()
     }
 
     private func rebuild() {
+        cardHost.layoutSubtreeIfNeeded()
         cardHost.frame = NSRect(origin: .zero, size: cardHost.fittingSize)
         let allowsPause = model.state.phase == .working || model.state.phase == .warning
         CurfewStatusMenu.populate(
@@ -200,20 +222,59 @@ final class CurfewStatusMenuController: NSObject, NSMenuDelegate {
             labelHost.centerXAnchor.constraint(equalTo: button.centerXAnchor),
             labelHost.centerYAnchor.constraint(equalTo: button.centerYAnchor)
         ])
+        updateStatusItemLength()
+    }
+
+    private func updateStatusItemLength() {
         // Room for the glyph plus the padding native status items keep.
         statusItem.length = max(labelHost.fittingSize.width + 12, NSStatusItem.squareLength)
     }
 
-    /// Keeps the item's visibility and the button's spoken label and value
-    /// on the live state.
+    /// Keeps the item's visibility, glyph width, open-menu sizing, and spoken
+    /// label and value on the live state.
     private func trackAccessibility() {
         withObservationTracking {
             statusItem.isVisible = model.showsMenuBarIcon
             statusItem.button?.setAccessibilityLabel(model.menuBarAccessibilityLabel)
             statusItem.button?.setAccessibilityValue(model.menuBarHeaderLine)
+            _ = model.menuBarGlyphState
+            if visibility.isOpen {
+                _ = model.todaysOneThing
+                _ = model.enforcementHealth
+                _ = model.isPresenceCameraLive
+                _ = model.todayPresentation
+            }
         } onChange: { [weak self] in
             Task { @MainActor in self?.trackAccessibility() }
         }
+        updateStatusItemLength()
+        if visibility.isOpen {
+            cardHost.layoutSubtreeIfNeeded()
+            let nextSize = cardHost.fittingSize
+            if cardHost.frame.size != nextSize {
+                cardHost.frame = NSRect(origin: .zero, size: nextSize)
+            }
+        }
+    }
+}
+
+/// Wraps ``MenuStatusCard`` so the sky's 30 FPS timeline pauses whenever the
+/// menu is closed or displays are asleep.
+private struct StatusMenuCardContainer: View {
+    let model: CurfewAppModel
+    let displayActivityState: DisplayActivityState
+    let visibility: StatusMenuVisibilityState
+    let dismiss: () -> Void
+
+    var body: some View {
+        MenuStatusCard()
+            .environment(model)
+            .environment(
+                \.areDisplaysAsleep,
+                displayActivityState.areDisplaysAsleep || !visibility.isOpen
+            )
+            .environment(\.dismissStatusMenu, dismiss)
+            .curfewTheme(model)
     }
 }
 

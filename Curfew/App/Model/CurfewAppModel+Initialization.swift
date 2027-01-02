@@ -12,10 +12,11 @@ extension CurfewAppModel {
     /// callback, and installs the notification, MCP, CloudKit, and
     /// license-change wiring.
     func completeInitialization() {
+        runtimeState.schedulePersistenceError = mcpGrantRecovery.scheduleError
         guard !isDemoSession else { return }
         widgetMirror?.observeSystemEvents()
         if featureFlags.widgetKitEnabled, !RuntimeEnvironment.isUnitTestHost {
-            WidgetUpgradeCoordinator.live().reconcileAfterLaunchIfNeeded()
+            WidgetUpgradeCoordinator.live().reconcileAfterLaunchInBackground()
         }
 
         idleWatcher.onIdleStateChanged = { [weak self] idle in
@@ -126,6 +127,23 @@ extension CurfewAppModel {
         }
         accountSyncEngine.onWorkBlockProviderEventReceived = { [weak self] event in
             _ = self?.workBlocks.applyProviderEvent(event)
+        }
+    }
+
+    /// Handles a silent CloudKit database push by pulling remote settings when
+    /// CloudKit remains the active sync authority.
+    func handleCloudKitRemoteNotification(_: [String: Any]) {
+        guard !isDemoSession,
+              SyncAuthorityResolver.allowsCloudKit(account: settings.accountSync)
+        else { return }
+        let localSettings = settings
+        let now = currentTime
+        Task { [weak self] in
+            await self?.cloudKitSyncEngine.pull(
+                localSettings: localSettings,
+                localModifiedAt: now
+            )
+            self?.cloudKitSyncEngine.pullLockoutState()
         }
     }
 

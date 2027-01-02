@@ -72,6 +72,19 @@ struct SunrisePreviewScene: View {
 }
 
 extension CurfewAppModel {
+    /// Day-granular anchor date for Settings previews so they do not
+    /// re-evaluate every second on `currentTime`.
+    var sunrisePreviewAnchorDate: Date {
+        let parts = currentDayToken.split(separator: "-").compactMap { Int($0) }
+        if parts.count == 3,
+           let anchored = Calendar.current.date(
+               from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12)
+           ) {
+            return anchored
+        }
+        return Calendar.current.startOfDay(for: Date())
+    }
+
     /// The next scheduled unlock, or 7:00 AM tomorrow when none is scheduled.
     var sunrisePreviewUnlock: Date {
         if let plan = sunriseWakePlan {

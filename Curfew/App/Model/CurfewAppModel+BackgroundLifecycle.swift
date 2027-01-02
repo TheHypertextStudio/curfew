@@ -60,6 +60,7 @@ extension CurfewAppModel {
         curfewStage.follow(self)
         shutDownPresence()
         browserNativeRuntime.stop()
+        taskBrowserEnforcement.stop()
         workBlockAppEnforcer?.stop()
         workBlockAppEnforcer = nil
         workBlockCalendarTrigger?.stop()

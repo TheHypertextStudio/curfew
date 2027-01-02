@@ -100,7 +100,7 @@ struct SettingsView: View {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(CurfewAppModel.privilegedHeartbeatInterval))
                 guard !Task.isCancelled else { break }
-                refreshSystemState()
+                await refreshSystemStateAsync()
             }
         }
         .onReceive(
@@ -120,10 +120,28 @@ struct SettingsView: View {
         #endif
         model.refreshAccessibilityTrust()
         model.privilegedHelperManager.refreshStatus()
+        if selection == .integrations {
+            registrationStatus = ClaudeDesktopRegistration.currentStatus()
+        }
         if model.featureFlags.privilegedHelperEnabled {
             Task { await model.privilegedHelperManager.reconcileDaemonStatus() }
         }
-        registrationStatus = ClaudeDesktopRegistration.currentStatus()
+    }
+
+    private func refreshSystemStateAsync() async {
+        #if DEBUG
+            if ProcessInfo.processInfo.environment["CURFEW_DEMO_FIXTURE"] == "1" {
+                return
+            }
+        #endif
+        model.refreshAccessibilityTrust()
+        model.privilegedHelperManager.refreshStatus()
+        if selection == .integrations {
+            registrationStatus = ClaudeDesktopRegistration.currentStatus()
+        }
+        if model.featureFlags.privilegedHelperEnabled {
+            await model.privilegedHelperManager.reconcileDaemonStatus()
+        }
     }
 
     static let sidebarWidth: CGFloat = 232

@@ -14,6 +14,7 @@ final class TaskBrowserEnforcementController {
     private let settingsStore: BrowserIntegrationSettingsStore
     private let now: () -> Date
     @ObservationIgnored private var healthMonitorTask: Task<Void, Never>?
+    @ObservationIgnored private let injectedHealthUpdates: AsyncStream<Date>?
 
     init(
         runtime: BrowserNativeRuntime,
@@ -24,6 +25,7 @@ final class TaskBrowserEnforcementController {
         self.runtime = runtime
         self.settingsStore = settingsStore
         self.now = now
+        self.injectedHealthUpdates = healthUpdates
         let settings = settingsStore.load()
         self.settings = settings
         let date = now()
@@ -39,17 +41,31 @@ final class TaskBrowserEnforcementController {
         runtime.configureEnforcementForStartup(settings.enforcementEnabled)
         runtime.coordinator.replaceMappings(settings.mappings, at: date)
         refresh(at: date)
-        let updates = healthUpdates ?? Self.fiveSecondHealthUpdates(now: now)
-        self.healthMonitorTask = Task { @MainActor [weak self] in
-            for await date in updates {
-                guard !Task.isCancelled else { return }
-                self?.refresh(at: date)
-            }
+        if healthUpdates != nil || settings.enforcementEnabled
+            || settings.chromeConnectedOnce || runtime.isInstalled() {
+            startHealthMonitorIfNeeded()
         }
     }
 
     deinit {
         healthMonitorTask?.cancel()
+    }
+
+    /// Cancels the background health polling task.
+    func stop() {
+        healthMonitorTask?.cancel()
+        healthMonitorTask = nil
+    }
+
+    private func startHealthMonitorIfNeeded() {
+        guard healthMonitorTask == nil else { return }
+        let updates = injectedHealthUpdates ?? Self.fiveSecondHealthUpdates(now: now)
+        healthMonitorTask = Task { @MainActor [weak self] in
+            for await date in updates {
+                guard !Task.isCancelled else { return }
+                self?.refresh(at: date)
+            }
+        }
     }
 
     func refresh(at date: Date? = nil) {
@@ -72,6 +88,10 @@ final class TaskBrowserEnforcementController {
         )
         if viewModel != nextViewModel {
             viewModel = nextViewModel
+        }
+        if healthMonitorTask == nil,
+           settings.enforcementEnabled || settings.chromeConnectedOnce || runtime.isInstalled() {
+            startHealthMonitorIfNeeded()
         }
     }
 

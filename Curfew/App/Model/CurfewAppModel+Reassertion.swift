@@ -66,7 +66,7 @@ extension CurfewAppModel {
     /// would fire during unrelated tests and reach into AppKit). App activation
     /// is wired separately through the AppDelegate.
     func startEnforcementReassertionObservers() {
-        guard !RuntimeEnvironment.isUnitTestHost else { return }
+        guard !RuntimeEnvironment.isUnitTestHost, reassertionObservers.isEmpty else { return }
 
         let workspaceCenter = NSWorkspace.shared.notificationCenter
         for name in [

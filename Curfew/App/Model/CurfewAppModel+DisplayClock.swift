@@ -29,6 +29,7 @@ extension CurfewAppModel {
     /// so a disarmed app is live but never locks the Mac.
     func beginDisplayClock() {
         guard timer == nil else { return }
+        startEnforcementReassertionObservers()
         displayTick()
         // The stage follows the beat from here on, armed or not, so an open
         // Sunrise gate is drawn even while enforcement is disarmed. A demo

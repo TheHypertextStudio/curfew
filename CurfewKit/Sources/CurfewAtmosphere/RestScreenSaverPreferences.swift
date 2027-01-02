@@ -185,7 +185,6 @@ public final class RestScreenSaverPreferences: @unchecked Sendable {
     }
 
     public func hasAcknowledgedCurrentPublication() -> Bool {
-        defaults.synchronize()
         guard let bytes = defaults.object(forKey: Keys.acknowledgement) as? Data,
               bytes.count <= RestCompanionPresentationStore.maximumOccurrenceBytes else {
             return false
