@@ -12,44 +12,60 @@ struct SunrisePreviewScene: View {
 
     /// The gate's first page as configured, with last night's real note when
     /// there is one and a sample otherwise, so the note step can be seen.
-    private var preview: SunriseGateView.Preview {
+    private func preview(at date: Date) -> SunriseGateView.Preview {
         let pages = SunriseGate.pages(
             steps: model.sunriseSteps,
             morningPrompts: model.reflectionConfiguration.morningPrompts,
             lastNightNote: model.sunriseLastNightNote ?? "pick up where you stopped.",
             question: model.voice.gateQuestion
         )
-        return SunriseGateView.Preview(page: pages.first, isLastPage: pages.count <= 1)
+        return SunriseGateView.Preview(
+            page: pages.first,
+            isLastPage: pages.count <= 1,
+            date: date
+        )
     }
 
     var body: some View {
         let unlock = model.sunrisePreviewUnlock
+        let morningTime = unlock.addingTimeInterval(4 * 60)
         let moment = HorizonMoment(
-            now: unlock.addingTimeInterval(4 * 60),
+            now: morningTime,
             dayStart: unlock.addingTimeInterval(-24 * 3600),
             curfew: unlock.addingTimeInterval(-13 * 3600),
             nextUnlock: unlock
         )
+        let framed = moment.frame.framedForInteractiveFloor()
+        let palette = HorizonPalette(model.restAppearance.palette)
         GeometryReader { geometry in
+            let skySize = HorizonGeometry.fullBleedSkySize(for: geometry.size)
+            let frames = SunriseGateView.sceneFrames(
+                in: geometry.size,
+                preset: model.restAppearance.sceneLayout,
+                safeInsets: .zero
+            )
+            let (block, needs) = frames.legibility(
+                in: geometry.size,
+                skySize: skySize,
+                padding: 14
+            )
             ZStack {
-                HorizonSkyView(frame: moment.frame, isDayRunning: false)
-                ScrollView {
-                    VStack(spacing: 18) {
-                        Text(unlock.addingTimeInterval(4 * 60), style: .time)
-                            .font(.system(
-                                size: 64, weight: .semibold,
-                                design: model.restAppearance.clockStyle.fontDesign
-                            ))
-                            .monospacedDigit()
-                            .foregroundStyle(SundownPalette.warmWhite)
-                        SunriseGateView(preview: preview)
-                    }
-                    .padding(32)
-                    .frame(width: geometry.size.width)
+                HorizonSkyView(frame: framed, isDayRunning: false) { _ in
+                    HorizonLegibility.hush(
+                        for: framed,
+                        size: skySize,
+                        block: block,
+                        needs: needs,
+                        palette: palette
+                    )
                 }
-                .scrollDisabled(true)
-                .scrollIndicators(.hidden)
+                .frame(width: skySize.width, height: skySize.height)
+                .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
+                .clipped()
+                SunriseGateView(preview: preview(at: morningTime))
             }
+            .environment(\.horizonElevation, framed.elevation)
+            .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .allowsHitTesting(false)
     }

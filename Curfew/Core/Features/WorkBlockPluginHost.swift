@@ -151,15 +151,15 @@ extension WorkBlockPluginHost.Launcher {
     nonisolated(unsafe) static let process = Self { manifest, folder, onOutput, onExit in
         guard let command = manifest.command else { throw CocoaError(.executableNotLoadable) }
         let process = Process()
-        // A bare name such as `claude` is found on PATH, as a shell would.
-        if command.hasPrefix("/") {
-            process.executableURL = URL(fileURLWithPath: command)
-            process.arguments = manifest.arguments
-        } else {
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-            process.arguments = [command] + manifest.arguments
-        }
-        process.currentDirectoryURL = folder
+        // A bare name such as `claude` is found on PATH, including Homebrew
+        // and user tool folders that LaunchServices leaves out of GUI apps.
+        PluginProcessEnvironment.configure(
+            process,
+            command: command,
+            arguments: manifest.arguments,
+            folder: folder,
+            environment: PluginProcessEnvironment.augmentedEnvironment()
+        )
         let output = Pipe()
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice

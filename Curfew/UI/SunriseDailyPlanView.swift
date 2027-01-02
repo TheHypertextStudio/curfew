@@ -89,7 +89,7 @@ struct SunriseDailyPlanView<Actions: View>: View {
             .sundownFont(.title, size: 28)
             .foregroundStyle(SundownPalette.warmWhite)
         Text(
-            "Add a sunrise-gate plugin in Curfew's Plugins folder to hold Sunrise until today's plan is ready."
+            "Add a daily plan plugin in Curfew's Plugins folder, or continue without checking today's plan."
         )
         .sundownFont(.body, size: 15)
         .foregroundStyle(SundownPalette.supportingText)

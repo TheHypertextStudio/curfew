@@ -27,6 +27,7 @@ final class SunriseModelRuntime {
     var planGateStatus: SunrisePlanGateStatus = .idle
     var planGateSnapshot: SunrisePlanGateSnapshot?
     var planGateFallbackAcknowledged = false
+    @ObservationIgnored var planGatePluginsDirectory: URL = WorkBlockPluginHost.defaultDirectory
     @ObservationIgnored var planGateProvider: any SunrisePlanGateProviding =
         SunrisePlanGatePluginProvider()
     @ObservationIgnored var planGatePollTask: Task<Void, Never>?

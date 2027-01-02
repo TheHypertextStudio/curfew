@@ -22,7 +22,7 @@ struct SunrisePlanGatePluginProvider: SunrisePlanGateProviding {
     let providerID = "plugins"
     let displayName = "Daily plan plugins"
 
-    private let directory: URL
+    let directory: URL
     private let runner: Runner
 
     init(
@@ -47,6 +47,14 @@ struct SunrisePlanGatePluginProvider: SunrisePlanGateProviding {
                     return .resolved(snapshot)
                 }
                 openSnapshots.append(snapshot)
+            } catch let error as GatePluginProcessError {
+                gatePluginLogger.error(
+                    "Sunrise gate plugin \(manifest.id, privacy: .public) failed to report status."
+                )
+                if case .nonZeroExit(_, let detail) = error, let detail, !detail.isEmpty {
+                    return .unavailable("\(manifest.name): \(detail)")
+                }
+                return .unavailable("\(manifest.name) didn't return a valid plan status.")
             } catch {
                 gatePluginLogger.error(
                     "Sunrise gate plugin \(manifest.id, privacy: .public) failed to report status."
@@ -95,36 +103,48 @@ struct SunrisePlanGatePluginProvider: SunrisePlanGateProviding {
 
 private enum GatePluginProcessError: Error {
     case timedOut
-    case nonZeroExit(Int32)
+    case nonZeroExit(Int32, String?)
     case outputTooLarge
 }
 
 extension SunrisePlanGatePluginProvider.Runner {
     static let maximumOutputBytes = 64 * 1024
+    static let maximumStderrBytes = 4 * 1024
     static let timeoutDuration: Duration = .seconds(10)
 
     static let process = Self { manifest, folder, action, stdinData in
         let process = Process()
-        if manifest.command.hasPrefix("/") {
-            process.executableURL = URL(fileURLWithPath: manifest.command)
-            process.arguments = manifest.arguments
-        } else {
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-            process.arguments = [manifest.command] + manifest.arguments
-        }
-        process.currentDirectoryURL = folder
-        var environment = ProcessInfo.processInfo.environment
-        environment["CURFEW_SUNRISE_ACTION"] = action
-        process.environment = environment
+        let environment = PluginProcessEnvironment.augmentedEnvironment(
+            extra: ["CURFEW_SUNRISE_ACTION": action]
+        )
+        PluginProcessEnvironment.configure(
+            process,
+            command: manifest.command,
+            arguments: manifest.arguments,
+            folder: folder,
+            environment: environment
+        )
 
         let stdout = Pipe()
+        let stderr = Pipe()
         process.standardOutput = stdout
-        process.standardError = Pipe()
+        process.standardError = stderr
 
         let stdinPipe: Pipe? = stdinData == nil ? nil : Pipe()
         process.standardInput = stdinPipe
 
         let outputTask = Task.detached(priority: .utility) { () throws -> Data in
+            let stderrBox = StderrCaptureBox(limit: maximumStderrBytes)
+            stderr.fileHandleForReading.readabilityHandler = { handle in
+                let chunk = handle.availableData
+                if chunk.isEmpty {
+                    handle.readabilityHandler = nil
+                } else {
+                    stderrBox.append(chunk)
+                }
+            }
+            defer { stderr.fileHandleForReading.readabilityHandler = nil }
+
             try process.run()
             if let stdinPipe, let stdinData {
                 try? stdinPipe.fileHandleForWriting.write(contentsOf: stdinData)
@@ -140,8 +160,13 @@ extension SunrisePlanGatePluginProvider.Runner {
                 }
             }
             process.waitUntilExit()
+            let remainingStderr = stderr.fileHandleForReading.readDataToEndOfFile()
+            if !remainingStderr.isEmpty {
+                stderrBox.append(remainingStderr)
+            }
             guard process.terminationStatus == 0 else {
-                throw GatePluginProcessError.nonZeroExit(process.terminationStatus)
+                let detail = Self.firstErrorLine(from: stderrBox.snapshot())
+                throw GatePluginProcessError.nonZeroExit(process.terminationStatus, detail)
             }
             return buffer
         }
@@ -165,5 +190,42 @@ extension SunrisePlanGatePluginProvider.Runner {
             process.terminate()
             outputTask.cancel()
         }
+    }
+
+    private static func firstErrorLine(from data: Data) -> String? {
+        guard let text = String(data: data, encoding: .utf8) else { return nil }
+        for line in text.split(whereSeparator: \.isNewline) {
+            let sanitized = line.unicodeScalars
+                .filter { !CharacterSet.controlCharacters.contains($0) }
+                .map(String.init)
+                .joined()
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !sanitized.isEmpty {
+                return String(sanitized.prefix(160))
+            }
+        }
+        return nil
+    }
+}
+
+private final class StderrCaptureBox: @unchecked Sendable {
+    private let limit: Int
+    private let lock = NSLock()
+    private var buffer = Data()
+
+    init(limit: Int) {
+        self.limit = limit
+    }
+
+    func append(_ data: Data) {
+        lock.withLock {
+            guard buffer.count < limit else { return }
+            let remaining = limit - buffer.count
+            buffer.append(data.prefix(remaining))
+        }
+    }
+
+    func snapshot() -> Data {
+        lock.withLock { buffer }
     }
 }
