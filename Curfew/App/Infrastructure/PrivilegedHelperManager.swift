@@ -252,7 +252,7 @@ final class PrivilegedHelperManager {
             let status = try await daemonRPC.status()
             if let heartbeat = status.lastHeartbeatAt,
                status.activeRecord != nil,
-               Date().timeIntervalSince(heartbeat) > PrivilegedDaemonConstants.heartbeatTimeout {
+               now().timeIntervalSince(heartbeat) > PrivilegedDaemonConstants.heartbeatTimeout {
                 connectionState = .stale
                 lastError = PrivilegedDaemonRPCError.stale.localizedDescription
             } else {
