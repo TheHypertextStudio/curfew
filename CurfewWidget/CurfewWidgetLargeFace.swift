@@ -42,14 +42,14 @@ struct CurfewWidgetLargeFace<MoreTimeAction: View>: View {
     private var primaryInk: Color {
         if !isFullColor { return .primary }
         return usesLightPaper
-            ? Color(red: 0.11, green: 0.10, blue: 0.09)
+            ? Color(red: 0.188, green: 0.165, blue: 0.149)
             : AtmospherePalette.warmWhite
     }
 
     private var mutedInk: Color {
         if !isFullColor { return .secondary }
         return usesLightPaper
-            ? Color(red: 0.42, green: 0.39, blue: 0.35)
+            ? Color(red: 0.412, green: 0.369, blue: 0.337)
             : AtmospherePalette.warmWhite.opacity(0.68)
     }
 
@@ -81,11 +81,9 @@ struct CurfewWidgetLargeFace<MoreTimeAction: View>: View {
         if !isFullColor {
             Color.clear
         } else if usesLightPaper {
-            Rectangle().fill(Color(red: 0.94, green: 0.92, blue: 0.89))
-        } else if faceStyle == .studio {
-            Rectangle().fill(Color(red: 0.09, green: 0.09, blue: 0.10))
-        } else if faceStyle == .broadsheet {
-            Rectangle().fill(Color(red: 0.07, green: 0.07, blue: 0.08))
+            Rectangle().fill(Color(red: 0.933, green: 0.918, blue: 0.894))
+        } else if faceStyle == .studio || faceStyle == .broadsheet {
+            Rectangle().fill(Color(red: 0.153, green: 0.141, blue: 0.133))
         } else if includesBackground {
             let ground = HorizonPalette(presentation.palette)
                 .ground(elevation: presentation.skyMood.elevation)

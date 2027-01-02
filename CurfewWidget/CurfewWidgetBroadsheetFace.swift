@@ -2,8 +2,9 @@ import CurfewKit
 import SwiftUI
 import WidgetKit
 
-/// Editorial print desktop widget face using warm linen paper (or obsidian in
-/// dark mode), a hairline masthead rule, serif display numerals, and italic captions.
+/// Editorial serif desktop widget face aligned with ``CurfewTheme`` surfaces
+/// and ink, using an upright phase label, generous whitespace, and serif
+/// tabular numerals with no masthead wordmark or decorative rule.
 struct CurfewWidgetBroadsheetFace: View {
     let presentation: CurfewWidgetPresentation
     let isMedium: Bool
@@ -14,60 +15,47 @@ struct CurfewWidgetBroadsheetFace: View {
         colorScheme == .light
     }
 
-    private var phaseLabel: String {
-        switch presentation.phase {
-        case .working: CurfewWidgetStrings.string("Active", comment: "Broadsheet phase label.")
-        case .warning: CurfewWidgetStrings.string("Evening", comment: "Broadsheet warning label.")
-        case .locked: CurfewWidgetStrings.string("Closed", comment: "Broadsheet locked label.")
-        case .released: CurfewWidgetStrings.string("Extended", comment: "Broadsheet release label.")
-        case .dayOff: CurfewWidgetStrings.string("Sunday", comment: "Broadsheet day off label.")
-        }
+    /// `CurfewWidget` cannot import the `Curfew` app target, so these mirror
+    /// `CurfewTheme` RGB values directly to keep widgets matched to the app.
+    private var foreground: Color {
+        isLight
+            ? Color(red: 0.188, green: 0.165, blue: 0.149)
+            : Color(red: 0.957, green: 0.933, blue: 0.914)
+    }
+
+    private var muted: Color {
+        isLight
+            ? Color(red: 0.412, green: 0.369, blue: 0.337)
+            : Color(red: 0.718, green: 0.671, blue: 0.631)
+    }
+
+    private var warningInk: Color {
+        isLight
+            ? Color(red: 0.518, green: 0.337, blue: 0.145)
+            : Color(red: 0.878, green: 0.663, blue: 0.365)
     }
 
     var body: some View {
-        let foreground = isLight
-            ? Color(red: 0.11, green: 0.10, blue: 0.09)
-            : Color(red: 0.95, green: 0.93, blue: 0.89)
-        let muted = isLight
-            ? Color(red: 0.42, green: 0.39, blue: 0.35)
-            : Color(red: 0.61, green: 0.58, blue: 0.54)
-        let rule = foreground.opacity(0.22)
+        let headerColor = presentation.phase == .warning ? warningInk : muted
 
         ZStack {
             if includesBackground {
                 CurfewWidgetBroadsheetBackground(colorScheme: colorScheme)
             }
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(
-                        CurfewWidgetStrings.string(
-                            "CURFEW",
-                            comment: "Broadsheet masthead wordmark."
-                        )
-                    )
-                    .font(.system(size: 10.5, weight: .semibold, design: .serif))
-                    .tracking(1.6)
-                    .foregroundStyle(muted)
-                    Spacer()
-                    Text(phaseLabel)
-                        .font(.system(size: 11, weight: .regular, design: .serif))
-                        .italic()
-                        .foregroundStyle(muted)
+                if presentation.headline != presentation.phaseLabel {
+                    Text(presentation.phaseLabel)
+                        .font(.system(size: 12.5, weight: .medium, design: .serif))
+                        .foregroundStyle(headerColor)
                 }
-                .padding(.bottom, 7)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(rule).frame(height: 0.75)
-                }
-
                 Spacer(minLength: 8)
-                headlineView(foreground: foreground)
+                headlineView
                 Text(presentation.line)
-                    .font(.system(size: isMedium ? 13 : 11.5, design: .serif))
-                    .italic()
+                    .font(.system(size: isMedium ? 13.5 : 11.5, design: .serif))
                     .monospacedDigit()
                     .foregroundStyle(muted)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
                     .padding(
                         .trailing,
                         isMedium && presentation.showsMoreTimeAction(isMedium: true)
@@ -81,13 +69,14 @@ struct CurfewWidgetBroadsheetFace: View {
     }
 
     @ViewBuilder
-    private func headlineView(foreground: Color) -> some View {
-        let size: CGFloat = isMedium ? 52 : 38
+    private var headlineView: some View {
+        let size: CGFloat = isMedium ? 54 : 40
         let font = Font.system(size: size, weight: .regular, design: .serif)
         if let liveRange = presentation.liveCountdownRange {
             Text(timerInterval: liveRange, countsDown: true, showsHours: true)
                 .font(font)
                 .monospacedDigit()
+                .tracking(-0.02 * size)
                 .foregroundStyle(foreground)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -96,6 +85,7 @@ struct CurfewWidgetBroadsheetFace: View {
             Text(presentation.headline)
                 .font(font)
                 .monospacedDigit()
+                .tracking(-0.02 * size)
                 .foregroundStyle(foreground)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -109,15 +99,15 @@ struct CurfewWidgetBroadsheetFace: View {
     }
 }
 
-/// Adaptive linen paper / editorial obsidian surface backing Broadsheet.
+/// Adaptive raised light surface / dark canvas backing Broadsheet.
 struct CurfewWidgetBroadsheetBackground: View {
     let colorScheme: ColorScheme
 
     var body: some View {
         if colorScheme == .light {
-            Color(red: 0.97, green: 0.95, blue: 0.92)
+            Color(red: 0.988, green: 0.980, blue: 0.969)
         } else {
-            Color(red: 0.09, green: 0.09, blue: 0.10)
+            Color(red: 0.125, green: 0.118, blue: 0.114)
         }
     }
 }

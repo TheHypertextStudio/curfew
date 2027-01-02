@@ -104,6 +104,29 @@ struct CurfewWidgetPresentation: Equatable {
         }
     }
 
+    /// Plain sentence-case state label shared by alternate widget faces.
+    var phaseLabel: String {
+        if isPaused, phase == .working || phase == .warning {
+            return CurfewWidgetStrings.string(
+                "Paused",
+                comment: "Badge indicating an hours-based countdown is paused."
+            )
+        }
+        return switch phase {
+        case .working: CopyDeck.Phase.working
+        case .warning: CurfewWidgetStrings.string(
+                "Curfew soon",
+                comment: "Widget phase label shown during the warning window before curfew."
+            )
+        case .locked: CopyDeck.Phase.locked
+        case .released: CurfewWidgetStrings.string(
+                "Unlocked",
+                comment: "Control Center label while released past curfew."
+            )
+        case .dayOff: CopyDeck.Phase.dayOff
+        }
+    }
+
     /// The day the sun's height is measured against when the waking day's
     /// length is unknown.
     static let dayLengthMinutes = 8 * 60

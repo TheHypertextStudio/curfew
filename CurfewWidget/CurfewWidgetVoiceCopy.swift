@@ -60,7 +60,7 @@ enum CurfewWidgetVoiceCopy {
         case .playful:
             if isWarning, let time = formattedLock {
                 return CurfewWidgetStrings.string(
-                    "Save it · \(time)",
+                    "Save your work by \(time)",
                     locale: locale,
                     comment: "Playful warning status line naming today's curfew time."
                 )
