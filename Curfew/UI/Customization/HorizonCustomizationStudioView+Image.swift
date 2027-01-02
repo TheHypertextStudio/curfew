@@ -2,6 +2,7 @@ import AppKit
 import CurfewAtmosphere
 import CurfewKit
 import Foundation
+import SwiftUI
 
 extension HorizonCustomizationStudioView {
     /// Copies a user-selected lock background image into Curfew's local store,
@@ -48,6 +49,21 @@ extension HorizonCustomizationStudioView {
         if let oldFilename {
             try? RestBackgroundImageStore(directory: directory)
                 .removeImage(at: directory.appendingPathComponent(oldFilename))
+        }
+    }
+}
+
+/// Applies `matchedGeometryEffect` only when motion is enabled.
+struct OptionalMatchedGeometryEffect: ViewModifier {
+    let id: String
+    let namespace: Namespace.ID
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.matchedGeometryEffect(id: id, in: namespace)
+        } else {
+            content
         }
     }
 }

@@ -6,6 +6,7 @@ import SwiftUI
 /// Renders the optional external daily-plan gate step inside Sunrise.
 struct SunriseDailyPlanView<Actions: View>: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let isPreview: Bool
     let isRequired: Bool
     @ViewBuilder let actions: () -> Actions
@@ -25,6 +26,14 @@ struct SunriseDailyPlanView<Actions: View>: View {
                 unavailableBody(message)
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.sunriseRuntime.planGateStatus
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.sunriseRuntime.planGateFallbackAcknowledged
+        )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("sunrise-daily-plan")
     }
@@ -136,6 +145,7 @@ struct SunriseDailyPlanView<Actions: View>: View {
                 .buttonStyle(.plain)
                 .sundownFont(.button, size: 15)
                 .foregroundStyle(SundownPalette.warmWhite)
+                .transition(.opacity)
                 .accessibilityIdentifier("sunrise-plan-gate-fallback")
             }
             actions()

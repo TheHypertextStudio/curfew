@@ -129,6 +129,10 @@ struct QuietLockButton: View {
             }
         }
         .contentShape(Capsule())
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: isHovered
+        )
         .onHover { isHovered = $0 }
     }
 

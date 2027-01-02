@@ -5,25 +5,33 @@ import SwiftUI
 /// person dismisses it; never a modal.
 struct SunriseShortcutNotice: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if let notice = model.sunriseShortcutNotice {
-            HStack(spacing: CurfewSpacing.small) {
-                Label(notice, horizonSymbol: .sunrise)
-                    .sundownFont(.label, size: 13)
-                Button {
-                    model.dismissSunriseShortcutNotice()
-                } label: {
-                    Image(systemName: "xmark")
+        Group {
+            if let notice = model.sunriseShortcutNotice {
+                HStack(spacing: CurfewSpacing.small) {
+                    Label(notice, horizonSymbol: .sunrise)
+                        .sundownFont(.label, size: 13)
+                    Button {
+                        model.dismissSunriseShortcutNotice()
+                    } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss")
+                .foregroundStyle(SundownPalette.supportingText)
+                .padding(.bottom, CurfewSpacing.large)
+                .onDisappear { model.dismissSunriseShortcutNotice() }
+                .transition(.opacity)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("sunrise-shortcut-notice")
             }
-            .foregroundStyle(SundownPalette.supportingText)
-            .padding(.bottom, CurfewSpacing.large)
-            .onDisappear { model.dismissSunriseShortcutNotice() }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("sunrise-shortcut-notice")
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.sunriseShortcutNotice
+        )
     }
 }

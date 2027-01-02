@@ -166,11 +166,17 @@ struct ImmersiveWarningOverlayView: View {
                 reduceMotion: reduceMotion
             ) {
                 entryShimmerLayer
+                    .transition(.opacity)
             }
             if state.stage.showsFinalBorder {
                 finalBorderLayer
+                    .transition(.opacity)
             }
         }
+        .animation(
+            CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+            value: state.stage.showsFinalBorder
+        )
         .allowsHitTesting(false)
         .ignoresSafeArea()
         .task(id: state.entryGeneration) {
@@ -195,7 +201,10 @@ struct ImmersiveWarningOverlayView: View {
                 }
             }
             .opacity(dusk)
-            .animation(.linear(duration: 1), value: dusk)
+            .animation(
+                CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+                value: dusk
+            )
         }
     }
 
@@ -248,7 +257,7 @@ struct ImmersiveWarningOverlayView: View {
             return
         }
         shimmerOpacity = 1
-        withAnimation(.easeOut(duration: 2.0)) {
+        withAnimation(CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion)) {
             shimmerOpacity = 0
         }
     }
@@ -261,7 +270,10 @@ struct ImmersiveWarningOverlayView: View {
             return
         }
         pulsePhase = false
-        withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true)) {
+        withAnimation(
+            CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion)
+                .repeatForever(autoreverses: true)
+        ) {
             pulsePhase = true
         }
     }

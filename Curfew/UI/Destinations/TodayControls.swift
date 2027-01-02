@@ -29,7 +29,9 @@ struct TodayActions: View {
                         moreTime: moreTime, voice: voice, holdDuration: holdDuration,
                         size: size, action: onMoreTime
                     )
-                    .glassEffectID("more-time", in: actionGlass)
+                    .modifier(OptionalGlassEffectID(
+                        id: "more-time", namespace: actionGlass, active: !reduceMotion
+                    ))
                 }
                 if presentation.callsItADay {
                     HoldToConfirmButton(
@@ -37,7 +39,9 @@ struct TodayActions: View {
                         duration: holdDuration, prominent: true, size: size,
                         action: onCallItADay
                     )
-                    .glassEffectID("call-it-a-day", in: actionGlass)
+                    .modifier(OptionalGlassEffectID(
+                        id: "call-it-a-day", namespace: actionGlass, active: !reduceMotion
+                    ))
                     .accessibilityHint("Locks this Mac now, until the scheduled unlock.")
                 }
                 if presentation.offersTurnOn {
@@ -54,7 +58,10 @@ struct TodayActions: View {
                         size == .regular ? .horizonGlassProminent :
                             .horizonGlassProminentCompact
                     )
-                    .glassEffectID("turn-on", in: actionGlass)
+                    .modifier(OptionalGlassEffectID(
+                        id: "turn-on", namespace: actionGlass, active: !reduceMotion
+                    ))
+                    .transition(.opacity)
                 }
             }
         }
@@ -65,6 +72,14 @@ struct TodayActions: View {
         .animation(
             CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
             value: presentation.callsItADay
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: presentation.offersTurnOn
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: stacked
         )
     }
 }
@@ -156,9 +171,24 @@ struct TodayHealthBanner: View {
                     RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
                         .strokeBorder(SundownPalette.glow.opacity(0.55), lineWidth: 1)
                 }
+                .transition(.opacity)
             }
         }
         .padding(.horizontal, 40)
         .padding(.top, 22)
+    }
+}
+
+private struct OptionalGlassEffectID: ViewModifier {
+    let id: String
+    let namespace: Namespace.ID
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.glassEffectID(id, in: namespace)
+        } else {
+            content
+        }
     }
 }

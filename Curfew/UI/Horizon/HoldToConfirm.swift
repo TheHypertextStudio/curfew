@@ -171,6 +171,18 @@ struct HoldToConfirmButton: View {
             CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
             value: timer.isHolding
         )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: isHovered
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: isFocused
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: showHoldHint
+        )
         .onHover { isHovered = $0 }
         .gesture(
             DragGesture(minimumDistance: 0)
@@ -287,15 +299,23 @@ struct HoldToConfirmButton: View {
             showHoldHint = true
             rewindProgress = partial
             withAnimation(
-                reduceMotion ? .easeOut(duration: 0.15) : .easeOut(duration: 0.22)
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion)
             ) {
                 rewindProgress = 0
             }
             if !reduceMotion {
-                withAnimation(.easeOut(duration: 0.06)) { nudgeOffset = 4 }
+                withAnimation(
+                    CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion)
+                ) {
+                    nudgeOffset = 4
+                }
                 Task {
                     try? await Task.sleep(for: .milliseconds(60))
-                    withAnimation(.spring(duration: 0.22, bounce: 0.35)) { nudgeOffset = 0 }
+                    withAnimation(
+                        CurfewMotion.animation(.pageAdvance, reduceMotion: reduceMotion)
+                    ) {
+                        nudgeOffset = 0
+                    }
                 }
             }
             CurfewAccessibilityAnnouncer.shared.announce("Hold to confirm.")

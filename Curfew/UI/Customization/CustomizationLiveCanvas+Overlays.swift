@@ -25,6 +25,10 @@ extension CustomizationLiveCanvas {
                         lineWidth: 1.5
                     )
                     .frame(width: 84, height: 84)
+                    .animation(
+                        CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                        value: isDraggingCelestial
+                    )
                     .contentShape(Circle())
                     .gesture(
                         DragGesture(minimumDistance: 4)
@@ -44,20 +48,6 @@ extension CustomizationLiveCanvas {
                             }
                             .onEnded { _ in isDraggingCelestial = false }
                     )
-                if isDraggingCelestial {
-                    Text(studio.formattedScrubTime(
-                        near: model.currentTime,
-                        unlockMinutes: model.previewUnlockMinutes
-                    ))
-                    .font(.system(size: 11, weight: .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(SundownPalette.warmWhite)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .nightPanel(cornerRadius: 12)
-                    .offset(y: -52)
-                    .allowsHitTesting(false)
-                }
             }
             .position(bodyPoint)
         }
@@ -66,7 +56,7 @@ extension CustomizationLiveCanvas {
     func openInlineHeadline(_ line: VoicePack.Line) {
         inlineHeadlineDraft = model.restAppearance.customLines[line]
             ?? VoicePack(model.restAppearance.voice).line(line)
-        studio.inlineEditingLine = line
+        studio.openInlineHeadline(line)
     }
 
     func inlineHeadlineEditor(for line: VoicePack.Line) -> some View {

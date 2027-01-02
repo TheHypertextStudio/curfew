@@ -36,6 +36,14 @@ struct HorizonSkyView: View {
     @Environment(\.horizonPalette) private var palette
     @Environment(\.areDisplaysAsleep) private var areDisplaysAsleep
     @State private var bands = HorizonBandPhase(anchor: Date(), isRunning: false)
+    @State private var hushFrom: HorizonHush?
+    @State private var hushTo: HorizonHush?
+    @State private var hushStartedAt: Date?
+
+    /// Mirrors `CurfewMotion.hushFade` and `CurfewMotion.reducedDuration` so
+    /// this file stays self-contained inside the `CurfewScreenSaver` target.
+    private static let hushFadeDuration = 0.40
+    private static let hushReducedDuration = 0.15
 
     init(
         frame: HorizonFrame, isDayRunning: Bool,
@@ -53,11 +61,36 @@ struct HorizonSkyView: View {
         )
     }
 
+    private var activeHushDuration: Double {
+        reduceMotion ? Self.hushReducedDuration : Self.hushFadeDuration
+    }
+
+    private var isHushTransitioning: Bool {
+        guard rendering == .shader, let startedAt = hushStartedAt else { return false }
+        return Date().timeIntervalSince(startedAt) < activeHushDuration
+    }
+
     var body: some View {
         GeometryReader { proxy in
-            let quiet = hush(proxy.size)
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isRunning)) { context in
-                scene(size: proxy.size, phase: bands.value(at: context.date), hush: quiet)
+            let targetHush = hush(proxy.size)
+            TimelineView(.animation(
+                minimumInterval: 1.0 / 30.0,
+                paused: !isRunning && !isHushTransitioning
+            )) { context in
+                let activeHush = interpolatedHush(target: targetHush, at: context.date)
+                scene(size: proxy.size, phase: bands.value(at: context.date), hush: activeHush)
+            }
+            .onChange(of: targetHush) { _, next in
+                guard rendering == .shader else {
+                    hushFrom = nil
+                    hushTo = next
+                    hushStartedAt = nil
+                    return
+                }
+                let now = Date()
+                hushFrom = interpolatedHush(target: hushTo ?? next, at: now)
+                hushTo = next
+                hushStartedAt = now
             }
         }
         .onAppear { bands = bands.updating(isRunning: isRunning, at: Date()) }
@@ -65,6 +98,22 @@ struct HorizonSkyView: View {
             bands = bands.updating(isRunning: running, at: Date())
         }
         .accessibilityHidden(true)
+    }
+
+    private func interpolatedHush(target: HorizonHush, at now: Date) -> HorizonHush {
+        guard rendering == .shader,
+              let start = hushFrom,
+              let destination = hushTo,
+              let startedAt = hushStartedAt else {
+            return target
+        }
+        let elapsed = max(0, now.timeIntervalSince(startedAt))
+        let duration = activeHushDuration
+        guard duration > 0, elapsed < duration else { return target }
+        let linear = min(1, elapsed / duration)
+        // Smooth ease-in-out cubic curve matching `CurfewMotion.hushFade`.
+        let eased = linear * linear * (3 - 2 * linear)
+        return HorizonHush.lerp(from: start, to: destination, amount: eased)
     }
 
     @ViewBuilder

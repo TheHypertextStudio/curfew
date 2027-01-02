@@ -97,7 +97,7 @@ struct LockoutScreenView: View {
         GeometryReader { proxy in
             let size = proxy.size
             let preset = model.restAppearance.sceneLayout
-            let typeScale: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1.6 : 1.0
+            let typeScale = Self.effectiveTypeScale(for: dynamicTypeSize)
             let frames = Self.sceneFrames(
                 in: size,
                 preset: preset,
@@ -105,7 +105,8 @@ struct LockoutScreenView: View {
                 showsUnlockLine: showsUnlockInStatus,
                 clockStyle: model.restAppearance.clockStyle,
                 safeInsets: safeInsets,
-                dynamicTypeScale: typeScale
+                dynamicTypeScale: typeScale,
+                includesLeaveButtonRoom: preview == nil && beat.isEvening
             )
             sceneLayer(frames: frames, size: size)
         }
@@ -120,28 +121,29 @@ struct LockoutScreenView: View {
     }
 
     private func sceneLayer(frames: HorizonSceneFrames, size: CGSize) -> some View {
-        let fittedClock = Self.fittedClockSize(
+        let metrics = Self.clockMetrics(
             for: now, in: size, preset: model.restAppearance.sceneLayout,
-            compact: isCompact, style: model.restAppearance.clockStyle
+            compact: isCompact, style: model.restAppearance.clockStyle, safeInsets: safeInsets
         )
+        let visualClock = metrics.baseFontSize * metrics.scale
         let leading = frames.effectivePreset != .centered
-        let headlineSize = HorizonOpticalMetrics.lockoutHeadlineSize(forClockSize: fittedClock)
+        let headlineSize = HorizonOpticalMetrics.lockoutHeadlineSize(forClockSize: visualClock)
         let lockupGap = HorizonOpticalMetrics.displayToSubtitleGap(
-            clockSize: fittedClock, subtitleSize: headlineSize,
+            clockSize: visualClock, subtitleSize: headlineSize,
             style: model.restAppearance.clockStyle
         )
         return ZStack(alignment: .topLeading) {
             VStack(alignment: leading ? .leading : .center, spacing: lockupGap) {
                 HorizonClockView(
-                    date: now, design: clockDesign, baseFontSize: fittedClock,
-                    scale: 1.0, scaleAnchor: leading ? .leading : .center,
+                    date: now, design: clockDesign, baseFontSize: metrics.baseFontSize,
+                    scale: metrics.scale, scaleAnchor: leading ? .leading : .center,
                     progress: clockProgress,
                     namespace: clockNamespace, reduceMotion: reduceMotion
                 )
                 .foregroundStyle(SundownPalette.warmWhite)
                 .accessibilityFocused($clockFocused)
 
-                statusCluster(leading: leading, clockSize: fittedClock)
+                statusCluster(leading: leading, clockSize: visualClock)
                     .opacity(wordsProgress)
             }
             .frame(
@@ -195,6 +197,7 @@ struct LockoutScreenView: View {
                     .position(x: frames.footer.midX, y: frames.footer.midY)
                     .opacity(wordsProgress)
             }
+            .transition(.opacity)
         }
     }
 
@@ -224,6 +227,7 @@ struct LockoutScreenView: View {
                 Text(shutdown)
                     .sundownFont(.body, size: 13)
                     .foregroundStyle(SundownPalette.supportingText)
+                    .transition(.opacity)
             }
         }
         .foregroundStyle(SundownPalette.warmWhite)
@@ -235,6 +239,10 @@ struct LockoutScreenView: View {
         .animation(
             CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
             value: content.headline
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.shutdownStatusLine
         )
     }
 }
@@ -254,19 +262,23 @@ extension LockoutScreenView {
                 if model.overridesRemaining == 0 {
                     Text(voice.noOverridesLeft)
                         .foregroundStyle(SundownPalette.supportingText)
+                        .transition(.opacity)
                 } else {
                     QuietLockButton(
                         title: voice.overrideEntry, symbol: .override,
                         glassID: "override-dialog", glassNamespace: overrideGlass
                     ) {
+                        isUnlockHovered = false
                         model.beginOverrideRequest()
                     }
                     .onHover { isUnlockHovered = $0 }
+                    .transition(.opacity)
                     .accessibilityIdentifier("override-entry")
                 }
             }
             if preview == nil {
                 RestSaverControl()
+                    .transition(.opacity)
             }
         }
         .font(.system(size: 15, weight: .medium))
@@ -276,6 +288,10 @@ extension LockoutScreenView {
         .animation(
             CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
             value: isUnlockHovered
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.overridesRemaining
         )
     }
 
@@ -314,8 +330,6 @@ extension LockoutScreenView {
         case .overrideComposer:
             OverrideComposer(
                 unlockLine: content.line,
-                glassID: "override-dialog",
-                glassNamespace: overrideGlass,
                 appliesPanelSurface: false
             )
         case .eveningReflection:
@@ -352,6 +366,7 @@ private struct LockoutPanelContainer<Panel: View>: View {
     let size: CGRect
     let panelKey: BeatPanel
     @Binding var measuredHeight: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
@@ -371,8 +386,9 @@ private struct LockoutPanelContainer<Panel: View>: View {
         .frame(width: size.width, height: fittedHeight)
         .clipShape(shape)
         .nightPanel()
-        .onChange(of: panelKey) {
-            measuredHeight = 0
-        }
+        .animation(
+            CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion),
+            value: fittedHeight
+        )
     }
 }

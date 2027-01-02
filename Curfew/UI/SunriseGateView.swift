@@ -11,36 +11,35 @@ struct SunriseGateView: View {
     var clockNamespace: Namespace.ID?
     var safeInsets: HorizonSceneLayout.Insets = .zero
 
-    @Environment(CurfewAppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(CurfewAppModel.self) var model
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.coveringInput) private var coveringInput
     @FocusState private var fieldFocused: Bool
-    @Namespace private var noteGlass
     @State private var previewDraft = ReflectionDraft(prompts: [])
     @State private var isNoteExpanded = false
     /// The page whose main button was pressed before its required answer.
-    @State private var pageAskedToAnswer: Int?
+    @State var pageAskedToAnswer: Int?
 
     private var page: SunriseGatePage? {
         preview.map(\.page) ?? model.currentSunrisePage
     }
 
-    private var draft: ReflectionDraft {
+    var draft: ReflectionDraft {
         preview == nil ? model.reflectionState.morningDraft : previewDraft
     }
 
-    private var canSkip: Bool {
+    var canSkip: Bool {
         guard let preview else { return model.canSkipSunrisePage }
         return preview.page?.prompt != nil && preview.page?.isRequired == false
     }
 
-    private var canAdvance: Bool {
+    var canAdvance: Bool {
         guard let preview else { return model.canAdvanceSunrise }
         return preview.page?.canAdvance(with: nil) ?? true
     }
 
-    private var isLastPage: Bool {
+    var isLastPage: Bool {
         preview?.isLastPage ?? model.isLastSunrisePage
     }
 
@@ -48,7 +47,7 @@ struct SunriseGateView: View {
         GeometryReader { geometry in
             let size = geometry.size
             let preset = model.restAppearance.sceneLayout
-            let typeScale: CGFloat = dynamicTypeSize.isAccessibilitySize ? 1.6 : 1.0
+            let typeScale = LockoutScreenView.effectiveTypeScale(for: dynamicTypeSize)
             let frames = Self.sceneFrames(
                 in: size, preset: preset, safeInsets: safeInsets, dynamicTypeScale: typeScale
             )
@@ -116,44 +115,46 @@ struct SunriseGateView: View {
         .multilineTextAlignment(leading ? .leading : .center)
     }
 
-    /// Parent wrapper holds `.animation` so SwiftUI animates the `.id(...)`
-    /// replacement on every Sunrise page advance (including under Reduce Motion).
+    /// Keeps one stable Liquid Glass card outside `.id(pageIndex)` so page
+    /// advances crossfade inner content inside the same container.
     private var promptContainer: some View {
-        ground
-            .padding(CurfewSpacing.medium)
-            .nightPanel(cornerRadius: 24)
-            .id(model.sunriseRuntime.pageIndex)
-            .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion))
-            .animation(
-                CurfewMotion.animation(.pageAdvance, reduceMotion: reduceMotion),
-                value: model.sunriseRuntime.pageIndex
-            )
-            .task(id: model.sunriseRuntime.pageIndex) {
-                guard preview == nil else { return }
-                let pageIndex = model.sunriseRuntime.pageIndex
-                let total = max(1, model.sunriseRuntime.pages.count)
-                if let prompt = page?.prompt {
-                    CurfewAccessibilityAnnouncer.shared.announce(
-                        "Page \(pageIndex + 1) of \(total). \(prompt.text)"
-                    )
+        ZStack {
+            ground
+                .id(model.sunriseRuntime.pageIndex)
+                .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion))
+        }
+        .animation(
+            CurfewMotion.animation(.pageAdvance, reduceMotion: reduceMotion),
+            value: model.sunriseRuntime.pageIndex
+        )
+        .padding(CurfewSpacing.medium)
+        .nightPanel(cornerRadius: 24)
+        .task(id: model.sunriseRuntime.pageIndex) {
+            guard preview == nil else { return }
+            let pageIndex = model.sunriseRuntime.pageIndex
+            let total = max(1, model.sunriseRuntime.pages.count)
+            if let prompt = page?.prompt {
+                CurfewAccessibilityAnnouncer.shared.announce(
+                    "Page \(pageIndex + 1) of \(total). \(prompt.text)"
+                )
+            }
+            if pageIndex > 0 {
+                // Window is already key after page 1; focus immediately so
+                // fast typists never lose keystrokes.
+                if coveringInput?.takesKeyboard ?? true {
+                    fieldFocused = true
                 }
-                if pageIndex > 0 {
-                    // Window is already key after page 1; focus immediately so
-                    // fast typists never lose keystrokes.
-                    if coveringInput?.takesKeyboard ?? true {
-                        fieldFocused = true
-                    }
-                } else {
-                    try? await Task.sleep(for: .milliseconds(150))
-                    if coveringInput?.takesKeyboard ?? true {
-                        fieldFocused = true
-                    }
+            } else {
+                try? await Task.sleep(for: .milliseconds(150))
+                if coveringInput?.takesKeyboard ?? true {
+                    fieldFocused = true
                 }
             }
-            .onKeyboardReturn {
-                guard preview == nil else { return }
-                await refocusField()
-            }
+        }
+        .onKeyboardReturn {
+            guard preview == nil else { return }
+            await refocusField()
+        }
     }
 
     private var ground: some View {
@@ -163,11 +164,14 @@ struct SunriseGateView: View {
                     note: eveningNote,
                     now: model.currentTime,
                     canApplyToPrompt: page?.prompt?.kind == .text,
-                    glassNamespace: noteGlass,
                     isExpanded: $isNoteExpanded,
                     onUseToday: useNoteForToday,
                     onClose: {
-                        isNoteExpanded = false
+                        withAnimation(
+                            CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion)
+                        ) {
+                            isNoteExpanded = false
+                        }
                         Task { await refocusField() }
                     }
                 )
@@ -175,31 +179,41 @@ struct SunriseGateView: View {
                     Rectangle()
                         .fill(SundownPalette.warmWhite.opacity(0.14))
                         .frame(height: 0.5)
+                        .transition(.opacity)
                         .accessibilityHidden(true)
                 }
             }
             if !isNoteExpanded {
-                if page?.isDailyPlan == true {
-                    SunriseDailyPlanView(
-                        isPreview: preview != nil,
-                        isRequired: page?.isRequired == true
-                    ) {
+                Group {
+                    if page?.isDailyPlan == true {
+                        SunriseDailyPlanView(
+                            isPreview: preview != nil,
+                            isRequired: page?.isRequired == true
+                        ) {
+                            actions(inline: false)
+                        }
+                    } else if let prompt = page?.prompt {
+                        promptBody(prompt)
+                    } else {
                         actions(inline: false)
                     }
-                } else if let prompt = page?.prompt {
-                    promptBody(prompt)
-                } else {
-                    actions(inline: false)
                 }
+                .transition(.opacity)
             }
         }
+        .animation(
+            CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion),
+            value: isNoteExpanded
+        )
     }
 
     private func useNoteForToday(_ text: String) {
         if let prompt = page?.prompt, prompt.kind == .text {
             draft.values[prompt.id] = .text(text)
         }
-        isNoteExpanded = false
+        withAnimation(CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion)) {
+            isNoteExpanded = false
+        }
         Task { await refocusField() }
     }
 }
@@ -241,8 +255,10 @@ extension SunriseGateView {
 
     /// The main button was pressed before the required answer. Without a
     /// visible reply, the screen looks frozen.
-    private func askForAnswer() {
-        pageAskedToAnswer = model.sunriseRuntime.pageIndex
+    func askForAnswer() {
+        withAnimation(CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion)) {
+            pageAskedToAnswer = model.sunriseRuntime.pageIndex
+        }
         AccessibilityNotification.Announcement(Self.reminder(for: page?.prompt)).post()
         Task { await refocusField() }
     }
@@ -253,7 +269,7 @@ extension SunriseGateView {
 
     /// Under the answer, on the main button's line. The button is taller, so
     /// showing it moves nothing.
-    @ViewBuilder private var answerReminder: some View {
+    @ViewBuilder var answerReminder: some View {
         if let prompt = page?.prompt, !canAdvance,
            pageAskedToAnswer == model.sunriseRuntime.pageIndex {
             Text(Self.reminder(for: prompt))
@@ -297,98 +313,5 @@ extension SunriseGateView {
         .accessibilityLabel(prompt.text)
         .accessibilityIdentifier("sunrise-answer")
         .coveringControl()
-    }
-
-    private func actions(inline: Bool) -> some View {
-        HStack(spacing: CurfewSpacing.large) {
-            if !inline {
-                answerReminder
-                Spacer(minLength: 0)
-            }
-            if canSkip {
-                Button(SunriseVoice.skip) { model.skipSunrisePage() }
-                    .buttonStyle(.plain)
-                    .sundownFont(.button, size: 15)
-                    .foregroundStyle(SundownPalette.supportingText)
-                    .accessibilityIdentifier("sunrise-skip")
-            }
-            primaryButton
-        }
-        .fixedSize(horizontal: inline, vertical: false)
-        .coveringControl()
-    }
-
-    /// The one primary action, at the shared primary size. Until a required
-    /// answer is given it stays full size but turns into an outlined, muted
-    /// capsule, so it reads as waiting rather than as a smaller control.
-    ///
-    /// One control takes the press in both looks and decides what to do when it
-    /// is pressed, so a click never depends on a control that was swapped in
-    /// under a resting pointer.
-    private var primaryButton: some View {
-        Button(action: pressPrimary) {
-            primaryLabel
-                .sundownFont(.button, size: 15)
-                .foregroundStyle(
-                    SundownPalette.warmWhite.opacity(canAdvance ? 1.0 : 0.62)
-                )
-                .padding(.horizontal, CurfewSpacing.large)
-                .padding(.vertical, CurfewSpacing.small)
-                .background {
-                    if canAdvance {
-                        Capsule().fill(SundownPalette.emberDeep)
-                    } else {
-                        Capsule()
-                            .fill(SundownPalette.warmWhite.opacity(0.08))
-                            .overlay {
-                                Capsule().strokeBorder(
-                                    SundownPalette.warmWhite.opacity(0.36), lineWidth: 1
-                                )
-                            }
-                    }
-                }
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .clipShape(Capsule())
-        .keyboardShortcut(canAdvance ? .defaultAction : nil)
-        .animation(
-            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
-            value: canAdvance
-        )
-        .accessibilityLabel(isLastPage ? model.voice.gateAction : SunriseVoice.next)
-        .accessibilityHint(canAdvance ? "" : "Answer the question first.")
-        .accessibilityIdentifier("sunrise-start")
-    }
-
-    private func pressPrimary() {
-        guard preview == nil else { return }
-        if model.canAdvanceSunrise {
-            model.advanceSunrise()
-        } else {
-            askForAnswer()
-        }
-    }
-
-    @ViewBuilder
-    private var primaryLabel: some View {
-        if isLastPage {
-            Label(model.voice.gateAction, horizonSymbol: .sunrise)
-        } else {
-            Text(SunriseVoice.next)
-        }
-    }
-
-    private func textBinding(_ id: UUID) -> Binding<String> {
-        let draft = draft
-        return Binding(
-            get: {
-                if case .text(let text) = draft.values[id] {
-                    return text
-                }
-                return ""
-            },
-            set: { draft.values[id] = .text($0) }
-        )
     }
 }

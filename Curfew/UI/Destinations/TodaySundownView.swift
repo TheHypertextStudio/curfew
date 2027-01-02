@@ -69,7 +69,7 @@ struct TodaySundownView: View {
                             showsOneThing: presentation.showsOneThing,
                             oneThingText: oneThing?.text,
                             safeInsets: safeInsets,
-                            dynamicTypeScale: dynamicTypeSize.isAccessibilitySize ? 1.6 : 1.0
+                            dynamicTypeScale: effectiveTypeScale
                         )
                     }
                 )
@@ -126,7 +126,7 @@ struct TodaySundownView: View {
                         .onEnded { _ in
                             isDraggingSun = false
                             withAnimation(
-                                CurfewMotion.animation(.clockMorph, reduceMotion: false)
+                                CurfewMotion.animation(.clockMorph, reduceMotion: reduceMotion)
                             ) {
                                 peekHours = 0
                             }
@@ -152,6 +152,10 @@ struct TodaySundownView: View {
             }
         }
         .position(x: clampedX, y: clampedY)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: isDraggingSun || abs(peekHours) > 0.05
+        )
         .accessibilityHidden(true)
     }
 
@@ -269,15 +273,7 @@ struct TodaySundownView: View {
 
 extension TodaySundownView {
     private var effectiveTypeScale: CGFloat {
-        switch dynamicTypeSize {
-        case .accessibility5, .accessibility4: 2.0
-        case .accessibility3, .accessibility2: 1.75
-        case .accessibility1: 1.5
-        case .xxxLarge: 1.3
-        case .xxLarge: 1.2
-        case .xLarge: 1.1
-        default: 1.0
-        }
+        LockoutScreenView.effectiveTypeScale(for: dynamicTypeSize)
     }
 
     private func layout(in size: CGSize) -> some View {
@@ -293,20 +289,7 @@ extension TodaySundownView {
         )
         return ZStack(alignment: .topLeading) {
             if frames.hero.height > 0 {
-                VStack(alignment: leading ? .leading : .center, spacing: displayGap) {
-                    headlineView(metrics: metrics, leading: leading)
-                    if let line = presentation.line {
-                        TodayLine(text: line, symbol: presentation.lineSymbol, size: metrics.line)
-                            .foregroundStyle(SundownPalette.warmWhite)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .frame(
-                    width: frames.hero.width, height: frames.hero.height,
-                    alignment: leading ? .leading : .center
-                )
-                .position(x: frames.hero.midX, y: frames.hero.midY)
-                .accessibilitySortPriority(3)
+                heroStack(frames: frames, metrics: metrics, leading: leading, gap: displayGap)
             }
             lowerLayers(frames: frames, metrics: metrics, leading: leading)
         }
@@ -315,6 +298,43 @@ extension TodaySundownView {
             CurfewMotion.animation(.clockMorph, reduceMotion: reduceMotion),
             value: sceneLayout
         )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: presentation.line
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: presentation.headline
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: presentation.showsOneThing
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: safeInsets
+        )
+    }
+
+    private func heroStack(
+        frames: HorizonSceneFrames, metrics: TodayMetrics, leading: Bool, gap: CGFloat
+    ) -> some View {
+        VStack(alignment: leading ? .leading : .center, spacing: gap) {
+            headlineView(metrics: metrics, leading: leading)
+                .transition(.opacity)
+            if let line = presentation.line {
+                TodayLine(text: line, symbol: presentation.lineSymbol, size: metrics.line)
+                    .foregroundStyle(SundownPalette.warmWhite)
+                    .transition(.opacity)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(
+            width: frames.hero.width, height: frames.hero.height,
+            alignment: leading ? .leading : .center
+        )
+        .position(x: frames.hero.midX, y: frames.hero.midY)
+        .accessibilitySortPriority(3)
     }
 
     @ViewBuilder
@@ -326,7 +346,11 @@ extension TodaySundownView {
         let bottomAlign: Alignment = trailing ? .bottomTrailing :
             (leading ? .bottomLeading : .bottom)
         let hAlign: HorizontalAlignment = trailing ? .trailing : (leading ? .leading : .center)
-        let boxHeight = max(frames.actions.height, 240)
+        let maxAvailable = max(
+            frames.actions.height,
+            frames.actions.maxY - frames.hero.maxY - CurfewSpacing.medium
+        )
+        let boxHeight = min(max(frames.actions.height, 200), maxAvailable)
         if frames.actions.height > 0 {
             VStack(alignment: hAlign, spacing: 14) {
                 if presentation.showsOneThing {
@@ -336,6 +360,7 @@ extension TodaySundownView {
                         startsEditing: oneThingStartsEditing,
                         onDone: onOneThingDone, onSave: onSaveOneThing
                     )
+                    .transition(.opacity)
                     .accessibilitySortPriority(2)
                 }
                 TodayActions(
@@ -366,27 +391,6 @@ extension TodaySundownView {
         .accessibilityRepresentation {
             Text(presentation.spokenTime)
                 .accessibilityAddTraits(.updatesFrequently)
-        }
-    }
-}
-
-extension TodaySundownView {
-    /// Mid-afternoon on a 7 AM to 6 PM day, for previews and the snapshot tier.
-    static var previewHorizon: HorizonFrame {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        let afternoon = calendar.date(bySettingHour: 15, minute: 30, second: 0, of: today) ?? today
-        return HorizonMoment.unscheduled(now: afternoon).frame
-    }
-}
-
-private extension View {
-    @ViewBuilder
-    func conditionalBackgroundExtension(_ enabled: Bool) -> some View {
-        if enabled {
-            backgroundExtensionEffect()
-        } else {
-            self
         }
     }
 }

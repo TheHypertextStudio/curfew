@@ -59,18 +59,23 @@ struct RestScreenView: View {
     /// The stage's covering beat. Without a stage the view draws the model's.
     var stage: StagePresentation?
     var safeInsets: HorizonSceneLayout.Insets = .zero
+    var externalClockNamespace: Namespace.ID?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var backgroundImage: CGImage?
     @State private var hostID = UUID()
     @Namespace private var clockTransition
     @State private var coverOpacity: Double
-    @State private var previousContent: RestContentState
+
+    private var activeClockNamespace: Namespace.ID {
+        externalClockNamespace ?? clockTransition
+    }
 
     init(
         model: CurfewAppModel, display: DisplayReveal, scene: LockScene,
         preview: RestScreenPreview? = nil, stage: StagePresentation? = nil,
-        safeInsets: HorizonSceneLayout.Insets = .zero
+        safeInsets: HorizonSceneLayout.Insets = .zero,
+        externalClockNamespace: Namespace.ID? = nil
     ) {
         self.model = model
         self.display = display
@@ -78,29 +83,13 @@ struct RestScreenView: View {
         self.preview = preview
         self.stage = stage
         self.safeInsets = safeInsets
+        self.externalClockNamespace = externalClockNamespace
         _coverOpacity = State(initialValue: display.isVisible || preview != nil ? 0 : 1)
-        _previousContent = State(
-            initialValue: preview == nil ? (stage?.beat ?? model.beat).restContent : .quiet
-        )
     }
 
     /// The covering beat this scene draws.
     var beat: CurfewBeat {
         stage?.beat ?? model.beat
-    }
-
-    private var choreography: RestAppearance.Transition {
-        RestAppearance.standard.transition(
-            from: previousContent, to: content, reduceMotion: reduceMotion
-        )
-    }
-
-    private var motion: RestAppearance.Motion {
-        RestAppearance.standard.motion(reduceMotion: reduceMotion)
-    }
-
-    private var content: RestContentState {
-        preview == nil ? beat.restContent : .quiet
     }
 
     var showsMorning: Bool {
@@ -129,7 +118,7 @@ struct RestScreenView: View {
                 scene: preview == nil ? scene : nil,
                 date: preview == nil ? scene.timeline.wordsDate(at: date) : date,
                 preview: preview,
-                clockNamespace: clockTransition,
+                clockNamespace: activeClockNamespace,
                 safeInsets: safeInsets
             )
         }
@@ -162,7 +151,7 @@ struct RestScreenView: View {
                         reduceTransparency: reduceTransparency,
                         showsClock: isAmbient,
                         clockSize: max(20, min(geometry.size.width, geometry.size.height) * 0.10),
-                        clockNamespace: clockTransition
+                        clockNamespace: activeClockNamespace
                     ) { frame, drifts in
                         let resolved = lockFrame(fallback: frame, at: date)
                         let framed = isAmbient ? resolved : resolved.framedForInteractiveFloor()
@@ -185,16 +174,17 @@ struct RestScreenView: View {
                     .clipped()
                 }
                 .ignoresSafeArea()
-                if !showsMorning {
+                if !showsMorning, !isAmbient {
                     lock
                         .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion))
                 }
-                if showsMorning {
+                if showsMorning, !isAmbient {
                     morning(in: geometry.size)
                         .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion))
                 }
                 if preview == nil, beat.isSunrise || beat.isEvening {
                     leaveButton
+                        .transition(.opacity)
                 }
                 Color.black.opacity(display.isVisible ? coverOpacity : 1)
                     .ignoresSafeArea()
@@ -211,6 +201,10 @@ struct RestScreenView: View {
         .animation(
             CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
             value: showsMorning
+        )
+        .animation(
+            CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+            value: beat.isEvening
         )
         .animation(
             CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion),
@@ -231,7 +225,6 @@ struct RestScreenView: View {
             guard !Task.isCancelled else { return }
             backgroundImage = image
         }
-        .onChange(of: content) { _, newContent in previousContent = newContent }
         .onChange(of: display.isVisible) { _, visible in
             if !visible {
                 coverOpacity = 1
@@ -273,7 +266,7 @@ struct RestScreenView: View {
 
     /// The morning keeps its own constraint-based layout; the Sunrise gate owns its content.
     private func morning(in size: CGSize) -> some View {
-        SunriseGateView(clockNamespace: clockTransition, safeInsets: safeInsets)
+        SunriseGateView(clockNamespace: activeClockNamespace, safeInsets: safeInsets)
             .frame(width: size.width, height: size.height)
             .environment(model)
             .opacity(beat.isAmbient ? 0 : 1)

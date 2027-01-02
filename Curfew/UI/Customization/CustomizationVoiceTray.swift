@@ -48,7 +48,11 @@ struct CustomizationVoiceTray: View {
                     .frame(height: 38)
                     .overlay(SundownPalette.warmWhite.opacity(0.16))
                 Button {
-                    isLinesOpen.toggle()
+                    withAnimation(
+                        CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion)
+                    ) {
+                        isLinesOpen.toggle()
+                    }
                 } label: {
                     Label(isLinesOpen ? "Hide lines" : "Edit lines", systemImage: "pencil")
                         .font(.system(size: 12, weight: .semibold))
@@ -77,7 +81,9 @@ struct CustomizationVoiceTray: View {
                 }
                 .frame(maxHeight: 164)
                 .scrollIndicators(.hidden)
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                .transition(
+                    reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom))
+                )
             }
         }
     }
@@ -86,6 +92,7 @@ struct CustomizationVoiceTray: View {
 /// Compact dark-glass copy editor row for rewriting one `VoicePack.Line`.
 private struct StudioLineEditorRow: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let line: VoicePack.Line
     let onUpdate: ((inout RestAppearanceDraft) -> Void) -> Void
     let onFocus: (VoicePack.Line) -> Void
@@ -127,7 +134,17 @@ private struct StudioLineEditorRow: View {
             .opacity(isCustom ? 1 : 0)
             .disabled(!isCustom)
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: focused
+        )
         .onAppear { text = model.restAppearance.customLines[line] ?? "" }
+        .onChange(of: model.restAppearance.customLines[line]) { _, updated in
+            let expected = updated ?? ""
+            if text != expected {
+                text = expected
+            }
+        }
         .onChange(of: text) { _, value in
             let clamped = String(value.prefix(VoiceCustomLines.maximumLength))
             if clamped != value {

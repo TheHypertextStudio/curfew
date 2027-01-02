@@ -30,10 +30,24 @@ struct HorizonCustomizationStudioView: View {
         ))
     }
 
+    /// Computes safe layout insets for the live preview canvas, expanding
+    /// bottom room when the Voice custom line editors are open.
+    static func safeInsets(
+        isDockHidden: Bool,
+        activeTray: CustomizationTray,
+        isVoiceLinesOpen: Bool
+    ) -> HorizonSceneLayout.Insets {
+        guard !isDockHidden else { return .zero }
+        let bottom: CGFloat = activeTray == .voice && isVoiceLinesOpen ? 340 : 168
+        return HorizonSceneLayout.Insets(top: 72, leading: 0, bottom: bottom, trailing: 0)
+    }
+
     private var studioSafeInsets: HorizonSceneLayout.Insets {
-        studio.isDockHidden
-            ? .zero
-            : HorizonSceneLayout.Insets(top: 72, leading: 0, bottom: 168, trailing: 0)
+        Self.safeInsets(
+            isDockHidden: studio.isDockHidden,
+            activeTray: studio.activeTray,
+            isVoiceLinesOpen: studio.isVoiceLinesOpen
+        )
     }
 
     var body: some View {
@@ -48,18 +62,22 @@ struct HorizonCustomizationStudioView: View {
 
             if studio.isDockHidden {
                 peekRestoreButton
+                    .transition(.opacity)
             } else {
                 VStack(spacing: 0) {
                     topBar
                         .padding(.top, CurfewSpacing.medium)
                         .padding(.horizontal, CurfewSpacing.large)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
                     Spacer(minLength: 0)
                     bottomDock
                         .padding(.bottom, CurfewSpacing.large)
                         .padding(.horizontal, CurfewSpacing.large)
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .opacity.combined(with: .move(edge: .bottom))
+                )
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -138,7 +156,11 @@ struct HorizonCustomizationStudioView: View {
                             if selected {
                                 Capsule()
                                     .fill(SundownPalette.warmWhite.opacity(0.20))
-                                    .matchedGeometryEffect(id: "scene-pill", in: sceneTabPill)
+                                    .modifier(OptionalMatchedGeometryEffect(
+                                        id: "scene-pill",
+                                        namespace: sceneTabPill,
+                                        active: !reduceMotion
+                                    ))
                             }
                         }
                         .contentShape(Capsule())
@@ -202,22 +224,29 @@ struct HorizonCustomizationStudioView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 5)
                         .nightPanel(cornerRadius: 12)
+                        .transition(.opacity)
                 }
-                activeTrayContent
-                    .padding(10)
-                    .nightPanel(
-                        cornerRadius: 22,
-                        glassID: "studio-tray",
-                        glassNamespace: trayGlass
-                    )
-                    .id(studio.activeTray)
-                    .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion))
-                    .animation(
-                        CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion),
-                        value: studio.activeTray
-                    )
+                ZStack {
+                    activeTrayContent
+                        .id(studio.activeTray)
+                        .transition(CurfewMotion.contentTransition(reduceMotion: reduceMotion))
+                }
+                .animation(
+                    CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion),
+                    value: studio.activeTray
+                )
+                .padding(10)
+                .nightPanel(
+                    cornerRadius: 22,
+                    glassID: "studio-tray",
+                    glassNamespace: trayGlass
+                )
                 dockTabs
             }
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: imageError
+            )
         }
     }
 
@@ -260,7 +289,7 @@ extension HorizonCustomizationStudioView {
                     withAnimation(
                         CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion)
                     ) {
-                        studio.activeTray = tab
+                        studio.selectTray(tab)
                     }
                     CurfewAccessibilityAnnouncer.shared.announce("\(tab.title) options")
                 } label: {
@@ -275,7 +304,11 @@ extension HorizonCustomizationStudioView {
                             if selected {
                                 Capsule()
                                     .fill(SundownPalette.warmWhite.opacity(0.20))
-                                    .matchedGeometryEffect(id: "tray-pill", in: trayTabPill)
+                                    .modifier(OptionalMatchedGeometryEffect(
+                                        id: "tray-pill",
+                                        namespace: trayTabPill,
+                                        active: !reduceMotion
+                                    ))
                             }
                         }
                         .contentShape(Capsule())

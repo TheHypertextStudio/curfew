@@ -7,6 +7,7 @@ struct SunriseRatingPicker: View {
     let prompt: ReflectionPrompt
     @Bindable var draft: ReflectionDraft
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = 52
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let scale = max(2, prompt.ratingMax)
@@ -43,6 +44,10 @@ struct SunriseRatingPicker: View {
                 .accessibilityAddTraits(value == chosen ? .isSelected : [])
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: chosen
+        )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(prompt.text)
     }
@@ -52,6 +57,7 @@ struct SunriseRatingPicker: View {
 struct SunriseMoodPicker: View {
     let prompt: ReflectionPrompt
     @Bindable var draft: ReflectionDraft
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let chosen: ReflectionMood? = if case .mood(let mood) = draft.values[prompt.id] {
@@ -69,6 +75,7 @@ struct SunriseMoodPicker: View {
                         if isSelected {
                             Image(systemName: "checkmark")
                                 .font(.caption.weight(.bold))
+                                .transition(.opacity)
                         }
                         Text(ReflectionFormView.moodLabel(mood))
                     }
@@ -94,6 +101,10 @@ struct SunriseMoodPicker: View {
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: chosen
+        )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(prompt.text)
     }

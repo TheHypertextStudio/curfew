@@ -94,5 +94,31 @@ over `Today` (triggered via the `Customize` toolbar button,
   The line hangs off the controls' edge and takes no room in their row, so
   Unlock Mac never moves under the pointer.
 
+## Horizon audit enforcement
+
+`HorizonMotionAuditTests` guards these invariants across the Horizon, Rest,
+Warning, Sunrise, and Customization Studio surfaces:
+
+- **Single `rest-clock` source**: `RestScreenView` suppresses the evening and
+  morning clock branches while `isAmbient` is active so `RestAmbientScene` is
+  the sole owner of the `rest-clock` matched-geometry identifier.
+- **Stable glass container on Sunrise and Customization Studio**:
+  `SunriseGateView` keeps `.nightPanel(cornerRadius: 24)` outside
+  `.id(pageIndex)`, and `HorizonCustomizationStudioView` keeps one
+  `.nightPanel(..., glassID: "studio-tray", ...)` outside `.id(activeTray)`.
+- **Overlay exclusivity and safe insets**: `CustomizationStudioState` closes
+  the clock style popover when switching trays or opening inline headline
+  editing, `TodayView.canvasSafeInsets` reserves space for top health banners
+  and bottom Sunrise notices, `HorizonCustomizationStudioView.safeInsets`
+  expands bottom clearance to `340 pt` when the Voice custom line editors open,
+  and `LockoutScreenView.sceneFrames(..., includesLeaveButtonRoom: true)`
+  reserves room for the evening leave button.
+- **Full-range `CurfewMotion` gating**: `WarningNoticeView`,
+  `ImmersiveWarningOverlayView`, `HoldToConfirmButton`, `ReflectionFormView`,
+  `HorizonTimeScrubber`, and studio controls route all animations and
+  `matchedGeometryEffect` / `glassEffectID` transitions through `CurfewMotion`
+  and `accessibilityReduceMotion`. `WarningNoticeView` also bypasses its
+  1-second `TimelineView` when displaying a fixed preview timestamp.
+
 See [Liquid Glass and optical layout](liquid-glass-and-optical-layout.md) for
 optical glyph measurement, concentric radii, and glass layer rules.

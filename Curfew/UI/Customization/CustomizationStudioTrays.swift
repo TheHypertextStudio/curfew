@@ -55,6 +55,7 @@ struct StudioTrayCard<Content: View>: View {
 /// Sky palette, backdrop mode, and motion controls inside the Sky tray.
 struct CustomizationSkyTray: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let scene: CustomizationScene
     let onUpdate: ((inout RestAppearanceDraft) -> Void) -> Void
     let onChooseImage: () -> Void
@@ -201,7 +202,6 @@ struct CustomizationSkyTray: View {
     }
 
     @Namespace private var backdropPill
-    @Namespace private var positionPill
 
     private func backdropChip(
         _ choice: RestAppearancePreferences.Background, label: String
@@ -233,7 +233,11 @@ struct CustomizationSkyTray: View {
                                     SundownPalette.warmWhite.opacity(0.55), lineWidth: 0.75
                                 )
                             }
-                            .matchedGeometryEffect(id: "backdrop-pill", in: backdropPill)
+                            .modifier(OptionalMatchedGeometryEffect(
+                                id: "backdrop-pill",
+                                namespace: backdropPill,
+                                active: !reduceMotion
+                            ))
                     } else {
                         Capsule().fill(SundownPalette.warmWhite.opacity(0.06))
                     }
@@ -266,6 +270,7 @@ struct CustomizationSkyTray: View {
 /// resting unlock-time toggle and screen-saver clock position.
 struct CustomizationLayoutTray: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let scene: CustomizationScene
     let onUpdate: ((inout RestAppearanceDraft) -> Void) -> Void
     let onSwitchScene: (CustomizationScene) -> Void
@@ -285,6 +290,8 @@ struct CustomizationLayoutTray: View {
                         Text(RestAppearanceCopy.layoutName(layout))
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(SundownPalette.warmWhite)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 .accessibilityLabel("\(RestAppearanceCopy.layoutName(layout)) layout")
@@ -346,7 +353,11 @@ struct CustomizationLayoutTray: View {
                                     SundownPalette.warmWhite.opacity(0.55), lineWidth: 0.75
                                 )
                             }
-                            .matchedGeometryEffect(id: "pos-pill", in: posPill)
+                            .modifier(OptionalMatchedGeometryEffect(
+                                id: "pos-pill",
+                                namespace: posPill,
+                                active: !reduceMotion
+                            ))
                     } else {
                         Capsule().fill(SundownPalette.warmWhite.opacity(0.06))
                     }
