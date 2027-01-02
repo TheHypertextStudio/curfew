@@ -2,39 +2,64 @@
   "fill-specializations": [
     {
       "value": {
-        "linear-gradient": [
-          "display-p3:0.30000,0.24000,0.42000,1.00000",
-          "display-p3:0.93000,0.46000,0.22000,1.00000"
-        ]
+        "solid": "srgb:0.29804,0.23529,0.54902,1.00000"
       }
     },
     {
       "appearance": "dark",
       "value": {
-        "linear-gradient": [
-          "display-p3:0.06000,0.06000,0.14000,1.00000",
-          "display-p3:0.32000,0.16000,0.17000,1.00000"
-        ]
+        "solid": "srgb:0.15294,0.12549,0.35686,1.00000"
       }
     }
   ],
   "groups": [
     {
-      "name": "Sun",
+      "name": "Horizon",
       "layers": [
         {
-          "image-name": "sun.png",
+          "image-name-specializations": [
+            {
+              "value": "sun.png"
+            },
+            {
+              "appearance": "dark",
+              "value": "sun-dark.png"
+            },
+            {
+              "appearance": "tinted",
+              "value": "sun-tinted.png"
+            }
+          ],
           "name": "Sun",
-          "glass": true,
+          "glass": false,
+          "hidden": false
+        },
+        {
+          "image-name-specializations": [
+            {
+              "value": "sky.png"
+            },
+            {
+              "appearance": "dark",
+              "value": "sky-dark.png"
+            },
+            {
+              "appearance": "tinted",
+              "value": "sky-tinted.png"
+            }
+          ],
+          "name": "Sky",
+          "glass": false,
           "hidden": false
         }
       ],
       "shadow": {
-        "kind": "neutral",
+        "kind": "none",
         "opacity": 0.5
       },
+      "specular": false,
       "translucency": {
-        "enabled": true,
+        "enabled": false,
         "value": 0.5
       }
     }
