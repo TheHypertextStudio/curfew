@@ -56,7 +56,7 @@ public enum SunriseStepKind: Hashable, Sendable {
     case oneThing
     /// How ready the person feels, a rating.
     case readiness
-    /// Hold until a connected Docket account's `day_start` directive is open.
+    /// Hold until an external daily-plan gate plugin reports open.
     case dailyPlan
     /// One of the person's own morning questions, by its prompt identity.
     case question(UUID)

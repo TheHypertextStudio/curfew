@@ -59,7 +59,7 @@ struct SunriseSettingsView: View {
             }
             .onMove { model.moveSunriseSteps(fromOffsets: $0, toOffset: $1) }
             if !model.sunriseSteps.contains(where: { $0.kind == .dailyPlan }) {
-                Toggle("Hold until today's Docket plan is ready", isOn: Binding(
+                Toggle("Hold until today's plan is ready", isOn: Binding(
                     get: { false },
                     set: { enabled in
                         if enabled {

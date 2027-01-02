@@ -213,12 +213,12 @@ extension CurfewAppModel {
         sunriseRuntime.pages = pages
         sunriseRuntime.pageIndex = 0
         sunriseRuntime.skippedPromptIDs = []
-        sunriseRuntime.docketFallbackAcknowledged = false
+        sunriseRuntime.planGateFallbackAcknowledged = false
         reflectionState.morningDraft = ReflectionDraft(prompts: pages.compactMap(\.prompt))
         if pages.contains(where: \.isDailyPlan) {
-            startSunriseDirectivePolling()
+            startSunrisePlanGatePolling()
         } else {
-            stopSunriseDirectivePolling()
+            stopSunrisePlanGatePolling()
         }
     }
 
@@ -233,20 +233,20 @@ extension CurfewAppModel {
     }
 
     /// A page that cannot be read never traps the person: with no page, the
-    /// gate can always be finished. A required daily-plan step holds while a
-    /// connected Docket account reports `day_start != "open"`, and offers an
-    /// explicit fallback when Docket is disconnected or unreachable.
+    /// gate can always be finished. A required daily-plan step holds while an
+    /// external plan-gate provider reports `holding`, and offers an explicit
+    /// fallback when no provider is configured or reachable.
     var canAdvanceSunrise: Bool {
         guard let page = currentSunrisePage else { return true }
         if page.isDailyPlan {
             guard page.isRequired else { return true }
-            switch sunriseRuntime.docketDirectiveState {
-            case .idle, .loading:
+            switch sunriseRuntime.planGateStatus {
+            case .idle, .checking:
                 return false
-            case .connected(let directive):
-                return directive.isDayStartOpen
-            case .notConnected, .unavailable:
-                return sunriseRuntime.docketFallbackAcknowledged
+            case .resolved(let snapshot):
+                return snapshot.isOpen
+            case .unconfigured, .unavailable:
+                return sunriseRuntime.planGateFallbackAcknowledged
             }
         }
         return page
@@ -288,10 +288,10 @@ extension CurfewAppModel {
     /// the Journal read the one thing), releases the Mac, then starts the
     /// picked Shortcut without waiting for it.
     private func completeSunrise() {
-        stopSunriseDirectivePolling()
+        stopSunrisePlanGatePolling()
         let answers = typedSunriseAnswers()
         saveReflection(gate: .morning, answers: answers)
-        acknowledgeObservedDirective()
+        acknowledgeObservedPlanGate()
         let oneThing = answers.first { $0.promptID == JournalPromptIDs.oneThing }
             .flatMap { answer -> String? in
                 if case .text(let text) = answer.value {

@@ -3,7 +3,7 @@ import CurfewAtmosphere
 import CurfewKit
 import SwiftUI
 
-/// Renders the optional Docket `day_start` directive step inside Sunrise.
+/// Renders the optional external daily-plan gate step inside Sunrise.
 struct SunriseDailyPlanView<Actions: View>: View {
     @Environment(CurfewAppModel.self) private var model
     let isPreview: Bool
@@ -12,15 +12,15 @@ struct SunriseDailyPlanView<Actions: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: CurfewSpacing.medium) {
-            switch model.sunriseRuntime.docketDirectiveState {
-            case .idle, .loading:
-                loadingBody
-            case .connected(let directive) where directive.isDayStartOpen:
-                openBody(directive)
-            case .connected(let directive):
-                holdingBody(directive)
-            case .notConnected:
-                notConnectedBody
+            switch model.sunriseRuntime.planGateStatus {
+            case .idle, .checking:
+                checkingBody
+            case .resolved(let snapshot) where snapshot.isOpen:
+                openBody(snapshot)
+            case .resolved(let snapshot):
+                holdingBody(snapshot)
+            case .unconfigured:
+                unconfiguredBody
             case .unavailable(let message):
                 unavailableBody(message)
             }
@@ -30,8 +30,8 @@ struct SunriseDailyPlanView<Actions: View>: View {
     }
 
     @ViewBuilder
-    private var loadingBody: some View {
-        Text("Checking today's plan in Docket…")
+    private var checkingBody: some View {
+        Text("Checking today's plan…")
             .sundownFont(.title, size: 28)
             .foregroundStyle(SundownPalette.warmWhite)
         HStack(spacing: CurfewSpacing.medium) {
@@ -41,12 +41,12 @@ struct SunriseDailyPlanView<Actions: View>: View {
     }
 
     @ViewBuilder
-    private func openBody(_ directive: DocketDirective) -> some View {
-        Text(openHeading(directive))
+    private func openBody(_ snapshot: SunrisePlanGateSnapshot) -> some View {
+        Text(openHeading(snapshot))
             .sundownFont(.title, size: 28)
             .foregroundStyle(SundownPalette.warmWhite)
             .fixedSize(horizontal: false, vertical: true)
-        ForEach(Array(directive.plan.prefix(4).enumerated()), id: \.offset) { _, item in
+        ForEach(Array(snapshot.items.prefix(4).enumerated()), id: \.offset) { _, item in
             Text("• \(item.title)")
                 .sundownFont(.body, size: 16)
                 .foregroundStyle(SundownPalette.supportingText)
@@ -56,25 +56,27 @@ struct SunriseDailyPlanView<Actions: View>: View {
     }
 
     @ViewBuilder
-    private func holdingBody(_ directive: DocketDirective) -> some View {
+    private func holdingBody(_ snapshot: SunrisePlanGateSnapshot) -> some View {
         Text("Commit today's plan before starting.")
             .sundownFont(.title, size: 28)
             .foregroundStyle(SundownPalette.warmWhite)
             .fixedSize(horizontal: false, vertical: true)
-        if !directive.reason.isEmpty {
-            Text(directive.reason)
+        if !snapshot.summary.isEmpty {
+            Text(snapshot.summary)
                 .sundownFont(.body, size: 15)
                 .foregroundStyle(SundownPalette.supportingText)
                 .fixedSize(horizontal: false, vertical: true)
         }
         HStack(spacing: CurfewSpacing.large) {
-            Button("Open Docket") {
-                NSWorkspace.shared.open(DocketServiceEndpoints.current.webOrigin)
+            if let actionTitle = snapshot.actionTitle, let actionURL = snapshot.actionURL {
+                Button(actionTitle) {
+                    NSWorkspace.shared.open(actionURL)
+                }
+                .buttonStyle(.plain)
+                .sundownFont(.button, size: 15)
+                .foregroundStyle(SundownPalette.warmWhite)
+                .accessibilityIdentifier("sunrise-open-plan-provider")
             }
-            .buttonStyle(.plain)
-            .sundownFont(.button, size: 15)
-            .foregroundStyle(SundownPalette.warmWhite)
-            .accessibilityIdentifier("sunrise-open-docket")
             checkAgainButton
             actions()
         }
@@ -82,13 +84,16 @@ struct SunriseDailyPlanView<Actions: View>: View {
     }
 
     @ViewBuilder
-    private var notConnectedBody: some View {
-        Text("Docket isn't connected.")
+    private var unconfiguredBody: some View {
+        Text("No daily plan provider is connected.")
             .sundownFont(.title, size: 28)
             .foregroundStyle(SundownPalette.warmWhite)
-        Text("Connect Docket in Settings to hold Sunrise until today's plan is ready.")
-            .sundownFont(.body, size: 15)
-            .foregroundStyle(SundownPalette.supportingText)
+        Text(
+            "Add a sunrise-gate plugin in Curfew's Plugins folder to hold Sunrise until today's plan is ready."
+        )
+        .sundownFont(.body, size: 15)
+        .foregroundStyle(SundownPalette.supportingText)
+        .fixedSize(horizontal: false, vertical: true)
         fallbackRow
     }
 
@@ -106,40 +111,40 @@ struct SunriseDailyPlanView<Actions: View>: View {
     private var checkAgainButton: some View {
         Button("Check again") {
             guard !isPreview else { return }
-            Task { await model.refreshSunriseDirective() }
+            Task { await model.refreshSunrisePlanGate() }
         }
         .buttonStyle(.plain)
         .sundownFont(.button, size: 15)
         .foregroundStyle(SundownPalette.supportingText)
-        .accessibilityIdentifier("sunrise-check-docket")
+        .accessibilityIdentifier("sunrise-check-plan-gate")
     }
 
     private var fallbackRow: some View {
         HStack(spacing: CurfewSpacing.large) {
             Button("Retry") {
                 guard !isPreview else { return }
-                Task { await model.refreshSunriseDirective() }
+                Task { await model.refreshSunrisePlanGate() }
             }
             .buttonStyle(.plain)
             .sundownFont(.button, size: 15)
             .foregroundStyle(SundownPalette.supportingText)
-            if isRequired, !model.sunriseRuntime.docketFallbackAcknowledged {
-                Button("Continue without Docket") {
+            if isRequired, !model.sunriseRuntime.planGateFallbackAcknowledged {
+                Button("Continue without plan check") {
                     guard !isPreview else { return }
-                    model.acknowledgeDocketFallback()
+                    model.acknowledgePlanGateFallback()
                 }
                 .buttonStyle(.plain)
                 .sundownFont(.button, size: 15)
                 .foregroundStyle(SundownPalette.warmWhite)
-                .accessibilityIdentifier("sunrise-docket-fallback")
+                .accessibilityIdentifier("sunrise-plan-gate-fallback")
             }
             actions()
         }
         .coveringControl()
     }
 
-    private func openHeading(_ directive: DocketDirective) -> String {
-        let count = directive.plan.count
+    private func openHeading(_ snapshot: SunrisePlanGateSnapshot) -> String {
+        let count = snapshot.items.count
         if count == 0 {
             return "Today's plan is open."
         }

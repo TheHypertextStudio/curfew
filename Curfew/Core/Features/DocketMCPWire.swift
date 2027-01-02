@@ -113,22 +113,6 @@ nonisolated enum DocketMCPWire {
         }
     }
 
-    static func decodeDirective(_ data: Data) throws -> DocketDirective {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let value = try decoder.singleValueContainer().decode(String.self)
-            guard let date = Self.iso8601.date(from: value) ?? Self.iso8601Fractional
-                .date(from: value)
-            else { throw DocketClientError.invalidResponse }
-            return date
-        }
-        let directive = try decoder.decode(DocketDirective.self, from: data)
-        guard directive.schemaVersion == "directive/1" else {
-            throw DocketClientError.invalidResponse
-        }
-        return directive
-    }
-
     static func decodeTaskState(_ data: Data, observedAt: Date) throws
         -> DocketTaskStateObservation {
         let decoder = JSONDecoder()
@@ -185,11 +169,6 @@ nonisolated protocol DocketMCPTransporting: Sendable {
         _ input: DocketDestinationReviewInput,
         accessToken: String
     ) async throws -> DocketDestinationReview
-    func readDirective(accessToken: String) async throws -> DocketDirective
-    func acknowledgeDirective(
-        _ acknowledgment: DocketDirectiveAcknowledgment,
-        accessToken: String
-    ) async throws
     func resetSession() async
 }
 
@@ -202,17 +181,6 @@ extension DocketMCPTransporting {
         _: DocketTimeGoalQuery,
         accessToken _: String
     ) async throws -> DocketTimeGoalProgress {
-        throw DocketClientError.unavailable
-    }
-
-    func readDirective(accessToken _: String) async throws -> DocketDirective {
-        throw DocketClientError.unavailable
-    }
-
-    func acknowledgeDirective(
-        _: DocketDirectiveAcknowledgment,
-        accessToken _: String
-    ) async throws {
         throw DocketClientError.unavailable
     }
 
