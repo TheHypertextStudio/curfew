@@ -16,6 +16,7 @@ enum CurfewWidgetFaceSize {
 struct CurfewWidgetFace<MoreTimeAction: View>: View {
     let presentation: CurfewWidgetPresentation
     let size: CurfewWidgetFaceSize
+    let faceStyle: CurfewWidgetFaceStyle
     let isFullColor: Bool
     let includesBackground: Bool
     private let moreTimeAction: () -> MoreTimeAction
@@ -23,12 +24,14 @@ struct CurfewWidgetFace<MoreTimeAction: View>: View {
     init(
         presentation: CurfewWidgetPresentation,
         size: CurfewWidgetFaceSize,
+        faceStyle: CurfewWidgetFaceStyle = .horizon,
         isFullColor: Bool = true,
         includesBackground: Bool = false,
         @ViewBuilder moreTimeAction: @escaping () -> MoreTimeAction
     ) {
         self.presentation = presentation
         self.size = size
+        self.faceStyle = faceStyle
         self.isFullColor = isFullColor
         self.includesBackground = includesBackground
         self.moreTimeAction = moreTimeAction
@@ -58,21 +61,43 @@ struct CurfewWidgetFace<MoreTimeAction: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    @ViewBuilder
     private var faceContent: some View {
-        ZStack {
-            if includesBackground {
-                CurfewWidgetSky(
-                    mood: presentation.skyMood,
-                    palette: presentation.palette,
-                    date: presentation.date,
+        if !isFullColor {
+            tintedContent
+        } else {
+            switch faceStyle {
+            case .horizon:
+                ZStack {
+                    if includesBackground {
+                        CurfewWidgetSky(
+                            mood: presentation.skyMood,
+                            palette: presentation.palette,
+                            date: presentation.date,
+                            isMedium: isMedium,
+                            isFullColor: true
+                        )
+                    }
+                    fullColorContent
+                }
+            case .studio:
+                CurfewWidgetStudioFace(
+                    presentation: presentation,
                     isMedium: isMedium,
-                    isFullColor: isFullColor
+                    includesBackground: includesBackground
                 )
-            }
-            if isFullColor {
-                fullColorContent
-            } else {
-                tintedContent
+            case .broadsheet:
+                CurfewWidgetBroadsheetFace(
+                    presentation: presentation,
+                    isMedium: isMedium,
+                    includesBackground: includesBackground
+                )
+            case .orbital:
+                CurfewWidgetOrbitalFace(
+                    presentation: presentation,
+                    isMedium: isMedium,
+                    includesBackground: includesBackground
+                )
             }
         }
     }
@@ -80,15 +105,28 @@ struct CurfewWidgetFace<MoreTimeAction: View>: View {
     private var moreTimeOverlay: some View {
         GeometryReader { proxy in
             let groundHeight = proxy.size.height * HorizonGeometry.horizon
-            let alignment: Alignment = isFullColor ? .bottomLeading : .topTrailing
-            let bottomPadding = isFullColor ? max(8, (groundHeight - 24) / 2) : 0
-            let topPadding: CGFloat = isFullColor ? 0 : 18
+            let alignment = moreTimeAlignment
+            let bottomPadding: CGFloat = switch alignment {
+            case .bottomLeading: max(8, (groundHeight - 24) / 2)
+            case .bottomTrailing: 16
+            default: 0
+            }
+            let topPadding: CGFloat = alignment == .topTrailing ? 15 : 0
             moreTimeAction()
-                .padding(.leading, isFullColor ? horizontalPadding : 0)
-                .padding(.trailing, isFullColor ? 0 : 18)
+                .padding(.leading, alignment == .bottomLeading ? horizontalPadding : 0)
+                .padding(.trailing, alignment == .bottomLeading ? 0 : 16)
                 .padding(.bottom, bottomPadding)
                 .padding(.top, topPadding)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+        }
+    }
+
+    private var moreTimeAlignment: Alignment {
+        guard isFullColor else { return .topTrailing }
+        return switch faceStyle {
+        case .horizon: .bottomLeading
+        case .studio: .topTrailing
+        case .broadsheet, .orbital: .bottomTrailing
         }
     }
 
@@ -237,12 +275,14 @@ extension CurfewWidgetFace where MoreTimeAction == EmptyView {
     init(
         presentation: CurfewWidgetPresentation,
         size: CurfewWidgetFaceSize,
+        faceStyle: CurfewWidgetFaceStyle = .horizon,
         isFullColor: Bool = true,
         includesBackground: Bool = false
     ) {
         self.init(
             presentation: presentation,
             size: size,
+            faceStyle: faceStyle,
             isFullColor: isFullColor,
             includesBackground: includesBackground
         ) {
@@ -255,9 +295,31 @@ extension CurfewWidgetFace where MoreTimeAction == EmptyView {
 /// Kept outside `AppIntents` so unit and snapshot tests can render it directly.
 struct CurfewMoreTimePillLabel: View {
     let isFullColor: Bool
+    var usesLightPaper = false
 
     var body: some View {
-        HStack(spacing: 4) {
+        let foreground: Color = if !isFullColor {
+            .primary
+        } else if usesLightPaper {
+            Color(red: 0.12, green: 0.11, blue: 0.10)
+        } else {
+            AtmospherePalette.warmWhite.opacity(0.95)
+        }
+        let fill = if !isFullColor {
+            AnyShapeStyle(.fill.tertiary)
+        } else if usesLightPaper {
+            AnyShapeStyle(Color.black.opacity(0.08))
+        } else {
+            AnyShapeStyle(AtmospherePalette.warmWhite.opacity(0.16))
+        }
+        let strokeColor: Color = if !isFullColor {
+            Color.secondary.opacity(0.25)
+        } else if usesLightPaper {
+            Color.black.opacity(0.18)
+        } else {
+            AtmospherePalette.warmWhite.opacity(0.24)
+        }
+        return HStack(spacing: 4) {
             Image(systemName: "plus.circle")
                 .font(.system(size: 11, weight: .semibold))
             Text(
@@ -268,23 +330,11 @@ struct CurfewMoreTimePillLabel: View {
             )
             .font(.system(size: 11.5, weight: .semibold))
         }
-        .foregroundStyle(isFullColor ? AtmospherePalette.warmWhite.opacity(0.95) : .primary)
+        .foregroundStyle(foreground)
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        .background(
-            isFullColor
-                ? AnyShapeStyle(AtmospherePalette.warmWhite.opacity(0.16))
-                : AnyShapeStyle(.fill.tertiary),
-            in: Capsule()
-        )
-        .overlay(
-            Capsule().strokeBorder(
-                isFullColor
-                    ? AtmospherePalette.warmWhite.opacity(0.24)
-                    : Color.secondary.opacity(0.25),
-                lineWidth: 0.75
-            )
-        )
+        .background(fill, in: Capsule())
+        .overlay(Capsule().strokeBorder(strokeColor, lineWidth: 0.75))
         .modifier(WidgetAccentModifier(enabled: !isFullColor))
     }
 }

@@ -78,11 +78,42 @@ enum CurfewWidgetVoiceOption: String, AppEnum, Sendable {
     }
 }
 
-/// Configuration intent allowing each desktop widget to mirror the app's sky
-/// palette and voice pack or pin its own choices.
+/// Per-widget visual style exposed in Edit Widget.
+enum CurfewWidgetFaceOption: String, AppEnum, Sendable {
+    case horizon
+    case studio
+    case broadsheet
+    case orbital
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Style"
+
+    static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+        .horizon: "Horizon",
+        .studio: "Studio",
+        .broadsheet: "Broadsheet",
+        .orbital: "Orbital"
+    ]
+
+    var style: CurfewWidgetFaceStyle {
+        switch self {
+        case .horizon: .horizon
+        case .studio: .studio
+        case .broadsheet: .broadsheet
+        case .orbital: .orbital
+        }
+    }
+}
+
+/// Configuration intent allowing each desktop widget to pick its face, sky
+/// palette, and voice pack independently.
 struct CurfewWidgetConfigurationIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Curfew"
-    static let description = IntentDescription("Choose the sky palette and voice for this widget.")
+    static let description = IntentDescription(
+        "Choose the style, sky palette, and voice for this widget."
+    )
+
+    @Parameter(title: "Style", default: .horizon)
+    var face: CurfewWidgetFaceOption
 
     @Parameter(title: "Sky Palette", default: .matchApp)
     var palette: CurfewWidgetPaletteOption

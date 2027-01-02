@@ -12,6 +12,17 @@
         }
       }
     },
+    "Active": {
+      "comment": "Broadsheet phase label.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active"
+          }
+        }
+      }
+    },
     "Ask for more time before curfew.": {
       "comment": "Control Center description for requesting more time.",
       "localizations": {
@@ -45,13 +56,46 @@
         }
       }
     },
-    "Choose the sky palette and voice for this widget.": {
+    "Broadsheet": {
+      "comment": "Widget style option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Broadsheet"
+          }
+        }
+      }
+    },
+    "CURFEW": {
+      "comment": "Broadsheet masthead wordmark.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CURFEW"
+          }
+        }
+      }
+    },
+    "Choose the style, sky palette, and voice for this widget.": {
       "comment": "Widget configuration intent description.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose the sky palette and voice for this widget."
+            "value": "Choose the style, sky palette, and voice for this widget."
+          }
+        }
+      }
+    },
+    "Closed": {
+      "comment": "Broadsheet locked label.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closed"
           }
         }
       }
@@ -74,6 +118,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Curfew"
+          }
+        }
+      }
+    },
+    "DAY OFF": {
+      "comment": "Studio face day off tag.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAY OFF"
           }
         }
       }
@@ -122,6 +177,28 @@
         }
       }
     },
+    "Evening": {
+      "comment": "Broadsheet warning label.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening"
+          }
+        }
+      }
+    },
+    "Extended": {
+      "comment": "Broadsheet release label.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extended"
+          }
+        }
+      }
+    },
     "Forest": {
       "comment": "Widget palette option name.",
       "localizations": {
@@ -144,6 +221,17 @@
         }
       }
     },
+    "Horizon": {
+      "comment": "Widget style option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizon"
+          }
+        }
+      }
+    },
     "Kyoto": {
       "comment": "Widget palette option name.",
       "localizations": {
@@ -151,6 +239,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kyoto"
+          }
+        }
+      }
+    },
+    "LOCKED": {
+      "comment": "Studio face locked tag.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LOCKED"
           }
         }
       }
@@ -232,6 +331,17 @@
         }
       }
     },
+    "OPEN": {
+      "comment": "Studio face released tag.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OPEN"
+          }
+        }
+      }
+    },
     "Off": {
       "comment": "Minimal widget headline on a day off.",
       "localizations": {
@@ -309,6 +419,17 @@
         }
       }
     },
+    "Orbital": {
+      "comment": "Widget style option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orbital"
+          }
+        }
+      }
+    },
     "Paused": {
       "comment": "Badge indicating an hours-based countdown is paused.",
       "localizations": {
@@ -349,6 +470,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rest well"
+          }
+        }
+      }
+    },
+    "SOON": {
+      "comment": "Studio face warning tag.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SOON"
           }
         }
       }
@@ -397,6 +529,28 @@
         }
       }
     },
+    "Studio": {
+      "comment": "Widget style option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio"
+          }
+        }
+      }
+    },
+    "Style": {
+      "comment": "Edit Widget configuration parameter title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style"
+          }
+        }
+      }
+    },
     "Sundown": {
       "comment": "Widget palette option name.",
       "localizations": {
@@ -404,6 +558,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sundown"
+          }
+        }
+      }
+    },
+    "Sunday": {
+      "comment": "Broadsheet day off label.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunday"
           }
         }
       }
@@ -503,6 +668,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voice"
+          }
+        }
+      }
+    },
+    "WORKING": {
+      "comment": "Studio face phase tag.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WORKING"
           }
         }
       }

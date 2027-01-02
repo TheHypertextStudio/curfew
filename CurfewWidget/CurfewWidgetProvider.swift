@@ -40,7 +40,8 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
             forecast.moment(at: now),
             palette: palette,
             voice: voice,
-            customLockedHeadline: state.customLockedHeadline
+            customLockedHeadline: state.customLockedHeadline,
+            face: configuration.face.style
         )
     }
 
@@ -64,7 +65,8 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
                     $0,
                     palette: palette,
                     voice: voice,
-                    customLockedHeadline: state.customLockedHeadline
+                    customLockedHeadline: state.customLockedHeadline,
+                    face: configuration.face.style
                 )
             },
             policy: .after(timeline.reloadDate)
