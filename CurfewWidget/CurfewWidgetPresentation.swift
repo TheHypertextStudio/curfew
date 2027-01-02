@@ -3,6 +3,19 @@ import CurfewKit
 import SwiftUI
 import WidgetKit
 
+/// Visual layout face offered in Edit Widget.
+enum CurfewWidgetFaceStyle: String, CaseIterable, Sendable {
+    case horizon
+    case studio
+    case broadsheet
+    case orbital
+
+    /// Whether this desktop widget face is part of Curfew Plus.
+    var requiresPlus: Bool {
+        self != .horizon
+    }
+}
+
 /// Per-widget sky palette choice stored by Edit Widget configuration.
 enum CurfewWidgetPaletteChoice: String, CaseIterable, Sendable {
     case matchApp
@@ -75,6 +88,20 @@ struct CurfewWidgetPresentation: Equatable {
     /// active (non-paused) warning window.
     func showsMoreTimeAction(isMedium: Bool) -> Bool {
         isMedium && phase == .warning && !isPaused
+    }
+
+    /// Clamped progress through the waking day (`0` at start, `1` at curfew/locked).
+    var dayProgress: Double {
+        switch phase {
+        case .working, .warning:
+            min(1, max(0, 1 - (sunHeight ?? 0.5)))
+        case .locked:
+            1
+        case .released:
+            0.85
+        case .dayOff:
+            0
+        }
     }
 
     /// The day the sun's height is measured against when the waking day's

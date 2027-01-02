@@ -9,6 +9,7 @@ struct CurfewWidgetView: View {
     let entry: CurfewWidgetEntry
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorScheme) private var colorScheme
 
     private var isMedium: Bool {
         family != .systemSmall
@@ -39,15 +40,33 @@ struct CurfewWidgetView: View {
         CurfewWidgetFace(
             presentation: model,
             size: isMedium ? .medium : .small,
+            faceStyle: entry.face,
             isFullColor: isFullColor
         ) {
             Button(intent: WidgetRequestExtensionIntent()) {
-                CurfewMoreTimePillLabel(isFullColor: isFullColor)
+                CurfewMoreTimePillLabel(
+                    isFullColor: isFullColor,
+                    usesLightPaper: usesLightPaper
+                )
             }
             .buttonStyle(.plain)
         }
         .containerBackground(for: .widget) {
-            if isFullColor {
+            backgroundView(for: model)
+        }
+    }
+
+    private var usesLightPaper: Bool {
+        colorScheme == .light && (entry.face == .studio || entry.face == .broadsheet)
+    }
+
+    @ViewBuilder
+    private func backgroundView(for model: CurfewWidgetPresentation) -> some View {
+        if !isFullColor {
+            Rectangle().fill(.fill.tertiary)
+        } else {
+            switch entry.face {
+            case .horizon:
                 CurfewWidgetSky(
                     mood: model.skyMood,
                     palette: model.palette,
@@ -55,8 +74,15 @@ struct CurfewWidgetView: View {
                     isMedium: isMedium,
                     isFullColor: true
                 )
-            } else {
-                Rectangle().fill(.fill.tertiary)
+            case .studio:
+                CurfewWidgetStudioBackground(colorScheme: colorScheme)
+            case .broadsheet:
+                CurfewWidgetBroadsheetBackground(colorScheme: colorScheme)
+            case .orbital:
+                CurfewWidgetOrbitalBackground(
+                    palette: model.palette,
+                    elevation: model.skyMood.elevation
+                )
             }
         }
     }

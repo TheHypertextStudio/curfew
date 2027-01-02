@@ -54,6 +54,20 @@ defaulting to `.standard` and `nil` on legacy snapshots). In Edit Widget, users
 can leave `Voice` on `Match app` or pick `Standard`, `Gentle`, `Playful`, or
 `Minimal` per widget instance.
 
+Edit Widget also exposes four visual `Style` faces (`CurfewWidgetFaceStyle`):
+
+- `Horizon` (free default): the 14-step banded sky and quiet horizon ground.
+- `Studio` (Plus): an industrial matte dial card adapting to Light (`#F0EDE5`)
+  and Dark (`#1B1C1F`) appearances with a phase LED, monospaced tabular
+  numerals, and a segmented day-progress bar.
+- `Broadsheet` (Plus): an editorial print face adapting to warm linen paper and
+  obsidian dark mode with a hairline masthead rule and serif numerals.
+- `Orbital` (Plus): a palette-derived vertical gradient with a dashed
+  semicircular sundial arc where the sun or moon travels across the day.
+
+In tinted, clear, and monochrome modes, all four faces collapse to the same
+native SF Symbol and typography hierarchy with `.widgetAccentable()` accents.
+
 `CurfewWidgetSkyAccents` adds lightweight SwiftUI atmospheric details on the
 desktop widget without modifying `HorizonSky.metallib`:
 

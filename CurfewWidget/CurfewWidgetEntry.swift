@@ -26,12 +26,15 @@ struct CurfewWidgetEntry: TimelineEntry {
     let voice: CurfewWidgetVoice
     /// Optional custom locked headline mirrored from Settings.
     let customLockedHeadline: String?
+    /// Visual face selected in Edit Widget.
+    let face: CurfewWidgetFaceStyle
 
     init(
         _ moment: CurfewWidgetMoment,
         palette: RestAppearancePreferences.Palette = .sundown,
         voice: CurfewWidgetVoice = .standard,
-        customLockedHeadline: String? = nil
+        customLockedHeadline: String? = nil,
+        face: CurfewWidgetFaceStyle = .horizon
     ) {
         self.date = moment.date
         self.phase = moment.phase
@@ -44,6 +47,7 @@ struct CurfewWidgetEntry: TimelineEntry {
         self.palette = palette
         self.voice = voice
         self.customLockedHeadline = customLockedHeadline
+        self.face = face
     }
 
     static var placeholder: CurfewWidgetEntry {

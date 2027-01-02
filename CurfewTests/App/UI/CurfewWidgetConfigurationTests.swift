@@ -90,4 +90,42 @@ struct CurfewWidgetConfigurationTests {
         #expect(model.requestedWorkspaceSection == .today)
         #expect(model.extensionMinutesGrantedToday == grantedBefore)
     }
+
+    @Test("Widget face styles declare Plus gating and compute clamped day progress")
+    func faceStylesAndDayProgress() {
+        #expect(CurfewWidgetFaceStyle.allCases == [.horizon, .studio, .broadsheet, .orbital])
+        #expect(!CurfewWidgetFaceStyle.horizon.requiresPlus)
+        #expect(CurfewWidgetFaceStyle.studio.requiresPlus)
+        #expect(CurfewWidgetFaceStyle.broadsheet.requiresPlus)
+        #expect(CurfewWidgetFaceStyle.orbital.requiresPlus)
+
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let morning = CurfewWidgetPresentation(
+            phase: "working", minutesRemaining: 480, lockDate: now, unlockDate: nil,
+            dayMinutes: 480, date: now
+        )
+        #expect(morning.dayProgress == 0)
+
+        let midday = CurfewWidgetPresentation(
+            phase: "working", minutesRemaining: 240, lockDate: now, unlockDate: nil,
+            dayMinutes: 480, date: now
+        )
+        #expect(abs(midday.dayProgress - 0.5) < 0.001)
+
+        let warning = CurfewWidgetPresentation(
+            phase: "warning", minutesRemaining: 12, lockDate: now, unlockDate: nil,
+            dayMinutes: 480, date: now
+        )
+        #expect(warning.dayProgress > 0.95 && warning.dayProgress <= 1)
+
+        let locked = CurfewWidgetPresentation(
+            phase: "locked", minutesRemaining: 0, lockDate: nil, unlockDate: now, date: now
+        )
+        #expect(locked.dayProgress == 1)
+
+        let dayOff = CurfewWidgetPresentation(
+            phase: "day_off", minutesRemaining: 0, lockDate: nil, unlockDate: nil, date: now
+        )
+        #expect(dayOff.dayProgress == 0)
+    }
 }
