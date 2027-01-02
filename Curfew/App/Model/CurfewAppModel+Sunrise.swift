@@ -1,49 +1,5 @@
 import CurfewKit
 import Foundation
-import Observation
-
-/// Observable Sunrise state with explicitly injected effects; no live power
-/// factory. Holds the wake status and plan, the person's local Sunrise
-/// preferences, the open gate's pages and the Shortcut that runs afterwards.
-@Observable
-@MainActor
-final class SunriseModelRuntime {
-    @ObservationIgnored var coordinator: SunriseWakeCoordinator?
-    @ObservationIgnored var onExternalPower: () -> Bool = { false }
-    @ObservationIgnored var calendar: Calendar = .current
-    @ObservationIgnored var helperRevision: UInt64?
-    var status: SunriseWakeCoordinator.Status = .disabled
-    /// The wake the last reconcile resolved, for the settings status line.
-    var plan: SunriseWakePlan?
-    @ObservationIgnored var wakeBlock = ContinuousFault<Bool>()
-    /// The wake has been impossible for a minute, long enough to mention.
-    var isWakeBlocked = false
-    /// Whether this Mac has a lid and a battery. Read once; tests set it.
-    var hardware = SunriseHardware.resolve(IOKitSunriseHardwareProvider())
-    /// The step open for editing in Sunrise settings.
-    var editingStep: SunriseStepKind?
-
-    var preferences = SunrisePreferences()
-
-    /// The open gate, fixed when it opened so edits elsewhere cannot move it.
-    var pages: [SunriseGatePage] = []
-    var pageIndex = 0
-    @ObservationIgnored var skippedPromptIDs: Set<UUID> = []
-
-    @ObservationIgnored var shortcutRunner: SunriseShortcutRunner = .live
-    @ObservationIgnored var shortcutTask: Task<Void, Never>?
-    /// Said once, quietly, on Today when the picked Shortcut did not run.
-    var shortcutNotice: String?
-
-    @ObservationIgnored var todayCache: SunriseTodayCache?
-}
-
-/// Today's reflections, read once per day and write.
-struct SunriseTodayCache {
-    let day: Date
-    let mutations: Int
-    let reflections: [Reflection]
-}
 
 @MainActor
 extension CurfewAppModel {
@@ -257,7 +213,13 @@ extension CurfewAppModel {
         sunriseRuntime.pages = pages
         sunriseRuntime.pageIndex = 0
         sunriseRuntime.skippedPromptIDs = []
+        sunriseRuntime.docketFallbackAcknowledged = false
         reflectionState.morningDraft = ReflectionDraft(prompts: pages.compactMap(\.prompt))
+        if pages.contains(where: \.isDailyPlan) {
+            startSunriseDirectivePolling()
+        } else {
+            stopSunriseDirectivePolling()
+        }
     }
 
     var currentSunrisePage: SunriseGatePage? {
@@ -271,15 +233,32 @@ extension CurfewAppModel {
     }
 
     /// A page that cannot be read never traps the person: with no page, the
-    /// gate can always be finished.
+    /// gate can always be finished. A required daily-plan step holds while a
+    /// connected Docket account reports `day_start != "open"`, and offers an
+    /// explicit fallback when Docket is disconnected or unreachable.
     var canAdvanceSunrise: Bool {
         guard let page = currentSunrisePage else { return true }
+        if page.isDailyPlan {
+            guard page.isRequired else { return true }
+            switch sunriseRuntime.docketDirectiveState {
+            case .idle, .loading:
+                return false
+            case .connected(let directive):
+                return directive.isDayStartOpen
+            case .notConnected, .unavailable:
+                return sunriseRuntime.docketFallbackAcknowledged
+            }
+        }
         return page
             .canAdvance(with: page.prompt.flatMap { reflectionState.morningDraft.values[$0.id] })
     }
 
     var canSkipSunrisePage: Bool {
-        guard let page = currentSunrisePage, page.prompt != nil else { return false }
+        guard let page = currentSunrisePage else { return false }
+        if page.isDailyPlan {
+            return !page.isRequired
+        }
+        guard page.prompt != nil else { return false }
         return !page.isRequired
     }
 
@@ -290,9 +269,10 @@ extension CurfewAppModel {
     }
 
     func skipSunrisePage() {
-        guard reflectionState.isDaybreakPresented, canSkipSunrisePage,
-              let id = currentSunrisePage?.prompt?.id else { return }
-        sunriseRuntime.skippedPromptIDs.insert(id)
+        guard reflectionState.isDaybreakPresented, canSkipSunrisePage else { return }
+        if let id = currentSunrisePage?.prompt?.id {
+            sunriseRuntime.skippedPromptIDs.insert(id)
+        }
         nextSunrisePage()
     }
 
@@ -308,8 +288,10 @@ extension CurfewAppModel {
     /// the Journal read the one thing), releases the Mac, then starts the
     /// picked Shortcut without waiting for it.
     private func completeSunrise() {
+        stopSunriseDirectivePolling()
         let answers = typedSunriseAnswers()
         saveReflection(gate: .morning, answers: answers)
+        acknowledgeObservedDirective()
         let oneThing = answers.first { $0.promptID == JournalPromptIDs.oneThing }
             .flatMap { answer -> String? in
                 if case .text(let text) = answer.value {

@@ -179,7 +179,14 @@ struct SunriseGateView: View {
                 }
             }
             if !isNoteExpanded {
-                if let prompt = page?.prompt {
+                if page?.isDailyPlan == true {
+                    SunriseDailyPlanView(
+                        isPreview: preview != nil,
+                        isRequired: page?.isRequired == true
+                    ) {
+                        actions(inline: false)
+                    }
+                } else if let prompt = page?.prompt {
                     promptBody(prompt)
                 } else {
                     actions(inline: false)

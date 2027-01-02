@@ -56,6 +56,8 @@ public enum SunriseStepKind: Hashable, Sendable {
     case oneThing
     /// How ready the person feels, a rating.
     case readiness
+    /// Hold until a connected Docket account's `day_start` directive is open.
+    case dailyPlan
     /// One of the person's own morning questions, by its prompt identity.
     case question(UUID)
 }
@@ -84,7 +86,7 @@ extension SunriseStep: Codable {
     }
 
     private enum StoredKind: String, Codable {
-        case lastNightNote, oneThing, readiness, question
+        case lastNightNote, oneThing, readiness, dailyPlan, question
     }
 
     public init(from decoder: Decoder) throws {
@@ -93,6 +95,7 @@ extension SunriseStep: Codable {
         case .lastNightNote: .lastNightNote
         case .oneThing: .oneThing
         case .readiness: .readiness
+        case .dailyPlan: .dailyPlan
         case .question: try .question(container.decode(UUID.self, forKey: .promptID))
         }
         try self.init(
@@ -108,6 +111,7 @@ extension SunriseStep: Codable {
         case .lastNightNote: try container.encode(StoredKind.lastNightNote, forKey: .kind)
         case .oneThing: try container.encode(StoredKind.oneThing, forKey: .kind)
         case .readiness: try container.encode(StoredKind.readiness, forKey: .kind)
+        case .dailyPlan: try container.encode(StoredKind.dailyPlan, forKey: .kind)
         case .question(let id):
             try container.encode(StoredKind.question, forKey: .kind)
             try container.encode(id, forKey: .promptID)
@@ -255,19 +259,32 @@ public struct SunriseGatePage: Equatable, Sendable {
     public let eveningNote: SunriseEveningNote?
     public let prompt: ReflectionPrompt?
     public let isRequired: Bool
+    public let isDailyPlan: Bool
 
-    public init(note: String?, prompt: ReflectionPrompt?, isRequired: Bool) {
+    public init(
+        note: String?,
+        prompt: ReflectionPrompt?,
+        isRequired: Bool,
+        isDailyPlan: Bool = false
+    ) {
         self.note = note
         self.eveningNote = note.map { SunriseEveningNote(text: $0) }
         self.prompt = prompt
         self.isRequired = isRequired
+        self.isDailyPlan = isDailyPlan
     }
 
-    public init(eveningNote: SunriseEveningNote?, prompt: ReflectionPrompt?, isRequired: Bool) {
+    public init(
+        eveningNote: SunriseEveningNote?,
+        prompt: ReflectionPrompt?,
+        isRequired: Bool,
+        isDailyPlan: Bool = false
+    ) {
         self.note = eveningNote?.text
         self.eveningNote = eveningNote
         self.prompt = prompt
         self.isRequired = isRequired
+        self.isDailyPlan = isDailyPlan
     }
 
     /// A required question needs an answer; any non-empty text counts, so the
@@ -279,119 +296,5 @@ public struct SunriseGatePage: Equatable, Sendable {
         case .rating, .mood: return true
         case nil: return false
         }
-    }
-}
-
-/// Builds the gate's pages from the enabled steps.
-public enum SunriseGate {
-    /// The one thing's prompt, asked in the active voice's words. Its
-    /// identity is what the Journal and Today read.
-    public static func oneThingPrompt(
-        question: String = SunriseVoice.question
-    ) -> ReflectionPrompt {
-        ReflectionPrompt(id: JournalPromptIDs.oneThing, text: question, kind: .text)
-    }
-
-    /// Builds pages carrying the full ``SunriseEveningNote`` metadata.
-    public static func pages(
-        steps: [SunriseStep],
-        morningPrompts: [ReflectionPrompt],
-        eveningNote: SunriseEveningNote?,
-        question: String = SunriseVoice.question
-    ) -> [SunriseGatePage] {
-        let trimmed = eveningNote?.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let normalizedNote: SunriseEveningNote? = if let eveningNote, let trimmed,
-                                                     !trimmed.isEmpty {
-            SunriseEveningNote(
-                text: trimmed,
-                recordedAt: eveningNote.recordedAt,
-                ratingValue: eveningNote.ratingValue,
-                ratingScale: eveningNote.ratingScale,
-                mood: eveningNote.mood
-            )
-        } else {
-            nil
-        }
-        var pendingNote: SunriseEveningNote?
-        var pages: [SunriseGatePage] = []
-        for step in steps where step.isEnabled {
-            let prompt: ReflectionPrompt? = switch step.kind {
-            case .lastNightNote: nil
-            case .oneThing: oneThingPrompt(question: question)
-            case .readiness: morningPrompts.first { $0.id == JournalPromptIDs.readiness }
-                ?? ReflectionDefaults.morningPrompts[1]
-            case .question(let id): morningPrompts.first { $0.id == id }
-            }
-            if step.kind == .lastNightNote {
-                if let normalizedNote {
-                    pendingNote = normalizedNote
-                }
-                continue
-            }
-            // A question added but never written has nothing to answer.
-            guard let prompt,
-                  !prompt.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            else { continue }
-            pages.append(SunriseGatePage(
-                eveningNote: pendingNote, prompt: prompt, isRequired: step.isRequired
-            ))
-            pendingNote = nil
-        }
-        if let pendingNote {
-            pages.append(SunriseGatePage(eveningNote: pendingNote, prompt: nil, isRequired: false))
-        }
-        return pages
-    }
-
-    /// Last night's note rides on the page of the next question; a note with
-    /// nothing after it gets a page of its own. An empty note is left out.
-    /// `question` is how the active voice asks for the one thing.
-    public static func pages(
-        steps: [SunriseStep],
-        morningPrompts: [ReflectionPrompt],
-        lastNightNote: String?,
-        question: String = SunriseVoice.question
-    ) -> [SunriseGatePage] {
-        pages(
-            steps: steps,
-            morningPrompts: morningPrompts,
-            eveningNote: lastNightNote.map { SunriseEveningNote(text: $0) },
-            question: question
-        )
-    }
-}
-
-/// Today's Sunrise, read from saved morning reflections.
-public enum SunriseDay {
-    private static func todaysMornings(
-        in reflections: [Reflection], now: Date, calendar: Calendar
-    ) -> [Reflection] {
-        reflections
-            .filter { $0.gate == .morning && calendar.isDate($0.timestamp, inSameDayAs: now) }
-            .sorted { $0.timestamp < $1.timestamp }
-    }
-
-    /// Whether Sunrise was completed today.
-    public static func isComplete(
-        in reflections: [Reflection], now: Date, calendar: Calendar
-    ) -> Bool {
-        !todaysMornings(in: reflections, now: now, calendar: calendar).isEmpty
-    }
-
-    /// Today's one thing, trimmed; `nil` when none was named.
-    public static func oneThing(
-        in reflections: [Reflection], now: Date, calendar: Calendar
-    ) -> String? {
-        for reflection in todaysMornings(in: reflections, now: now, calendar: calendar).reversed() {
-            for answer in reflection.answers where answer.promptID == JournalPromptIDs.oneThing {
-                if case .text(let text) = answer.value {
-                    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !trimmed.isEmpty {
-                        return trimmed
-                    }
-                }
-            }
-        }
-        return nil
     }
 }

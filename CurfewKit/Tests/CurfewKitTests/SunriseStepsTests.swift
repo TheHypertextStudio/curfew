@@ -235,6 +235,32 @@ struct SunriseGatePagesTests {
         let noteOnly = SunriseGatePage(note: "a", prompt: nil, isRequired: false)
         #expect(noteOnly.canAdvance(with: nil))
     }
+
+    @Test("Daily plan step round-trips, survives resolve, and builds a dailyPlan page")
+    func dailyPlanStep() throws {
+        let stored = [
+            SunriseStep(kind: .dailyPlan, isEnabled: true, isRequired: true),
+            SunriseStep(kind: .oneThing, isEnabled: true, isRequired: true)
+        ]
+        let prefs = SunrisePreferences(steps: stored)
+        let data = try JSONEncoder().encode(prefs)
+        #expect(try JSONDecoder().decode(SunrisePreferences.self, from: data) == prefs)
+
+        let resolved = SunriseSteps.resolve(
+            stored: stored, morningPrompts: ReflectionDefaults.morningPrompts
+        )
+        #expect(resolved.first == stored[0])
+
+        let pages = SunriseGate.pages(
+            steps: resolved,
+            morningPrompts: ReflectionDefaults.morningPrompts,
+            lastNightNote: "finish the spec"
+        )
+        #expect(pages.first?.isDailyPlan == true)
+        #expect(pages.first?.isRequired == true)
+        #expect(pages.first?.prompt == nil)
+        #expect(pages.count >= 2)
+    }
 }
 
 /// Last night's note and today's one thing, read from saved reflections.
