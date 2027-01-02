@@ -19,6 +19,39 @@ Turn on **Wake this Mac for Sunrise** to brighten your display ahead of your
 scheduled unlock time (0 to 60 minutes early). You can also choose whether
 wake runs while on battery power.
 
+## Daily plan plugins
+
+Turn on **Hold until today's plan is ready** in **Settings → Sunrise** to gate
+morning unlock on an external planner. Any script, CLI, or app can implement
+the open `sunrise-gate-plugin/1` contract by placing a folder matching its `id`
+under `~/Library/Application Support/Curfew/Plugins/<id>/` with a
+`plugin.json` manifest:
+
+```json
+{
+  "schemaVersion": "sunrise-gate-plugin/1",
+  "id": "my-planner",
+  "name": "My Planner",
+  "command": "node",
+  "arguments": ["./gate.mjs"],
+  "supportsAcknowledge": true
+}
+```
+
+Curfew runs the command with `CURFEW_SUNRISE_ACTION` set to one of two values:
+
+- `check`: print a `sunrise-gate/1` JSON object to stdout with `gateID`,
+  `providerName`, `state` (`"open"` or `"holding"`), optional `summary`,
+  `items` (`[{ "title": "..." }]`), `actionTitle`, and `actionURL`.
+- `acknowledge`: read a `sunrise-gate-ack/1` JSON object from stdin containing
+  `gateID`, `completedAt`, and optional `note`. Acknowledgments run best-effort
+  and never block Sunrise completion.
+
+Installed plugins appear under **Plan source** in **Settings → Sunrise** with
+an **Open Plugins Folder** button. If no plugin is installed or a plugin exits
+with an error, Sunrise shows the plugin's first stderr line and offers
+**Continue without plan check**.
+
 ## Unlock all your devices together
 
 With a connected [Curfew Account](/sync):
