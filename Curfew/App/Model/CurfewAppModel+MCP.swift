@@ -70,16 +70,18 @@ extension CurfewAppModel {
             case .deny:
                 break
             case .queue:
-                if !pendingMCPRequests.contains(where: { $0.id == request.id }) {
-                    pendingMCPRequests.append(request)
-                    recordAuditMCPDecision(.mcpRequestQueued, request: request, actor: .app)
-                    if !isDemoSession {
-                        appRouter.activate()
-                        appRouter.openWindow(id: MainWorkspaceSection.windowID)
-                    }
-                }
+                enqueueMCPRequest(request)
             }
         }
+    }
+
+    private func enqueueMCPRequest(_ request: MCPPendingRequest) {
+        guard !pendingMCPRequests.contains(where: { $0.id == request.id }) else { return }
+        pendingMCPRequests.append(request)
+        recordAuditMCPDecision(.mcpRequestQueued, request: request, actor: .app)
+        guard !isDemoSession else { return }
+        appRouter.activate()
+        appRouter.openWindow(id: MainWorkspaceSection.windowID)
     }
 
     /// Denies any queued MCP requests that have expired or are no longer
