@@ -31,8 +31,9 @@ struct HorizonGlassLook: Equatable {
     }
 
     /// Opacity of the dark palette-derived tint applied to Liquid Glass
-    /// controls so warm-white labels stay legible at rest and on hover.
-    static let glassTintOpacity: Double = 0.46
+    /// controls so warm-white labels stay legible at rest, over bright dusk
+    /// bands, and in inactive windows on macOS 27.2.
+    static let glassTintOpacity: Double = 0.64
 
     /// Darkened palette stop that clears 7:1 AAA contrast against `warmWhite`.
     static func surfaceStop(_ palette: HorizonPalette, elevation: Double) -> HorizonRGB {
@@ -146,7 +147,10 @@ private struct HorizonGlassSurface<S: Shape>: ViewModifier {
 
 /// The system glass button styles, with Curfew's type and the defined
 /// Reduce Transparency and Increase Contrast behaviour. Floating buttons are
-/// capsules.
+/// capsules. Uses `.glassEffect` behind a `.plain` button with an explicit
+/// inner warm-white foreground because `.buttonStyle(.glass)` and
+/// `.buttonStyle(.glassProminent)` dim labels to low-contrast grey whenever a
+/// window is inactive on macOS 27.2.
 struct HorizonGlassButtonStyle: PrimitiveButtonStyle {
     var prominent = false
     /// The menu card's smaller control.
@@ -161,40 +165,39 @@ struct HorizonGlassButtonStyle: PrimitiveButtonStyle {
             reduceTransparency: reduceTransparency, increaseContrast: contrast == .increased
         )
         let glassTint = HorizonGlassLook.glassTint(palette, elevation: elevation)
-        Group {
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label
+                .sundownFont(.button, size: compact ? 13 : 15)
+                .foregroundStyle(SundownPalette.warmWhite)
+                .padding(.horizontal, compact ? CurfewSpacing.medium : CurfewSpacing.large)
+                .padding(.vertical, compact ? 6 : CurfewSpacing.small)
+        }
+        .buttonStyle(.plain)
+        .background {
             if look.usesSystemGlass {
                 if prominent {
-                    Button(configuration)
-                        .buttonStyle(.glassProminent)
-                        .tint(CurfewTheme.accentFill)
-                        .foregroundStyle(SundownPalette.warmWhite)
+                    Capsule()
+                        .fill(CurfewTheme.accentFill.opacity(0.88))
+                        .glassEffect(.regular.interactive(true), in: Capsule())
                 } else {
-                    Button(configuration)
-                        .buttonStyle(.glass)
-                        .tint(glassTint)
-                        .foregroundStyle(SundownPalette.warmWhite)
+                    Color.clear
+                        .glassEffect(.regular.tint(glassTint).interactive(true), in: Capsule())
                 }
             } else {
-                Button(configuration)
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, CurfewSpacing.large)
-                    .padding(.vertical, CurfewSpacing.small)
-                    .background(
-                        prominent ? CurfewTheme.accentFill : HorizonGlassLook.solidFill(palette),
-                        in: Capsule()
-                    )
-                    .foregroundStyle(SundownPalette.warmWhite)
+                Capsule().fill(
+                    prominent ? CurfewTheme.accentFill : HorizonGlassLook.solidFill(palette)
+                )
             }
         }
-        .environment(\.colorScheme, .dark)
-        .buttonBorderShape(.capsule)
-        .controlSize(compact ? .regular : .large)
-        .sundownFont(.button, size: compact ? 13 : 15)
         .overlay {
             if look.drawsOutline {
                 Capsule().stroke(HorizonGlassLook.outline, lineWidth: 1)
+            } else {
+                Capsule().strokeBorder(SundownPalette.warmWhite.opacity(0.22), lineWidth: 0.75)
             }
         }
+        .contentShape(Capsule())
+        .environment(\.colorScheme, .dark)
     }
 }
 

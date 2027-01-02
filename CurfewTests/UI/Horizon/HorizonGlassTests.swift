@@ -49,7 +49,7 @@ struct HorizonGlassTests {
 
     @Test("Sky glass tint uses a dark palette-derived surface across all palettes and hours")
     func glassTintIsAlwaysDarkAndLegible() {
-        #expect(HorizonGlassLook.glassTintOpacity > 0.35)
+        #expect(HorizonGlassLook.glassTintOpacity >= 0.64)
         for palette in HorizonPalette.all {
             for elevation in [-0.75, 0.0, 0.7] {
                 let stop = HorizonGlassLook.surfaceStop(palette, elevation: elevation)
