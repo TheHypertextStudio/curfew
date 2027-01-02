@@ -149,5 +149,40 @@ struct PresentationStateTests {
         let panel = try source("Curfew/UI/Settings/SettingsCurfewHelperPanel.swift")
         #expect(!panel.contains("This build was rejected"))
         #expect(!panel.contains("reinstall a signed release"))
+        #expect(!panel.contains("helper.lastError"))
+        let uninstall = try source("Curfew/UI/Settings/SettingsUninstallPanel.swift")
+        #expect(!uninstall.contains("privilegedHelperManager.lastError"))
+    }
+
+    @Test("Helper errors use plain UI copy instead of internal plumbing terms")
+    func privilegedDaemonErrorCopy() {
+        let banned = [
+            "privileged helper",
+            "privileged daemon",
+            "heartbeat",
+            "code signature",
+            "this build",
+            "Install or approve it in System Settings"
+        ]
+        for error in [
+            PrivilegedDaemonRPCError.activeLockout,
+            .invalidResponse,
+            .stale,
+            .unauthorized,
+            .unavailable
+        ] {
+            let text = error.errorDescription ?? ""
+            #expect(!text.isEmpty)
+            for term in banned {
+                #expect(
+                    !text.localizedCaseInsensitiveContains(term),
+                    "Unexpected term '\(term)' in '\(text)'"
+                )
+            }
+        }
+        #expect(
+            PrivilegedDaemonRPCError.activeLockout.errorDescription ==
+                "The Curfew helper can't be removed while this Mac is locked."
+        )
     }
 }
