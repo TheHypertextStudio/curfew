@@ -52,6 +52,7 @@ extension CurfewAppModel {
         }
 
         runtimeState.oneThingRevision += 1
+        runtimeState.journalRevision += 1
 
         if restRuntime.configured {
             Task { [weak self] in

@@ -27,8 +27,13 @@ struct MCPGrantRecoveryState {
 @MainActor
 extension CurfewAppModel {
     var schedulePersistenceError: String? {
-        get { mcpGrantRecovery.scheduleError }
-        set { mcpGrantRecovery.scheduleError = newValue }
+        get { runtimeState.schedulePersistenceError }
+        set {
+            mcpGrantRecovery.scheduleError = newValue
+            if runtimeState.schedulePersistenceError != newValue {
+                runtimeState.schedulePersistenceError = newValue
+            }
+        }
     }
 
     static func loadSchedule(

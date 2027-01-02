@@ -278,8 +278,10 @@ struct CurfewApp: App {
         // run-loop spin alongside the launch coordinator, by which point the
         // delegate adaptor has produced its instance.
         let delegate = appDelegate
+        let enrollmentOwner = accountEnrollment
         DispatchQueue.main.async {
             delegate.model = model
+            enrollmentOwner.bind(to: model)
             Self.installStatusMenu(model: model)
             model.configureRestExperience()
             AppCoordinator().handleInitialLaunch(
@@ -341,6 +343,7 @@ struct CurfewApp: App {
             SettingsView(accountEnrollment: accountEnrollment.controller)
                 .preferredColorScheme(Self.demoColorScheme)
                 .environment(model)
+                .environment(\.areDisplaysAsleep, displayActivityState.areDisplaysAsleep)
                 .curfewTheme(model)
                 .appWindowRouting(using: model.appRouter)
                 .frame(minWidth: 760, minHeight: 520)

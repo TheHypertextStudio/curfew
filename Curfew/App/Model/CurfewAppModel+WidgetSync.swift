@@ -35,15 +35,11 @@ extension CurfewAppModel {
             && isUserIdle
             && overrideReleaseEnd == nil
         let calendar = Calendar.autoupdatingCurrent
-        let weekStart = calendar.date(byAdding: .day, value: -7, to: currentTime) ?? currentTime
-        let records = journalDayRecords(in: weekStart ... currentTime, calendar: calendar)
         let remaining = Double(max(0, state.minutesRemaining))
         let todayProgress = state.phase == .locked
             ? 1.0
             : min(1, max(0, 1 - remaining / 480.0))
-        let weekRhythm = WidgetWeekRhythmBuilder.build(
-            now: currentTime,
-            records: records,
+        let weekRhythm = cachedWidgetWeekRhythm(
             schedule: mirrored.schedule,
             todayProgress: todayProgress,
             calendar: calendar
@@ -63,5 +59,33 @@ extension CurfewAppModel {
             now: currentTime,
             calendar: calendar
         ))
+    }
+
+    private func cachedWidgetWeekRhythm(
+        schedule: WeeklySchedule,
+        todayProgress: Double,
+        calendar: Calendar
+    ) -> [WidgetDayRhythm] {
+        let key = WidgetWeekRhythmCacheKey(
+            dayToken: currentDayToken,
+            activityMutations: activityRecorder.mutationCount,
+            reflectionMutations: reflectionState.recorder.mutationCount,
+            schedule: schedule,
+            progressBucket: Int((todayProgress * 200).rounded())
+        )
+        if let cached = runtimeState.widgetWeekRhythmCache, cached.key == key {
+            return cached.value
+        }
+        let weekStart = calendar.date(byAdding: .day, value: -7, to: currentTime) ?? currentTime
+        let records = journalDayRecords(in: weekStart ... currentTime, calendar: calendar)
+        let built = WidgetWeekRhythmBuilder.build(
+            now: currentTime,
+            records: records,
+            schedule: schedule,
+            todayProgress: todayProgress,
+            calendar: calendar
+        )
+        runtimeState.widgetWeekRhythmCache = (key, built)
+        return built
     }
 }

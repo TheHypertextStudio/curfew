@@ -54,9 +54,6 @@ private struct AccountEnrollmentControlsView: View {
             SettingsActionRow(
                 title: "Connected", detail: "Encrypted account sync is ready.", actionTitle: nil
             )
-            .onAppear {
-                model.settings.accountSync.enrollment = enrollment
-            }
         } else if model.settings.accountSync.isEnrolled {
             enrolledControls
         } else {

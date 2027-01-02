@@ -1,3 +1,4 @@
+import AppKit
 import CloudKit
 import CurfewKit
 import Foundation
@@ -98,6 +99,9 @@ final class CloudKitSyncEngine {
         guard !isActive else { return }
         isActive = true
         syncLogger.info("CloudKit sync starting")
+        if !RuntimeEnvironment.isUnitTestHost {
+            NSApplication.shared.registerForRemoteNotifications()
+        }
         Task {
             await pull(localSettings: localSettings, localModifiedAt: localModifiedAt)
             await registerDatabaseSubscriptionIfNeeded()
@@ -110,7 +114,7 @@ final class CloudKitSyncEngine {
     /// second save against the same ID returns a benign
     /// `.serverRecordChanged` we swallow.
     ///
-    /// On receipt of a push the app model calls `pullAll(localSettings:…)`
+    /// On receipt of a push the app model calls `pull(localSettings:…)`
     /// — there's no fine-grained per-record dispatch yet; we re-pull the
     /// settings record and let `DeviceRegistry` observe its own heartbeats
     /// lazily.
@@ -266,7 +270,7 @@ final class CloudKitSyncEngine {
 
     // MARK: - Private
 
-    private func pull(localSettings: CurfewSettings, localModifiedAt: Date) async {
+    func pull(localSettings: CurfewSettings, localModifiedAt: Date) async {
         await MainActor.run { syncStatus = .syncing }
         let database = resolvedContainer.privateCloudDatabase
         let id = CKRecord.ID(recordName: Self.recordName)

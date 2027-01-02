@@ -279,8 +279,9 @@ private struct JournalRefreshTrigger: View {
 
     var body: some View {
         Color.clear
-            .onChange(of: Calendar.current.startOfDay(for: model.currentTime)) { reload() }
+            .onChange(of: model.currentDayToken) { reload() }
             .onChange(of: model.state.phase) { reload() }
+            .onChange(of: model.runtimeState.journalRevision) { reload() }
             .accessibilityHidden(true)
     }
 }

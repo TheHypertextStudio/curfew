@@ -3,6 +3,7 @@ import Foundation
 import IOKit
 import Observation
 import OSLog
+import SystemConfiguration
 
 private let deviceLogger = Logger(
     subsystem: "studio.hypertext.curfew",
@@ -301,14 +302,21 @@ final class DeviceRegistry {
         cachedLocalDeviceID
     }
 
-    /// Human-readable Mac name, matching what macOS shows in Sharing.
-    nonisolated static func localDeviceName() -> String {
-        if let localized = Host.current().localizedName, !localized.isEmpty {
-            return localized
+    private nonisolated static let cachedLocalDeviceName: String = {
+        if let computerName = SCDynamicStoreCopyComputerName(nil, nil) as String?,
+           !computerName.isEmpty {
+            return computerName
         }
         if !ProcessInfo.processInfo.hostName.isEmpty {
             return ProcessInfo.processInfo.hostName
         }
         return "Mac"
+    }()
+
+    /// Human-readable Mac name, matching what macOS shows in Sharing.
+    /// Cached once via `SCDynamicStoreCopyComputerName` to avoid blocking
+    /// `@MainActor` inside `Host.current().localizedName`.
+    nonisolated static func localDeviceName() -> String {
+        cachedLocalDeviceName
     }
 }

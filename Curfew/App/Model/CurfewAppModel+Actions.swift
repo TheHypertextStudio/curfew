@@ -208,6 +208,7 @@ extension CurfewAppModel {
             minutes: settings.extensionDurationMinutes,
             at: currentTime
         )
+        runtimeState.journalRevision += 1
         recordAuditExtensionGranted(
             minutes: settings.extensionDurationMinutes,
             actor: actor
@@ -342,6 +343,7 @@ extension CurfewAppModel {
             reason: event.reason,
             at: event.timestamp
         )
+        runtimeState.journalRevision += 1
         recordAuditOverrideGranted(event: event)
         publishUnlock(for: event)
     }

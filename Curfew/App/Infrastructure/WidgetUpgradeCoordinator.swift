@@ -185,8 +185,65 @@ final class WidgetUpgradeCoordinator {
         }
     }
 
+    /// Runs launch-time widget extension reconciliation off `@MainActor` so
+    /// process termination (`usleep`) and `pluginkit -a` never stall startup.
+    func reconcileAfterLaunchInBackground() {
+        let previousVersion = defaults.string(forKey: Self.versionKey)
+        let version = currentBundleVersion
+        let appID = appBundleIdentifier
+        let expectedURL = appBundleURL
+        let extensionID = extensionBundleIdentifier
+        let extensionURL = extensionBundleURL
+        let findBundles = findRegisteredBundles
+        let terminate = terminateExtensions
+        let register = registerExtension
+        let needsUpgrade = previousVersion != version
+        let defaults = defaults
+        let reload = reloadWidgets
+        Task.detached(priority: .utility) {
+            let duplicates = Self.duplicatePaths(
+                expectedURL: expectedURL,
+                appBundleIdentifier: appID,
+                findRegisteredBundles: findBundles
+            )
+            if !duplicates.isEmpty {
+                let joined = duplicates.joined(separator: ", ")
+                widgetUpgradeLogger.warning(
+                    "duplicate Curfew bundles registered in LaunchServices: \(joined, privacy: .public)"
+                )
+            }
+            guard needsUpgrade else { return }
+            let terminated = terminate(extensionID, expectedURL)
+            let status = register(extensionURL)
+            if status != noErr {
+                widgetUpgradeLogger.error(
+                    "pluginkit -a failed for \(extensionURL.path, privacy: .public): \(status)"
+                )
+            }
+            await MainActor.run {
+                reload()
+                defaults.set(version, forKey: Self.versionKey)
+                widgetUpgradeLogger.notice(
+                    "reconciled widget extension for version \(version, privacy: .public) (stopped \(terminated))"
+                )
+            }
+        }
+    }
+
     private func duplicateBundlePaths() -> [String] {
-        let expectedPath = appBundleURL.standardizedFileURL.path
+        Self.duplicatePaths(
+            expectedURL: appBundleURL,
+            appBundleIdentifier: appBundleIdentifier,
+            findRegisteredBundles: findRegisteredBundles
+        )
+    }
+
+    private nonisolated static func duplicatePaths(
+        expectedURL: URL,
+        appBundleIdentifier: String,
+        findRegisteredBundles: (String) -> [URL]
+    ) -> [String] {
+        let expectedPath = expectedURL.standardizedFileURL.path
         var seen = Set<String>()
         return findRegisteredBundles(appBundleIdentifier)
             .map(\.standardizedFileURL.path)

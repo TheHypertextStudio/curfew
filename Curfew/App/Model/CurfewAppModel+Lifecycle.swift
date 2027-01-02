@@ -363,13 +363,8 @@ extension CurfewAppModel {
     /// Best-effort device name, stamped onto `OverrideEvent` writes so
     /// the Devices panel and retrospective can attribute overrides.
     func currentDeviceName() -> String {
-        if let localized = Host.current().localizedName, !localized.isEmpty {
-            return localized
-        }
-        if !ProcessInfo.processInfo.hostName.isEmpty {
-            return ProcessInfo.processInfo.hostName
-        }
-        return "Unknown Device"
+        let name = DeviceRegistry.localDeviceName()
+        return name.isEmpty ? "Unknown Device" : name
     }
 
     /// `YYYY-M-D` token used by the tick loop to detect calendar

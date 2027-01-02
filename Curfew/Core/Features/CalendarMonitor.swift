@@ -40,6 +40,7 @@ final class CalendarMonitor {
     private let notificationCenter: NotificationCenter
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     private var activationObserver: AnyCancellable?
+    private var eventStoreObserver: AnyCancellable?
     @ObservationIgnored private var permissionRequest: Task<Void, Never>?
     private var sessionID = UUID()
     private var isMonitoring = false
@@ -78,6 +79,11 @@ final class CalendarMonitor {
             ).sink { [weak self] _ in
                 self?.sync()
             }
+            eventStoreObserver = notificationCenter.publisher(
+                for: .EKEventStoreChanged
+            ).sink { [weak self] _ in
+                self?.sync()
+            }
         }
         sync()
         guard authorizationStatus == .notDetermined || authorizationStatus == .writeOnly,
@@ -108,6 +114,7 @@ final class CalendarMonitor {
         refreshTask?.cancel()
         refreshTask = nil
         activationObserver = nil
+        eventStoreObserver = nil
         clearEvents()
     }
 

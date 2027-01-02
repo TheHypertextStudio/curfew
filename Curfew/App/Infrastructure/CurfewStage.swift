@@ -109,7 +109,10 @@ final class CurfewStage {
     func follow(_ model: CurfewAppModel) {
         guard environment.presentsWindows else { return }
         guard self.model !== model else {
-            render(model.beat)
+            let beat = model.beat
+            if beat != renderedBeat {
+                render(beat)
+            }
             return
         }
         observe(model)
@@ -130,7 +133,9 @@ final class CurfewStage {
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in self?.track() }
         }
-        render(beat)
+        if beat != renderedBeat {
+            render(beat)
+        }
     }
 
     /// Puts `beat` on screen and checks the result. Rendering the beat that

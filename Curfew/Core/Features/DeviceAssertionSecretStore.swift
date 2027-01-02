@@ -68,25 +68,39 @@ final class KeychainDeviceAssertionSecretStore: DeviceAssertionSecretStoring {
     static let account = "device-assertion-secret"
 
     private let logger = Logger(subsystem: "studio.hypertext.curfew", category: "sync")
+    private let cacheLock = NSLock()
+    private var cachedSecret: String?
 
     var secret: String {
+        cacheLock.lock()
+        if let cachedSecret {
+            cacheLock.unlock()
+            return cachedSecret
+        }
+        cacheLock.unlock()
+
         let query = BackgroundKeychainQuery.read(service: Self.service, account: Self.account)
 
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
-        guard status == errSecSuccess else {
+        let resolved: String
+        if status == errSecSuccess,
+           let data = item as? Data,
+           let secret = String(data: data, encoding: .utf8) {
+            resolved = secret
+        } else {
             // `errSecItemNotFound` is the ordinary unconfigured state and is not
             // worth a log line. Anything else is a locked or broken keychain,
             // and the caller's response is the same either way: do not sign.
             if status != errSecItemNotFound {
                 logger.error("Could not read the coordinator secret: \(status, privacy: .public)")
             }
-            return ""
+            resolved = ""
         }
-        guard let data = item as? Data, let secret = String(data: data, encoding: .utf8) else {
-            return ""
-        }
-        return secret
+        cacheLock.lock()
+        cachedSecret = resolved
+        cacheLock.unlock()
+        return resolved
     }
 
     @discardableResult
@@ -99,6 +113,9 @@ final class KeychainDeviceAssertionSecretStore: DeviceAssertionSecretStoring {
             attributes as CFDictionary
         )
         if updated == errSecSuccess {
+            cacheLock.lock()
+            cachedSecret = secret
+            cacheLock.unlock()
             return true
         }
 
@@ -114,6 +131,9 @@ final class KeychainDeviceAssertionSecretStore: DeviceAssertionSecretStoring {
             logger.error("Could not store the coordinator secret: \(added, privacy: .public)")
             return false
         }
+        cacheLock.lock()
+        cachedSecret = secret
+        cacheLock.unlock()
         return true
     }
 
@@ -122,7 +142,13 @@ final class KeychainDeviceAssertionSecretStore: DeviceAssertionSecretStoring {
     @discardableResult
     private func clear() -> Bool {
         let status = SecItemDelete(Self.identityQuery as CFDictionary)
-        return status == errSecSuccess || status == errSecItemNotFound
+        let cleared = status == errSecSuccess || status == errSecItemNotFound
+        if cleared {
+            cacheLock.lock()
+            cachedSecret = ""
+            cacheLock.unlock()
+        }
+        return cleared
     }
 
     /// The item's identity, shared by every operation so a typo cannot make the
