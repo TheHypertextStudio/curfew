@@ -25,6 +25,11 @@ public nonisolated struct RestAppearancePreferences: Codable, Equatable, Sendabl
             case .kyoto, .pacificFog, .forest, .eclipse, .aurora: true
             }
         }
+
+        /// Resolves a Plus-gated palette to `.sundown` when Plus is not active.
+        public func effective(isPlusUnlocked: Bool) -> Self {
+            requiresPlus && !isPlusUnlocked ? .sundown : self
+        }
     }
 
     /// The voice pack, by its ``VoicePack/id``.

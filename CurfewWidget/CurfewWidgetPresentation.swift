@@ -14,6 +14,11 @@ enum CurfewWidgetFaceStyle: String, CaseIterable, Sendable {
     var requiresPlus: Bool {
         self != .horizon
     }
+
+    /// Resolves a Plus-gated face style to `.horizon` when Plus is not active.
+    func effective(isPlusUnlocked: Bool) -> Self {
+        requiresPlus && !isPlusUnlocked ? .horizon : self
+    }
 }
 
 /// Per-widget sky palette choice stored by Edit Widget configuration.

@@ -45,7 +45,13 @@ struct HorizonPaletteTests {
             RestAppearancePreferences.Palette.kyoto, .pacificFog, .forest, .eclipse, .aurora
         ] {
             #expect(plus.requiresPlus)
+            #expect(plus.effective(isPlusUnlocked: false) == .sundown)
+            #expect(plus.effective(isPlusUnlocked: true) == plus)
         }
+        #expect(RestAppearancePreferences.Palette.warmAmber.effective(isPlusUnlocked: false)
+            == .warmAmber)
+        #expect(RestAppearancePreferences.Palette.coolTwilight.effective(isPlusUnlocked: false)
+            == .coolTwilight)
     }
 
     @Test("Every palette is distinct from the others at every moment")

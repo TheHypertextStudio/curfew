@@ -280,6 +280,14 @@ struct WidgetMirrorTests {
             now: at(14, 0, 30), calendar: calendar
         ))
         #expect(sink.reloads == 2)
+
+        mirror.publish(WidgetPublication(
+            settings: .default, evaluation: eval, deadline: at(22, 0),
+            palette: .warmAmber, isPlusUnlocked: true, enforcementRunning: true,
+            now: at(14, 0, 35), calendar: calendar
+        ))
+        #expect(sink.reloads == 3)
+        #expect(try #require(sink.snapshots.last).isPlusUnlocked == true)
     }
 
     @Test("Waking from sleep or a clock change republishes on the next tick")

@@ -35,6 +35,8 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
     public var customLockedHeadline: String?
     /// Seven-day curfew rhythm displayed by the Large desktop widget.
     public var weekRhythm: [WidgetDayRhythm]
+    /// Whether Curfew Plus is currently unlocked for Plus palettes and faces.
+    public var isPlusUnlocked: Bool
 
     public init(
         phase: String,
@@ -49,7 +51,8 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         palette: RestAppearancePreferences.Palette = .sundown,
         voice: RestAppearancePreferences.Voice = .standard,
         customLockedHeadline: String? = nil,
-        weekRhythm: [WidgetDayRhythm] = []
+        weekRhythm: [WidgetDayRhythm] = [],
+        isPlusUnlocked: Bool = false
     ) {
         self.phase = phase
         self.minutesRemaining = minutesRemaining
@@ -64,6 +67,7 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         self.voice = voice
         self.customLockedHeadline = customLockedHeadline
         self.weekRhythm = weekRhythm
+        self.isPlusUnlocked = isPlusUnlocked
     }
 
     public init(from decoder: any Decoder) throws {
@@ -91,6 +95,9 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         self.weekRhythm = try container.decodeIfPresent(
             [WidgetDayRhythm].self, forKey: .weekRhythm
         ) ?? []
+        self.isPlusUnlocked = try container.decodeIfPresent(
+            Bool.self, forKey: .isPlusUnlocked
+        ) ?? false
     }
 }
 

@@ -98,6 +98,13 @@ struct CurfewWidgetConfigurationTests {
         #expect(CurfewWidgetFaceStyle.studio.requiresPlus)
         #expect(CurfewWidgetFaceStyle.broadsheet.requiresPlus)
         #expect(CurfewWidgetFaceStyle.orbital.requiresPlus)
+        #expect(CurfewWidgetFaceStyle.horizon.effective(isPlusUnlocked: false) == .horizon)
+        #expect(CurfewWidgetFaceStyle.studio.effective(isPlusUnlocked: false) == .horizon)
+        #expect(CurfewWidgetFaceStyle.broadsheet.effective(isPlusUnlocked: false) == .horizon)
+        #expect(CurfewWidgetFaceStyle.orbital.effective(isPlusUnlocked: false) == .horizon)
+        #expect(CurfewWidgetFaceStyle.studio.effective(isPlusUnlocked: true) == .studio)
+        #expect(CurfewWidgetFaceStyle.broadsheet.effective(isPlusUnlocked: true) == .broadsheet)
+        #expect(CurfewWidgetFaceStyle.orbital.effective(isPlusUnlocked: true) == .orbital)
 
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let morning = CurfewWidgetPresentation(
