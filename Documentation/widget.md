@@ -34,9 +34,10 @@ The Control Center bundle ships two controls:
 
 - `CurfewControlWidget` reads the same forecast, opens Curfew when tapped, and
   applies a phase-aware tint (warm ember while working or warning, indigo while
-  locked, and warm gold when released or on a day off). It displays a live
-  countdown during active working and warning windows, "Locked" while locked,
-  "Unlocked" during a release past curfew, and "Day off" on a day off.
+  locked, and warm gold when released or on a day off). It displays a
+  minute-accurate `H:MM` countdown (with no ticking seconds) during active
+  working and warning windows, "Locked" while locked, "Unlocked" during a
+  release past curfew, and "Day off" on a day off.
 - `CurfewMoreTimeControlWidget` triggers `WidgetRequestExtensionIntent`, which
   opens Today in Curfew via the flavor-scoped `more-time` URL so the user
   confirms any extension with the app's hold-to-confirm control.
@@ -106,34 +107,33 @@ flavor-scoped URL keeps the sandbox narrow and avoids any auto-grant path.
 `CurfewAppModel.handleIncomingURL(_:)` routes `.moreTime` to Today without
 changing `extensionMinutesGrantedToday`.
 
-## How the timeline stays live and lean
+## How the timeline stays minute-exact and lean
 
 `CurfewWidgetForecast` says what the widget shows at any moment, and
 `CurfewWidgetTimeline` samples it into entries. Both are free of WidgetKit, so
 `CurfewWidgetTimelineTests` covers them directly.
 
-During active `working` and `warning` windows, `CurfewWidgetFace` and
-`CurfewControlWidget` render the countdown with SwiftUI's native
-`Text(timerInterval:countsDown:showsHours:)`. WidgetKit advances that text
-between timeline entries without needing a snapshot for every minute.
+Curfew avoids SwiftUI's `Text(timerInterval:countsDown:showsHours:)` on desktop
+widgets and Control Center because WidgetKit renders ticking seconds (`49:47`,
+`17:00:00`), which crowds Small widgets and breaks the calm `H:MM` display.
+Instead, `CurfewWidgetFace`, its alternate faces, and `CurfewControlWidget`
+render static tabular `H:MM` strings driven by a hybrid timeline:
 
-Because the countdown stays live natively, `CurfewWidgetTimeline` emits entries
-only at:
-
-- `now`
-- Coarse 15-minute steps during `working` hours (moving the sun smoothly)
-- Coarse 5-minute steps during the `warning` window
+- Exact 1-minute steps via `nextChange(after:)` for the next three hours
+  (`highResolutionHorizon`), dropping minutes on the exact boundary
+- Coarse fallback steps beyond three hours out to 24 hours (`15`-minute steps
+  during `working` hours, `5`-minute steps during `warning`)
 - Exact phase boundaries (warning start, curfew lock, unlock, release end, and
   day-off midnight)
 
-A full 24-hour timeline fits well under 100 entries instead of archiving about
-1,450 per-minute snapshots. `CurfewWidgetSky` renders `HorizonRenderer.image`
-at a capped 2x scale (`min(max(displayScale, 1), 2)`) sized with
-`HorizonGeometry.fullBleedSkySize(for:)` under `.contentMarginsDisabled()` so
-the horizon line falls on the bottom edge of the widget and the unified
-countdown and status lockup rests cleanly in the lower-leading sky.
-WidgetKit asks for a new timeline after six hours, leaving a wide margin inside
-the 24-hour horizon.
+A full 24-hour timeline fits comfortably around 220–270 entries instead of
+archiving about 1,450 per-minute snapshots. `CurfewWidgetSky` renders
+`HorizonRenderer.image` at a capped 2x scale (`min(max(displayScale, 1), 2)`)
+sized with `HorizonGeometry.fullBleedSkySize(for:)` under
+`.contentMarginsDisabled()` so the horizon line falls on the bottom edge of
+the widget and the unified countdown and status lockup rests cleanly in the
+lower-leading sky. WidgetKit asks for a new timeline after two hours, leaving a
+one-hour buffer inside the three-hour minute-exact window.
 
 ## Overrides, releases, and hours-mode idle pause
 

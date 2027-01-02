@@ -51,12 +51,13 @@ struct CurfewWidgetTimelineTests {
         )
     }
 
-    @Test("At 7 AM with curfew at 10 PM, the afternoon entry counts down to 10 PM")
+    @Test("At 7 AM with curfew at 10 PM, the afternoon fallback entry points at 10 PM")
     func morningTimelineIsExactThatAfternoon() throws {
         let built = timeline(at(7, 0))
         let shown = try #require(built.moment(at: at(14, 43)))
-        #expect(shown.countdownRange == shown.date ..< at(22, 0))
+        #expect(shown.countdownRange == nil)
         #expect(shown.date <= at(14, 43))
+        #expect(shown.lockDate == at(22, 0))
         let forecast = CurfewWidgetForecast(
             now: at(7, 0), schedule: nightly, live: nil, calendar: Self.calendar
         )
@@ -91,50 +92,56 @@ struct CurfewWidgetTimelineTests {
         }
     }
 
-    @Test("A timeline stays live for a whole day even if macOS never reloads it")
+    @Test("A timeline stays minute-exact for 3 hours and valid for 24 hours without reload")
     func exactForTheNextDayWithoutReload() throws {
         let now = at(14, 43, 20)
         let built = timeline(now)
-        #expect(built.reloadDate < now.addingTimeInterval(24 * 3600))
+        #expect(built.reloadDate == now.addingTimeInterval(2 * 3600))
+        for offset in stride(from: 0, to: 3 * 3600, by: 30) {
+            let date = now.addingTimeInterval(TimeInterval(offset))
+            let shown = try #require(built.moment(at: date))
+            let exact = ceilMinutes(from: date, to: at(22, 0))
+            #expect(shown.minutesRemaining == exact, "at +\(offset)s")
+            #expect(shown.countdownRange == nil, "at +\(offset)s")
+        }
         for offset in stride(from: 0, to: 24 * 3600, by: 30) {
             let date = now.addingTimeInterval(TimeInterval(offset))
             let shown = try #require(built.moment(at: date))
             let today = at(22, 0)
             let morning = at(5, 0, day: 12)
+            #expect(shown.countdownRange == nil, "at +\(offset)s")
             if date < today {
-                let range = try #require(shown.countdownRange, "at +\(offset)s")
-                #expect(range.lowerBound <= date && range.upperBound == today)
+                #expect(shown.lockDate == today, "at +\(offset)s")
             } else if date < morning {
                 #expect(shown.phase == "locked", "at +\(offset)s")
                 #expect(shown.unlockDate == morning)
-                #expect(shown.countdownRange == nil)
             } else {
                 #expect(shown.phase == "working", "at +\(offset)s")
-                let range = try #require(shown.countdownRange, "at +\(offset)s")
-                #expect(range.lowerBound <= date && range.upperBound == at(22, 0, day: 12))
+                #expect(shown.lockDate == at(22, 0, day: 12))
             }
         }
     }
 
-    @Test("Entries land only on coarse sun steps and exact phase boundaries")
+    @Test("Entries keep 1-minute steps for 3 hours then coarse steps to phase boundaries")
     func entriesAreLeanAndHitPhaseBoundaries() throws {
         let now = at(7, 0)
         let built = timeline(now)
         let dates = built.moments.map(\.date)
         #expect(dates == dates.sorted())
         #expect(Set(dates).count == dates.count)
-        // A full 24h timeline stays lean instead of archiving 1,400+ snapshots.
-        #expect(built.moments.count <= 120)
+        // 3h of 1-minute entries plus coarse fallback entries stays well under 320.
+        #expect(built.moments.count <= 320)
+        #expect(dates.contains(at(7, 1)))
+        #expect(dates.contains(at(9, 59)))
         #expect(dates.contains(at(21, 30)))
         #expect(dates.contains(at(22, 0)))
         #expect(dates.contains(at(5, 0, day: 12)))
         let afternoon = try #require(built.moment(at: at(14, 43)))
-        let range = try #require(afternoon.countdownRange)
-        #expect(range.lowerBound <= at(14, 43))
-        #expect(range.upperBound == at(22, 0))
+        #expect(afternoon.countdownRange == nil)
+        #expect(afternoon.lockDate == at(22, 0))
     }
 
-    @Test("The final minutes count down and curfew names the unlock")
+    @Test("The final minutes count down minute by minute and curfew names the unlock")
     func finalMinutesThenCurfew() throws {
         let now = at(21, 57, 30)
         let built = timeline(now)
@@ -144,7 +151,9 @@ struct CurfewWidgetTimelineTests {
         #expect(forecast.moment(at: at(21, 58, 59)).minutesRemaining == 2)
         #expect(forecast.moment(at: at(21, 59, 59)).minutesRemaining == 1)
         let beforeLock = try #require(built.moment(at: at(21, 59, 59)))
-        #expect(beforeLock.countdownRange?.upperBound == at(22, 0))
+        #expect(beforeLock.minutesRemaining == 1)
+        #expect(beforeLock.lockDate == at(22, 0))
+        #expect(beforeLock.countdownRange == nil)
         let curfew = try #require(built.moment(at: at(22, 0)))
         #expect(curfew.phase == "locked")
         #expect(curfew.unlockDate == at(5, 0, day: 12))
@@ -235,11 +244,12 @@ struct CurfewWidgetTimelineTests {
         #expect(now.phase == "warning")
         #expect(now.minutesRemaining == 30)
         #expect(now.lockDate == at(22, 50, 20))
-        #expect(now.countdownRange?.upperBound == at(22, 50, 20))
+        #expect(now.countdownRange == nil)
         #expect(forecast.moment(at: at(22, 49, 30)).minutesRemaining == 1)
         #expect(forecast.moment(at: at(22, 50, 10)).minutesRemaining == 1)
         let beforeLock = try #require(built.moment(at: at(22, 50, 10)))
-        #expect(beforeLock.countdownRange?.upperBound == at(22, 50, 20))
+        #expect(beforeLock.minutesRemaining == 1)
+        #expect(beforeLock.lockDate == at(22, 50, 20))
         #expect(try #require(built.moment(at: at(22, 50, 20))).phase == "locked")
     }
 
@@ -353,6 +363,6 @@ struct CurfewWidgetOverrideTimelineTests {
 
         let morning = try #require(built.moment(at: unlock))
         #expect(morning.isCountdownPaused == false)
-        #expect(morning.countdownRange != nil)
+        #expect(morning.countdownRange == nil)
     }
 }

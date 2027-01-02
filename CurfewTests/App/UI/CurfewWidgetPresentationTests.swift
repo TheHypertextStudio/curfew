@@ -17,7 +17,7 @@ struct CurfewWidgetPresentationTests {
         )
         #expect(presentation.headline == "2:30")
         #expect(presentation.headlineIsCountdown)
-        #expect(presentation.liveCountdownRange == now ... lock)
+        #expect(presentation.liveCountdownRange == nil)
         #expect(presentation.line == "until curfew at 6:00 PM")
         #expect(presentation.accessibilityLabel == "2 hours 30 minutes until curfew at 6:00 PM.")
     }
@@ -102,7 +102,7 @@ struct CurfewWidgetPresentationTests {
         )
         #expect(working.label == "1:35")
         #expect(working.symbolName == "sun.horizon")
-        #expect(working.liveCountdownRange == now ... lock)
+        #expect(working.liveCountdownRange == nil)
 
         let paused = CurfewControlPresentation(
             phase: "warning", minutesRemaining: 12, countdownRange: now ..< lock,

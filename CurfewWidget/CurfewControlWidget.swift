@@ -17,13 +17,8 @@ struct CurfewControlWidget: ControlWidget {
         ) { value in
             ControlWidgetButton(action: OpenCurfewControlIntent()) {
                 Label {
-                    if let range = value.liveCountdownRange {
-                        Text(timerInterval: range, countsDown: true, showsHours: true)
-                            .monospacedDigit()
-                    } else {
-                        Text(value.label)
-                            .monospacedDigit()
-                    }
+                    Text(value.label)
+                        .monospacedDigit()
                 } icon: {
                     Image(systemName: value.symbolName)
                 }

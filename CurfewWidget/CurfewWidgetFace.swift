@@ -207,26 +207,17 @@ struct CurfewWidgetFace<MoreTimeAction: View>: View {
         let countdownFont = Font.system(size: countdownSize, weight: .semibold, design: .rounded)
         let textColor: Color = fullColor ? AtmospherePalette.warmWhite : .primary
 
-        if let liveRange = presentation.liveCountdownRange {
-            Text(timerInterval: liveRange, countsDown: true, showsHours: true)
+        if presentation.headlineIsCountdown {
+            Text(presentation.headline)
                 .font(countdownFont)
                 .monospacedDigit()
                 // Mild negative tracking keeps wide digits readable while preventing
-                // tabular `1` glyphs from opening distracting gaps in `10:00:00` → `9:59:59`.
+                // tabular `1` glyphs from opening distracting gaps in `10:00` → `9:59`.
                 .tracking(-0.01 * countdownSize)
                 .foregroundStyle(textColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
                 .contentTransition(.numericText(countsDown: true))
-                .modifier(WidgetAccentModifier(enabled: !fullColor))
-        } else if presentation.headlineIsCountdown {
-            Text(presentation.headline)
-                .font(countdownFont)
-                .monospacedDigit()
-                .tracking(-0.01 * countdownSize)
-                .foregroundStyle(textColor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
                 .modifier(WidgetAccentModifier(enabled: !fullColor))
         } else {
             Text(presentation.headline)

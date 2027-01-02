@@ -221,10 +221,6 @@ struct CurfewWidgetPresentation: Equatable {
             formattedLock: input.formattedLock,
             locale: locale
         )
-        let candidate = input.isCountdownPaused ? nil : input.countdownRange
-        let liveRange = candidate.flatMap {
-            $0.lowerBound < $0.upperBound ? $0.lowerBound ... $0.upperBound : nil
-        }
         let duration = spokenDuration(minutes: minutes, locale: locale)
         return Resolved(
             headline: countdown(minutes: minutes, locale: locale),
@@ -236,7 +232,7 @@ struct CurfewWidgetPresentation: Equatable {
                 locale: locale,
                 comment: "Widget VoiceOver announcement combining remaining duration and curfew line."
             ),
-            liveCountdownRange: liveRange,
+            liveCountdownRange: nil,
             statusSymbol: input.isCountdownPaused ? "pause.circle" : "sunset"
         )
     }
@@ -372,13 +368,7 @@ struct CurfewControlPresentation: Equatable {
                 locale: locale
             )
             self.symbolName = "sun.horizon"
-            if !isCountdownPaused,
-               let range = countdownRange,
-               range.lowerBound < range.upperBound {
-                self.liveCountdownRange = range.lowerBound ... range.upperBound
-            } else {
-                self.liveCountdownRange = nil
-            }
+            self.liveCountdownRange = nil
         }
     }
 }

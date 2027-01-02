@@ -72,16 +72,7 @@ struct CurfewWidgetBroadsheetFace: View {
     private var headlineView: some View {
         let size: CGFloat = isMedium ? 54 : 40
         let font = Font.system(size: size, weight: .regular, design: .serif)
-        if let liveRange = presentation.liveCountdownRange {
-            Text(timerInterval: liveRange, countsDown: true, showsHours: true)
-                .font(font)
-                .monospacedDigit()
-                .tracking(-0.02 * size)
-                .foregroundStyle(foreground)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-                .contentTransition(.numericText(countsDown: true))
-        } else if presentation.headlineIsCountdown {
+        if presentation.headlineIsCountdown {
             Text(presentation.headline)
                 .font(font)
                 .monospacedDigit()
@@ -89,6 +80,7 @@ struct CurfewWidgetBroadsheetFace: View {
                 .foregroundStyle(foreground)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
+                .contentTransition(.numericText(countsDown: true))
         } else {
             Text(presentation.headline)
                 .font(.system(size: isMedium ? 28 : 20, weight: .regular, design: .serif))

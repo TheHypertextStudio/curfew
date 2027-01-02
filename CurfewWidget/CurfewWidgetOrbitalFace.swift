@@ -102,21 +102,14 @@ struct CurfewWidgetOrbitalFace: View {
     private func headlineView(foreground: Color) -> some View {
         let size: CGFloat = isMedium ? 40 : 30
         let font = Font.system(size: size, weight: .semibold, design: .rounded)
-        if let liveRange = presentation.liveCountdownRange {
-            Text(timerInterval: liveRange, countsDown: true, showsHours: true)
-                .font(font)
-                .monospacedDigit()
-                .foregroundStyle(foreground)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-                .contentTransition(.numericText(countsDown: true))
-        } else if presentation.headlineIsCountdown {
+        if presentation.headlineIsCountdown {
             Text(presentation.headline)
                 .font(font)
                 .monospacedDigit()
                 .foregroundStyle(foreground)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
+                .contentTransition(.numericText(countsDown: true))
         } else {
             Text(presentation.headline)
                 .font(.system(size: isMedium ? 24 : 18, weight: .bold, design: .rounded))
