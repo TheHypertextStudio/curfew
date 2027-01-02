@@ -1,12 +1,13 @@
 # Desktop widget and Control Center control
 
 The Curfew desktop widget shows the time left until curfew and the curfew time
-over Curfew's real 14-step Horizon sky and quiet horizon ground, rendered by
-`CurfewAtmosphere.HorizonRenderer` in the palette chosen in Settings
-(`Sundown`, `Desert`, or `Polar`). `HorizonLegibility` in `CurfewAtmosphere`
-is shared by Today, the menu bar status card, and the desktop widget, quieting
-the field itself via `HorizonHush` before banding so warm-white text stays
-readable with no gradient wash or dividing stroke on top:
+over Curfew's real 14-step Horizon sky, rendered full-bleed by
+`CurfewAtmosphere.HorizonRenderer` via `HorizonGeometry.fullBleedSkySize(for:)`
+(matching Today and the rest screen, with no dark bottom ground bar) in the
+palette chosen in Settings (`Sundown`, `Desert`, or `Polar`). `HorizonLegibility`
+in `CurfewAtmosphere` is shared by Today, the menu bar status card, and the
+desktop widget, quieting the field itself via `HorizonHush` before banding so
+warm-white text stays readable with no gradient wash or dividing stroke on top:
 
 - During active `working` hours, the sky shifts from daylight into the last-hour
   palette as the sun lowers along the right sky column.
@@ -56,12 +57,13 @@ can leave `Voice` on `Match app` or pick `Standard`, `Gentle`, `Playful`, or
 
 Edit Widget also exposes four visual `Style` faces (`CurfewWidgetFaceStyle`):
 
-- `Horizon` (free default): the 14-step banded sky and quiet horizon ground.
-- `Studio` (Plus): an industrial matte dial card adapting to Light (`#F0EDE5`)
-  and Dark (`#1B1C1F`) appearances with a phase LED, monospaced tabular
-  numerals, and a segmented day-progress bar.
-- `Broadsheet` (Plus): an editorial print face adapting to warm linen paper and
-  obsidian dark mode with a hairline masthead rule and serif numerals.
+- `Horizon` (free default): the full-bleed 14-step banded sky.
+- `Studio` (Plus): a utility face aligned with `CurfewTheme` light and dark
+  canvas surfaces, SF Pro tabular figures, a plain sentence-case phase label
+  paired with the phase SF Symbol, and a continuous `4pt` day-progress track.
+- `Broadsheet` (Plus): an editorial serif face aligned with `CurfewTheme`
+  surfaces, using an upright sentence-case phase label, whitespace, and serif
+  tabular figures with no masthead wordmark or hairline rule.
 - `Orbital` (Plus): a palette-derived vertical gradient with a dashed
   semicircular sundial arc where the sun or moon travels across the day.
 
@@ -92,9 +94,10 @@ desktop widget without modifying `HorizonSky.metallib`:
 - `Forest` adds subtle warm fireflies in the mid-upper night sky.
 
 During an active (non-paused) `warning` window, the Medium desktop widget shows
-a compact "More time" capsule in the quiet ground band (top-trailing in tinted
-mode) outside the summary's accessibility container so VoiceOver users can
-activate it directly. Both the pill and `CurfewMoreTimeControlWidget` run
+a compact "More time" capsule in the upper-trailing corner on `Horizon`,
+`Studio`, and tinted mode (and bottom-trailing on `Broadsheet` and `Orbital`)
+outside the summary's accessibility container so VoiceOver users can activate it
+directly. Both the pill and `CurfewMoreTimeControlWidget` run
 `WidgetRequestExtensionIntent`, which returns an `OpenURLIntent` for
 `curfew://more-time` (`curfew-dev://more-time` in Debug). Because the widget
 extension stays sandboxed with only its App Group entitlement and cannot write
@@ -125,9 +128,10 @@ only at:
 
 A full 24-hour timeline fits well under 100 entries instead of archiving about
 1,450 per-minute snapshots. `CurfewWidgetSky` renders `HorizonRenderer.image`
-at a capped 2x scale (`min(max(displayScale, 1), 2)`) and aligns with the
-26% `HorizonGeometry.horizon` split under `.contentMarginsDisabled()` so the
-unified countdown and status lockup rests cleanly above the quiet ground band.
+at a capped 2x scale (`min(max(displayScale, 1), 2)`) sized with
+`HorizonGeometry.fullBleedSkySize(for:)` under `.contentMarginsDisabled()` so
+the horizon line falls on the bottom edge of the widget and the unified
+countdown and status lockup rests cleanly in the lower-leading sky.
 WidgetKit asks for a new timeline after six hours, leaving a wide margin inside
 the 24-hour horizon.
 

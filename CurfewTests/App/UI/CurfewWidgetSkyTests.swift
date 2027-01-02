@@ -1,3 +1,4 @@
+import CoreGraphics
 @testable import Curfew
 import CurfewAtmosphere
 import CurfewKit
@@ -121,12 +122,13 @@ struct CurfewWidgetSkyTests {
         for choice in RestAppearancePreferences.Palette.allCases {
             let palette = HorizonPalette(choice)
             for sizeCase in sizes {
+                let skySize = CurfewWidgetSky.skySize(for: sizeCase.size)
                 let regions = CurfewWidgetSky.textRegions(
                     in: sizeCase.size, isMedium: sizeCase.isMedium
                 )
                 let canvas = HorizonField.Canvas(
-                    aspect: sizeCase.size.width / sizeCase.size.height,
-                    pixelHeight: sizeCase.size.height
+                    aspect: skySize.width / skySize.height,
+                    pixelHeight: skySize.height
                 )
                 for (moodName, mood) in moods {
                     let frame = mood.horizonFrame(isMedium: sizeCase.isMedium, date: now)
@@ -147,6 +149,65 @@ struct CurfewWidgetSkyTests {
                 }
             }
         }
+    }
+
+    @Test("Full-bleed widget sky eliminates the flat bottom ground bar")
+    func fullBleedSkyEliminatesGroundBar() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let visibleSize = CGSize(width: 364, height: 170)
+        let skySize = CurfewWidgetSky.skySize(for: visibleSize)
+        #expect(skySize == HorizonGeometry.fullBleedSkySize(for: visibleSize))
+        #expect(skySize.height > visibleSize.height)
+
+        let mood = CurfewWidgetSkyMood(phase: .warning, sunHeight: 0.02, isPaused: false)
+        let palette = RestAppearancePreferences.Palette.sundown
+        let rendered = try #require(
+            CurfewWidgetSky.renderImage(
+                mood: mood,
+                palette: palette,
+                date: now,
+                visibleSize: visibleSize,
+                isMedium: true,
+                scale: 1
+            )
+        )
+        let width = rendered.width
+        let height = rendered.height
+        #expect(width == Int(visibleSize.width.rounded()))
+        #expect(height == Int(visibleSize.height.rounded()))
+
+        let ground = HorizonPalette(palette).ground(elevation: mood.elevation).bytes
+        let bytes = try Self.rgbaPixels(from: rendered, width: width, height: height)
+        let bottomRow = height - 4
+        var nonGroundPixels = 0
+        for column in 0 ..< width {
+            let offset = (bottomRow * width + column) * 4
+            let redDiff = abs(Int(bytes[offset]) - Int(ground[0]))
+            let greenDiff = abs(Int(bytes[offset + 1]) - Int(ground[1]))
+            let blueDiff = abs(Int(bytes[offset + 2]) - Int(ground[2]))
+            if redDiff + greenDiff + blueDiff > 12 {
+                nonGroundPixels += 1
+            }
+        }
+        #expect(nonGroundPixels > width / 2)
+    }
+
+    private static func rgbaPixels(from image: CGImage, width: Int, height: Int) throws -> [UInt8] {
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let colorSpace = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        bytes.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(
+                data: buffer.baseAddress,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width * 4,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        return bytes
     }
 
     private static func lowestContrast(

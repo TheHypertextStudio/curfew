@@ -10,9 +10,9 @@ enum CurfewWidgetFaceSize {
 }
 
 /// The widget's face for the small and medium sizes. In full-color mode the
-/// countdown and status line form one tight lockup above Curfew's quiet
-/// horizon ground; in tinted mode it switches to a clean native symbol-and-type
-/// hierarchy.
+/// countdown and status line form one tight lockup over Curfew's full-bleed
+/// stepped Horizon sky; in tinted mode it switches to a clean native
+/// symbol-and-type hierarchy.
 struct CurfewWidgetFace<MoreTimeAction: View>: View {
     let presentation: CurfewWidgetPresentation
     let size: CurfewWidgetFaceSize
@@ -103,37 +103,29 @@ struct CurfewWidgetFace<MoreTimeAction: View>: View {
     }
 
     private var moreTimeOverlay: some View {
-        GeometryReader { proxy in
-            let groundHeight = proxy.size.height * HorizonGeometry.horizon
-            let alignment = moreTimeAlignment
-            let bottomPadding: CGFloat = switch alignment {
-            case .bottomLeading: max(8, (groundHeight - 24) / 2)
-            case .bottomTrailing: 16
-            default: 0
-            }
-            let topPadding: CGFloat = alignment == .topTrailing ? 15 : 0
-            moreTimeAction()
-                .padding(.leading, alignment == .bottomLeading ? horizontalPadding : 0)
-                .padding(.trailing, alignment == .bottomLeading ? 0 : 16)
-                .padding(.bottom, bottomPadding)
-                .padding(.top, topPadding)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
-        }
+        let alignment = moreTimeAlignment
+        let topPadding: CGFloat = alignment == .topTrailing
+            ? (faceStyle == .horizon ? 14 : 15)
+            : 0
+        let bottomPadding: CGFloat = alignment == .bottomTrailing ? 16 : 0
+        return moreTimeAction()
+            .padding(.trailing, 16)
+            .padding(.bottom, bottomPadding)
+            .padding(.top, topPadding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
     }
 
     private var moreTimeAlignment: Alignment {
         guard isFullColor else { return .topTrailing }
         return switch faceStyle {
-        case .horizon: .bottomLeading
-        case .studio: .topTrailing
+        case .horizon, .studio: .topTrailing
         case .broadsheet, .orbital: .bottomTrailing
         }
     }
 
     private var fullColorContent: some View {
         GeometryReader { proxy in
-            let groundHeight = proxy.size.height * HorizonGeometry.horizon
-            let bottomPadding = groundHeight + (isMedium ? 12 : 10)
+            let bottomPadding: CGFloat = isMedium ? 16 : 14
             let trailingPadding = max(
                 horizontalPadding,
                 proxy.size.width * (isMedium ? 0.24 : 0.16)
@@ -301,7 +293,7 @@ struct CurfewMoreTimePillLabel: View {
         let foreground: Color = if !isFullColor {
             .primary
         } else if usesLightPaper {
-            Color(red: 0.12, green: 0.11, blue: 0.10)
+            Color(red: 0.188, green: 0.165, blue: 0.149)
         } else {
             AtmospherePalette.warmWhite.opacity(0.95)
         }

@@ -128,4 +128,40 @@ struct CurfewWidgetConfigurationTests {
         )
         #expect(dayOff.dayProgress == 0)
     }
+
+    private struct PhaseLabelCase {
+        let phase: String
+        let paused: Bool
+        let label: String
+    }
+
+    @Test("Alternate widget faces share plain sentence-case phase labels")
+    func sharedPhaseLabels() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let lock = now.addingTimeInterval(15 * 60)
+        let unlock = now.addingTimeInterval(8 * 60 * 60)
+        let expected = [
+            PhaseLabelCase(phase: "working", paused: false, label: "Working"),
+            PhaseLabelCase(phase: "working", paused: true, label: "Paused"),
+            PhaseLabelCase(phase: "warning", paused: false, label: "Curfew soon"),
+            PhaseLabelCase(phase: "warning", paused: true, label: "Paused"),
+            PhaseLabelCase(phase: "locked", paused: false, label: "Locked"),
+            PhaseLabelCase(phase: "released", paused: false, label: "Unlocked"),
+            PhaseLabelCase(phase: "day_off", paused: false, label: "Day off")
+        ]
+        for item in expected {
+            let presentation = CurfewWidgetPresentation(
+                phase: item.phase,
+                minutesRemaining: 15,
+                lockDate: lock,
+                unlockDate: unlock,
+                isCountdownPaused: item.paused,
+                date: now
+            )
+            #expect(presentation.phaseLabel == item.label)
+            for banned in ["WORKING", "SOON", "OPEN", "Sunday", "Evening", "Closed"] {
+                #expect(presentation.phaseLabel != banned)
+            }
+        }
+    }
 }
