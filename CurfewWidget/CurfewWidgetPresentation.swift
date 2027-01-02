@@ -88,6 +88,9 @@ struct CurfewWidgetPresentation: Equatable {
     let date: Date
     /// Resolved voice pack shaping the headline and status line.
     let voice: CurfewWidgetVoice
+    /// Clamped progress through the night window (`0.18 ... 0.82`) so the
+    /// Orbital moon arches aloft instead of pinning to the horizon corner.
+    let nightProgress: Double
 
     /// Shows the compact "More time" action only on Medium widgets during an
     /// active (non-paused) warning window.
@@ -157,6 +160,9 @@ struct CurfewWidgetPresentation: Equatable {
         self.palette = palette
         self.voice = voice
         self.date = date
+        self.nightProgress = Self.resolveNightProgress(
+            date: date, lockDate: lockDate, unlockDate: unlockDate
+        )
 
         let formatTime: (Date) -> String = timeFormatter ?? {
             VoicePack.time($0, locale: locale)
@@ -307,7 +313,9 @@ struct CurfewWidgetPresentation: Equatable {
             statusSymbol: "sun.max"
         )
     }
+}
 
+extension CurfewWidgetPresentation {
     /// Hours and minutes as the app shows them: "2:30", "0:05".
     static func countdown(minutes: Int, locale: Locale = .autoupdatingCurrent) -> String {
         let clamped = max(0, minutes)
@@ -333,6 +341,16 @@ struct CurfewWidgetPresentation: Equatable {
         }
         return VoicePack.spokenDuration(TimeInterval(clamped * 60), locale: locale)
             .replacingOccurrences(of: ", ", with: " ")
+    }
+
+    static func resolveNightProgress(
+        date: Date,
+        lockDate: Date?,
+        unlockDate: Date?
+    ) -> Double {
+        guard let lockDate, let unlockDate, unlockDate > lockDate else { return 0.5 }
+        let fraction = date.timeIntervalSince(lockDate) / unlockDate.timeIntervalSince(lockDate)
+        return min(0.82, max(0.18, fraction))
     }
 }
 

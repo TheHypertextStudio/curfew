@@ -3,34 +3,34 @@ import Foundation
 // MARK: - Extended palettes (Curfew Plus)
 
 public extension HorizonPalette {
-    /// Kyoto: pale blossom daylight, vermilion last hour, plum-ink dusk, and a
+    /// Kyoto: pale blossom daylight, indigo-plum and sakura-rose dusk, and a
     /// warm parchment moon.
     static let kyoto = HorizonPalette(
         day: [
-            HorizonRGB(0.22, 0.34, 0.52), HorizonRGB(0.42, 0.55, 0.72),
-            HorizonRGB(0.68, 0.76, 0.84), HorizonRGB(0.91, 0.86, 0.85),
-            HorizonRGB(0.99, 0.95, 0.92)
+            HorizonRGB(0.22, 0.34, 0.54), HorizonRGB(0.42, 0.54, 0.74),
+            HorizonRGB(0.68, 0.74, 0.86), HorizonRGB(0.92, 0.84, 0.88),
+            HorizonRGB(0.99, 0.93, 0.94)
         ],
         lastHour: [
-            HorizonRGB(0.22, 0.14, 0.24), HorizonRGB(0.46, 0.19, 0.28),
-            HorizonRGB(0.78, 0.28, 0.26), HorizonRGB(0.94, 0.47, 0.34),
-            HorizonRGB(1.0, 0.83, 0.68)
+            HorizonRGB(0.16, 0.12, 0.28), HorizonRGB(0.34, 0.16, 0.36),
+            HorizonRGB(0.64, 0.24, 0.42), HorizonRGB(0.90, 0.44, 0.56),
+            HorizonRGB(1.0, 0.78, 0.80)
         ],
         dusk: [
-            HorizonRGB(0.09, 0.07, 0.14), HorizonRGB(0.22, 0.11, 0.20),
-            HorizonRGB(0.46, 0.16, 0.24), HorizonRGB(0.78, 0.26, 0.25),
-            HorizonRGB(0.95, 0.56, 0.42)
+            HorizonRGB(0.065, 0.055, 0.16), HorizonRGB(0.15, 0.09, 0.26),
+            HorizonRGB(0.34, 0.13, 0.32), HorizonRGB(0.66, 0.22, 0.36),
+            HorizonRGB(0.94, 0.50, 0.58)
         ],
         night: [
-            HorizonRGB(0.035, 0.030, 0.065), HorizonRGB(0.075, 0.055, 0.11),
-            HorizonRGB(0.14, 0.095, 0.18), HorizonRGB(0.22, 0.14, 0.25),
-            HorizonRGB(0.34, 0.20, 0.32)
+            HorizonRGB(0.032, 0.028, 0.072), HorizonRGB(0.068, 0.052, 0.125),
+            HorizonRGB(0.13, 0.088, 0.20), HorizonRGB(0.21, 0.13, 0.27),
+            HorizonRGB(0.33, 0.19, 0.35)
         ],
         grounds: [
-            HorizonRGB(0.14, 0.12, 0.16), HorizonRGB(0.13, 0.075, 0.10),
-            HorizonRGB(0.07, 0.04, 0.07), HorizonRGB(0.02, 0.015, 0.03)
+            HorizonRGB(0.13, 0.11, 0.18), HorizonRGB(0.11, 0.068, 0.13),
+            HorizonRGB(0.06, 0.036, 0.085), HorizonRGB(0.018, 0.014, 0.036)
         ],
-        moonLit: HorizonRGB(0.98, 0.94, 0.86), moonDark: HorizonRGB(0.22, 0.16, 0.24)
+        moonLit: HorizonRGB(0.98, 0.93, 0.89), moonDark: HorizonRGB(0.20, 0.14, 0.26)
     )
 
     /// Pacific Fog: muted coastal slate daylight, misty peach last hour, and a

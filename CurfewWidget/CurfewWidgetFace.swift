@@ -118,8 +118,8 @@ struct CurfewWidgetFace<MoreTimeAction: View>: View {
     private var moreTimeAlignment: Alignment {
         guard isFullColor else { return .topTrailing }
         return switch faceStyle {
-        case .horizon, .studio: .topTrailing
-        case .broadsheet, .orbital: .bottomTrailing
+        case .horizon, .studio, .orbital: .topTrailing
+        case .broadsheet: .bottomTrailing
         }
     }
 

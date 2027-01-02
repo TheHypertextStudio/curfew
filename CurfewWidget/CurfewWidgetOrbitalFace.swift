@@ -22,39 +22,76 @@ struct CurfewWidgetOrbitalFace: View {
                     elevation: presentation.skyMood.elevation
                 )
             }
-            arcGraphic
-            VStack(alignment: isMedium ? .leading : .center, spacing: 2) {
-                Spacer(minLength: 12)
+            if isMedium {
+                mediumBody(foreground: foreground, muted: muted)
+            } else {
+                smallBody(foreground: foreground, muted: muted)
+            }
+        }
+    }
+
+    private func mediumBody(foreground: Color, muted: Color) -> some View {
+        let showsAction = presentation.showsMoreTimeAction(isMedium: true)
+        return HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                if presentation.headline != presentation.phaseLabel {
+                    Text(presentation.phaseLabel)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(muted)
+                }
+                Spacer(minLength: 4)
                 headlineView(foreground: foreground)
                 Text(presentation.line)
-                    .font(.system(size: isMedium ? 12.5 : 11, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .monospacedDigit()
                     .foregroundStyle(muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
-                    .padding(
-                        .trailing,
-                        isMedium && presentation.showsMoreTimeAction(isMedium: true)
-                            ? 96 : 0
-                    )
             }
-            .padding(.horizontal, isMedium ? 18 : 14)
-            .padding(.bottom, isMedium ? 15 : 14)
-            .frame(
-                maxWidth: .infinity,
-                maxHeight: .infinity,
-                alignment: isMedium
-                    ? .bottomLeading : .bottom
-            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+
+            arcGraphic
+                .frame(width: 118, height: 74)
+                .padding(.top, showsAction ? 26 : 12)
+                .frame(maxHeight: .infinity, alignment: showsAction ? .bottom : .center)
         }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 15)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func smallBody(foreground: Color, muted: Color) -> some View {
+        ZStack {
+            arcGraphic
+            VStack(alignment: .center, spacing: 2) {
+                Spacer(minLength: 12)
+                headlineView(foreground: foreground)
+                Text(presentation.line)
+                    .font(.system(size: 11, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+            }
+            .padding(.horizontal, 14)
+            .padding(.bottom, 14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        }
+    }
+
+    private var orbProgress: Double {
+        presentation.phase == .locked ? presentation.nightProgress : presentation.dayProgress
     }
 
     private var arcGraphic: some View {
         Canvas { context, size in
             let radius = isMedium
-                ? min(size.width * 0.28, size.height * 0.40)
+                ? min(size.width * 0.44, size.height * 0.72)
                 : min(size.width * 0.38, size.height * 0.36)
-            let center = CGPoint(x: size.width / 2, y: size.height * (isMedium ? 0.54 : 0.52))
+            let center = CGPoint(
+                x: size.width / 2,
+                y: isMedium ? size.height * 0.80 : size.height * 0.52
+            )
             var arc = Path()
             arc.addArc(
                 center: center,
@@ -69,15 +106,15 @@ struct CurfewWidgetOrbitalFace: View {
                 style: StrokeStyle(lineWidth: 1.5, dash: [3, 4])
             )
             var rule = Path()
-            rule.move(to: CGPoint(x: center.x - radius - 14, y: center.y))
-            rule.addLine(to: CGPoint(x: center.x + radius + 14, y: center.y))
+            rule.move(to: CGPoint(x: center.x - radius - (isMedium ? 6 : 14), y: center.y))
+            rule.addLine(to: CGPoint(x: center.x + radius + (isMedium ? 6 : 14), y: center.y))
             context.stroke(
                 rule,
                 with: .color(AtmospherePalette.warmWhite.opacity(0.18)),
                 lineWidth: 1
             )
 
-            let angle = Double.pi * (1 - presentation.dayProgress)
+            let angle = Double.pi * (1 - orbProgress)
             let orb = CGPoint(
                 x: center.x + radius * cos(angle),
                 y: center.y - radius * sin(angle)
@@ -85,9 +122,15 @@ struct CurfewWidgetOrbitalFace: View {
             let orbColor = presentation.phase == .locked
                 ? Color(red: 0.85, green: 0.89, blue: 1.0)
                 : Color(red: 1.0, green: 0.84, blue: 0.48)
-            let haloRect = CGRect(x: orb.x - 14, y: orb.y - 14, width: 28, height: 28)
+            let haloSize: CGFloat = isMedium ? 24 : 28
+            let haloRect = CGRect(
+                x: orb.x - haloSize / 2,
+                y: orb.y - haloSize / 2,
+                width: haloSize,
+                height: haloSize
+            )
             context.fill(Path(ellipseIn: haloRect), with: .color(orbColor.opacity(0.26)))
-            let dotRadius: CGFloat = presentation.phase == .locked ? 5.5 : 7
+            let dotRadius: CGFloat = presentation.phase == .locked ? 5.5 : 6.5
             let dotRect = CGRect(
                 x: orb.x - dotRadius, y: orb.y - dotRadius,
                 width: dotRadius * 2, height: dotRadius * 2
