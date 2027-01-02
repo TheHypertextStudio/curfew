@@ -30,9 +30,12 @@ struct HorizonGlassLook: Equatable {
         return AtmospherePalette.solidBackground(red: stop.red, green: stop.green, blue: stop.blue)
     }
 
-    /// Sky-harmonized glass/panel tint sampled from `palette` at `elevation`,
-    /// darkened iteratively until `warmWhite` clears 7:1 AAA contrast.
-    static func surfaceFill(_ palette: HorizonPalette, elevation: Double) -> Color {
+    /// Opacity of the dark palette-derived tint applied to Liquid Glass
+    /// controls so warm-white labels stay legible at rest and on hover.
+    static let glassTintOpacity: Double = 0.46
+
+    /// Darkened palette stop that clears 7:1 AAA contrast against `warmWhite`.
+    static func surfaceStop(_ palette: HorizonPalette, elevation: Double) -> HorizonRGB {
         var stop = palette.ramp(0.08, elevation: elevation)
         for _ in 0 ..< 16 {
             if HorizonLegibility.contrast(HorizonLegibility.ink, stop) >= 7.0 {
@@ -40,7 +43,19 @@ struct HorizonGlassLook: Equatable {
             }
             stop = HorizonRGB(stop.red * 0.86, stop.green * 0.86, stop.blue * 0.86)
         }
+        return stop
+    }
+
+    /// Sky-harmonized glass/panel tint sampled from `palette` at `elevation`,
+    /// darkened iteratively until `warmWhite` clears 7:1 AAA contrast.
+    static func surfaceFill(_ palette: HorizonPalette, elevation: Double) -> Color {
+        let stop = surfaceStop(palette, elevation: elevation)
         return AtmospherePalette.solidBackground(red: stop.red, green: stop.green, blue: stop.blue)
+    }
+
+    /// Sky-harmonized dark tint for Liquid Glass controls floating over the sky.
+    static func glassTint(_ palette: HorizonPalette, elevation: Double) -> Color {
+        surfaceFill(palette, elevation: elevation).opacity(glassTintOpacity)
     }
 
     static let outline = SundownPalette.warmWhite.opacity(0.7)
@@ -49,36 +64,13 @@ struct HorizonGlassLook: Equatable {
 extension View {
     /// Glass behind this view in `shape`, resolved for accessibility. Used by
     /// the Horizon controls; `prominent` tints the glass ember.
-    @ViewBuilder
     func horizonGlassBackground(
         in shape: some Shape, look: HorizonGlassLook, prominent: Bool = false,
         interactive: Bool = true
     ) -> some View {
-        let tint: Color? = prominent ? CurfewTheme.accentFill : nil
-        Group {
-            if look.usesSystemGlass {
-                if prominent {
-                    // Use pure tinted Liquid Glass so the sky refracts through
-                    // the prominent capsule instead of hitting an opaque backing.
-                    glassEffect(
-                        .regular.tint(SundownPalette.emberDeep).interactive(interactive),
-                        in: shape
-                    )
-                } else {
-                    glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
-                }
-            } else if prominent {
-                background(SundownPalette.emberDeep, in: shape)
-            } else {
-                background { HorizonSolidPanel(shape: shape) }
-            }
-        }
-        .overlay {
-            if look.drawsOutline {
-                shape.stroke(HorizonGlassLook.outline, lineWidth: 1)
-            }
-        }
-        .foregroundStyle(SundownPalette.warmWhite)
+        modifier(HorizonGlassBackgroundModifier(
+            shape: shape, look: look, prominent: prominent, interactive: interactive
+        ))
     }
 
     /// A glass panel for content that floats over the sky. Solid under Reduce
@@ -91,6 +83,37 @@ extension View {
     /// accessibility settings.
     func horizonGlass(in shape: some Shape) -> some View {
         modifier(HorizonGlassSurface(shape: shape))
+    }
+}
+
+private struct HorizonGlassBackgroundModifier<S: Shape>: ViewModifier {
+    let shape: S
+    let look: HorizonGlassLook
+    let prominent: Bool
+    let interactive: Bool
+    @Environment(\.horizonPalette) private var palette
+    @Environment(\.horizonElevation) private var elevation
+
+    func body(content: Content) -> some View {
+        let tint = prominent
+            ? SundownPalette.emberDeep
+            : HorizonGlassLook.glassTint(palette, elevation: elevation)
+        Group {
+            if look.usesSystemGlass {
+                content.glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
+            } else if prominent {
+                content.background(SundownPalette.emberDeep, in: shape)
+            } else {
+                content.background { HorizonSolidPanel(shape: shape) }
+            }
+        }
+        .overlay {
+            if look.drawsOutline {
+                shape.stroke(HorizonGlassLook.outline, lineWidth: 1)
+            }
+        }
+        .foregroundStyle(SundownPalette.warmWhite)
+        .environment(\.colorScheme, .dark)
     }
 }
 
@@ -129,6 +152,7 @@ struct HorizonGlassButtonStyle: PrimitiveButtonStyle {
     /// The menu card's smaller control.
     var compact = false
     @Environment(\.horizonPalette) private var palette
+    @Environment(\.horizonElevation) private var elevation
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -136,12 +160,19 @@ struct HorizonGlassButtonStyle: PrimitiveButtonStyle {
         let look = HorizonGlassLook.resolve(
             reduceTransparency: reduceTransparency, increaseContrast: contrast == .increased
         )
+        let glassTint = HorizonGlassLook.glassTint(palette, elevation: elevation)
         Group {
             if look.usesSystemGlass {
                 if prominent {
-                    Button(configuration).buttonStyle(.glassProminent).tint(CurfewTheme.accentFill)
+                    Button(configuration)
+                        .buttonStyle(.glassProminent)
+                        .tint(CurfewTheme.accentFill)
+                        .foregroundStyle(SundownPalette.warmWhite)
                 } else {
-                    Button(configuration).buttonStyle(.glass)
+                    Button(configuration)
+                        .buttonStyle(.glass)
+                        .tint(glassTint)
+                        .foregroundStyle(SundownPalette.warmWhite)
                 }
             } else {
                 Button(configuration)
@@ -155,6 +186,7 @@ struct HorizonGlassButtonStyle: PrimitiveButtonStyle {
                     .foregroundStyle(SundownPalette.warmWhite)
             }
         }
+        .environment(\.colorScheme, .dark)
         .buttonBorderShape(.capsule)
         .controlSize(compact ? .regular : .large)
         .sundownFont(.button, size: compact ? 13 : 15)

@@ -123,9 +123,28 @@ public enum HorizonOpticalMetrics {
         return max(18, (targetInkGap - subtitleTop * 0.5).rounded())
     }
 
+    /// Measured width of a rendered clock (tabular numerals, optional AM/PM
+    /// period, inter-part gap, and a rounding cushion) so a hero slot never
+    /// truncates two-digit hours such as `10:04 PM` into `10:... PM`.
+    public static func clockWidth(
+        numerals: String,
+        period: String?,
+        fontSize: CGFloat,
+        style: RestAppearancePreferences.ClockStyle = .rounded
+    ) -> CGFloat {
+        let size = max(1, fontSize)
+        let numeralFont = systemFont(size: size, style: style, monospacedDigits: true)
+        var measured = lineWidth(numerals, font: numeralFont)
+        if let period, !period.isEmpty {
+            let periodFont = systemFont(size: size * 0.28, style: style)
+            measured += max(4, size * 0.055) + lineWidth(period, font: periodFont)
+        }
+        return ceil(measured) + 8
+    }
+
     /// Computes a clock font size that fits `maxWidth` at `1.0x` scale using
-    /// real CoreText typographic widths, preventing `.minimumScaleFactor` from
-    /// shrinking glyphs invisibly inside a taller vertical layout box.
+    /// real CoreText tabular typographic widths, preventing truncation or
+    /// `.minimumScaleFactor` shrinking inside a tighter layout box.
     public static func fittedClockFontSize(
         numerals: String,
         period: String?,
@@ -134,14 +153,18 @@ public enum HorizonOpticalMetrics {
         style: RestAppearancePreferences.ClockStyle = .rounded
     ) -> CGFloat {
         guard maxWidth > 0, preferredSize > 0 else { return max(24, preferredSize) }
-        let numeralFont = systemFont(size: preferredSize, style: style)
-        var measured = lineWidth(numerals, font: numeralFont)
-        if let period, !period.isEmpty {
-            let periodFont = systemFont(size: preferredSize * 0.28, style: style)
-            measured += max(4, preferredSize * 0.055) + lineWidth(period, font: periodFont)
-        }
+        let measured = clockWidth(
+            numerals: numerals, period: period, fontSize: preferredSize, style: style
+        )
         guard measured > maxWidth, measured > 0 else { return preferredSize }
-        return max(24, (preferredSize * (maxWidth / measured)).rounded(.down))
+        var fitted = max(24, (preferredSize * (maxWidth / measured)).rounded(.down))
+        while fitted > 24,
+              clockWidth(
+                  numerals: numerals, period: period, fontSize: fitted, style: style
+              ) > maxWidth {
+            fitted -= 1
+        }
+        return fitted
     }
 
     private static func lineWidth(_ string: String, font: CTFont) -> CGFloat {
@@ -170,7 +193,8 @@ public enum HorizonOpticalMetrics {
 
     private static func systemFont(
         size: CGFloat,
-        style: RestAppearancePreferences.ClockStyle
+        style: RestAppearancePreferences.ClockStyle,
+        monospacedDigits: Bool = false
     ) -> CTFont {
         let base = NSFont.systemFont(ofSize: size, weight: .semibold)
         let design: NSFontDescriptor.SystemDesign = switch style {
@@ -178,10 +202,14 @@ public enum HorizonOpticalMetrics {
         case .serif: .serif
         case .standard: .default
         }
-        if let descriptor = base.fontDescriptor.withDesign(design),
-           let designed = NSFont(descriptor: descriptor, size: size) {
-            return designed as CTFont
+        var descriptor = base.fontDescriptor.withDesign(design) ?? base.fontDescriptor
+        if monospacedDigits {
+            let feature: [NSFontDescriptor.FeatureKey: Int] = [
+                .typeIdentifier: kNumberSpacingType,
+                .selectorIdentifier: kMonospacedNumbersSelector
+            ]
+            descriptor = descriptor.addingAttributes([.featureSettings: [feature]])
         }
-        return base as CTFont
+        return (NSFont(descriptor: descriptor, size: size) ?? base) as CTFont
     }
 }
