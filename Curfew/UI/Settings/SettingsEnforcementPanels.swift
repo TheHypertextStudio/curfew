@@ -206,6 +206,7 @@ struct SettingsWarningPanel: View {
 /// Whether Curfew shuts this Mac down after the lock, and how long it waits.
 struct SettingsShutdownPanel: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Owned by the Settings window, so a refusal stays visible after the
     /// person looks at another page.
     @Binding var shutdownPermission: ShutdownAutomationPermission.Result?
@@ -236,6 +237,7 @@ struct SettingsShutdownPanel: View {
                     ) {
                         ShutdownAutomationPermission.openSystemSettings()
                     }
+                    .transition(.opacity)
                 }
                 SettingsValueRow(
                     title: "Wait before shutting down",
@@ -251,6 +253,10 @@ struct SettingsShutdownPanel: View {
                 )
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: shutdownPermission
+        )
     }
 
     /// Asks macOS for Automation access the moment shutdown is switched on,

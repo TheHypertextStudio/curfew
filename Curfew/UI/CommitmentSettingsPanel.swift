@@ -1,8 +1,10 @@
+import AppKit
 import CurfewKit
 import SwiftUI
 
 /// Local drafts stay inactive until device restrictions are configured.
 struct CommitmentSettingsPanel: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var controller = CommitmentSetupController(
         store: CommitmentTimeGoalStore(), connection: DocketTimeGoalConnection()
     )
@@ -71,7 +73,17 @@ struct CommitmentSettingsPanel: View {
             }
             if showsEditor {
                 editor
+                    .transition(.opacity)
             }
+        }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: showsEditor
+        )
+        .onReceive(
+            NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+        ) { _ in
+            sharing.refreshPreparedGoals()
         }
         .task {
             controller.load()

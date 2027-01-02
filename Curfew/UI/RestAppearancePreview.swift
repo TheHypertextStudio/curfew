@@ -62,6 +62,7 @@ extension RestAppearancePreviewSubject {
 /// Sunrise through its preview scene. Nothing in it can be pressed.
 struct RestAppearancePreview: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let subject: RestAppearancePreviewSubject
     var warningStage: WarningStage = .fifteenMinutes
 
@@ -70,16 +71,29 @@ struct RestAppearancePreview: View {
     @State private var notice = WarningNoticeState()
 
     var body: some View {
-        screen
-            .fittedDisplayPreview()
-            .clipShape(RoundedRectangle(cornerRadius: CurfewRadius.control, style: .continuous))
-            .allowsHitTesting(false)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(RestAppearancePreviewDescription.text(
-                subject: subject, appearance: model.restAppearance,
-                warningStage: warningStage, night: night
-            ))
-            .accessibilityIdentifier("rest-appearance-preview")
+        ZStack {
+            screen
+                .id(subject)
+                .transition(.opacity)
+        }
+        .animation(
+            CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+            value: subject
+        )
+        .fittedDisplayPreview()
+        .clipShape(RoundedRectangle(cornerRadius: CurfewRadius.control, style: .continuous))
+        .allowsHitTesting(false)
+        .onChange(of: subject) { _, next in
+            if next == .lock || next == .screenSaver {
+                scene.settle(at: night.now)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(RestAppearancePreviewDescription.text(
+            subject: subject, appearance: model.restAppearance,
+            warningStage: warningStage, night: night
+        ))
+        .accessibilityIdentifier("rest-appearance-preview")
     }
 
     private var night: RestScreenPreview {

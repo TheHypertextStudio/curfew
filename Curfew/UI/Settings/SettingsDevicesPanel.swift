@@ -20,21 +20,24 @@ struct SettingsDevicesPanel: View {
                 ? "No other Macs yet. Turn on iCloud sync in Account to add them."
                 : nil
         ) {
-            ForEach(model.deviceRegistry.activeDevices) { device in
-                SettingsActionRow(
-                    title: device.id == DeviceRegistry.localDeviceID()
-                        ? "\(device.deviceName) (this Mac)" : device.deviceName,
-                    detail: lastSeenLabel(for: device.lastSeen),
-                    actionTitle: nil
-                )
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                let now = max(context.date, Date())
+                ForEach(model.deviceRegistry.activeDevices) { device in
+                    SettingsActionRow(
+                        title: device.id == DeviceRegistry.localDeviceID()
+                            ? "\(device.deviceName) (this Mac)" : device.deviceName,
+                        detail: lastSeenLabel(for: device.lastSeen, now: now),
+                        actionTitle: nil
+                    )
+                }
             }
         }
     }
 
     /// Relative last-seen text. "Now" while active, minute-granularity
     /// otherwise — seconds would churn the row every second.
-    private func lastSeenLabel(for date: Date) -> String {
-        let secondsAgo = Date().timeIntervalSince(date)
+    private func lastSeenLabel(for date: Date, now: Date) -> String {
+        let secondsAgo = now.timeIntervalSince(date)
         if secondsAgo < 90 {
             return "Active now"
         }

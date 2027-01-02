@@ -16,6 +16,7 @@ extension EnvironmentValues {
 struct MenuStatusCard: View {
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.dismissStatusMenu) private var dismissMenu
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: Fit to the menu
 
@@ -126,22 +127,40 @@ struct MenuStatusCard: View {
             if model.presentedEnforcementHealth.compactPopoverMessage != nil
                 || model.isPresenceCameraLive {
                 VStack(spacing: CurfewSpacing.small) {
-                    CompactEnforcementHealthWarning(health: model.presentedEnforcementHealth) {
-                        model.requestAccessibilityAccess()
-                    }
+                    CompactEnforcementHealthWarning(
+                        health: model.presentedEnforcementHealth,
+                        onOpenSettings: {
+                            dismissMenu()
+                            model.settingsDestination = .general
+                        },
+                        onFix: {
+                            dismissMenu()
+                            model.requestAccessibilityAccess()
+                        }
+                    )
                     // Renders only while a capture session is live. The menu is
                     // where a user goes when they notice the system's green
                     // camera light and want to know which app turned it on.
                     CompactCameraLiveIndicator(isLive: model.isPresenceCameraLive) {
                         dismissMenu()
+                        model.settingsDestination = .presence
                         model.openSettings()
                     }
                 }
                 .padding(.horizontal, Self.nativeRowInset)
+                .transition(.opacity)
             }
         }
         .padding(.bottom, Self.nativeRowInset)
         .frame(width: Self.menuWidth)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.presentedEnforcementHealth.compactPopoverMessage != nil
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.isPresenceCameraLive
+        )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("curfew-menu-status")
     }
@@ -157,6 +176,7 @@ struct MenuStatusCard: View {
                     onSave: { model.saveTodaysOneThing($0) }
                 )
                 .padding(.top, Metrics.statusToOneThing)
+                .transition(.opacity)
                 .accessibilitySortPriority(2)
             }
             if presentation.hasActions {
@@ -168,9 +188,22 @@ struct MenuStatusCard: View {
                         presentation.showsOneThing
                             ? Metrics.toActions : Metrics.statusToOneThing
                     )
+                    .transition(.opacity)
                     .accessibilitySortPriority(1)
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: presentation.showsOneThing
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: presentation.hasActions
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: presentation.headline
+        )
         .foregroundStyle(SundownPalette.warmWhite)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Self.contentInset)

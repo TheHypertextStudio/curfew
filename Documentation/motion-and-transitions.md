@@ -120,5 +120,42 @@ Warning, Sunrise, and Customization Studio surfaces:
   and `accessibilityReduceMotion`. `WarningNoticeView` also bypasses its
   1-second `TimelineView` when displaying a fixed preview timestamp.
 
+## Workspace, setup, settings, and menu bar audit
+
+`WorkspaceMotionAuditTests` guards the non-Horizon surfaces:
+
+- **Reduce Motion gating**: `MainWindowView`, `ScheduleView`, `DayRuleRow`,
+  `JournalPage`, `JournalView`, `JournalYearReviewView`, `JournalStopChart`,
+  `JournalYearGridView`, `ReflectionPromptsView`, `GettingStartedScaffold`,
+  `GettingStartedView`, `GettingStartedStyle`, `SetupOpeningView`,
+  `SetupAccountView`, `SetupScreens`, `SetupScheduleWeek`,
+  `ActionFeedbackButton`, `MenuOneThingRow`, `CurfewMenuBarLabel`,
+  `MenuStatusCard`, `EnforcementHealthBanner`, `CameraLiveIndicator`,
+  `WorkBlockBlockedView`, `SettingsView`, `RestScreenSettingsView`,
+  `RestAppearancePreview`, `RestAppearanceRows`,
+  `RestScreenSaverSetupSection`, `SunriseSettingsView`,
+  `SettingsPresencePanel`, `SettingsDevicesPanel`, `SettingsWorkBlocksPanel`,
+  `CommitmentSettingsPanel`, and `LicenseView` route animations,
+  `matchedGeometryEffect`, and `.symbolEffect(.pulse/.wiggle)` through
+  `CurfewMotion` and `accessibilityReduceMotion`.
+- **Stable transition containers**: `GettingStartedScaffold` wraps its
+  `.id(...)`-keyed headline, content, and footer swaps inside `ZStack`
+  containers so outgoing and incoming steps never double-stack or widen rows.
+  `JournalYearReviewView` drops `.id(style)` beside `.keyframeAnimator` and
+  connects resting and customizing stages with `matchedGeometryEffect`.
+- **Duplicate control removal and drift fixes**: `JournalPage` omits the
+  redundant empty-state `"Edit prompts"` button because `JournalView`'s toolbar
+  always provides it. `SettingsPresencePanel` omits the duplicate `"Turn off"`
+  action row stacked above the camera consent toggle. `RestOwnWordsRow` syncs
+  external `customLines` updates, `GettingStartedView.load()` reads
+  `model.opensAtLogin`, `RestScreenSaverSetupSection` refreshes
+  `usesSelectedSaver`, and `MenuStatusCard` routes `"Presence settings"` to
+  `.presence` while dismissing the menu on health-warning actions.
+- **Clamped tooltips and shared timelines**: `JournalStopChart` and
+  `JournalYearGridView` hide unmeasured tooltips and clamp `tipY` to `>= 0`.
+  `SettingsDevicesPanel` refreshes relative timestamps on a 60-second
+  `TimelineView`, and `SettingsWorkBlocksPanel` shares one 15-second
+  `TimelineView` across its running-block and Chrome rows.
+
 See [Liquid Glass and optical layout](liquid-glass-and-optical-layout.md) for
 optical glyph measurement, concentric radii, and glass layer rules.

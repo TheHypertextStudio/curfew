@@ -11,45 +11,53 @@ struct JournalPage: View {
     var editPrompts: () -> Void = {}
 
     var body: some View {
-        if screen.state == .noHistory {
-            firstDays
-        } else {
-            VStack(alignment: .leading, spacing: 40) {
-                VStack(alignment: .leading, spacing: 24) {
-                    header
-                    if let review = screen.yearReview, screen.sections.first == .yearReview {
-                        yearReview(review)
-                            .padding(.vertical, 16)
-                    }
-                    if screen.state != .noWorkingDays {
-                        JournalTilesView(tiles: screen.tiles)
-                        chartCard
-                    }
-                }
-                section("What the days say") {
-                    Text(screen.patterns.basis)
-                        .journalFont(.row)
-                        .foregroundStyle(JournalStyle.soft)
-                    JournalPatternsView(patterns: screen.patterns, format: format)
-                        .padding(.top, 4)
+        ZStack(alignment: .topLeading) {
+            if screen.state == .noHistory {
+                firstDays
+                    .transition(.opacity)
+            } else {
+                historyContent
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private var historyContent: some View {
+        VStack(alignment: .leading, spacing: 40) {
+            VStack(alignment: .leading, spacing: 24) {
+                header
+                if let review = screen.yearReview, screen.sections.first == .yearReview {
+                    yearReview(review)
+                        .padding(.vertical, 16)
                 }
                 if screen.state != .noWorkingDays {
-                    section("Extra time, in your words") {
-                        JournalWordsView(words: screen.words)
-                    }
-                    section("Every day") {
-                        JournalDayTable(
-                            rows: screen.rows,
-                            collapsedRowLimit: screen.collapsedRowLimit,
-                            showAllTitle: screen.showAllTitle,
-                            expanded: $expanded,
-                            showsAll: $showsAll
-                        )
-                    }
+                    JournalTilesView(tiles: screen.tiles)
+                    chartCard
                 }
-                if let review = screen.yearReview, screen.sections.last == .yearReview {
-                    yearReview(review)
+            }
+            section("What the days say") {
+                Text(screen.patterns.basis)
+                    .journalFont(.row)
+                    .foregroundStyle(JournalStyle.soft)
+                JournalPatternsView(patterns: screen.patterns, format: format)
+                    .padding(.top, 4)
+            }
+            if screen.state != .noWorkingDays {
+                section("Extra time, in your words") {
+                    JournalWordsView(words: screen.words)
                 }
+                section("Every day") {
+                    JournalDayTable(
+                        rows: screen.rows,
+                        collapsedRowLimit: screen.collapsedRowLimit,
+                        showAllTitle: screen.showAllTitle,
+                        expanded: $expanded,
+                        showsAll: $showsAll
+                    )
+                }
+            }
+            if let review = screen.yearReview, screen.sections.last == .yearReview {
+                yearReview(review)
             }
         }
     }
@@ -154,11 +162,6 @@ struct JournalPage: View {
                 .foregroundStyle(JournalStyle.soft)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 520, alignment: .leading)
-            Button("Edit prompts", action: editPrompts)
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.roundedRectangle(radius: JournalStyle.controlRadius))
-                .journalFont(.button)
-                .padding(.top, 8)
         }
         .padding(.top, 40)
         .frame(maxWidth: .infinity, alignment: .leading)

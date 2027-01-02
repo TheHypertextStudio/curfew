@@ -53,6 +53,7 @@ final class WorkBlockBlockedState {
 /// belongs to the work, or spend the block's one break.
 struct WorkBlockBlockedView: View {
     @Bindable var state: WorkBlockBlockedState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var reasonFocused: Bool
 
     static let width: CGFloat = 440
@@ -63,13 +64,23 @@ struct WorkBlockBlockedView: View {
             header
             if state.reasonPrompt != nil {
                 reasonField
+                    .transition(.opacity)
             } else if let explanation = state.explanation {
                 Text(explanation)
                     .sundownFont(.strong, size: 13)
                     .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
             }
             actions
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: state.kind
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: state.reasonIsLongEnough
+        )
         .foregroundStyle(Self.text)
         .padding(CurfewSpacing.xLarge)
         .frame(width: Self.width, alignment: .leading)

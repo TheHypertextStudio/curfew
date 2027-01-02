@@ -60,6 +60,8 @@ struct EnforcementHealthBanner: View {
 struct CompactEnforcementHealthWarning: View {
     /// The current verdict. The warning is empty unless this is degraded.
     let health: EnforcementHealth
+    /// Optional hook run before opening Settings (e.g. closing the status menu).
+    var onOpenSettings: (() -> Void)?
     /// Fix-it action — see ``EnforcementHealthBanner/onFix``.
     let onFix: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -80,8 +82,11 @@ struct CompactEnforcementHealthWarning: View {
                         Button("Restore blocking", action: onFix)
                             .buttonStyle(CurfewSecondaryButtonStyle())
                     } else {
-                        Button("Open settings") { openSettings() }
-                            .buttonStyle(CurfewSecondaryButtonStyle())
+                        Button("Open settings") {
+                            onOpenSettings?()
+                            openSettings()
+                        }
+                        .buttonStyle(CurfewSecondaryButtonStyle())
                     }
                 }
             }

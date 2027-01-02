@@ -163,6 +163,7 @@ extension CurfewHelperStatus {
 /// One row group for everything that keeps curfew in place while the app
 /// is closed, replacing the separate recovery, protection and login rows.
 struct SettingsCurfewHelperPanel: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: CurfewAppModel
     let restart: BackgroundServiceManager
     let runtimePersistenceError: String?
@@ -202,6 +203,7 @@ struct SettingsCurfewHelperPanel: View {
                     tone: .warning,
                     actionTitle: nil
                 )
+                .transition(.opacity)
                 .accessibilityIdentifier("runtime-persistence-error")
             }
             if model.featureFlags.privilegedHelperEnabled, helper.daemonStatus == .enabled {
@@ -218,8 +220,17 @@ struct SettingsCurfewHelperPanel: View {
                     }
                     .disabled(isLocked)
                 }
+                .transition(.opacity)
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: runtimePersistenceError
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: helper.daemonStatus
+        )
         .disabled(helper.installationInProgress || helper.repairInProgress)
         .task { restart.refreshStatus() }
         .onReceive(

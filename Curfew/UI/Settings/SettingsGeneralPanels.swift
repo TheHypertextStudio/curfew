@@ -4,6 +4,7 @@ import SwiftUI
 /// Developer-only assistant diagnostics under Settings → Advanced.
 struct SettingsAdvancedPanel: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if SettingsDeveloperDetail.isVisible {
@@ -26,8 +27,13 @@ struct SettingsAdvancedPanel: View {
                         .labelsHidden()
                         .frame(width: 80)
                 }
+                .transition(.opacity)
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.settings.mcpHTTPEnabled
+        )
     }
 }
 

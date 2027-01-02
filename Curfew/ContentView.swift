@@ -70,6 +70,7 @@ struct MainWindowView: View {
     /// Presents the initial surface for unsigned demo captures.
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Currently-selected sidebar section. Defaults to `.today` (a Debug
     /// demo-capture launch can pin a different pane via `demoLaunchSelection`);
     /// SwiftUI restores the last selection between window appearances.
@@ -96,9 +97,13 @@ struct MainWindowView: View {
             // Today the system sidebar glass refracts the extended sky, with a
             // gentle dark veil in Dark Mode so unselected labels keep contrast.
             .background {
-                if !showsSky {
-                    CurfewTheme.canvasStrong.ignoresSafeArea()
-                }
+                CurfewTheme.canvasStrong
+                    .ignoresSafeArea()
+                    .opacity(showsSky ? 0 : 1)
+                    .animation(
+                        CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+                        value: showsSky
+                    )
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Button {
@@ -121,12 +126,17 @@ struct MainWindowView: View {
             // hero, a calm opaque canvas on Schedule/Journal. No global stretched
             // sky behind everything (that was doubling the per-destination sky and
             // distorting to fill the window).
-            detailContent
-                .id(selectedSection)
-                .focusedSceneValue(\.workspaceSection, $selectedSection)
-                .transition(.opacity)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .animation(.easeInOut(duration: 0.28), value: selectedSection)
+            ZStack {
+                detailContent
+                    .id(selectedSection)
+                    .focusedSceneValue(\.workspaceSection, $selectedSection)
+                    .transition(.opacity)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(
+                CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+                value: selectedSection
+            )
         }
         .navigationSplitViewStyle(.prominentDetail)
         .background(

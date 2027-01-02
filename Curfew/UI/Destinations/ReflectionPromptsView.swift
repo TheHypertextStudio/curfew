@@ -9,6 +9,7 @@ import SwiftUI
 struct ReflectionPromptsView: View {
     /// Shared app state; prompts read and write through it.
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Which prompt's text field should hold keyboard focus, set so a freshly
     /// added prompt is ready to type into.
@@ -140,9 +141,18 @@ struct ReflectionPromptsView: View {
                 Text(ReflectionPromptsCopy.emptyQuestion)
                     .font(CurfewTypography.body(12))
                     .foregroundStyle(CurfewTheme.warning)
+                    .transition(.opacity)
             }
         }
         .padding(.vertical, 2)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: prompt.kind
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: prompt.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        )
     }
 
     /// Reorder / remove collapsed into a single overflow menu, so the question
@@ -325,25 +335,31 @@ extension ReflectionPromptsView {
 
     private func addPrompt(for gate: ReflectionGate) {
         let new = ReflectionPrompt(text: "", kind: .text)
-        mutatePrompts(for: gate) { prompts in
-            prompts.append(new)
+        withAnimation(CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion)) {
+            mutatePrompts(for: gate) { prompts in
+                prompts.append(new)
+            }
         }
         focusedPromptID = new.id
     }
 
     private func removePrompt(for gate: ReflectionGate, at index: Int) {
-        mutatePrompts(for: gate) { prompts in
-            guard prompts.indices.contains(index) else { return }
-            prompts.remove(at: index)
+        withAnimation(CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion)) {
+            mutatePrompts(for: gate) { prompts in
+                guard prompts.indices.contains(index) else { return }
+                prompts.remove(at: index)
+            }
         }
     }
 
     private func movePrompt(for gate: ReflectionGate, from: Int, to destination: Int) {
-        mutatePrompts(for: gate) { prompts in
-            guard prompts.indices.contains(from), destination >= 0, destination < prompts.count
-            else { return }
-            let prompt = prompts.remove(at: from)
-            prompts.insert(prompt, at: destination)
+        withAnimation(CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion)) {
+            mutatePrompts(for: gate) { prompts in
+                guard prompts.indices.contains(from), destination >= 0, destination < prompts.count
+                else { return }
+                let prompt = prompts.remove(at: from)
+                prompts.insert(prompt, at: destination)
+            }
         }
     }
 

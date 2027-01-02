@@ -7,6 +7,7 @@ import SwiftUI
 struct SetupAccountView: View {
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.setupMetrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let account: AccountEnrollmentController
     let isSignedIn: Bool
     let secondary: SetupAction?
@@ -45,8 +46,22 @@ struct SetupAccountView: View {
             below
                 .frame(height: 64, alignment: .topLeading)
                 .padding(.top, GettingStartedLayout.spacing24)
-                .animation(.easeOut(duration: 0.25), value: isSigningIn)
-                .animation(.easeOut(duration: 0.25), value: model.licenseGate.isPlusUnlocked)
+                .animation(
+                    CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                    value: isSigningIn
+                )
+                .animation(
+                    CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                    value: model.licenseGate.isPlusUnlocked
+                )
+                .animation(
+                    CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                    value: status
+                )
+                .animation(
+                    CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                    value: model.licenseActivation.error
+                )
         }
         .background { GettingStartedWindowReader { account.presentationWindow = $0 } }
         .onChange(of: account.state) { _, state in accountChanged(to: state) }
@@ -70,7 +85,9 @@ struct SetupAccountView: View {
             keyField
         } else {
             Button {
-                withAnimation(.snappy(duration: 0.25)) { showsKey = true }
+                withAnimation(CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion)) {
+                    showsKey = true
+                }
                 keyFocused = true
             } label: {
                 Label(GettingStartedCopy.haveLicenseKey, systemImage: "key")

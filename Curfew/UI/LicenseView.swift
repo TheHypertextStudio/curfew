@@ -4,6 +4,7 @@ import SwiftUI
 /// Settings panel for entering and managing a Curfew Plus license key.
 struct LicenseView: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var keyDraft = ""
     @State private var manualEntryExpanded = false
     @State private var showingRestore = false
@@ -26,10 +27,20 @@ struct LicenseView: View {
         SettingsGroup("Curfew Plus", footer: gate.isPlusUnlocked ? nil : featureFooter) {
             if gate.isPlusUnlocked {
                 unlockedRows
+                    .transition(.opacity)
             } else {
                 lockedRows
+                    .transition(.opacity)
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: gate.isPlusUnlocked
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: manualEntryExpanded
+        )
         .sheet(isPresented: $showingRestore) { restoreSheet }
     }
 
@@ -162,6 +173,7 @@ struct LicenseView: View {
                                 .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                         )
                 }
+                .transition(.opacity)
             }
         }
     }

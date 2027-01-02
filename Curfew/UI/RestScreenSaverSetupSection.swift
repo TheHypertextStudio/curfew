@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Explicit setup requests; opening Settings never changes the selected screensaver.
 struct RestScreenSaverSetupSection: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var state: RestScreenSaverInstallation.State = .missingCompanion
     @State private var confirmingRemoval = false
     @State private var selection: RestSaverChoice.Selection = .unknown
@@ -39,12 +40,14 @@ struct RestScreenSaverSetupSection: View {
                     RestSaverFacts(defaults: .standard).usesSelectedSaver = value
                 }
                 .accessibilityIdentifier("rest-saver-use-selected")
+                .transition(.opacity)
             }
             if canRemove {
                 Button("Remove saver…", role: .destructive) {
                     confirmingRemoval = true
                 }
                 .buttonStyle(.link)
+                .transition(.opacity)
                 .confirmationDialog(
                     "Move Curfew's screen saver to the Trash?",
                     isPresented: $confirmingRemoval
@@ -60,16 +63,28 @@ struct RestScreenSaverSetupSection: View {
         } header: {
             Text("Screen saver")
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: selection
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: canRemove
+        )
         .task {
-            state = installation.inspect()
-            selection = RestSaverSelectionReader.live()
+            refreshState()
         }
         .onReceive(NotificationCenter.default.publisher(
             for: NSApplication.didBecomeActiveNotification
         )) { _ in
-            state = installation.inspect()
-            selection = RestSaverSelectionReader.live()
+            refreshState()
         }
+    }
+
+    private func refreshState() {
+        state = installation.inspect()
+        selection = RestSaverSelectionReader.live()
+        usesSelectedSaver = RestSaverFacts(defaults: .standard).usesSelectedSaver
     }
 
     private var installationTitle: String {

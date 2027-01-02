@@ -21,7 +21,7 @@ extension EnvironmentValues {
 /// footer under it.
 struct RestScreenSettingsView: View {
     @Environment(CurfewAppModel.self) var model
-    @Environment(\.openWindow) private var openWindow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State var subject = RestAppearancePreviewSubject.lock
     @State private var warningStage = WarningStage.fifteenMinutes
     @State private var ownWordsOpen = false
@@ -77,7 +77,6 @@ struct RestScreenSettingsView: View {
                 .accessibilityIdentifier("rest-preview-subject")
                 Button("Customize live") {
                     model.openCustomizationStudio(scene: .lock)
-                    openWindow(id: MainWorkspaceSection.windowID)
                 }
                 .accessibilityIdentifier("rest-customize-live")
             }
@@ -117,6 +116,7 @@ struct RestScreenSettingsView: View {
                     description: "Unlock Kyoto, Coast, Forest, Eclipse, and Aurora skies "
                         + "and alternate desktop widget faces with Curfew Plus."
                 )
+                .transition(.opacity)
             }
             backgroundRows
             Toggle("Keep the sky still", isOn: themeBinding(\.staticBackground))
@@ -125,47 +125,14 @@ struct RestScreenSettingsView: View {
         } header: {
             Text("Sky")
         }
-    }
-
-    @ViewBuilder
-    private var backgroundRows: some View {
-        let background = model.restAppearance.background
-        Picker(selection: backgroundBinding) {
-            ForEach(
-                [RestAppearancePreferences.Background.atmosphere, .solid, .image], id: \.self
-            ) { choice in
-                Text(RestAppearanceCopy.backgroundName(choice)).tag(choice)
-            }
-        } label: {
-            Text("Behind the lock")
-            if let imageError {
-                Text(imageError).foregroundStyle(CurfewTheme.warning)
-            }
-        }
-        .pickerStyle(.menu)
-        .disabled(imageOperationInProgress)
-        .accessibilityIdentifier("rest-background-choice")
-        if background == .solid {
-            ColorPicker("Color", selection: solidColor, supportsOpacity: false)
-        }
-        if background == .image, model.restAppearance.ownedImageFilename != nil {
-            imageRows
-        }
-    }
-
-    @ViewBuilder
-    private var imageRows: some View {
-        LabeledContent("Image") {
-            HStack {
-                Button("Choose another image…") { choosingImage = true }
-                Button("Remove image", role: .destructive) {
-                    imageTask = Task { await removeImage() }
-                }
-            }
-            .disabled(imageOperationInProgress)
-        }
-        Slider(value: themeBinding(\.focalX), in: 0 ... 1) { Text("Horizontal focus") }
-        Slider(value: themeBinding(\.focalY), in: 0 ... 1) { Text("Vertical focus") }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.restAppearance.background
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: lockedPalettePrompt
+        )
     }
 
     // MARK: - Clock
@@ -285,6 +252,49 @@ struct RestScreenSettingsView: View {
 // MARK: - Changes
 
 extension RestScreenSettingsView {
+    @ViewBuilder
+    private var backgroundRows: some View {
+        let background = model.restAppearance.background
+        Picker(selection: backgroundBinding) {
+            ForEach(
+                [RestAppearancePreferences.Background.atmosphere, .solid, .image], id: \.self
+            ) { choice in
+                Text(RestAppearanceCopy.backgroundName(choice)).tag(choice)
+            }
+        } label: {
+            Text("Behind the lock")
+            if let imageError {
+                Text(imageError).foregroundStyle(CurfewTheme.warning)
+            }
+        }
+        .pickerStyle(.menu)
+        .disabled(imageOperationInProgress)
+        .accessibilityIdentifier("rest-background-choice")
+        if background == .solid {
+            ColorPicker("Color", selection: solidColor, supportsOpacity: false)
+                .transition(.opacity)
+        }
+        if background == .image, model.restAppearance.ownedImageFilename != nil {
+            imageRows
+                .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder
+    private var imageRows: some View {
+        LabeledContent("Image") {
+            HStack {
+                Button("Choose another image…") { choosingImage = true }
+                Button("Remove image", role: .destructive) {
+                    imageTask = Task { await removeImage() }
+                }
+            }
+            .disabled(imageOperationInProgress)
+        }
+        Slider(value: themeBinding(\.focalX), in: 0 ... 1) { Text("Horizontal focus") }
+        Slider(value: themeBinding(\.focalY), in: 0 ... 1) { Text("Vertical focus") }
+    }
+
     /// A palette is the app's sky, so it never replaces a chosen color or
     /// image behind the lock; with one of those, the preview turns to Today.
     private func choose(_ palette: RestAppearancePreferences.Palette) {

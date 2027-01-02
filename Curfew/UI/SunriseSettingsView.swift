@@ -161,20 +161,27 @@ struct SunriseSettingsView: View {
                     wake ? "\(hardware.wakeRequirement) \(status.sentence)" : hardware
                         .wakeRequirement
                 )
-                if let shutdown {
-                    Text(shutdown).foregroundStyle(CurfewTheme.warning)
-                }
-                if wake, status.fix == .protection {
-                    Button("Open Protection settings") { model.settingsDestination = .general }
-                        .buttonStyle(.link)
-                }
-                if shutdown != nil {
-                    Button("Open Shutdown settings") { model.settingsDestination = .shutdown }
-                        .buttonStyle(.link)
-                }
             }
             .toggleStyle(.switch)
             .accessibilityIdentifier("sunrise-wake")
+            if wake, status.fix == .protection {
+                LabeledContent {
+                    Button("Open Protection settings") { model.settingsDestination = .general }
+                } label: {
+                    Text(status.sentence)
+                        .foregroundStyle(CurfewTheme.warning)
+                }
+                .transition(.opacity)
+            }
+            if let shutdown {
+                LabeledContent {
+                    Button("Open Shutdown settings") { model.settingsDestination = .shutdown }
+                } label: {
+                    Text(shutdown)
+                        .foregroundStyle(CurfewTheme.warning)
+                }
+                .transition(.opacity)
+            }
             SettingsValueRow(
                 title: "Start brightening before unlock", value: leadBinding,
                 range: 0 ... 60, step: 5, usesMinutes: true
@@ -253,6 +260,7 @@ struct SunriseSettingsView: View {
 /// hover, or with Move up and Move down from the keyboard and VoiceOver.
 private struct SunriseQuestionRow: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let step: SunriseStep
     @State private var hovering = false
     @FocusState private var fieldFocused: Bool
@@ -287,12 +295,21 @@ private struct SunriseQuestionRow: View {
                     .foregroundStyle(CurfewTheme.mutedInk)
                     .offset(x: -18)
                     .opacity(hovering ? 1 : 0)
+                    .animation(
+                        CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                        value: hovering
+                    )
                     .accessibilityHidden(true)
             }
             if isOpen {
                 details
+                    .transition(.opacity)
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: isOpen
+        )
         .contentShape(Rectangle())
         .onTapGesture { toggleOpen() }
         .onHover { hovering = $0 }

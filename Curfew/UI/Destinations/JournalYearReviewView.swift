@@ -42,6 +42,7 @@ struct JournalTimeCardStage: View {
     @State private var isHovered = false
     /// Bumped on every pick so the card gives a small press.
     @State private var picks = 0
+    @Namespace private var cardTransition
 
     /// The card's width on the stage.
     static let cardWidth: CGFloat = 340
@@ -99,7 +100,10 @@ struct JournalTimeCardStage: View {
             in: RoundedRectangle(cornerRadius: CurfewRadius.panel, style: .continuous)
         )
         .environment(\.colorScheme, ink.stageIsDark ? .dark : .light)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: style)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: style
+        )
         .onExitCommand {
             if isCustomizing {
                 setCustomizing(false)
@@ -117,7 +121,15 @@ struct JournalTimeCardStage: View {
     private var cardObject: some View {
         pressable
             .scaleEffect(isCustomizing ? 0.97 : isLifted ? 1.012 : 1)
-            .animation(reduceMotion ? nil : .spring(duration: 0.3), value: isLifted)
+            .modifier(OptionalMatchedGeometryEffect(
+                id: "year-card",
+                namespace: cardTransition,
+                active: !reduceMotion
+            ))
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: isLifted
+            )
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
             .draggable(image)
@@ -142,8 +154,6 @@ struct JournalTimeCardStage: View {
     /// touch, then springing back, like a card going through a clock.
     private var pressable: some View {
         JournalTimeCardArt(card: card, style: style, lift: isLifted ? 1 : 0)
-            .id(style)
-            .transition(.opacity)
             .frame(width: Self.cardWidth)
             .keyframeAnimator(initialValue: 1.0, trigger: picks) { content, scale in
                 content.scaleEffect(scale)
@@ -191,7 +201,7 @@ struct JournalTimeCardStage: View {
     }
 
     private func setCustomizing(_ value: Bool) {
-        withAnimation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.18)) {
+        withAnimation(CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion)) {
             isCustomizing = value
         }
     }
@@ -200,9 +210,7 @@ struct JournalTimeCardStage: View {
         var next = choices
         change(&next)
         guard next != choices else { return }
-        withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
-            choices = next
-        }
+        choices = next
         store.save(next)
         if !reduceMotion {
             picks += 1

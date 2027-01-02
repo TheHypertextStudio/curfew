@@ -34,19 +34,30 @@ struct GettingStartedScaffold<Content: View>: View {
         let unit = metrics.unit
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 48 * unit) {
-                Text(headline)
-                    .setupHeadline(size: metrics.headline)
-                    .frame(width: 384 * unit, alignment: .topLeading)
-                    .id(headline)
-                    .transition(.setupArrival(delay: delay, animates: animates))
-                content
-                    .frame(width: 392 * unit, alignment: .topLeading)
-                    .padding(.top, 4 * unit)
-                    .id(step)
-                    .transition(.setupArrival(delay: delay + 0.08, animates: animates))
+                ZStack(alignment: .topLeading) {
+                    Text(headline)
+                        .setupHeadline(size: metrics.headline)
+                        .frame(width: 384 * unit, alignment: .topLeading)
+                        .id(headline)
+                        .transition(.setupArrival(delay: delay, animates: animates))
+                }
+                .frame(width: 384 * unit, alignment: .topLeading)
+                ZStack(alignment: .topLeading) {
+                    content
+                        .frame(width: 392 * unit, alignment: .topLeading)
+                        .padding(.top, 4 * unit)
+                        .id(step)
+                        .transition(.setupArrival(delay: delay + 0.08, animates: animates))
+                }
+                .frame(width: 392 * unit, alignment: .topLeading)
             }
             .frame(maxHeight: .infinity, alignment: .top)
-            footer
+            ZStack {
+                footer
+                    .id(step)
+                    .transition(.setupArrival(delay: delay + 0.16, animates: animates))
+            }
+            .frame(height: 44)
         }
         .padding(.top, 40 * unit)
         .padding(.bottom, 36 * unit)
@@ -65,8 +76,6 @@ struct GettingStartedScaffold<Content: View>: View {
             SetupActionButtons(secondary: secondary, primary: primary)
         }
         .frame(height: 44)
-        .id(step)
-        .transition(.setupArrival(delay: delay + 0.16, animates: animates))
     }
 }
 
