@@ -24,6 +24,10 @@ extension SunriseGateView {
         return (clock, headline)
     }
 
+    /// Room at the bottom of the screen for "Hold to leave" and a gap above it.
+    /// On a small display the scene's own margin is less than that.
+    static let leaveButtonRoom: CGFloat = CurfewSpacing.large + 30 + CurfewSpacing.medium
+
     /// Constraint-based layout frames for Sunrise across all four presets.
     static func sceneFrames(
         in size: CGSize,
@@ -39,9 +43,13 @@ extension SunriseGateView {
         let heroHeight = min(210, max(150, size.height * 0.25))
         let panelWidth = min(680, size.width * 0.84)
         let panelHeight = min(260, max(196, size.height * 0.32))
+        var insets = safeInsets
+        insets.bottom = max(
+            insets.bottom, leaveButtonRoom - HorizonSceneLayout.baseMargin(for: size)
+        )
         return HorizonSceneLayout.solve(HorizonSceneLayout.Constraints(
             viewport: size,
-            safeInsets: safeInsets,
+            safeInsets: insets,
             dynamicTypeScale: dynamicTypeScale,
             preset: preset,
             displayGap: gap,

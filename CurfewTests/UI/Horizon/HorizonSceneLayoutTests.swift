@@ -70,6 +70,19 @@ struct HorizonSceneLayoutTests {
         }
     }
 
+    @Test("The morning card stays clear of Hold to leave on every display size")
+    func morningCardClearsLeaveButton() {
+        for size in Self.sizes + [CGSize(width: 1024, height: 768)] {
+            for preset in RestAppearancePreferences.SceneLayout.allCases {
+                let panel = SunriseGateView.sceneFrames(in: size, preset: preset).panel
+                #expect(
+                    panel.maxY <= size.height - SunriseGateView.leaveButtonRoom + 0.5,
+                    "\(preset) \(size): the card ends at \(panel.maxY)"
+                )
+            }
+        }
+    }
+
     @Test("Legacy clockPosition migrates cleanly to SceneLayout on decode")
     func legacyClockPositionMigration() throws {
         let lowerLeft = Data(#"{"clockPosition":"lowerLeft"}"#.utf8)

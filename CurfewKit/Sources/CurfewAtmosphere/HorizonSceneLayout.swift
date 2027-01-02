@@ -139,11 +139,16 @@ public enum HorizonSceneLayout {
         }
     }
 
+    /// The space kept clear inside the safe insets on every side.
+    public static func baseMargin(for viewport: CGSize) -> CGFloat {
+        max(24, min(viewport.width, viewport.height) * 0.055)
+    }
+
     /// Resolves a non-overlapping layout for `constraints`.
     public static func solve(_ constraints: Constraints) -> HorizonSceneFrames {
         let width = max(constraints.viewport.width, 1)
         let height = max(constraints.viewport.height, 1)
-        let baseMargin = max(24, min(width, height) * 0.055)
+        let baseMargin = Self.baseMargin(for: CGSize(width: width, height: height))
         let horiz = constraints.safeInsets.leading + constraints.safeInsets
             .trailing + baseMargin * 2
         let vert = constraints.safeInsets.top + constraints.safeInsets.bottom + baseMargin * 2
