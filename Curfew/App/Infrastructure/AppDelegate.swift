@@ -217,10 +217,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let model, model.featureFlags.privilegedHelperEnabled {
             model.privilegedHelperManager.refreshStatus()
         }
-        if let model, !model.privilegedHelperManager.maintenancePaused {
+        if let model, !model.isDemoSession, !model.privilegedHelperManager.maintenancePaused {
             // `reassertEnforcementIfNeeded()` already polls Accessibility and health.
             model.reassertEnforcementIfNeeded()
         } else {
+            model?.reassertEnforcementIfNeeded()
             model?.refreshAccessibilityTrust()
         }
     }
