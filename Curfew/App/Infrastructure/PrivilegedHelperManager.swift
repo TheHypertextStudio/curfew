@@ -60,8 +60,16 @@ final class PrivilegedHelperManager {
     /// Registration state of the main-app login item.
     private(set) var loginItemStatus: SMAppService.Status = .notRegistered
 
-    /// Most recent error from `install()` or `uninstall()`, shown in the UI.
+    /// Most recent diagnostic error string from service or RPC calls. Never
+    /// display this directly in the UI; read ``lastUserError`` or ``removalError``.
     var lastError: String?
+
+    /// Plain user-facing message describing the most recent failure, when one
+    /// is active.
+    var lastUserError: String?
+
+    /// The operation that produced ``lastUserError``.
+    var lastErrorOperation: Operation?
 
     /// Registration alone is not proof that the LaunchDaemon is still running.
     var isDaemonResponding: Bool {
@@ -177,11 +185,11 @@ final class PrivilegedHelperManager {
         do {
             try daemonService.register()
             daemonStatus = daemonService.status
-            lastError = nil
+            clearError()
             connectionState = .unavailable
             helperLogger.info("privileged daemon registered")
         } catch {
-            lastError = error.localizedDescription
+            recordFailure(error, during: .install)
             connectionState = .registrationFailed
             helperLogger
                 .error("daemon register failed: \(error.localizedDescription, privacy: .public)")
@@ -228,10 +236,10 @@ final class PrivilegedHelperManager {
             try daemonService.unregister()
             daemonStatus = .notRegistered
             connectionState = .unavailable
-            lastError = nil
+            clearError()
             helperLogger.info("privileged daemon unregistered")
         } catch {
-            lastError = error.localizedDescription
+            recordFailure(error, during: .remove)
             helperLogger
                 .error("daemon unregister failed: \(error.localizedDescription, privacy: .public)")
         }
@@ -254,10 +262,10 @@ final class PrivilegedHelperManager {
                status.activeRecord != nil,
                now().timeIntervalSince(heartbeat) > PrivilegedDaemonConstants.heartbeatTimeout {
                 connectionState = .stale
-                lastError = PrivilegedDaemonRPCError.stale.localizedDescription
+                recordFailure(PrivilegedDaemonRPCError.stale, during: .status)
             } else {
                 connectionState = .ready
-                lastError = nil
+                clearError()
             }
             return status
         } catch {
@@ -287,7 +295,7 @@ final class PrivilegedHelperManager {
         do {
             try await operation()
             connectionState = .ready
-            lastError = nil
+            clearError()
             return true
         } catch {
             recordRPCError(error)
@@ -310,8 +318,12 @@ final class PrivilegedHelperManager {
         case .activeLockout, .invalidResponse, .unavailable:
             connectionState = .unavailable
         }
-        lastError = rpcError.localizedDescription
-        helperLogger.error("daemon RPC failed: \(rpcError.localizedDescription, privacy: .public)")
+        recordFailure(rpcError, during: .status)
+        let code = rpcError.diagnosticCode
+        let description = rpcError.diagnosticDescription
+        helperLogger.error(
+            "daemon RPC failed (\(code, privacy: .public)): \(description, privacy: .public)"
+        )
     }
 
     // MARK: - Login item
@@ -322,10 +334,10 @@ final class PrivilegedHelperManager {
         do {
             try loginItemService.register()
             loginItemStatus = loginItemService.status
-            lastError = nil
+            clearError()
             helperLogger.info("login item registered")
         } catch {
-            lastError = error.localizedDescription
+            recordFailure(error, during: .loginItem)
             helperLogger.error(
                 "login item register failed: \(error.localizedDescription, privacy: .public)"
             )
@@ -348,10 +360,10 @@ extension PrivilegedHelperManager {
         do {
             try loginItemService.unregister()
             loginItemStatus = .notRegistered
-            lastError = nil
+            clearError()
             helperLogger.info("login item unregistered")
         } catch {
-            lastError = error.localizedDescription
+            recordFailure(error, during: .loginItem)
             helperLogger.error(
                 "login item unregister failed: \(error.localizedDescription, privacy: .public)"
             )
@@ -371,26 +383,9 @@ extension PrivilegedHelperManager {
     }
 
     #if DEBUG
-        func seedDemoStatus(
-            daemon: SMAppService.Status = .notRegistered,
-            login: SMAppService.Status = .notRegistered,
-            connection: ConnectionState = .unavailable
-        ) {
-            daemonStatus = daemon
+        func seedLoginStatus(_ login: SMAppService.Status) {
             hasReadDaemonStatus = true
             loginItemStatus = login
-            connectionState = connection
-            lastError = connection == .ready ? nil : "Background protection is not connected."
-        }
-
-        func seedDemoUnavailableError() {
-            daemonStatus = .notRegistered
-            connectionState = .unavailable
-            lastError = PrivilegedDaemonRPCError.unavailable.localizedDescription
-        }
-
-        func seedConnectionStateForTesting(_ state: ConnectionState) {
-            connectionState = state
         }
     #endif
 }

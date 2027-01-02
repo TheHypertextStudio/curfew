@@ -11,15 +11,35 @@ enum PrivilegedDaemonRPCError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .activeLockout:
-            "The privileged helper cannot be removed while a lockout is active."
+            "The Curfew helper can't be removed while this Mac is locked."
         case .invalidResponse:
-            "The privileged helper returned an invalid response."
+            "The Curfew helper returned an unexpected reply. Quit and reopen Curfew, or check Protection in Settings."
         case .stale:
-            "The privileged helper heartbeat is stale. Relaunch Curfew before enforcement."
+            "The Curfew helper stopped answering. Quit and reopen Curfew before locking this Mac."
         case .unauthorized:
-            "The privileged helper rejected this build's code signature."
+            "The Curfew helper couldn't verify Curfew. Reinstall Curfew from the official website."
         case .unavailable:
-            "The privileged helper is unavailable. Install or approve it in System Settings."
+            "The Curfew helper isn't connected. Open Protection in Settings to check it."
+        }
+    }
+
+    var diagnosticCode: String {
+        switch self {
+        case .activeLockout: "daemon_active_lockout"
+        case .invalidResponse: "daemon_invalid_response"
+        case .stale: "daemon_stale"
+        case .unauthorized: "daemon_unauthorized"
+        case .unavailable: "daemon_unavailable"
+        }
+    }
+
+    var diagnosticDescription: String {
+        switch self {
+        case .activeLockout: "Daemon refused removal while a lockout is active."
+        case .invalidResponse: "Daemon returned an invalid response payload."
+        case .stale: "Daemon heartbeat timed out."
+        case .unauthorized: "Daemon rejected the caller code signature."
+        case .unavailable: "Daemon XPC endpoint is unreachable."
         }
     }
 }

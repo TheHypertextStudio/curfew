@@ -16,7 +16,7 @@ enum PrivilegedHelperRepairRunner {
             try await verifyRepairedConnection(manager: manager, contextIsCurrent: { true })
         } catch {
             manager.connectionState = .unavailable
-            manager.lastError = error.localizedDescription
+            manager.recordFailure(error, during: .install)
         }
     }
 
@@ -30,7 +30,7 @@ enum PrivilegedHelperRepairRunner {
         guard !manager.repairInProgress, !manager.installationInProgress else { return }
         manager.repairInProgress = true
         defer { manager.repairInProgress = false }
-        manager.lastError = nil
+        manager.clearError()
         let admit: DaemonRegistrationRepair.Step = {
             do {
                 let status = try await manager.daemonRPC.status()
@@ -75,7 +75,7 @@ enum PrivilegedHelperRepairRunner {
         } catch {
             manager.refreshStatus()
             manager.connectionState = .unavailable
-            manager.lastError = error.localizedDescription
+            manager.recordFailure(error, during: .reconnect)
         }
     }
 
@@ -126,7 +126,7 @@ enum PrivilegedHelperRepairRunner {
                 // `.unavailable` with no registration reads as "never installed"
                 // and would hide that protection was lost.
                 manager.connectionState = .registrationFailed
-                manager.lastError = error.localizedDescription
+                manager.recordFailure(error, during: .install)
             }
         }
         return removalStarted
@@ -166,7 +166,7 @@ enum PrivilegedHelperRepairRunner {
 
     static func prepareForFullUninstall(manager: PrivilegedHelperManager) async -> Bool {
         guard !manager.repairInProgress else { return false }
-        manager.lastError = nil
+        manager.clearError()
         manager.refreshStatus()
         if manager.daemonStatus == .enabled {
             await manager.uninstallDaemon()
@@ -178,7 +178,7 @@ enum PrivilegedHelperRepairRunner {
                 try manager.daemonService.unregister()
                 manager.setDaemonStatusForMaintenance(.notRegistered)
             } catch {
-                manager.lastError = error.localizedDescription
+                manager.recordFailure(error, during: .remove)
                 manager.connectionState = .registrationFailed
                 return false
             }
@@ -192,12 +192,16 @@ enum PrivilegedHelperRepairRunner {
 
     static func unregisterForUninstall(manager: PrivilegedHelperManager) -> [String] {
         var failures: [String] = []
+        var firstFailure: (error: Error, operation: PrivilegedHelperManager.Operation)?
         if manager.daemonService.status != .notRegistered,
            manager.daemonService.status != .notFound {
             do {
                 try manager.daemonService.unregister()
             } catch {
                 failures.append("Privileged daemon: \(error.localizedDescription)")
+                if firstFailure == nil {
+                    firstFailure = (error, .remove)
+                }
             }
         }
         if manager.loginItemService.status != .notRegistered,
@@ -206,10 +210,21 @@ enum PrivilegedHelperRepairRunner {
                 try manager.loginItemService.unregister()
             } catch {
                 failures.append("Login item: \(error.localizedDescription)")
+                if firstFailure == nil {
+                    firstFailure = (error, .loginItem)
+                }
             }
         }
         manager.refreshStatus()
-        manager.lastError = failures.first
+        if let firstFailure {
+            manager.recordFailure(
+                firstFailure.error,
+                during: firstFailure.operation,
+                diagnosticMessage: failures.first
+            )
+        } else {
+            manager.clearError()
+        }
         return failures
     }
 }

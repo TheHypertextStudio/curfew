@@ -82,7 +82,7 @@ struct SettingsUninstallPanel: View {
             localized: "Curfew couldn’t be uninstalled.",
             comment: "Uninstall error alert title."
         )
-        alert.informativeText = model.privilegedHelperManager.lastError
+        alert.informativeText = model.privilegedHelperManager.lastUserError
             ?? String(
                 localized: "The Curfew helper has to be removed before Curfew can delete its saved data.",
                 comment: "Uninstall error alert body."

@@ -210,7 +210,7 @@ struct SettingsCurfewHelperPanel: View {
                         title: "Remove the Curfew helper",
                         detail: isLocked
                             ? "The helper can't be removed while this Mac is locked."
-                            : helper.lastError ?? "Your schedule and history stay saved.",
+                            : helper.removalError ?? "Your schedule and history stay saved.",
                         actionTitle: "Remove…",
                         identifier: "background-protection-remove"
                     ) {

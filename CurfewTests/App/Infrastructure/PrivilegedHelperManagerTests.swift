@@ -116,6 +116,9 @@ struct PrivilegedHelperManagerTests {
 
         #expect(manager.daemonStatus == SMAppService.Status.notRegistered)
         #expect(manager.lastError == StubServiceError.registerFailed.localizedDescription)
+        #expect(manager.lastUserError != StubServiceError.registerFailed.localizedDescription)
+        #expect(manager.lastUserError?.contains("Curfew helper") == true)
+        #expect(manager.removalError == nil)
         #expect(manager.connectionState == .registrationFailed)
     }
 
@@ -288,6 +291,29 @@ struct PrivilegedHelperManagerTests {
 }
 
 extension PrivilegedHelperManagerTests {
+    @Test("removalError is populated only when removing the helper fails")
+    func removalErrorScopedToRemoval() async {
+        let manager = PrivilegedHelperManager(
+            daemonService: StubAppService(
+                status: .enabled,
+                unregisterResult: .failure(StubServiceError.unregisterFailed)
+            ),
+            loginItemService: StubAppService(status: .notRegistered),
+            daemonRPC: StubDaemonRPC(
+                statusResult: .failure(PrivilegedDaemonRPCError.unavailable)
+            )
+        )
+
+        _ = await manager.reconcileDaemonStatus()
+        #expect(manager.lastUserError == PrivilegedDaemonRPCError.unavailable.localizedDescription)
+        #expect(manager.removalError == nil)
+
+        await manager.uninstallDaemon()
+        #expect(manager.removalError != nil)
+        #expect(manager.removalError != StubServiceError.unregisterFailed.localizedDescription)
+        #expect(manager.removalError?.contains("Curfew helper") == true)
+    }
+
     @Test("A fresh daemon file cannot make a rejected authenticated connection ready")
     func remoteReadinessRequiresAuthenticatedConnection() throws {
         let now = Date()
