@@ -12,6 +12,7 @@ import SwiftUI
 struct SunriseSettingsView: View {
     @Environment(CurfewAppModel.self) private var model
     @State private var shortcuts: [SunriseShortcut]?
+    @State private var planGatePlugins: [SunrisePlanGateManifest] = []
 
     var body: some View {
         Group {
@@ -22,6 +23,12 @@ struct SunriseSettingsView: View {
         }
         .task {
             shortcuts = await model.sunriseRuntime.shortcutRunner.list()
+            planGatePlugins = model.discoverSunrisePlanGatePlugins()
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+        ) { _ in
+            planGatePlugins = model.discoverSunrisePlanGatePlugins()
         }
     }
 
@@ -58,12 +65,24 @@ struct SunriseSettingsView: View {
                 SunriseQuestionRow(step: step)
             }
             .onMove { model.moveSunriseSteps(fromOffsets: $0, toOffset: $1) }
-            if !model.sunriseSteps.contains(where: { $0.kind == .dailyPlan }) {
+            if model.sunriseSteps.contains(where: { $0.kind == .dailyPlan }) {
+                LabeledContent {
+                    Button("Open Plugins Folder") {
+                        model.openSunrisePluginsFolder()
+                    }
+                    .accessibilityIdentifier("sunrise-open-plugins-folder")
+                } label: {
+                    Text("Plan source")
+                    Text(planPluginsSummary)
+                }
+                .accessibilityIdentifier("sunrise-plan-plugins")
+            } else {
                 Toggle("Hold until today's plan is ready", isOn: Binding(
                     get: { false },
                     set: { enabled in
                         if enabled {
                             model.setSunriseStep(.dailyPlan, shown: true)
+                            planGatePlugins = model.discoverSunrisePlanGatePlugins()
                         }
                     }
                 ))
@@ -207,6 +226,13 @@ struct SunriseSettingsView: View {
               !listed.contains(where: { $0.identifier == picked.identifier })
         else { return listed }
         return [picked] + listed
+    }
+
+    private var planPluginsSummary: String {
+        if planGatePlugins.isEmpty {
+            return "No daily plan plugins in Curfew's Plugins folder."
+        }
+        return planGatePlugins.map(\.name).joined(separator: ", ")
     }
 
     private var shortcutSelection: Binding<String?> {

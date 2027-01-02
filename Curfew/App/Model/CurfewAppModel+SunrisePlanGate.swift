@@ -1,3 +1,4 @@
+import AppKit
 import CurfewKit
 import Foundation
 
@@ -7,6 +8,27 @@ import Foundation
 extension CurfewAppModel {
     func acknowledgePlanGateFallback() {
         sunriseRuntime.planGateFallbackAcknowledged = true
+    }
+
+    func activeSunrisePluginsDirectory() -> URL {
+        if let pluginProvider = sunriseRuntime.planGateProvider as? SunrisePlanGatePluginProvider {
+            return pluginProvider.directory
+        }
+        return sunriseRuntime.planGatePluginsDirectory
+    }
+
+    func discoverSunrisePlanGatePlugins() -> [SunrisePlanGateManifest] {
+        SunrisePlanGateManifest.discover(in: activeSunrisePluginsDirectory())
+    }
+
+    func openSunrisePluginsFolder() {
+        let directory = activeSunrisePluginsDirectory()
+        try? FileManager.default.createDirectory(
+            at: directory,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700]
+        )
+        NSWorkspace.shared.open(directory)
     }
 
     func refreshSunrisePlanGate() async {
