@@ -68,6 +68,8 @@ struct CurfewWidgetPresentation: Equatable {
     let skyMood: CurfewWidgetSkyMood
     /// Instant this entry represents, used for tonight's real moon phase.
     let date: Date
+    /// Resolved voice pack shaping the headline and status line.
+    let voice: CurfewWidgetVoice
 
     /// Shows the compact "More time" action only on Medium widgets during an
     /// active (non-paused) warning window.
@@ -88,6 +90,8 @@ struct CurfewWidgetPresentation: Equatable {
         countdownRange: Range<Date>? = nil,
         isCountdownPaused: Bool = false,
         palette: RestAppearancePreferences.Palette = .sundown,
+        voice: CurfewWidgetVoice = .standard,
+        customLockedHeadline: String? = nil,
         date: Date = Date(),
         locale: Locale = .autoupdatingCurrent,
         timeFormatter: ((Date) -> String)? = nil
@@ -96,6 +100,7 @@ struct CurfewWidgetPresentation: Equatable {
         self.phase = phase
         self.isPaused = isCountdownPaused
         self.palette = palette
+        self.voice = voice
         self.date = date
 
         let formatTime: (Date) -> String = timeFormatter ?? {
@@ -109,6 +114,8 @@ struct CurfewWidgetPresentation: Equatable {
             dayMinutes: dayMinutes,
             countdownRange: countdownRange,
             isCountdownPaused: isCountdownPaused,
+            voice: voice,
+            customLockedHeadline: customLockedHeadline,
             locale: locale
         ))
         self.headline = resolved.headline
@@ -131,6 +138,8 @@ struct CurfewWidgetPresentation: Equatable {
         let dayMinutes: Int
         let countdownRange: Range<Date>?
         let isCountdownPaused: Bool
+        let voice: CurfewWidgetVoice
+        let customLockedHeadline: String?
         let locale: Locale
     }
 
@@ -156,16 +165,11 @@ struct CurfewWidgetPresentation: Equatable {
     private static func resolveActive(_ input: Input) -> Resolved {
         let locale = input.locale
         let minutes = max(0, input.minutesRemaining)
-        let line = input.formattedLock.map {
-            CurfewWidgetStrings.string(
-                "until curfew at \($0)",
-                locale: locale,
-                comment: "Widget status line naming today's curfew time."
-            )
-        } ?? CurfewWidgetStrings.string(
-            "until curfew",
-            locale: locale,
-            comment: "Widget status line when curfew clock time is unavailable."
+        let line = CurfewWidgetVoiceCopy.activeLine(
+            voice: input.voice,
+            isWarning: input.phase == .warning,
+            formattedLock: input.formattedLock,
+            locale: locale
         )
         let candidate = input.isCountdownPaused ? nil : input.countdownRange
         let liveRange = candidate.flatMap {
@@ -189,19 +193,18 @@ struct CurfewWidgetPresentation: Equatable {
 
     private static func resolveLocked(_ input: Input) -> Resolved {
         let locale = input.locale
-        let line = input.formattedUnlock.map {
-            CurfewWidgetStrings.string(
-                "Unlocks at \($0)",
-                locale: locale,
-                comment: "Widget status line naming morning unlock time."
-            )
-        } ?? VoicePack.standard.menuLocked
+        let line = CurfewWidgetVoiceCopy.lockedLine(
+            voice: input.voice,
+            formattedUnlock: input.formattedUnlock,
+            locale: locale
+        )
+        let headline = CurfewWidgetVoiceCopy.lockedHeadline(
+            voice: input.voice,
+            customHeadline: input.customLockedHeadline,
+            locale: locale
+        )
         return Resolved(
-            headline: CurfewWidgetStrings.string(
-                "Still up, are we?",
-                locale: locale,
-                comment: "Widget headline while the Mac is locked."
-            ),
+            headline: headline,
             headlineIsCountdown: false,
             line: line,
             sunHeight: nil,
@@ -217,28 +220,18 @@ struct CurfewWidgetPresentation: Equatable {
 
     private static func resolveReleased(_ input: Input) -> Resolved {
         let locale = input.locale
-        let line = input.formattedUnlock.map {
-            CurfewWidgetStrings.string(
-                "Until \($0)",
-                locale: locale,
-                comment: "Widget status line naming when a release ends."
-            )
-        } ?? CurfewWidgetStrings.string(
-            "No curfew tonight.",
-            locale: locale,
-            comment: "Widget status line when released with no curfew tonight."
+        let copy = CurfewWidgetVoiceCopy.releasedCopy(
+            voice: input.voice,
+            formattedUnlock: input.formattedUnlock,
+            locale: locale
         )
         return Resolved(
-            headline: CurfewWidgetStrings.string(
-                "Unlocked",
-                locale: locale,
-                comment: "Widget headline while released past curfew."
-            ),
+            headline: copy.headline,
             headlineIsCountdown: false,
-            line: line,
+            line: copy.line,
             sunHeight: 1,
             accessibilityLabel: CurfewWidgetStrings.string(
-                "Unlocked. \(line).",
+                "Unlocked. \(copy.line).",
                 locale: locale,
                 comment: "Widget VoiceOver announcement while released."
             ),
@@ -248,10 +241,11 @@ struct CurfewWidgetPresentation: Equatable {
     }
 
     private static func resolveDayOff(_ input: Input) -> Resolved {
-        Resolved(
-            headline: CopyDeck.Phase.dayOff,
+        let copy = CurfewWidgetVoiceCopy.dayOffCopy(voice: input.voice, locale: input.locale)
+        return Resolved(
+            headline: copy.headline,
             headlineIsCountdown: false,
-            line: VoicePack.standard.noCurfewToday,
+            line: copy.line,
             sunHeight: 1,
             accessibilityLabel: CurfewWidgetStrings.string(
                 "Day off. No curfew today.",

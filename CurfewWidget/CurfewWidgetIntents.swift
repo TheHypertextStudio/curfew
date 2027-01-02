@@ -49,14 +49,46 @@ enum CurfewWidgetPaletteOption: String, AppEnum, Sendable {
     }
 }
 
+/// Per-widget voice override exposed in Edit Widget.
+enum CurfewWidgetVoiceOption: String, AppEnum, Sendable {
+    case matchApp
+    case standard
+    case gentle
+    case playful
+    case minimal
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Voice"
+
+    static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+        .matchApp: "Match app",
+        .standard: "Standard",
+        .gentle: "Gentle",
+        .playful: "Playful",
+        .minimal: "Minimal"
+    ]
+
+    var choice: CurfewWidgetVoiceChoice {
+        switch self {
+        case .matchApp: .matchApp
+        case .standard: .standard
+        case .gentle: .gentle
+        case .playful: .playful
+        case .minimal: .minimal
+        }
+    }
+}
+
 /// Configuration intent allowing each desktop widget to mirror the app's sky
-/// palette or pin its own palette.
+/// palette and voice pack or pin its own choices.
 struct CurfewWidgetConfigurationIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Curfew"
-    static let description = IntentDescription("Choose the sky palette for this Curfew widget.")
+    static let description = IntentDescription("Choose the sky palette and voice for this widget.")
 
     @Parameter(title: "Sky Palette", default: .matchApp)
     var palette: CurfewWidgetPaletteOption
+
+    @Parameter(title: "Voice", default: .matchApp)
+    var voice: CurfewWidgetVoiceOption
 }
 
 /// Sandbox-safe action for the Medium warning pill and Control Center button.

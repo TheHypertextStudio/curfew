@@ -34,13 +34,24 @@
         }
       }
     },
-    "Choose the sky palette for this Curfew widget.": {
+    "Back at %@": {
+      "comment": "Warm widget status line naming morning unlock time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back at %@"
+          }
+        }
+      }
+    },
+    "Choose the sky palette and voice for this widget.": {
       "comment": "Widget configuration intent description.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose the sky palette for this Curfew widget."
+            "value": "Choose the sky palette and voice for this widget."
           }
         }
       }
@@ -89,6 +100,17 @@
         }
       }
     },
+    "Easy day": {
+      "comment": "Gentle widget headline on a day off.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Easy day"
+          }
+        }
+      }
+    },
     "Eclipse": {
       "comment": "Widget palette option name.",
       "localizations": {
@@ -107,6 +129,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forest"
+          }
+        }
+      }
+    },
+    "Gentle": {
+      "comment": "Widget voice option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gentle"
           }
         }
       }
@@ -144,6 +177,17 @@
         }
       }
     },
+    "Minimal": {
+      "comment": "Widget voice option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimal"
+          }
+        }
+      }
+    },
     "More Time": {
       "comment": "Control Center display name and button label for requesting more time.",
       "localizations": {
@@ -177,6 +221,61 @@
         }
       }
     },
+    "Nothing scheduled today.": {
+      "comment": "Gentle widget status line on a day off.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing scheduled today."
+          }
+        }
+      }
+    },
+    "Off": {
+      "comment": "Minimal widget headline on a day off.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        }
+      }
+    },
+    "Off duty": {
+      "comment": "Playful widget headline on a day off.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off duty"
+          }
+        }
+      }
+    },
+    "One more": {
+      "comment": "Playful widget headline while released past curfew.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One more"
+          }
+        }
+      }
+    },
+    "Open": {
+      "comment": "Minimal widget headline while released past curfew.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        }
+      }
+    },
     "Open Curfew": {
       "comment": "App Intent title for the Control Center control.",
       "localizations": {
@@ -184,6 +283,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Curfew"
+          }
+        }
+      }
+    },
+    "Open until %@": {
+      "comment": "Gentle widget status line naming when a release ends.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open until %@"
           }
         }
       }
@@ -210,6 +320,17 @@
         }
       }
     },
+    "Playful": {
+      "comment": "Widget voice option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playful"
+          }
+        }
+      }
+    },
     "Polar": {
       "comment": "Widget palette option name.",
       "localizations": {
@@ -221,6 +342,28 @@
         }
       }
     },
+    "Rest well": {
+      "comment": "Gentle widget headline while locked.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest well"
+          }
+        }
+      }
+    },
+    "Save it · %@": {
+      "comment": "Playful warning status line naming today's curfew time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save it · %@"
+          }
+        }
+      }
+    },
     "Sky Palette": {
       "comment": "Edit Widget configuration parameter title.",
       "localizations": {
@@ -228,6 +371,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sky Palette"
+          }
+        }
+      }
+    },
+    "Standard": {
+      "comment": "Widget voice option name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
           }
         }
       }
@@ -250,6 +404,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sundown"
+          }
+        }
+      }
+    },
+    "Take care": {
+      "comment": "Gentle widget headline while released past curfew.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take care"
           }
         }
       }
@@ -316,6 +481,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Until %@"
+          }
+        }
+      }
+    },
+    "Until %@ sharp.": {
+      "comment": "Playful widget status line naming when a release ends.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until %@ sharp."
+          }
+        }
+      }
+    },
+    "Voice": {
+      "comment": "Edit Widget configuration parameter title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice"
+          }
+        }
+      }
+    },
+    "Wind down by %@": {
+      "comment": "Gentle warning status line naming today's curfew time.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wind down by %@"
           }
         }
       }
