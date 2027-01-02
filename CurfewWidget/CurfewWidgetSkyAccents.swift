@@ -69,31 +69,31 @@ struct CurfewWidgetSkyAccents: View {
         Canvas { context, canvasSize in
             let horizonLimit = canvasSize.height * (1 - HorizonGeometry.horizon)
             var ribbon = Path()
-            let baseline = horizonLimit * 0.34
-            ribbon.move(to: CGPoint(x: -10, y: baseline + 10))
+            let baseline = horizonLimit * 0.32
+            ribbon.move(to: CGPoint(x: canvasSize.width * 0.22, y: baseline + 10))
             ribbon.addCurve(
-                to: CGPoint(x: canvasSize.width + 10, y: baseline - 8),
-                control1: CGPoint(x: canvasSize.width * 0.30, y: baseline - 24),
-                control2: CGPoint(x: canvasSize.width * 0.68, y: baseline + 22)
+                to: CGPoint(x: canvasSize.width + 10, y: baseline - 10),
+                control1: CGPoint(x: canvasSize.width * 0.46, y: baseline - 22),
+                control2: CGPoint(x: canvasSize.width * 0.74, y: baseline + 18)
             )
             let gradient = GraphicsContext.Shading.linearGradient(
                 Gradient(colors: [
-                    Color(red: 0.14, green: 0.88, blue: 0.62).opacity(0.08),
-                    Color(red: 0.16, green: 0.90, blue: 0.62).opacity(0.56),
+                    Color(red: 0.14, green: 0.88, blue: 0.62).opacity(0.0),
+                    Color(red: 0.16, green: 0.90, blue: 0.62).opacity(0.52),
                     Color(red: 0.56, green: 0.34, blue: 0.90).opacity(0.46),
-                    Color(red: 0.16, green: 0.84, blue: 0.68).opacity(0.24)
+                    Color(red: 0.16, green: 0.84, blue: 0.68).opacity(0.26)
                 ]),
-                startPoint: CGPoint(x: 0, y: 0),
-                endPoint: CGPoint(x: canvasSize.width, y: horizonLimit * 0.65)
+                startPoint: CGPoint(x: canvasSize.width * 0.22, y: 0),
+                endPoint: CGPoint(x: canvasSize.width, y: horizonLimit * 0.62)
             )
             context.drawLayer { layer in
-                layer.addFilter(.blur(radius: 11))
-                layer.stroke(ribbon, with: gradient, lineWidth: max(18, canvasSize.height * 0.16))
+                layer.addFilter(.blur(radius: 10))
+                layer.stroke(ribbon, with: gradient, lineWidth: max(16, canvasSize.height * 0.15))
             }
         }
         .mask(
             LinearGradient(
-                colors: [.white, .white.opacity(0.5), .clear],
+                colors: [.white, .white.opacity(0.45), .clear],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -109,30 +109,36 @@ struct CurfewWidgetSkyAccents: View {
 
     private var fireflies: some View {
         let spots = [
-            FireflySpot(unitX: 0.54, unitY: 0.28, radius: 2.2),
-            FireflySpot(unitX: 0.62, unitY: 0.50, radius: 1.8),
-            FireflySpot(unitX: 0.74, unitY: 0.22, radius: 2.0),
-            FireflySpot(unitX: 0.84, unitY: 0.44, radius: 1.6),
-            FireflySpot(unitX: 0.58, unitY: 0.16, radius: 1.5),
-            FireflySpot(unitX: 0.70, unitY: 0.38, radius: 2.1)
+            FireflySpot(unitX: 0.60, unitY: 0.26, radius: 1.4),
+            FireflySpot(unitX: 0.68, unitY: 0.48, radius: 1.2),
+            FireflySpot(unitX: 0.76, unitY: 0.20, radius: 1.5),
+            FireflySpot(unitX: 0.86, unitY: 0.42, radius: 1.2),
+            FireflySpot(unitX: 0.66, unitY: 0.16, radius: 1.1),
+            FireflySpot(unitX: 0.79, unitY: 0.36, radius: 1.3),
+            FireflySpot(unitX: 0.90, unitY: 0.24, radius: 1.1)
         ]
         return ZStack {
             ForEach(Array(spots.enumerated()), id: \.offset) { _, spot in
-                let glow = spot.radius * 5.0
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                Color(red: 0.96, green: 0.91, blue: 0.55).opacity(0.92),
-                                Color(red: 0.96, green: 0.91, blue: 0.55).opacity(0)
-                            ],
-                            center: .center,
-                            startRadius: 0,
-                            endRadius: glow * 0.5
+                let glow = spot.radius * 6.0
+                ZStack {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(red: 0.98, green: 0.93, blue: 0.58).opacity(0.75),
+                                    Color(red: 0.96, green: 0.91, blue: 0.55).opacity(0)
+                                ],
+                                center: .center,
+                                startRadius: 0,
+                                endRadius: glow * 0.5
+                            )
                         )
-                    )
-                    .frame(width: glow, height: glow)
-                    .position(x: size.width * spot.unitX, y: size.height * spot.unitY)
+                        .frame(width: glow, height: glow)
+                    Circle()
+                        .fill(Color(red: 1.0, green: 0.96, blue: 0.76))
+                        .frame(width: spot.radius * 1.6, height: spot.radius * 1.6)
+                }
+                .position(x: size.width * spot.unitX, y: size.height * spot.unitY)
             }
         }
     }

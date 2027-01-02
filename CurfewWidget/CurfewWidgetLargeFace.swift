@@ -93,6 +93,18 @@ struct CurfewWidgetLargeFace<MoreTimeAction: View>: View {
         }
     }
 
+    private var headingFont: Font {
+        .system(
+            size: 13,
+            weight: faceStyle == .broadsheet ? .medium : .semibold,
+            design: faceStyle == .broadsheet ? .serif : .default
+        )
+    }
+
+    private var summaryFont: Font {
+        .system(size: 11.5, weight: .medium, design: faceStyle == .broadsheet ? .serif : .default)
+    }
+
     private func rhythmPanel(summary: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
@@ -102,11 +114,11 @@ struct CurfewWidgetLargeFace<MoreTimeAction: View>: View {
                         comment: "Large widget section heading above the seven-day bar chart."
                     )
                 )
-                .font(.system(size: 13, weight: .semibold))
+                .font(headingFont)
                 .foregroundStyle(primaryInk)
                 Spacer()
                 Text(summary)
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(summaryFont)
                     .monospacedDigit()
                     .foregroundStyle(mutedInk)
                     .lineLimit(1)
@@ -124,22 +136,36 @@ struct CurfewWidgetLargeFace<MoreTimeAction: View>: View {
     private func dayColumn(_ day: WidgetDayRhythm) -> some View {
         let color = barColor(for: day.outcome)
         let barHeight = max(8, 86 * day.fillRatio)
+        let isQuietDay = day.outcome == .upcoming || day.outcome == .dayOff
         let trackFill = usesLightPaper
-            ? Color.black.opacity(0.06)
-            : Color.white.opacity(isFullColor ? 0.08 : 0.10)
+            ? Color.black.opacity(0.05)
+            : Color.white.opacity(isFullColor ? 0.06 : 0.08)
+        let trackStroke = usesLightPaper
+            ? Color.black.opacity(0.08)
+            : Color.white.opacity(isFullColor ? 0.10 : 0.14)
         return VStack(spacing: 5) {
             Image(systemName: symbolName(for: day.outcome))
                 .font(.system(size: 9.5, weight: .semibold))
-                .foregroundStyle(day.outcome == .upcoming ? mutedInk.opacity(0.45) : color)
+                .foregroundStyle(isQuietDay ? mutedInk.opacity(0.45) : color)
                 .frame(height: 11)
             ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(trackFill)
-                    .frame(height: 86)
-                if day.outcome != .upcoming {
+                if isQuietDay {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .strokeBorder(trackStroke, lineWidth: 0.75)
+                        .frame(height: 86)
+                    if day.outcome == .dayOff {
+                        Circle()
+                            .fill(mutedInk.opacity(0.36))
+                            .frame(width: 6, height: 6)
+                            .padding(.bottom, 6)
+                    }
+                } else {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(trackFill)
+                        .frame(height: 86)
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill(color.opacity(day.outcome == .dayOff ? 0.35 : 0.92))
-                        .frame(height: day.outcome == .dayOff ? 8 : barHeight)
+                        .fill(color.opacity(0.90))
+                        .frame(height: barHeight)
                         .padding(2)
                 }
             }
@@ -148,24 +174,52 @@ struct CurfewWidgetLargeFace<MoreTimeAction: View>: View {
                 .foregroundStyle(day.outcome == .today ? primaryInk : mutedInk)
                 .lineLimit(1)
             Text(day.endLabel ?? "—")
-                .font(.system(size: 9.5, weight: .medium))
+                .font(.system(size: 9, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(mutedInk)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity)
     }
 
     private func barColor(for outcome: WidgetDayRhythm.Outcome) -> Color {
         if !isFullColor { return .primary }
+        if faceStyle == .studio || faceStyle == .broadsheet {
+            return paperBarColor(for: outcome)
+        }
         return switch outcome {
-        case .respected: Color(red: 0.24, green: 0.72, blue: 0.48)
-        case .extended: Color(red: 0.96, green: 0.65, blue: 0.16)
-        case .overridden: Color(red: 0.90, green: 0.34, blue: 0.32)
-        case .today: Color(red: 0.42, green: 0.66, blue: 0.98)
-        case .dayOff: Color.gray.opacity(0.75)
-        case .upcoming: Color.gray.opacity(0.35)
+        case .respected: AtmospherePalette.warmWhite.opacity(0.76)
+        case .extended: Color(red: 0.93, green: 0.67, blue: 0.37)
+        case .overridden: Color(red: 0.85, green: 0.44, blue: 0.36)
+        case .today: AtmospherePalette.warmWhite.opacity(0.94)
+        case .dayOff: AtmospherePalette.warmWhite.opacity(0.32)
+        case .upcoming: AtmospherePalette.warmWhite.opacity(0.20)
+        }
+    }
+
+    private func paperBarColor(for outcome: WidgetDayRhythm.Outcome) -> Color {
+        usesLightPaper ? lightPaperBarColor(for: outcome) : darkPaperBarColor(for: outcome)
+    }
+
+    private func lightPaperBarColor(for outcome: WidgetDayRhythm.Outcome) -> Color {
+        switch outcome {
+        case .respected: Color(red: 0.365, green: 0.478, blue: 0.373)
+        case .extended: Color(red: 0.608, green: 0.408, blue: 0.165)
+        case .overridden: Color(red: 0.608, green: 0.310, blue: 0.188)
+        case .today: Color(red: 0.290, green: 0.255, blue: 0.227)
+        case .dayOff: mutedInk.opacity(0.45)
+        case .upcoming: mutedInk.opacity(0.28)
+        }
+    }
+
+    private func darkPaperBarColor(for outcome: WidgetDayRhythm.Outcome) -> Color {
+        switch outcome {
+        case .respected: Color(red: 0.565, green: 0.706, blue: 0.573)
+        case .extended: Color(red: 0.878, green: 0.663, blue: 0.365)
+        case .overridden: Color(red: 0.800, green: 0.545, blue: 0.408)
+        case .today: Color(red: 0.855, green: 0.816, blue: 0.784)
+        case .dayOff: mutedInk.opacity(0.45)
+        case .upcoming: mutedInk.opacity(0.28)
         }
     }
 

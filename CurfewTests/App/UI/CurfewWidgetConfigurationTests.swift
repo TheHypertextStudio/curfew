@@ -136,6 +136,29 @@ struct CurfewWidgetConfigurationTests {
         #expect(dayOff.dayProgress == 0)
     }
 
+    @Test("Orbital night moon stays arched aloft across the night window")
+    func orbitalNightProgress() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let lock = now.addingTimeInterval(-3600)
+        let unlock = now.addingTimeInterval(3600)
+        let missingLock = CurfewWidgetPresentation(
+            phase: "locked", minutesRemaining: 0, lockDate: nil, unlockDate: now, date: now
+        )
+        #expect(missingLock.nightProgress == 0.5)
+        let midnight = CurfewWidgetPresentation(
+            phase: "locked", minutesRemaining: 0, lockDate: lock, unlockDate: unlock, date: now
+        )
+        #expect(abs(midnight.nightProgress - 0.5) < 0.001)
+        let earlyLock = CurfewWidgetPresentation(
+            phase: "locked", minutesRemaining: 0, lockDate: now, unlockDate: unlock, date: now
+        )
+        #expect(earlyLock.nightProgress == 0.18)
+        let lateLock = CurfewWidgetPresentation(
+            phase: "locked", minutesRemaining: 0, lockDate: lock, unlockDate: now, date: now
+        )
+        #expect(lateLock.nightProgress == 0.82)
+    }
+
     private struct PhaseLabelCase {
         let phase: String
         let paused: Bool
