@@ -584,6 +584,17 @@
         }
       }
     },
+    "This week's rhythm": {
+      "comment": "Large widget section heading above the seven-day bar chart.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week's rhythm"
+          }
+        }
+      }
+    },
     "Time left until curfew.": {
       "comment": "Widget gallery description.",
       "localizations": {

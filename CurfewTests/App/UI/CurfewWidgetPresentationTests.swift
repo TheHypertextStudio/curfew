@@ -253,3 +253,59 @@ struct CurfewWidgetPresentationTests {
         }
     }
 }
+
+/// Separate suite testing the Large widget's seven-day rhythm mapping and summary copy.
+struct CurfewWidgetWeekRhythmTests {
+    @Test("Week rhythm builder maps seven days into calm outcomes and summary copy")
+    func weekRhythmBuilderSummary() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2 // Monday
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles") ?? .gmt
+        let wed = calendar.date(from: DateComponents(
+            year: 2026, month: 12, day: 9, hour: 15, minute: 0
+        )) ?? Date()
+        let mon = calendar.date(from: DateComponents(year: 2026, month: 12, day: 7)) ?? wed
+        let tue = calendar.date(from: DateComponents(year: 2026, month: 12, day: 8)) ?? wed
+        let schedule = WeeklySchedule(rules: Dictionary(
+            uniqueKeysWithValues: Weekday.allCases.map { day in
+                (day, DayRule(
+                    isDayOff: day == .saturday || day == .sunday,
+                    lockMinutes: 18 * 60,
+                    unlockMinutes: 7 * 60
+                ))
+            }
+        ))
+        let records = [
+            JournalDayRecord(
+                day: mon,
+                ending: DayEnding(
+                    cause: .calledItADay,
+                    stoppedAt: mon.addingTimeInterval(17 * 3600 + 55 * 60),
+                    scheduledCurfew: mon.addingTimeInterval(18 * 3600)
+                )
+            ),
+            JournalDayRecord(day: tue, extensionMinutes: 15)
+        ]
+        let rhythm = WidgetWeekRhythmBuilder.build(
+            now: wed,
+            records: records,
+            schedule: schedule,
+            todayProgress: 0.72,
+            calendar: calendar,
+            locale: Locale(identifier: "en_US")
+        )
+        #expect(rhythm.count == 7)
+        #expect(rhythm[0].outcome == .respected)
+        #expect(rhythm[1].outcome == .extended)
+        #expect(rhythm[2].outcome == .today)
+        #expect(rhythm[3].outcome == .upcoming)
+        #expect(rhythm[5].outcome == .dayOff)
+        #expect(rhythm[6].outcome == .dayOff)
+
+        let summary = WidgetDayRhythm.summaryLine(for: rhythm, locale: Locale(identifier: "en_US"))
+        #expect(summary == "1 of 2 evenings respected")
+        for banned in ["enforcement", "Warning", "T-", "streak", "lockout"] {
+            #expect(!summary.contains(banned))
+        }
+    }
+}

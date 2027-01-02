@@ -33,6 +33,8 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
     public var voice: RestAppearancePreferences.Voice
     /// Optional custom locked headline written by the user in Settings.
     public var customLockedHeadline: String?
+    /// Seven-day curfew rhythm displayed by the Large desktop widget.
+    public var weekRhythm: [WidgetDayRhythm]
 
     public init(
         phase: String,
@@ -46,7 +48,8 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         isCountdownPaused: Bool = false,
         palette: RestAppearancePreferences.Palette = .sundown,
         voice: RestAppearancePreferences.Voice = .standard,
-        customLockedHeadline: String? = nil
+        customLockedHeadline: String? = nil,
+        weekRhythm: [WidgetDayRhythm] = []
     ) {
         self.phase = phase
         self.minutesRemaining = minutesRemaining
@@ -60,6 +63,7 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         self.palette = palette
         self.voice = voice
         self.customLockedHeadline = customLockedHeadline
+        self.weekRhythm = weekRhythm
     }
 
     public init(from decoder: any Decoder) throws {
@@ -84,6 +88,9 @@ public struct WidgetEnforcementSnapshot: Codable, Equatable {
         self.customLockedHeadline = try container.decodeIfPresent(
             String.self, forKey: .customLockedHeadline
         )
+        self.weekRhythm = try container.decodeIfPresent(
+            [WidgetDayRhythm].self, forKey: .weekRhythm
+        ) ?? []
     }
 }
 

@@ -37,7 +37,7 @@ struct CurfewWidget: Widget {
                 comment: "Widget gallery description."
             )
         )
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }
 }

@@ -28,13 +28,16 @@ struct CurfewWidgetEntry: TimelineEntry {
     let customLockedHeadline: String?
     /// Visual face selected in Edit Widget.
     let face: CurfewWidgetFaceStyle
+    /// Seven-day curfew rhythm displayed by the Large desktop widget.
+    let weekRhythm: [WidgetDayRhythm]
 
     init(
         _ moment: CurfewWidgetMoment,
         palette: RestAppearancePreferences.Palette = .sundown,
         voice: CurfewWidgetVoice = .standard,
         customLockedHeadline: String? = nil,
-        face: CurfewWidgetFaceStyle = .horizon
+        face: CurfewWidgetFaceStyle = .horizon,
+        weekRhythm: [WidgetDayRhythm] = []
     ) {
         self.date = moment.date
         self.phase = moment.phase
@@ -48,17 +51,21 @@ struct CurfewWidgetEntry: TimelineEntry {
         self.voice = voice
         self.customLockedHeadline = customLockedHeadline
         self.face = face
+        self.weekRhythm = weekRhythm
     }
 
     static var placeholder: CurfewWidgetEntry {
         let now = Date()
-        return CurfewWidgetEntry(CurfewWidgetMoment(
-            date: now,
-            phase: "working",
-            minutesRemaining: 150,
-            lockDate: now.addingTimeInterval(150 * 60),
-            unlockDate: nil,
-            dayMinutes: CurfewWidgetPresentation.dayLengthMinutes
-        ))
+        return CurfewWidgetEntry(
+            CurfewWidgetMoment(
+                date: now,
+                phase: "working",
+                minutesRemaining: 150,
+                lockDate: now.addingTimeInterval(150 * 60),
+                unlockDate: nil,
+                dayMinutes: CurfewWidgetPresentation.dayLengthMinutes
+            ),
+            weekRhythm: WidgetDayRhythm.placeholderWeek
+        )
     }
 }

@@ -34,6 +34,20 @@ extension CurfewAppModel {
             && state.trigger == .hours
             && isUserIdle
             && overrideReleaseEnd == nil
+        let calendar = Calendar.autoupdatingCurrent
+        let weekStart = calendar.date(byAdding: .day, value: -7, to: currentTime) ?? currentTime
+        let records = journalDayRecords(in: weekStart ... currentTime, calendar: calendar)
+        let remaining = Double(max(0, state.minutesRemaining))
+        let todayProgress = state.phase == .locked
+            ? 1.0
+            : min(1, max(0, 1 - remaining / 480.0))
+        let weekRhythm = WidgetWeekRhythmBuilder.build(
+            now: currentTime,
+            records: records,
+            schedule: mirrored.schedule,
+            todayProgress: todayProgress,
+            calendar: calendar
+        )
         widgetMirror.publish(WidgetPublication(
             settings: mirrored,
             evaluation: state,
@@ -43,9 +57,10 @@ extension CurfewAppModel {
             palette: restAppearance.palette,
             voice: restAppearance.voice,
             customLockedHeadline: restAppearance.customLines[.lockedHeadline],
+            weekRhythm: weekRhythm,
             enforcementRunning: isEnforcementRunning,
             now: currentTime,
-            calendar: .autoupdatingCurrent
+            calendar: calendar
         ))
     }
 }

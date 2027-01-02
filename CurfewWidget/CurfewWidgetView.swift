@@ -37,23 +37,41 @@ struct CurfewWidgetView: View {
 
     var body: some View {
         let model = presentation
-        CurfewWidgetFace(
-            presentation: model,
-            size: isMedium ? .medium : .small,
-            faceStyle: entry.face,
-            isFullColor: isFullColor
-        ) {
-            Button(intent: WidgetRequestExtensionIntent()) {
-                CurfewMoreTimePillLabel(
+        Group {
+            if family == .systemLarge {
+                CurfewWidgetLargeFace(
+                    presentation: model,
+                    faceStyle: entry.face,
+                    weekRhythm: entry.weekRhythm,
                     isFullColor: isFullColor,
-                    usesLightPaper: usesLightPaper
-                )
+                    includesBackground: true
+                ) {
+                    moreTimeButton
+                }
+            } else {
+                CurfewWidgetFace(
+                    presentation: model,
+                    size: isMedium ? .medium : .small,
+                    faceStyle: entry.face,
+                    isFullColor: isFullColor
+                ) {
+                    moreTimeButton
+                }
             }
-            .buttonStyle(.plain)
         }
         .containerBackground(for: .widget) {
             backgroundView(for: model)
         }
+    }
+
+    private var moreTimeButton: some View {
+        Button(intent: WidgetRequestExtensionIntent()) {
+            CurfewMoreTimePillLabel(
+                isFullColor: isFullColor,
+                usesLightPaper: usesLightPaper
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     private var usesLightPaper: Bool {
