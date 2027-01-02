@@ -171,7 +171,10 @@ can leave an older `CurfewWidget` extension process running while
 LaunchServices still knows older bundle versions. That mismatch causes
 `chronod` to fail reloads with `bundleStubNotSupported` and disable
 placeholder reloads for 24 hours, freezing the widget once its cached timeline
-expires.
+expires. A resident pre-upgrade extension can also answer `getAllDescriptors`
+under the new bundle version, poisoning `chronod`'s descriptor cache so later
+launches of an `AppIntentConfiguration` widget receive `intent = nil` and fail
+with `CHSErrorDomain Code=1103`.
 
 `WidgetUpgradeCoordinator` handles both sides:
 
@@ -179,10 +182,18 @@ expires.
   `updaterWillRelaunchApplication(_:)` and stops resident widget extension
   processes for this flavor.
 - On launch after a bundle version change, `reconcileAfterLaunchIfNeeded()`
-  re-registers the parent `.app` bundle via `LSRegisterURL` (never the
-  `.appex`, which LaunchServices rejects with `-10811`), stops any stale
-  widget extension process, requests fresh widget and control reloads, and
-  saves the reconciled version.
+  terminates resident widget extension processes first, registers the embedded
+  `CurfewWidget.appex` via `/usr/bin/pluginkit -a` (avoiding
+  `LSRegisterURL(appBundleURL, true)`, which drops embedded `.appex` plugins on
+  macOS 27.2), requests fresh widget and Control Center reloads for both
+  `controlKind` and `moreTimeControlKind`, and saves the reconciled version.
+- Process matching checks ExtensionKit's `-LaunchArguments` `serviceName` via
+  `KERN_PROCARGS2` first so it still identifies processes after atomic bundle
+  replacement unlinks the old binary, then falls back to executable path and
+  bundle identifier. Termination sends `SIGTERM`, polls briefly for clean exit,
+  and escalates Mach-suspended RunningBoard extensions to `SIGKILL`.
+- Reconciliation and pre-update termination events log at `.notice` so macOS
+  unified logging persists them by default.
 - On every launch, it checks `NSWorkspace.shared.urlsForApplications(withBundleIdentifier:)`
   and logs a warning listing any duplicate app copies registered in
   LaunchServices.

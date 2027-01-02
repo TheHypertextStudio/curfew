@@ -21,17 +21,22 @@ struct WidgetUpgradeReport: Equatable {
 
 /// Coordinates widget extension handoff across in-place app updates and
 /// reports duplicate LaunchServices registrations that can wedge `chronod`
-/// into `bundleStubNotSupported` version mismatches.
+/// into `bundleStubNotSupported` version mismatches or poisoned descriptors.
 @MainActor
 final class WidgetUpgradeCoordinator {
     static let versionKey = "curfew.widget.lastReconciledBundleVersion.v1"
+    static let controlKindsToReload = [
+        CurfewWidgetIdentity.controlKind,
+        CurfewWidgetIdentity.moreTimeControlKind
+    ]
 
     private let defaults: UserDefaults
     private let currentBundleVersion: String
     private let appBundleURL: URL
+    private let extensionBundleURL: URL
     private let appBundleIdentifier: String
     private let extensionBundleIdentifier: String
-    private let registerBundleURL: (URL) -> OSStatus
+    private let registerExtension: (URL) -> OSStatus
     private let terminateExtensions: (String, URL) -> Int
     private let reloadWidgets: () -> Void
     private let findRegisteredBundles: (String) -> [URL]
@@ -40,9 +45,10 @@ final class WidgetUpgradeCoordinator {
         defaults: UserDefaults,
         currentBundleVersion: String,
         appBundleURL: URL,
+        extensionBundleURL: URL? = nil,
         appBundleIdentifier: String,
         extensionBundleIdentifier: String,
-        registerBundleURL: @escaping (URL) -> OSStatus,
+        registerExtension: @escaping (URL) -> OSStatus,
         terminateExtensions: @escaping (String, URL) -> Int,
         reloadWidgets: @escaping () -> Void,
         findRegisteredBundles: @escaping (String) -> [URL]
@@ -50,9 +56,12 @@ final class WidgetUpgradeCoordinator {
         self.defaults = defaults
         self.currentBundleVersion = currentBundleVersion
         self.appBundleURL = appBundleURL
+        self.extensionBundleURL = (extensionBundleURL ?? appBundleURL.appendingPathComponent(
+            "Contents/PlugIns/CurfewWidget.appex"
+        )).standardizedFileURL
         self.appBundleIdentifier = appBundleIdentifier
         self.extensionBundleIdentifier = extensionBundleIdentifier
-        self.registerBundleURL = registerBundleURL
+        self.registerExtension = registerExtension
         self.terminateExtensions = terminateExtensions
         self.reloadWidgets = reloadWidgets
         self.findRegisteredBundles = findRegisteredBundles
@@ -70,8 +79,8 @@ final class WidgetUpgradeCoordinator {
             appBundleURL: appURL,
             appBundleIdentifier: appID,
             extensionBundleIdentifier: "\(appID).widget",
-            registerBundleURL: { url in
-                LSRegisterURL(url as CFURL, true)
+            registerExtension: { extensionURL in
+                registerWidgetExtension(at: extensionURL)
             },
             terminateExtensions: { bundleID, expectedAppURL in
                 terminateResidentWidgetExtensions(
@@ -81,7 +90,9 @@ final class WidgetUpgradeCoordinator {
             },
             reloadWidgets: {
                 WidgetCenter.shared.reloadTimelines(ofKind: CurfewWidgetIdentity.kind)
-                ControlCenter.shared.reloadControls(ofKind: CurfewWidgetIdentity.controlKind)
+                for controlKind in controlKindsToReload {
+                    ControlCenter.shared.reloadControls(ofKind: controlKind)
+                }
             },
             findRegisteredBundles: { bundleID in
                 NSWorkspace.shared.urlsForApplications(withBundleIdentifier: bundleID)
@@ -90,10 +101,10 @@ final class WidgetUpgradeCoordinator {
         )
     }
 
-    /// Re-registers the parent `.app` bundle (never the `.appex` directly,
-    /// which LaunchServices rejects with `-10811`), stops stale widget
-    /// extension processes, and requests fresh widget and control reloads
-    /// whenever the running bundle version changed since last launch.
+    /// Stops stale widget extension processes before registering the embedded
+    /// `.appex` via `pluginkit -a`, then requests fresh widget and Control
+    /// Center reloads whenever the running bundle version changed since last
+    /// launch.
     @discardableResult
     func reconcileAfterLaunchIfNeeded() -> WidgetUpgradeReport {
         let duplicates = duplicateBundlePaths()
@@ -114,17 +125,20 @@ final class WidgetUpgradeCoordinator {
             )
         }
 
-        let status = registerBundleURL(appBundleURL)
+        // Terminate resident pre-upgrade extensions before waking chronod via
+        // registration so a suspended old binary cannot answer getAllDescriptors
+        // and poison the cache under the new bundle version.
+        let terminated = terminateExtensions(extensionBundleIdentifier, appBundleURL)
+        let status = registerExtension(extensionBundleURL)
         if status != noErr {
             widgetUpgradeLogger.error(
-                "LSRegisterURL failed for \(self.appBundleURL.path, privacy: .public): \(status)"
+                "pluginkit -a failed for \(self.extensionBundleURL.path, privacy: .public): \(status)"
             )
         }
-        let terminated = terminateExtensions(extensionBundleIdentifier, appBundleURL)
         reloadWidgets()
         defaults.set(currentBundleVersion, forKey: Self.versionKey)
         let version = currentBundleVersion
-        widgetUpgradeLogger.info(
+        widgetUpgradeLogger.notice(
             "reconciled widget extension for version \(version, privacy: .public) (stopped \(terminated))"
         )
         return WidgetUpgradeReport(
@@ -140,10 +154,35 @@ final class WidgetUpgradeCoordinator {
     @discardableResult
     func prepareForInPlaceUpdate() -> Int {
         let terminated = terminateExtensions(extensionBundleIdentifier, appBundleURL)
-        widgetUpgradeLogger.info(
+        widgetUpgradeLogger.notice(
             "stopped \(terminated) resident widget extension process(es) before update relaunch"
         )
         return terminated
+    }
+
+    /// Registers the embedded widget `.appex` directly with `pluginkit -a`.
+    /// On macOS 27.2, `LSRegisterURL(appBundleURL, true)` rebuilds the parent
+    /// `.app` record without re-registering embedded `.appex` plugins, causing
+    /// `kLSApplicationNotFoundErr (-10814)` and `Removed extensions [LS]`.
+    static func registerWidgetExtension(at extensionURL: URL) -> OSStatus {
+        guard FileManager.default.fileExists(atPath: extensionURL.path) else {
+            return OSStatus(fnfErr)
+        }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/pluginkit")
+        process.arguments = ["-a", extensionURL.path]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do {
+            try process.run()
+            process.waitUntilExit()
+            return process.terminationStatus == 0 ? noErr : OSStatus(process.terminationStatus)
+        } catch {
+            widgetUpgradeLogger.error(
+                "failed to run pluginkit -a: \(error.localizedDescription, privacy: .public)"
+            )
+            return OSStatus(paramErr)
+        }
     }
 
     private func duplicateBundlePaths() -> [String] {
@@ -155,45 +194,52 @@ final class WidgetUpgradeCoordinator {
             .sorted()
     }
 
-    /// Terminates running widget extension processes whose bundle identifier
-    /// matches `extensionBundleIdentifier` so `chronod` spawns the newly
-    /// installed binary instead of reusing a pre-upgrade process.
+    /// Terminates running widget extension processes matching
+    /// `extensionBundleIdentifier` so `chronod` spawns the newly installed
+    /// binary instead of reusing a pre-upgrade process.
     static func terminateResidentWidgetExtensions(
         extensionBundleIdentifier: String,
         expectedAppURL: URL
     ) -> Int {
-        let expectedBundlePath = expectedAppURL.standardizedFileURL.path
-        let executableSuffix = "/Contents/PlugIns/CurfewWidget.appex/Contents/MacOS/CurfewWidget"
-        let bufferCount = proc_listallpids(nil, 0)
-        guard bufferCount > 0 else { return 0 }
-        var pids = [pid_t](repeating: 0, count: Int(bufferCount) + 64)
-        let pidCount = pids.withUnsafeMutableBytes { raw in
-            proc_listallpids(raw.baseAddress, Int32(raw.count))
-        }
-        guard pidCount > 0 else { return 0 }
-        let count = Int(pidCount)
-        let selfPID = getpid()
-        var terminated = 0
-        var pathBuffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+        WidgetExtensionProcessControl.terminateResident(
+            extensionBundleIdentifier: extensionBundleIdentifier,
+            expectedAppURL: expectedAppURL
+        )
+    }
 
-        for index in 0 ..< min(count, pids.count) {
-            let pid = pids[index]
-            guard pid > 0, pid != selfPID else { continue }
-            let length = proc_pidpath(pid, &pathBuffer, UInt32(pathBuffer.count))
-            guard length > 0 else { continue }
-            let path = pathBuffer.withUnsafeBufferPointer { buffer -> String? in
-                let bytes = buffer.prefix(Int(length)).map { UInt8(bitPattern: $0) }
-                return String(bytes: bytes, encoding: .utf8)
-            }
-            guard let path, path.hasSuffix(executableSuffix) else { continue }
-            let appexPath = String(path.dropLast("/Contents/MacOS/CurfewWidget".count))
-            let bundleID = Bundle(url: URL(fileURLWithPath: appexPath))?.bundleIdentifier
-            let matchesExpected = appexPath.hasPrefix(expectedBundlePath + "/")
-            guard bundleID == extensionBundleIdentifier || matchesExpected else { continue }
-            if kill(pid, SIGTERM) == 0 {
-                terminated += 1
-            }
+    /// Matches a candidate process against `extensionBundleIdentifier`.
+    static func matchesWidgetExtensionProcess(
+        executablePath: String?,
+        arguments: [String],
+        extensionBundleIdentifier: String,
+        expectedAppURL: URL,
+        bundleIdentifierForAppexPath: (String) -> String? = {
+            Bundle(url: URL(fileURLWithPath: $0))?.bundleIdentifier
         }
-        return terminated
+    ) -> Bool {
+        WidgetExtensionProcessControl.matchesProcess(
+            executablePath: executablePath,
+            arguments: arguments,
+            extensionBundleIdentifier: extensionBundleIdentifier,
+            expectedAppURL: expectedAppURL,
+            bundleIdentifierForAppexPath: bundleIdentifierForAppexPath
+        )
+    }
+
+    /// Sends `SIGTERM`, polls briefly for exit, and escalates survivors to `SIGKILL`.
+    static func terminatePIDs(
+        _ pids: [pid_t],
+        sendSignal: (pid_t, Int32) -> Int32 = { kill($0, $1) },
+        isProcessAlive: (pid_t) -> Bool = WidgetExtensionProcessControl.defaultIsProcessAlive,
+        sleepMicroseconds: (useconds_t) -> Void = { usleep($0) }
+    ) -> Int {
+        WidgetExtensionProcessControl.terminatePIDs(
+            pids,
+            sendSignal: sendSignal,
+            isProcessAlive: isProcessAlive,
+            sleepMicroseconds: sleepMicroseconds
+        )
     }
 }
+
+// Process discovery and escalating termination live in `WidgetExtensionProcessControl`.
