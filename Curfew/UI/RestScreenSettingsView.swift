@@ -25,6 +25,7 @@ struct RestScreenSettingsView: View {
     @State var subject = RestAppearancePreviewSubject.lock
     @State private var warningStage = WarningStage.fifteenMinutes
     @State private var ownWordsOpen = false
+    @State private var lockedPalettePrompt: RestAppearancePreferences.Palette?
     @State var choosingImage = false
     @State var imageError: String?
     @State var imageOperationInProgress = false
@@ -88,14 +89,34 @@ struct RestScreenSettingsView: View {
     private var skySection: some View {
         Section {
             ForEach(RestAppearancePreferences.Palette.allCases, id: \.self) { palette in
+                let locked = palette.requiresPlus
+                    && !model.licenseGate.isPlusUnlocked
+                    && !model.isDemoSession
+                let detail = locked
+                    ? "\(RestAppearanceCopy.paletteSummary(palette)) Curfew Plus."
+                    : RestAppearanceCopy.paletteSummary(palette)
                 RestAppearanceChoiceRow(
                     title: RestAppearanceCopy.paletteName(palette),
-                    detail: RestAppearanceCopy.paletteSummary(palette),
+                    detail: detail,
                     isSelected: model.restAppearance.palette == palette,
-                    action: { choose(palette) },
+                    action: {
+                        if locked {
+                            lockedPalettePrompt = palette
+                        } else {
+                            lockedPalettePrompt = nil
+                            choose(palette)
+                        }
+                    },
                     leading: { RestPaletteSwatch(palette: palette) }
                 )
                 .accessibilityIdentifier("rest-palette-\(palette.rawValue)")
+            }
+            if let locked = lockedPalettePrompt, !model.licenseGate.isPlusUnlocked {
+                PurchasePromptView(
+                    feature: "\(RestAppearanceCopy.paletteName(locked)) sky",
+                    description: "Unlock Kyoto, Coast, Forest, Eclipse, and Aurora skies "
+                        + "and alternate desktop widget faces with Curfew Plus."
+                )
             }
             backgroundRows
             Toggle("Keep the sky still", isOn: themeBinding(\.staticBackground))

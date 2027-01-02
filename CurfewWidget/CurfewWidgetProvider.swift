@@ -13,6 +13,7 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
         let voice: RestAppearancePreferences.Voice
         let customLockedHeadline: String?
         let weekRhythm: [WidgetDayRhythm]
+        let isPlusUnlocked: Bool
     }
 
     /// Returns the safe placeholder entry rendered in the widget
@@ -29,7 +30,10 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
     ) async -> CurfewWidgetEntry {
         let now = Date()
         let state = Self.mirroredState()
-        let palette = configuration.palette.resolvedPalette(appPalette: state.palette)
+        let palette = configuration.palette
+            .resolvedPalette(appPalette: state.palette)
+            .effective(isPlusUnlocked: state.isPlusUnlocked)
+        let face = configuration.face.style.effective(isPlusUnlocked: state.isPlusUnlocked)
         let voice = configuration.voice.choice.resolved(appVoice: state.voice)
         let forecast = CurfewWidgetForecast(
             now: now,
@@ -42,7 +46,7 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
             palette: palette,
             voice: voice,
             customLockedHeadline: state.customLockedHeadline,
-            face: configuration.face.style,
+            face: face,
             weekRhythm: state.weekRhythm
         )
     }
@@ -53,7 +57,10 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
     ) async -> Timeline<CurfewWidgetEntry> {
         let now = Date()
         let state = Self.mirroredState()
-        let palette = configuration.palette.resolvedPalette(appPalette: state.palette)
+        let palette = configuration.palette
+            .resolvedPalette(appPalette: state.palette)
+            .effective(isPlusUnlocked: state.isPlusUnlocked)
+        let face = configuration.face.style.effective(isPlusUnlocked: state.isPlusUnlocked)
         let voice = configuration.voice.choice.resolved(appVoice: state.voice)
         let timeline = CurfewWidgetTimeline(
             now: now,
@@ -68,7 +75,7 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
                     palette: palette,
                     voice: voice,
                     customLockedHeadline: state.customLockedHeadline,
-                    face: configuration.face.style,
+                    face: face,
                     weekRhythm: state.weekRhythm
                 )
             },
@@ -109,7 +116,8 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
             palette: snapshot?.palette ?? .sundown,
             voice: snapshot?.voice ?? .standard,
             customLockedHeadline: snapshot?.customLockedHeadline,
-            weekRhythm: snapshot?.weekRhythm ?? []
+            weekRhythm: snapshot?.weekRhythm ?? [],
+            isPlusUnlocked: snapshot?.isPlusUnlocked ?? false
         )
     }
 }

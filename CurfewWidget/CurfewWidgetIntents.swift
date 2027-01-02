@@ -21,11 +21,11 @@ enum CurfewWidgetPaletteOption: String, AppEnum, Sendable {
         .sundown: "Sundown",
         .warmAmber: "Desert",
         .coolTwilight: "Polar",
-        .kyoto: "Kyoto",
-        .pacificFog: "Coast",
-        .forest: "Forest",
-        .eclipse: "Eclipse",
-        .aurora: "Aurora"
+        .kyoto: DisplayRepresentation(title: "Kyoto", subtitle: "Curfew Plus"),
+        .pacificFog: DisplayRepresentation(title: "Coast", subtitle: "Curfew Plus"),
+        .forest: DisplayRepresentation(title: "Forest", subtitle: "Curfew Plus"),
+        .eclipse: DisplayRepresentation(title: "Eclipse", subtitle: "Curfew Plus"),
+        .aurora: DisplayRepresentation(title: "Aurora", subtitle: "Curfew Plus")
     ]
 
     var choice: CurfewWidgetPaletteChoice {
@@ -89,9 +89,9 @@ enum CurfewWidgetFaceOption: String, AppEnum, Sendable {
 
     static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
         .horizon: "Horizon",
-        .studio: "Studio",
-        .broadsheet: "Broadsheet",
-        .orbital: "Orbital"
+        .studio: DisplayRepresentation(title: "Studio", subtitle: "Curfew Plus"),
+        .broadsheet: DisplayRepresentation(title: "Broadsheet", subtitle: "Curfew Plus"),
+        .orbital: DisplayRepresentation(title: "Orbital", subtitle: "Curfew Plus")
     ]
 
     var style: CurfewWidgetFaceStyle {

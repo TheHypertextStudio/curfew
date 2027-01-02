@@ -58,6 +58,7 @@ extension CurfewAppModel {
             voice: restAppearance.voice,
             customLockedHeadline: restAppearance.customLines[.lockedHeadline],
             weekRhythm: weekRhythm,
+            isPlusUnlocked: licenseGate.isPlusUnlocked,
             enforcementRunning: isEnforcementRunning,
             now: currentTime,
             calendar: calendar

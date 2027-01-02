@@ -60,6 +60,7 @@ struct CustomizationSkyTray: View {
     let onChooseImage: () -> Void
     let onRemoveImage: () -> Void
     let onSwitchScene: (CustomizationScene) -> Void
+    @State private var lockedPalettePrompt: RestAppearancePreferences.Palette?
 
     var body: some View {
         HStack(spacing: CurfewSpacing.medium) {
@@ -79,27 +80,86 @@ struct CustomizationSkyTray: View {
     }
 
     private func paletteCard(_ palette: RestAppearancePreferences.Palette) -> some View {
-        StudioTrayCard(isSelected: model.restAppearance.palette == palette) {
-            onUpdate { $0.palette = palette }
-            if model.restAppearance.background != .atmosphere,
-               scene == .lock || scene == .screenSaver {
-                onSwitchScene(.today)
-            }
-            CurfewAccessibilityAnnouncer.shared.announce(
-                "\(RestAppearanceCopy.paletteName(palette)) sky"
-            )
+        let locked = palette.requiresPlus
+            && !model.licenseGate.isPlusUnlocked
+            && !model.isDemoSession
+        let isPopoverPresented = Binding(
+            get: { lockedPalettePrompt == palette },
+            set: { if !$0, lockedPalettePrompt == palette { lockedPalettePrompt = nil } }
+        )
+        return StudioTrayCard(isSelected: model.restAppearance.palette == palette) {
+            selectPalette(palette, locked: locked)
         } content: {
-            VStack(spacing: 5) {
-                RestPaletteSwatch(palette: palette)
-                Text(RestAppearanceCopy.paletteName(palette))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(SundownPalette.warmWhite)
-            }
+            paletteCardContent(palette, locked: locked)
         }
-        .accessibilityLabel("\(RestAppearanceCopy.paletteName(palette)) sky")
+        .popover(isPresented: isPopoverPresented, arrowEdge: .top) {
+            lockedPalettePopover(palette)
+        }
+        .accessibilityLabel(
+            locked
+                ? "\(RestAppearanceCopy.paletteName(palette)) sky, Curfew Plus"
+                : "\(RestAppearanceCopy.paletteName(palette)) sky"
+        )
         .accessibilityAddTraits(
             model.restAppearance.palette == palette ? [.isButton, .isSelected] : .isButton
         )
+    }
+
+    private func selectPalette(_ palette: RestAppearancePreferences.Palette, locked: Bool) {
+        if locked {
+            lockedPalettePrompt = palette
+            return
+        }
+        onUpdate { $0.palette = palette }
+        if model.restAppearance.background != .atmosphere,
+           scene == .lock || scene == .screenSaver {
+            onSwitchScene(.today)
+        }
+        CurfewAccessibilityAnnouncer.shared.announce(
+            "\(RestAppearanceCopy.paletteName(palette)) sky"
+        )
+    }
+
+    private func paletteCardContent(
+        _ palette: RestAppearancePreferences.Palette,
+        locked: Bool
+    ) -> some View {
+        VStack(spacing: 5) {
+            RestPaletteSwatch(palette: palette)
+                .overlay(alignment: .topTrailing) {
+                    if locked {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .foregroundStyle(SundownPalette.warmWhite.opacity(0.95))
+                            .padding(4)
+                            .background(Color.black.opacity(0.45), in: Circle())
+                            .padding(4)
+                            .accessibilityHidden(true)
+                    }
+                }
+            Text(RestAppearanceCopy.paletteName(palette))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(SundownPalette.warmWhite)
+        }
+    }
+
+    private func lockedPalettePopover(_ palette: RestAppearancePreferences.Palette) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(RestAppearanceCopy.paletteName(palette)) sky")
+                .font(CurfewTypography.bodyEmphasis(13))
+            Text(
+                "Unlock Kyoto, Coast, Forest, Eclipse, and Aurora skies "
+                    + "and alternate desktop widget faces with Curfew Plus."
+            )
+            .font(CurfewTypography.body(12))
+            .foregroundStyle(CurfewTheme.mutedInk)
+            .fixedSize(horizontal: false, vertical: true)
+            Link("Get Curfew Plus", destination: LicensePurchase.pricingURL)
+                .font(CurfewTypography.bodyEmphasis(12))
+                .foregroundStyle(CurfewTheme.accent)
+        }
+        .padding(12)
+        .frame(width: 240)
     }
 
     private var backdropControls: some View {
@@ -293,99 +353,5 @@ struct CustomizationLayoutTray: View {
                 }
         }
         .buttonStyle(.plain)
-    }
-}
-
-/// Miniature vector wireframe previewing each `SceneLayout` geometry.
-struct LayoutWireframe: View {
-    let preset: RestAppearancePreferences.SceneLayout
-
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(SundownPalette.warmWhite.opacity(0.06))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(SundownPalette.warmWhite.opacity(0.18), lineWidth: 0.75)
-                }
-            switch preset {
-            case .centered:
-                VStack(spacing: 5) {
-                    block(width: 26, height: 8)
-                    block(width: 18, height: 3, opacity: 0.5)
-                    block(width: 30, height: 5, opacity: 0.65)
-                }
-            case .editorialLeft:
-                VStack(alignment: .leading, spacing: 5) {
-                    block(width: 26, height: 8)
-                    block(width: 20, height: 3, opacity: 0.5)
-                    Spacer(minLength: 0)
-                    block(width: 32, height: 5, opacity: 0.65)
-                }
-                .padding(6)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            case .cornerAnchor:
-                HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        block(width: 22, height: 8)
-                        block(width: 14, height: 3, opacity: 0.5)
-                    }
-                    Spacer(minLength: 0)
-                    block(width: 18, height: 5, opacity: 0.65)
-                }
-                .padding(6)
-            case .quietSplit:
-                HStack(alignment: .top) {
-                    block(width: 22, height: 8)
-                    Spacer(minLength: 0)
-                    VStack {
-                        Spacer(minLength: 0)
-                        block(width: 18, height: 5, opacity: 0.65)
-                    }
-                }
-                .padding(6)
-            }
-        }
-        .frame(width: 74, height: 42)
-        .accessibilityHidden(true)
-    }
-
-    private func block(width: CGFloat, height: CGFloat, opacity: Double = 0.9) -> some View {
-        Capsule()
-            .fill(SundownPalette.warmWhite.opacity(opacity))
-            .frame(width: width, height: height)
-    }
-}
-
-/// Clock typeface selector rendered live in each font design.
-struct CustomizationTypeTray: View {
-    @Environment(CurfewAppModel.self) private var model
-    let onUpdate: ((inout RestAppearanceDraft) -> Void) -> Void
-
-    var body: some View {
-        HStack(spacing: CurfewSpacing.medium) {
-            ForEach(RestAppearancePreferences.ClockStyle.allCases, id: \.self) { style in
-                let selected = model.restAppearance.clockStyle == style
-                StudioTrayCard(isSelected: selected) {
-                    onUpdate { $0.clockStyle = style }
-                    CurfewAccessibilityAnnouncer.shared.announce(
-                        "\(RestAppearanceCopy.clockName(style)) clock"
-                    )
-                } content: {
-                    VStack(spacing: 3) {
-                        Text("9:41")
-                            .font(.system(size: 24, weight: .semibold, design: style.fontDesign))
-                            .monospacedDigit()
-                            .foregroundStyle(SundownPalette.warmWhite)
-                        Text(RestAppearanceCopy.clockName(style))
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(SundownPalette.warmWhite.opacity(0.82))
-                    }
-                    .frame(width: 78)
-                }
-                .accessibilityLabel("\(RestAppearanceCopy.clockName(style)) clock")
-                .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-            }
-        }
     }
 }

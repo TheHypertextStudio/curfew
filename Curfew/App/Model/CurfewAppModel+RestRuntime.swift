@@ -23,7 +23,11 @@ extension CurfewAppModel {
     func handleRestAppearanceChange(from previous: RestAppearancePreferences) {
         guard restAppearance != previous else { return }
         restAppearanceStore.save(restAppearance)
-        if restAppearance.palette != previous.palette {
+        let widgetAppearanceChanged = restAppearance.palette != previous.palette
+            || restAppearance.voice != previous.voice
+            || restAppearance.customLines[.lockedHeadline]
+            != previous.customLines[.lockedHeadline]
+        if widgetAppearanceChanged {
             mirrorWidgetState()
         }
         advanceRestExperience()

@@ -42,6 +42,8 @@ struct WidgetPublication {
     var customLockedHeadline: String?
     /// Seven-day curfew rhythm displayed by the Large desktop widget.
     var weekRhythm: [WidgetDayRhythm]
+    /// Whether Curfew Plus is currently unlocked for Plus palettes and faces.
+    var isPlusUnlocked: Bool
     var enforcementRunning: Bool
     var now: Date
     var day: Date
@@ -57,6 +59,7 @@ struct WidgetPublication {
         voice: RestAppearancePreferences.Voice = .standard,
         customLockedHeadline: String? = nil,
         weekRhythm: [WidgetDayRhythm] = [],
+        isPlusUnlocked: Bool = false,
         enforcementRunning: Bool,
         now: Date,
         calendar: Calendar
@@ -70,6 +73,7 @@ struct WidgetPublication {
         self.voice = voice
         self.customLockedHeadline = customLockedHeadline
         self.weekRhythm = weekRhythm
+        self.isPlusUnlocked = isPlusUnlocked
         self.enforcementRunning = enforcementRunning
         self.now = now
         self.day = calendar.startOfDay(for: now)
@@ -90,7 +94,8 @@ struct WidgetPublication {
             palette: palette,
             voice: voice,
             customLockedHeadline: customLockedHeadline,
-            weekRhythm: weekRhythm
+            weekRhythm: weekRhythm,
+            isPlusUnlocked: isPlusUnlocked
         )
     }
 
@@ -117,6 +122,7 @@ struct WidgetPublication {
             && voice == other.voice
             && customLockedHeadline == other.customLockedHeadline
             && weekRhythm == other.weekRhythm
+            && isPlusUnlocked == other.isPlusUnlocked
             && enforcementRunning == other.enforcementRunning
             && day == other.day
             && timeZone.identifier == other.timeZone.identifier

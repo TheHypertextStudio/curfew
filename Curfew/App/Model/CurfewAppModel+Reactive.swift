@@ -21,7 +21,9 @@ extension CurfewAppModel {
     func subscribeToLicenseChanges() {
         licenseGate.onActivationChange = { [weak self] in
             Task { @MainActor [weak self] in
-                self?.reconcilePlusGatedModules()
+                guard let self else { return }
+                reconcilePlusGatedModules()
+                mirrorWidgetState()
             }
         }
     }

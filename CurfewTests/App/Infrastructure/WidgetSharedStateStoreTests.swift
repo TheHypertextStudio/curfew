@@ -92,6 +92,20 @@ struct WidgetSharedStateStoreTests {
         """
         try Data(legacyJSON.utf8).write(to: enforcementURL, options: .atomic)
         #expect(store.loadEnforcement()?.palette == .sundown)
+        #expect(store.loadEnforcement()?.isPlusUnlocked == false)
+
+        let plusSnapshot = WidgetEnforcementSnapshot(
+            phase: "working",
+            minutesRemaining: 90,
+            canRequestExtension: true,
+            lockDate: Date(timeIntervalSince1970: 1_700_005_400),
+            unlockDate: Date(timeIntervalSince1970: 1_700_030_000),
+            updatedAt: Date(timeIntervalSince1970: 1_700_000_000),
+            palette: .kyoto,
+            isPlusUnlocked: true
+        )
+        try store.sync(enforcement: plusSnapshot)
+        #expect(store.loadEnforcement()?.isPlusUnlocked == true)
     }
 
     @Test("Activity database migrates once from the shared container, then never again")

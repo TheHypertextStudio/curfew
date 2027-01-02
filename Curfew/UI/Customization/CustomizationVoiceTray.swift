@@ -143,3 +143,97 @@ private struct StudioLineEditorRow: View {
         }
     }
 }
+
+/// Clock typeface selector rendered live in each font design.
+struct CustomizationTypeTray: View {
+    @Environment(CurfewAppModel.self) private var model
+    let onUpdate: ((inout RestAppearanceDraft) -> Void) -> Void
+
+    var body: some View {
+        HStack(spacing: CurfewSpacing.medium) {
+            ForEach(RestAppearancePreferences.ClockStyle.allCases, id: \.self) { style in
+                let selected = model.restAppearance.clockStyle == style
+                StudioTrayCard(isSelected: selected) {
+                    onUpdate { $0.clockStyle = style }
+                    CurfewAccessibilityAnnouncer.shared.announce(
+                        "\(RestAppearanceCopy.clockName(style)) clock"
+                    )
+                } content: {
+                    VStack(spacing: 3) {
+                        Text("9:41")
+                            .font(.system(size: 24, weight: .semibold, design: style.fontDesign))
+                            .monospacedDigit()
+                            .foregroundStyle(SundownPalette.warmWhite)
+                        Text(RestAppearanceCopy.clockName(style))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(SundownPalette.warmWhite.opacity(0.82))
+                    }
+                    .frame(width: 78)
+                }
+                .accessibilityLabel("\(RestAppearanceCopy.clockName(style)) clock")
+                .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+    }
+}
+
+/// Miniature vector wireframe previewing each `SceneLayout` geometry.
+struct LayoutWireframe: View {
+    let preset: RestAppearancePreferences.SceneLayout
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(SundownPalette.warmWhite.opacity(0.06))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .strokeBorder(SundownPalette.warmWhite.opacity(0.18), lineWidth: 0.75)
+                }
+            switch preset {
+            case .centered:
+                VStack(spacing: 5) {
+                    block(width: 26, height: 8)
+                    block(width: 18, height: 3, opacity: 0.5)
+                    block(width: 30, height: 5, opacity: 0.65)
+                }
+            case .editorialLeft:
+                VStack(alignment: .leading, spacing: 5) {
+                    block(width: 26, height: 8)
+                    block(width: 20, height: 3, opacity: 0.5)
+                    Spacer(minLength: 0)
+                    block(width: 32, height: 5, opacity: 0.65)
+                }
+                .padding(6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            case .cornerAnchor:
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        block(width: 22, height: 8)
+                        block(width: 14, height: 3, opacity: 0.5)
+                    }
+                    Spacer(minLength: 0)
+                    block(width: 18, height: 5, opacity: 0.65)
+                }
+                .padding(6)
+            case .quietSplit:
+                HStack(alignment: .top) {
+                    block(width: 22, height: 8)
+                    Spacer(minLength: 0)
+                    VStack {
+                        Spacer(minLength: 0)
+                        block(width: 18, height: 5, opacity: 0.65)
+                    }
+                }
+                .padding(6)
+            }
+        }
+        .frame(width: 74, height: 42)
+        .accessibilityHidden(true)
+    }
+
+    private func block(width: CGFloat, height: CGFloat, opacity: Double = 0.9) -> some View {
+        Capsule()
+            .fill(SundownPalette.warmWhite.opacity(opacity))
+            .frame(width: width, height: height)
+    }
+}
