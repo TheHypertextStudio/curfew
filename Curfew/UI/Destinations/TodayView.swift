@@ -26,6 +26,22 @@ struct TodayView: View {
             CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
             value: model.isCustomizingTheme
         )
+        .toolbar {
+            if !model.isCustomizingTheme {
+                ToolbarSpacer(.flexible)
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        model.openCustomizationStudio(scene: .today)
+                    } label: {
+                        Label("Customize", horizonSymbol: .customize)
+                    }
+                    .help("Customize Today, Lock, and Sunrise")
+                    .accessibilityHint("Opens the live theme customization studio.")
+                    .accessibilityIdentifier("today-customize")
+                }
+            }
+        }
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
     }
 
     private var todayCanvas: some View {
@@ -58,14 +74,6 @@ struct TodayView: View {
                 .opacity(0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
-        }
-        .overlay(alignment: .topTrailing) {
-            QuietLockButton(title: "Customize", symbol: .customize) {
-                model.openCustomizationStudio(scene: .today)
-            }
-            .padding(CurfewSpacing.large)
-            .accessibilityHint("Opens the live theme customization studio.")
-            .accessibilityIdentifier("today-customize")
         }
         .overlay(alignment: .bottom) {
             VStack(spacing: 0) {
