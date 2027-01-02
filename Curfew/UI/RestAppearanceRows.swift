@@ -258,6 +258,7 @@ struct RestClockFacePicker: View {
 /// the voice's own words as its placeholder, and a way back to them.
 struct RestOwnWordsRow: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let line: VoicePack.Line
     /// Called when the field takes focus, so the preview can show this moment.
     var onFocus: (VoicePack.Line) -> Void = { _ in }
@@ -288,12 +289,23 @@ struct RestOwnWordsRow: View {
                 }
                 if line == .lockedHeadline, isCustom {
                     saverToggle
+                        .transition(.opacity)
                 }
             }
         } label: {
             Text(RestAppearanceCopy.moment(line))
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: isCustom
+        )
         .onAppear { text = model.restAppearance.customLines[line] ?? "" }
+        .onChange(of: model.restAppearance.customLines[line]) { _, updated in
+            let expected = updated ?? ""
+            if text != expected {
+                text = expected
+            }
+        }
         .onChange(of: text) { _, value in save(value) }
         .onChange(of: focused) { _, isFocused in
             if isFocused {

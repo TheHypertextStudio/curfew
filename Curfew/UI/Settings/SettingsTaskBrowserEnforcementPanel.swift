@@ -107,6 +107,7 @@ private struct DocketDetail: View {
                 }
                 .disabled(!controller.viewModel.canBeginBreak)
             }
+            .transition(.opacity)
         }
         SettingsGroup("Status") {
             statusRow("Docket sign-in", status: controller.viewModel.docketAuthorization)
@@ -119,6 +120,7 @@ private struct DocketDetail: View {
         }
         if SettingsDeveloperDetail.isVisible {
             DocketDestinationRules(controller: controller)
+                .transition(.opacity)
         }
     }
 

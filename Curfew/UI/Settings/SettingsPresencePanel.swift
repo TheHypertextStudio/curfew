@@ -7,38 +7,37 @@ import SwiftUI
 /// nudge controls, and the plain-language data statement.
 struct SettingsPresencePanel: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        SettingsGroup("Camera", footer: Self.presencePrivacySummary) {
-            if model.isPresenceCameraLive {
-                SettingsActionRow(
-                    title: CameraLiveIndicator.title,
-                    detail: CameraLiveIndicator.detail,
-                    tone: .warning,
-                    actionTitle: "Turn off"
+        Group {
+            SettingsGroup("Camera", footer: Self.presencePrivacySummary) {
+                presenceConsentControl
+                SettingsDetailRow(
+                    title: "Camera data and privacy",
+                    identifier: "presence-privacy"
                 ) {
-                    model.disablePresenceDetection()
-                }
-            }
-            presenceConsentControl
-            SettingsDetailRow(
-                title: "Camera data and privacy",
-                identifier: "presence-privacy"
-            ) {
-                SettingsGroup("What the camera does and doesn't do") {
-                    ForEach(Self.presenceDataFacts, id: \.self) { fact in
-                        Text(fact)
-                            .font(CurfewTypography.body(13))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    SettingsGroup("What the camera does and doesn't do") {
+                        ForEach(Self.presenceDataFacts, id: \.self) { fact in
+                            Text(fact)
+                                .font(CurfewTypography.body(13))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 }
             }
-        }
-        if model.settings.presence.cameraEnabled {
-            SettingsGroup("Reminders", footer: Self.presenceNudgeNote) {
-                presenceNudgeControls
+            if model.settings.presence.cameraEnabled {
+                SettingsGroup("Reminders", footer: Self.presenceNudgeNote) {
+                    presenceNudgeControls
+                }
+                .transition(.opacity)
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.settings.presence.cameraEnabled
+        )
     }
 
     /// The consent switch, or a route to System Settings when macOS is the one

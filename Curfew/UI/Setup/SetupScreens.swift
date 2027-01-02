@@ -5,6 +5,7 @@ import SwiftUI
 
 /// A row of chips with one chosen. A person's own setting chooses none.
 struct SetupChips<Option: Identifiable>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let options: [Option]
     let selected: Option.ID?
     let label: String
@@ -18,7 +19,11 @@ struct SetupChips<Option: Identifiable>: View {
                     get: { selected == option.id },
                     set: { isOn in
                         guard isOn else { return }
-                        withAnimation(.snappy(duration: 0.3)) { choose(option) }
+                        withAnimation(
+                            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion)
+                        ) {
+                            choose(option)
+                        }
                     }
                 )) {
                     Text(title(option)).padding(.horizontal, 10)
@@ -99,6 +104,7 @@ struct SetupPermissionContent: View {
     let granted: Bool
     let waiting: Bool
     @Environment(\.setupMetrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var status: String? {
         granted ? GettingStartedCopy.allowed : waiting ? GettingStartedCopy.waitingForAccess : nil
@@ -115,7 +121,10 @@ struct SetupPermissionContent: View {
                 }
             }
             .frame(height: 24)
-            .animation(.easeOut(duration: 0.25), value: status)
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: status
+            )
         }
     }
 }

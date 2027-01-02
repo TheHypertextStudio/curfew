@@ -13,6 +13,7 @@ struct SetupOpeningView<Choices: View>: View {
     let skip: () -> Void
     @ViewBuilder var choices: Choices
     @Environment(\.setupMetrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isLeaving: Bool {
         opening == .leaving && animates
@@ -27,10 +28,15 @@ struct SetupOpeningView<Choices: View>: View {
                         x: isLeaving ? -155 * metrics.unit : 0,
                         y: isLeaving ? -89 * metrics.unit : 0
                     )
-                    .animation(.timingCurve(0.7, 0, 0.15, 1, duration: 1.5), value: isLeaving)
+                    .animation(
+                        CurfewMotion.animation(.sceneTransition, reduceMotion: !animates),
+                        value: isLeaving
+                    )
                     .opacity(opening == .leaving ? 0 : 1)
                     .animation(
-                        .easeInOut(duration: 0.55).delay(isLeaving ? 0.95 : 0), value: opening
+                        CurfewMotion.animation(.sceneTransition, reduceMotion: !animates)
+                            .delay(isLeaving ? 0.35 : 0),
+                        value: opening
                     )
                     .accessibilityHidden(true)
                 ZStack(alignment: .topLeading) {
@@ -41,7 +47,12 @@ struct SetupOpeningView<Choices: View>: View {
                             .offset(x: 56 * metrics.unit, y: 176 * metrics.unit)
                             .transition(.asymmetric(
                                 insertion: .setupArrival(delay: 0, animates: animates),
-                                removal: .opacity.animation(.easeOut(duration: 0.2))
+                                removal: .opacity.animation(
+                                    CurfewMotion.animation(
+                                        .microFeedback,
+                                        reduceMotion: !animates
+                                    )
+                                )
                             ))
                     }
                 }
@@ -87,6 +98,7 @@ private struct SetupRoomView: View {
     let voicePack: VoicePack
     let night: SetupNight
     @Environment(\.setupMetrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.animation(
@@ -147,7 +159,11 @@ private struct SetupRoomView: View {
                 headline: voicePack.lockedHeadline, numeral: 50 * unit
             )
             .opacity(opening == .leaving ? 0 : SetupOpening.lockOpacity(at: time))
-            .animation(.easeOut(duration: 0.35).delay(0.35), value: opening == .leaving)
+            .animation(
+                CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion)
+                    .delay(reduceMotion ? 0 : 0.35),
+                value: opening == .leaving
+            )
         }
         .environment(\.horizonPalette, .standard)
         .frame(width: area.width * unit, height: area.height * unit)

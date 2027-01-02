@@ -22,6 +22,7 @@ struct JournalView: View {
     @State private var expanded: Set<Date>
     @State private var showsAll = false
     @State private var isEditingPrompts = false
+    @State private var hasLoaded = false
     private let initiallyActive: Date?
 
     init(
@@ -71,7 +72,6 @@ struct JournalView: View {
                 initiallyActive: initiallyActive,
                 editPrompts: { isEditingPrompts = true }
             )
-            .id(period)
             .transition(.opacity)
             .frame(maxWidth: JournalStyle.contentWidth, alignment: .leading)
             .padding(.horizontal, 24)
@@ -79,7 +79,14 @@ struct JournalView: View {
             .padding(.bottom, 64)
             .frame(maxWidth: .infinity)
         }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: period)
+        .animation(
+            hasLoaded ? CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion) : nil,
+            value: period
+        )
+        .animation(
+            hasLoaded ? CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion) : nil,
+            value: screen.state
+        )
         .background(JournalStyle.page.ignoresSafeArea())
         .toolbar { toolbar(screen: screen) }
         .background(JournalRefreshTrigger(reload: reload))
@@ -189,6 +196,14 @@ struct JournalView: View {
         reflections = model.reflectionState.recorder.reflections(in: start ... now)
         checkpoints = model.reflectionState.syncedCheckpoints.entries
         unlocks = model.reflectionState.syncedUnlocks.unlocks
+        if !hasLoaded {
+            // Defer enabling transitions past the initial load frame so the
+            // empty placeholder never crossfades behind real data.
+            Task { @MainActor in
+                await Task.yield()
+                hasLoaded = true
+            }
+        }
     }
 
     // MARK: - Export

@@ -29,6 +29,7 @@ struct SetupPatternChips: View {
 private struct SetupScheduleWeek: View {
     @Binding var draft: SetupScheduleDraft
     @Environment(\.setupMetrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let unit = metrics.unit
@@ -74,7 +75,7 @@ private struct SetupScheduleWeek: View {
     }
 
     private func change(_ update: () -> Void) {
-        withAnimation(.snappy(duration: 0.3), update)
+        withAnimation(CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion), update)
     }
 }
 
@@ -173,6 +174,7 @@ private struct SetupNightHandle: View {
     let trackWidth: CGFloat
     @Binding var draft: SetupScheduleDraft
     @Environment(\.setupMetrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dragStart: Int?
     @FocusState private var isFocused: Bool
 
@@ -249,7 +251,7 @@ private struct SetupNightHandle: View {
     }
 
     private func move(by minutes: Int) {
-        withAnimation(.snappy(duration: 0.2)) {
+        withAnimation(CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion)) {
             draft = draft.moving(edge, of: row.day, by: minutes)
         }
     }

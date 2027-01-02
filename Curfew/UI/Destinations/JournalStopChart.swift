@@ -18,6 +18,7 @@ struct JournalStopChart: View {
     @State private var tipSize: CGSize = .zero
     @FocusState private var isFocused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         days: [JournalDay],
@@ -70,10 +71,19 @@ struct JournalStopChart: View {
                 }
                 if let slot = slots.first(where: { $0.day.id == active }) {
                     tooltip(for: slot, layout: layout, width: proxy.size.width)
+                        .transition(.opacity)
                 }
             }
         }
         .frame(height: layout.height)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: active
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: isFocused
+        )
         .contentShape(Rectangle())
         .focusable()
         .focused($isFocused)
@@ -148,9 +158,10 @@ struct JournalStopChart: View {
         let centre = slot.originX + slot.width / 2
         let tipX = min(max(0, centre - tipSize.width / 2), max(0, width - tipSize.width))
         let above = anchor.top - tipSize.height - 10
-        let tipY = above >= -layout.top ? above : anchor.bottom + 10
+        let tipY = max(0, above >= 0 ? above : anchor.bottom + 10)
         return JournalTooltipView(tooltip: slot.day.tooltip)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { tipSize = $0 }
+            .opacity(tipSize == .zero ? 0 : 1)
             .offset(x: tipX, y: tipY)
             .allowsHitTesting(false)
             .accessibilityHidden(true)

@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 /// Renders the states before this Mac is enrolled for ``SettingsSyncPanel``.
 struct AccountOnboardingControlsView: View {
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let accountEnrollment: AccountEnrollmentController
     // Owned by SettingsView so a half-typed key survives switching pages.
     @Binding var accountRecoveryKey: String
@@ -125,6 +126,31 @@ struct AccountOnboardingControlsView: View {
             .font(.system(.body, design: .monospaced))
             .textSelection(.enabled)
             .accessibilityLabel("Curfew Recovery Key")
+        recoveryKeyActions(key: key)
+        if !recoveryKeyExportMessage.isEmpty {
+            Text(recoveryKeyExportMessage)
+                .font(CurfewTypography.body(12))
+                .foregroundStyle(CurfewTheme.mutedInk)
+                .transition(.opacity)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+        Button("Key saved") {
+            Task {
+                if let enrollment = await accountEnrollment.acknowledgeSavedRecoveryKey() {
+                    model.settings.accountSync.enrollment = enrollment
+                }
+            }
+        }
+        .buttonStyle(CurfewPrimaryButtonStyle())
+        .accessibilityIdentifier("settings-confirm-recovery-key-saved")
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: recoveryKeyExportMessage
+        )
+        .disabled(accountEnrollment.isFinishingEnrollment)
+    }
+
+    private func recoveryKeyActions(key: String) -> some View {
         HStack {
             Button {
                 recoveryKeyExportMessage = AccountRecoveryKeyClipboard.copy(key)
@@ -145,22 +171,6 @@ struct AccountOnboardingControlsView: View {
             .buttonStyle(CurfewSecondaryButtonStyle())
             .accessibilityIdentifier("settings-save-recovery-key")
         }
-        if !recoveryKeyExportMessage.isEmpty {
-            Text(recoveryKeyExportMessage)
-                .font(CurfewTypography.body(12))
-                .foregroundStyle(CurfewTheme.mutedInk)
-                .accessibilityAddTraits(.updatesFrequently)
-        }
-        Button("Key saved") {
-            Task {
-                if let enrollment = await accountEnrollment.acknowledgeSavedRecoveryKey() {
-                    model.settings.accountSync.enrollment = enrollment
-                }
-            }
-        }
-        .buttonStyle(CurfewPrimaryButtonStyle())
-        .accessibilityIdentifier("settings-confirm-recovery-key-saved")
-        .disabled(accountEnrollment.isFinishingEnrollment)
     }
 
     @ViewBuilder

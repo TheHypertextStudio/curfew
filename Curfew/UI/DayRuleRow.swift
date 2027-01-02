@@ -22,6 +22,7 @@ struct DayRuleRow: View {
     /// Shared app model — used for both reads (`editableSchedule.rule(for:)`)
     /// and writes (`updateRule(for:update:)`).
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Which weekday this row represents. Injected by the parent `ForEach`.
     let weekday: Weekday
@@ -102,6 +103,7 @@ struct DayRuleRow: View {
                     .font(CurfewTypography.label(11))
                     .foregroundStyle(CurfewTheme.accent)
                     .buttonStyle(.plain)
+                    .transition(.opacity)
                     .accessibilityLabel("Use \(weekday.localizedShortName()) times for every day")
                 }
             }
@@ -138,12 +140,17 @@ struct DayRuleRow: View {
                     .labelsHidden()
                     .disabled(dayRule.isDayOff)
                 }
+                .transition(.opacity)
             }
         }
         .padding(10)
         .background(
             CurfewTheme.surfaceMuted,
             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: dayRule.isDayOff
         )
     }
 
@@ -222,6 +229,7 @@ struct ScheduleLockRuleControl: View {
         Double(DayRule.hoursLimitRange.upperBound) / 60
 
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isExpanded = false
 
     private var current: ScheduleLockRule.Current {
@@ -260,15 +268,25 @@ struct ScheduleLockRuleControl: View {
                     }
                     .accessibilityLabel("Work limit")
                     .accessibilityValue(ScheduleLockRule.hoursText(current.hours))
+                    .transition(.opacity)
                 }
                 if current.isMixed {
                     Text(ScheduleLockRule.mixedNote)
                         .font(CurfewTypography.body(12))
                         .foregroundStyle(CurfewTheme.mutedInk)
                         .fixedSize(horizontal: false, vertical: true)
+                        .transition(.opacity)
                 }
             }
             .padding(.top, 8)
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: current.mode
+            )
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: current.isMixed
+            )
         } label: {
             HStack {
                 Text("When this Mac locks")

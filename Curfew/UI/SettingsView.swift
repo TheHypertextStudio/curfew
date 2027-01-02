@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsView: View {
     /// Live app state shared across panels.
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var registrationStatus = ClaudeDesktopRegistration.currentStatus()
     @State private var shutdownPermission: ShutdownAutomationPermission.Result?
     private let initialSection: SettingsSection?
@@ -49,13 +50,20 @@ struct SettingsView: View {
                     .padding(.horizontal, CurfewSpacing.xLarge)
                     .padding(.top, CurfewSpacing.xSmall)
                     .padding(.bottom, CurfewSpacing.xSmall)
-                Form {
-                    page
+                ZStack {
+                    Form {
+                        page
+                    }
+                    .formStyle(.grouped)
+                    .scrollContentBackground(.hidden)
+                    .id(selection)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("settings-page-\(selection.id)")
                 }
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
-                .id(selection)
-                .accessibilityIdentifier("settings-page-\(selection.id)")
+                .animation(
+                    CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+                    value: selection
+                )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(CurfewTheme.canvas)
@@ -257,6 +265,7 @@ struct SettingsView: View {
             )
             if model.featureFlags.cloudSyncEnabled, !model.settings.accountSync.isEnrolled {
                 SettingsCloudSyncDevicesPanel()
+                    .transition(.opacity)
             }
         case .integrations:
             SettingsIntegrationsPanel(registrationStatus: $registrationStatus)

@@ -7,12 +7,13 @@ import SwiftUI
 /// silently broken lock cannot look like business as usual.
 struct CurfewMenuBarLabel: View {
     let model: CurfewAppModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
             if model.presentedEnforcementHealth != .active {
                 Image(systemName: model.menuBarSymbolName)
-                    .symbolEffect(.pulse, isActive: true)
+                    .symbolEffect(.pulse, isActive: !reduceMotion)
             } else {
                 Image(nsImage: HorizonMenuBarGlyph(state: model.menuBarGlyphState).image())
             }

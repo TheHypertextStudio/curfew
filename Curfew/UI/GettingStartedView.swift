@@ -202,6 +202,7 @@ extension GettingStartedView {
             model.refreshAccessibilityTrust()
             model.privilegedHelperManager.refreshStatus()
         }
+        opensAtLogin = model.opensAtLogin
         showsMenuBarIcon = model.showsMenuBarIcon
         if account == nil {
             account = (makeAccount ?? { AccountEnrollmentController.settingsController() })()
@@ -218,7 +219,7 @@ extension GettingStartedView {
     /// the next screen's hour in the same update that swaps the screen.
     func change(_ update: () -> Void) {
         let before = flow.currentStep
-        withAnimation(animates ? .easeInOut(duration: 0.3) : .easeOut(duration: 0.2)) {
+        withAnimation(CurfewMotion.animation(.sceneTransition, reduceMotion: !animates)) {
             arrivalDelay = 0
             update()
             let after = flow.currentStep
@@ -238,18 +239,24 @@ extension GettingStartedView {
         openingTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(SetupOpening.choicesArrive))
             guard !Task.isCancelled else { return }
-            withAnimation { opening = .settling(since: start) }
+            withAnimation(CurfewMotion.animation(.sceneTransition, reduceMotion: !animates)) {
+                opening = .settling(since: start)
+            }
             try? await Task.sleep(
                 for: .seconds(SetupOpening.duration - SetupOpening.choicesArrive)
             )
             guard !Task.isCancelled else { return }
-            opening = .resting
+            withAnimation(CurfewMotion.animation(.sceneTransition, reduceMotion: !animates)) {
+                opening = .resting
+            }
         }
     }
 
     private func skipOpening() {
         openingTask?.cancel()
-        withAnimation(.easeOut(duration: 0.3)) { opening = .resting }
+        withAnimation(CurfewMotion.animation(.sceneTransition, reduceMotion: !animates)) {
+            opening = .resting
+        }
     }
 
     /// Through the Mac's screen into its night, where the first question is.
@@ -258,7 +265,7 @@ extension GettingStartedView {
         openingTask?.cancel()
         story = SetupSkyStory(restingOn: .schedule)
         arrivalDelay = animates ? SetupOpening.nextScreenArrives : 0
-        withAnimation(animates ? .easeInOut(duration: 0.3) : .easeOut(duration: 0.2)) {
+        withAnimation(CurfewMotion.animation(.sceneTransition, reduceMotion: !animates)) {
             flow.leaveAccount()
             opening = animates ? .leaving : .gone
         }
@@ -266,7 +273,9 @@ extension GettingStartedView {
         openingTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(SetupOpening.leaveDuration))
             guard !Task.isCancelled else { return }
-            opening = .gone
+            withAnimation(CurfewMotion.animation(.sceneTransition, reduceMotion: !animates)) {
+                opening = .gone
+            }
         }
     }
 }

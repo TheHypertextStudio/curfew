@@ -68,6 +68,7 @@ struct ActionFeedbackButton<Style: ButtonStyle>: View {
     let title: String
     let action: @MainActor () async throws -> Void
     let style: Style
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var feedback: ActionFeedback
 
     init(
@@ -109,7 +110,10 @@ struct ActionFeedbackButton<Style: ButtonStyle>: View {
         .buttonStyle(style)
         .accessibilityLabel(currentTitle)
         .disabled(feedback.phase == .working)
-        .animation(.easeOut(duration: 0.15), value: feedback.phase)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: feedback.phase
+        )
     }
 
     private var currentTitle: String {

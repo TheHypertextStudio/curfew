@@ -41,28 +41,43 @@ struct SettingsSyncPanel: View {
 private struct AccountEnrollmentControlsView: View {
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let accountEnrollment: AccountEnrollmentController
     @Binding var selection: SettingsSection
     @Binding var accountRecoveryKey: String
     @Binding var recoveryKeyExportMessage: String
 
     var body: some View {
-        if case .storageUnavailable = accountEnrollment.state {
-            AccountStorageUnavailableView(accountEnrollment: accountEnrollment)
-        } else if case .ready(let enrollment) = accountEnrollment.state,
-                  model.settings.accountSync.enrollment != enrollment {
-            SettingsActionRow(
-                title: "Connected", detail: "Encrypted account sync is ready.", actionTitle: nil
-            )
-        } else if model.settings.accountSync.isEnrolled {
-            enrolledControls
-        } else {
-            AccountOnboardingControlsView(
-                accountEnrollment: accountEnrollment,
-                accountRecoveryKey: $accountRecoveryKey,
-                recoveryKeyExportMessage: $recoveryKeyExportMessage
-            )
+        Group {
+            if case .storageUnavailable = accountEnrollment.state {
+                AccountStorageUnavailableView(accountEnrollment: accountEnrollment)
+                    .transition(.opacity)
+            } else if case .ready(let enrollment) = accountEnrollment.state,
+                      model.settings.accountSync.enrollment != enrollment {
+                SettingsActionRow(
+                    title: "Connected", detail: "Encrypted account sync is ready.", actionTitle: nil
+                )
+                .transition(.opacity)
+            } else if model.settings.accountSync.isEnrolled {
+                enrolledControls
+                    .transition(.opacity)
+            } else {
+                AccountOnboardingControlsView(
+                    accountEnrollment: accountEnrollment,
+                    accountRecoveryKey: $accountRecoveryKey,
+                    recoveryKeyExportMessage: $recoveryKeyExportMessage
+                )
+                .transition(.opacity)
+            }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: accountEnrollment.state
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.settings.accountSync.isEnrolled
+        )
     }
 
     @ViewBuilder

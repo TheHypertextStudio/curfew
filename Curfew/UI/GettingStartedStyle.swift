@@ -104,11 +104,14 @@ extension AnyTransition {
             insertion: .modifier(
                 active: SetupRise(isBelow: true), identity: SetupRise(isBelow: false)
             )
-            .animation(.spring(duration: 0.75, bounce: 0.12).delay(delay)),
+            .animation(
+                CurfewMotion.animation(.sceneTransition, reduceMotion: !animates)
+                    .delay(delay)
+            ),
             removal: .modifier(
                 active: SetupLeave(isLeaving: true), identity: SetupLeave(isLeaving: false)
             )
-            .animation(.easeIn(duration: 0.22))
+            .animation(CurfewMotion.animation(.microFeedback, reduceMotion: !animates))
         )
     }
 }
@@ -154,6 +157,7 @@ struct SetupSkyBackdrop: View {
 struct GettingStartedPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.setupMetrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -163,8 +167,11 @@ struct GettingStartedPrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(GettingStartedPalette.ink)
             .background(GettingStartedPalette.primaryFill, in: GettingStartedLayout.buttonShape)
             .opacity(isEnabled ? 1 : 0.45)
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(.spring(duration: 0.2, bounce: 0.3), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: configuration.isPressed
+            )
             .contentShape(GettingStartedLayout.buttonShape)
     }
 }
@@ -175,6 +182,7 @@ struct GettingStartedPrimaryButtonStyle: ButtonStyle {
 struct GettingStartedSecondaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.setupMetrics) private var metrics
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var compact = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -195,8 +203,11 @@ struct GettingStartedSecondaryButtonStyle: ButtonStyle {
                 lineWidth: 1
             ))
             .opacity(isEnabled ? 1 : 0.45)
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(.spring(duration: 0.2, bounce: 0.3), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: configuration.isPressed
+            )
             .contentShape(GettingStartedLayout.buttonShape)
     }
 }
@@ -233,9 +244,13 @@ struct GettingStartedChipStyle: ToggleStyle {
 /// fades to the ground's own color once another app is in front, and then on and
 /// off look the same.
 struct SetupSwitchStyle: ToggleStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         Button {
-            withAnimation(.snappy(duration: 0.2)) { configuration.isOn.toggle() }
+            withAnimation(CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion)) {
+                configuration.isOn.toggle()
+            }
         } label: {
             Capsule()
                 .fill(

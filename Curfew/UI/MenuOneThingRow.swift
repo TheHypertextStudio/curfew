@@ -11,6 +11,7 @@ struct MenuOneThingRow: View {
     var onDone: (Bool) -> Void
     var onSave: (String) -> Bool
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var draft = ""
     @State private var isHovering = false
 
@@ -47,8 +48,14 @@ struct MenuOneThingRow: View {
             }
             .buttonStyle(PressDimButtonStyle())
             .onHover { isHovering = $0 }
-            .animation(.smooth(duration: 0.15), value: isHovering)
-            .animation(.smooth(duration: 0.3), value: oneThing.isDone)
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: isHovering
+            )
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: oneThing.isDone
+            )
             .accessibilityLabel(oneThing.text)
             .accessibilityValue(oneThing.isDone ? "Done" : "Not done")
             .accessibilityHint(oneThing.isDone ? "Marks it not done." : "Marks it done.")

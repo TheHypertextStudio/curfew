@@ -36,6 +36,7 @@ struct ScheduleContent: View {
     /// Shared app model — schedule reads/writes round-trip through it so the
     /// anti-bypass policy engine stays the single mutation entry point.
     @Environment(CurfewAppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingImmediateLockConfirmation = false
 
     /// Padded column of schedule panels.
@@ -48,9 +49,11 @@ struct ScheduleContent: View {
                 )
                 .font(CurfewTypography.body(14))
                 .foregroundStyle(CurfewTheme.warning)
+                .transition(.opacity)
             }
             if model.settings.hasCompletedInitialSetup, !model.automaticScheduleEnabled {
                 automaticScheduleOffPanel
+                    .transition(.opacity)
             }
             presetsPanel.disabled(model.schedulePersistenceError != nil)
             // A queued schedule change (anti-bypass cooldown) is high-priority —
@@ -60,6 +63,7 @@ struct ScheduleContent: View {
             // navigation, single auto-dismiss), not local view state.
             if let pending = model.pendingScheduleDescription {
                 pendingChangePanel(message: pending)
+                    .transition(.opacity)
             } else if model.scheduleChangeJustApplied {
                 appliedConfirmationPanel
             }
@@ -67,7 +71,22 @@ struct ScheduleContent: View {
         }
         .padding(24)
         .frame(maxWidth: 900, alignment: .leading)
-        .animation(.easeInOut, value: model.scheduleChangeJustApplied)
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.scheduleChangeJustApplied
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.schedulePersistenceError != nil
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.automaticScheduleEnabled
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.pendingScheduleDescription
+        )
         .alert(
             ScheduleSurfaceCopy.immediateLockTitle,
             isPresented: $showingImmediateLockConfirmation
@@ -90,11 +109,13 @@ struct ScheduleContent: View {
                 ))
                 .font(CurfewTypography.body(13))
                 .foregroundStyle(CurfewTheme.warning)
+                .transition(.opacity)
             }
             if model.settings.pendingScheduleChange != nil {
                 Text(ScheduleSurfaceCopy.pendingBeforeTurningOn)
                     .font(CurfewTypography.body(13))
                     .foregroundStyle(CurfewTheme.warning)
+                    .transition(.opacity)
             }
             Button(ScheduleSurfaceCopy.turnOnSchedule) {
                 if model.enableAutomaticSchedule() == .requiresImmediateLockConfirmation {

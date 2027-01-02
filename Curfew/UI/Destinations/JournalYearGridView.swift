@@ -14,6 +14,7 @@ struct JournalYearGridView: View {
     @State private var width: CGFloat = 720
     @FocusState private var isFocused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let gap: CGFloat = 3
     private let top: CGFloat = 22
@@ -81,10 +82,19 @@ struct JournalYearGridView: View {
                 }
                 if let active, let placement = grid.cells.first(where: { $0.dayIndex == active }) {
                     tooltip(for: placement, cell: cell, width: proxy.size.width)
+                        .transition(.opacity)
                 }
             }
         }
         .frame(height: height(cell: cellSize(width: width)))
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: active
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: isFocused
+        )
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .focusable()
         .focused($isFocused)
@@ -150,9 +160,10 @@ struct JournalYearGridView: View {
         let tipX = min(max(0, centre - tipSize.width / 2), max(0, width - tipSize.width))
         let cellTop = y(placement.row, cell: cell)
         let above = cellTop - tipSize.height - 8
-        let tipY = above >= -top ? above : cellTop + cell + 8
+        let tipY = max(0, above >= 0 ? above : cellTop + cell + 8)
         return JournalTooltipView(tooltip: days[placement.dayIndex].tooltip)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { tipSize = $0 }
+            .opacity(tipSize == .zero ? 0 : 1)
             .offset(x: tipX, y: tipY)
             .allowsHitTesting(false)
             .accessibilityHidden(true)

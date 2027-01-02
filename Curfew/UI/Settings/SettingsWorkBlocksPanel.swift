@@ -13,46 +13,47 @@ struct SettingsWorkBlocksPanel: View {
     }
 
     var body: some View {
-        Group {
-            SettingsGroup(
-                "Now",
-                footer: "Only the profile's apps and websites stay open until the block ends. "
-                    + "Nothing ends a block early except break-glass."
-            ) {
-                // The timeline's date is when the last tick was scheduled, which can be
-                // before a block that just started, so ask about the present instead.
-                TimelineView(.periodic(from: .now, by: 15)) { context in
-                    currentBlock(at: max(context.date, Date()))
-                }
-            }
-            SettingsGroup(
-                "Starts from",
-                footer: "Each of these starts a block or makes the running one longer. "
-                    + "None of them can end one early."
-            ) {
-                DocketSourceRow(controller: model.taskBrowserEnforcement)
-                calendarRow
-                scriptsRow
-            }
-            SettingsGroup(
-                "Profiles",
-                footer: "A block uses the profile whose name appears in the task or event "
-                    + "title, such as \u{201C}Snorkel\u{201D}. Otherwise it uses the default profile."
-            ) {
-                ForEach(workBlocks.profiles) { profile in
-                    profileRow(profile)
-                }
-                SettingsActionRow(
-                    title: workBlocks.profiles.isEmpty ? "No profiles yet" : "New profile",
-                    detail: workBlocks.profiles.isEmpty
-                        ? "Without a profile, a block allows only Curfew and the apps macOS needs."
-                        : nil,
-                    actionTitle: "Add profile"
+        // One shared 15-second timeline drives both the running-block summary
+        // and the Chrome website lock readout.
+        TimelineView(.periodic(from: .now, by: 15)) { context in
+            let now = max(context.date, Date())
+            Group {
+                SettingsGroup(
+                    "Now",
+                    footer: "Only the profile's apps and websites stay open until the block ends. "
+                        + "Nothing ends a block early except break-glass."
                 ) {
-                    editing = WorkBlockProfile(name: "", isDefault: workBlocks.profiles.isEmpty)
+                    currentBlock(at: now)
                 }
+                SettingsGroup(
+                    "Starts from",
+                    footer: "Each of these starts a block or makes the running one longer. "
+                        + "None of them can end one early."
+                ) {
+                    DocketSourceRow(controller: model.taskBrowserEnforcement)
+                    calendarRow
+                    scriptsRow
+                }
+                SettingsGroup(
+                    "Profiles",
+                    footer: "A block uses the profile whose name appears in the task or event "
+                        + "title, such as \u{201C}Snorkel\u{201D}. Otherwise it uses the default profile."
+                ) {
+                    ForEach(workBlocks.profiles) { profile in
+                        profileRow(profile)
+                    }
+                    SettingsActionRow(
+                        title: workBlocks.profiles.isEmpty ? "No profiles yet" : "New profile",
+                        detail: workBlocks.profiles.isEmpty
+                            ? "Without a profile, a block allows only Curfew and the apps macOS needs."
+                            : nil,
+                        actionTitle: "Add profile"
+                    ) {
+                        editing = WorkBlockProfile(name: "", isDefault: workBlocks.profiles.isEmpty)
+                    }
+                }
+                whileABlockRuns(at: now)
             }
-            whileABlockRuns
         }
         .sheet(item: $editing) { profile in
             WorkBlockProfileEditor(profile: profile) { saved in
@@ -64,7 +65,7 @@ struct SettingsWorkBlocksPanel: View {
         }
     }
 
-    private var whileABlockRuns: some View {
+    private func whileABlockRuns(at now: Date) -> some View {
         SettingsGroup(
             "While a block runs",
             footer: "Curfew, Finder, System Settings and your protected terminals stay open "
@@ -75,13 +76,10 @@ struct SettingsWorkBlocksPanel: View {
                 detail: "Other apps close and wait until the block ends."
             ) { statusValue("Always limited") }
             if showsChromeWebsites {
-                TimelineView(.periodic(from: .now, by: 15)) { context in
-                    ChromeWebsitesRow(
-                        controller: model.taskBrowserEnforcement,
-                        lockedUntil: workBlocks.currentPolicy(at: max(context.date, Date()))?
-                            .plannedEnd
-                    )
-                }
+                ChromeWebsitesRow(
+                    controller: model.taskBrowserEnforcement,
+                    lockedUntil: workBlocks.currentPolicy(at: now)?.plannedEnd
+                )
             }
             SettingsRow(
                 title: "Other browsers",

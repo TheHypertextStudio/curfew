@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsIntegrationsPanel: View {
     @Environment(CurfewAppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var registrationStatus: ClaudeDesktopRegistration.Status
 
     init(registrationStatus: Binding<ClaudeDesktopRegistration.Status>) {
@@ -69,8 +70,11 @@ struct SettingsIntegrationsPanel: View {
                         Text(policy.displayName).tag(policy)
                     }
                 }
+                .transition(.opacity)
                 SettingsClaudeDesktopButton(registrationStatus: $registrationStatus)
+                    .transition(.opacity)
                 manualSetupRow
+                    .transition(.opacity)
             }
             if !model.pendingMCPRequests.isEmpty {
                 SettingsActionRow(
@@ -83,8 +87,17 @@ struct SettingsIntegrationsPanel: View {
                     openWindow(id: MainWorkspaceSection.windowID)
                     model.requestWorkspaceNavigation(to: .today)
                 }
+                .transition(.opacity)
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.settings.mcpEnabled
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: model.pendingMCPRequests.count
+        )
     }
 
     private var manualSetupRow: some View {
