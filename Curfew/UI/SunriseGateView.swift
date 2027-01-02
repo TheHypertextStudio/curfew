@@ -213,7 +213,6 @@ extension SunriseGateView {
                 answerField(prompt)
                 actions(inline: false)
             }
-            .overlay(alignment: .bottomLeading) { answerReminder(prompt) }
         case .rating, .mood:
             Text(prompt.text)
                 .sundownFont(.title, size: 28)
@@ -230,7 +229,6 @@ extension SunriseGateView {
                 .coveringControl()
                 actions(inline: false)
             }
-            .overlay(alignment: .bottomLeading) { answerReminder(prompt) }
         }
     }
 
@@ -253,21 +251,18 @@ extension SunriseGateView {
         prompt?.kind == .text ? SunriseVoice.typeFirst : SunriseVoice.pickFirst
     }
 
-    /// Hangs below the answer from a frame with no height, so showing it
-    /// moves nothing. An alignment guide in here would be lost, because an
-    /// overlay ignores the guides of views inside an `if`.
-    private func answerReminder(_ prompt: ReflectionPrompt) -> some View {
-        Group {
-            if !canAdvance, pageAskedToAnswer == model.sunriseRuntime.pageIndex {
-                Text(Self.reminder(for: prompt))
-                    .sundownFont(.strong, size: 17)
-                    .foregroundStyle(SundownPalette.warmWhite)
-                    .fixedSize()
-                    .accessibilityIdentifier("sunrise-reminder")
-            }
+    /// Under the answer, on the main button's line. The button is taller, so
+    /// showing it moves nothing.
+    @ViewBuilder private var answerReminder: some View {
+        if let prompt = page?.prompt, !canAdvance,
+           pageAskedToAnswer == model.sunriseRuntime.pageIndex {
+            Text(Self.reminder(for: prompt))
+                .sundownFont(.strong, size: 17)
+                .foregroundStyle(SundownPalette.warmWhite)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityIdentifier("sunrise-reminder")
         }
-        .frame(height: 0, alignment: .top)
-        .offset(y: CurfewSpacing.small)
     }
 
     private func answerField(_ prompt: ReflectionPrompt) -> some View {
@@ -307,6 +302,7 @@ extension SunriseGateView {
     private func actions(inline: Bool) -> some View {
         HStack(spacing: CurfewSpacing.large) {
             if !inline {
+                answerReminder
                 Spacer(minLength: 0)
             }
             if canSkip {
