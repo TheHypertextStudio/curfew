@@ -2,6 +2,9 @@
 export interface Env extends Partial<Omit<LicenseWorkerBindings, 'LICENSE_KV'>> {
   CONFIGURATION_SHA256?: string;
   CONFIGURATION_COMMIT?: string;
+  /** The release build the shared pipeline made. Empty for a local copy. */
+  STUDIO_VERSION?: string;
+  STUDIO_BUILD?: string;
   LICENSE_ORIGIN?: string;
   RETIRED_LICENSE_HOSTS?: string;
   STRIPE_WEBHOOK_SECRET: string;

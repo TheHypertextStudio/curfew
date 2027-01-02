@@ -1,5 +1,6 @@
 import type { Env, LicenseStore, StripeEvent } from './types.js';
 import core from './core.js';
+import { reportFailure } from './crash-reports.js';
 import { json } from './purchases.js';
 
 export class TransactionConflict extends Error {}
@@ -217,7 +218,8 @@ export async function transactionalRequest(
     )
       await drainOutbox(env);
     return response;
-  } catch {
+  } catch (error) {
+    await reportFailure(error, env);
     return json({ error: 'license_storage_unavailable' }, 503);
   }
 }
