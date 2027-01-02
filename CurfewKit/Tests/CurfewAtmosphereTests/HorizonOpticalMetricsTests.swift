@@ -81,6 +81,41 @@ struct HorizonOpticalMetricsTests {
             numerals: "9:41", period: "PM", maxWidth: 160, preferredSize: 160, style: style
         )
         #expect(tighter < tight)
+
+        for sample in ["10:04", "12:00"] {
+            let fitted = HorizonOpticalMetrics.fittedClockFontSize(
+                numerals: sample, period: "PM", maxWidth: 490, preferredSize: 170, style: style
+            )
+            let width = HorizonOpticalMetrics.clockWidth(
+                numerals: sample, period: "PM", fontSize: fitted, style: style
+            )
+            #expect(
+                width <= 490,
+                "\(style) \(sample) at \(fitted)pt measured \(width)pt > 490pt"
+            )
+        }
+    }
+
+    @Test(
+        "clockWidth uses tabular digits and accounts for the AM/PM period",
+        arguments: RestAppearancePreferences.ClockStyle.allCases
+    )
+    func clockWidthAccountsForTabularDigitsAndPeriod(style: RestAppearancePreferences.ClockStyle) {
+        let narrow = HorizonOpticalMetrics.clockWidth(
+            numerals: "11:11", period: "PM", fontSize: 160, style: style
+        )
+        let wide = HorizonOpticalMetrics.clockWidth(
+            numerals: "10:04", period: "PM", fontSize: 160, style: style
+        )
+        let noPeriod = HorizonOpticalMetrics.clockWidth(
+            numerals: "10:04", period: nil, fontSize: 160, style: style
+        )
+        #expect(
+            abs(narrow - wide) < 2,
+            "\(style): expected tabular digits, got \(narrow) vs \(wide)"
+        )
+        #expect(wide > noPeriod + 30)
+        #expect(wide > 160 * 2.8)
     }
 
     @Test(

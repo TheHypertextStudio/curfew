@@ -197,4 +197,46 @@ struct HorizonSceneLayoutTests {
             )
         }
     }
+
+    @Test("Lockout hero width fits two-digit clocks without truncating 10:04 PM")
+    func lockoutHeroWidthFitsTwoDigitClock() throws {
+        var components = DateComponents()
+        components.year = 2027
+        components.month = 1
+        components.day = 1
+        components.hour = 22
+        components.minute = 4
+        let tenOhFour = try #require(Calendar.current.date(from: components))
+        let parts = LockClockText.parts(tenOhFour)
+        let numerals = LockClockText.numerals(tenOhFour)
+        let period = parts.first(where: \.isPeriod)?.text
+        let viewports = [
+            CGSize(width: 1920, height: 1200),
+            CGSize(width: 1440, height: 900),
+            CGSize(width: 1024, height: 700)
+        ]
+
+        for viewport in viewports {
+            for compact in [false, true] {
+                for preset in RestAppearancePreferences.SceneLayout.allCases {
+                    for style in RestAppearancePreferences.ClockStyle.allCases {
+                        let fitted = LockoutScreenView.fittedClockSize(
+                            for: tenOhFour, in: viewport, preset: preset,
+                            compact: compact, style: style
+                        )
+                        let frames = LockoutScreenView.sceneFrames(
+                            in: viewport, preset: preset, compact: compact, clockStyle: style
+                        )
+                        let required = HorizonOpticalMetrics.clockWidth(
+                            numerals: numerals, period: period, fontSize: fitted, style: style
+                        )
+                        #expect(
+                            frames.hero.width >= required,
+                            "\(preset) \(style) \(viewport) c=\(compact): \(frames.hero.width)<\(required)"
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

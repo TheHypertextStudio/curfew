@@ -3,6 +3,37 @@ import CurfewKit
 import SwiftUI
 
 extension LockoutScreenView {
+    private static func maxHeroWidth(
+        in size: CGSize,
+        preset: RestAppearancePreferences.SceneLayout,
+        compact: Bool,
+        safeInsets: HorizonSceneLayout.Insets = .zero
+    ) -> CGFloat {
+        let margin = HorizonSceneLayout.baseMargin(for: size)
+        let contentWidth = max(
+            180, size.width - 2 * margin - safeInsets.leading - safeInsets.trailing
+        )
+        let usesSidePanel = compact && size.width >= 900
+            && (preset == .cornerAnchor || preset == .quietSplit)
+        if usesSidePanel {
+            return (contentWidth * 0.44).rounded(.down)
+        }
+        return switch preset {
+        case .cornerAnchor, .quietSplit: (contentWidth * 0.40).rounded(.down)
+        case .editorialLeft: (contentWidth * 0.62).rounded(.down)
+        case .centered: (contentWidth * 0.72).rounded(.down)
+        }
+    }
+
+    private static func wideClockParts(for date: Date?) -> (numerals: String, period: String?) {
+        let sample = date ?? Date(timeIntervalSince1970: 1_800_000_000)
+        let parts = LockClockText.parts(sample)
+        let actual = LockClockText.numerals(sample)
+        let numerals = actual.count >= 5 ? actual : "12:00"
+        let period = parts.first(where: \.isPeriod).map { $0.text.count > 2 ? $0.text : "PM" }
+        return (numerals, period)
+    }
+
     /// Fits the clock font size directly to the preset column so
     /// ``HorizonClockView`` renders at `1.0x` with zero hidden line-box air.
     static func fittedClockSize(
@@ -10,7 +41,8 @@ extension LockoutScreenView {
         in size: CGSize,
         preset: RestAppearancePreferences.SceneLayout,
         compact: Bool,
-        style: RestAppearancePreferences.ClockStyle = .rounded
+        style: RestAppearancePreferences.ClockStyle = .rounded,
+        safeInsets: HorizonSceneLayout.Insets = .zero
     ) -> CGFloat {
         let baseClock = min(size.width * 0.14, size.height * 0.22)
         let usesSidePanel = compact
@@ -18,16 +50,12 @@ extension LockoutScreenView {
             && size.width >= 900
         let clockScale: CGFloat = compact && !usesSidePanel ? 0.64 : (usesSidePanel ? 0.68 : 1.0)
         let preferred = baseClock * clockScale
-        let maxColumn: CGFloat = switch preset {
-        case .cornerAnchor, .quietSplit: max(180, size.width * 0.40)
-        case .editorialLeft: max(220, size.width * 0.62)
-        case .centered: max(240, size.width * 0.78)
-        }
-        let sample = date ?? Date(timeIntervalSince1970: 1_800_000_000)
-        let parts = LockClockText.parts(sample)
-        let period = parts.first(where: \.isPeriod)?.text
+        let maxColumn = maxHeroWidth(
+            in: size, preset: preset, compact: compact, safeInsets: safeInsets
+        )
+        let clock = wideClockParts(for: date)
         return HorizonOpticalMetrics.fittedClockFontSize(
-            numerals: LockClockText.numerals(sample), period: period,
+            numerals: clock.numerals, period: clock.period,
             maxWidth: maxColumn, preferredSize: preferred, style: style
         )
     }
@@ -44,7 +72,7 @@ extension LockoutScreenView {
         dynamicTypeScale: CGFloat = 1.0
     ) -> HorizonSceneFrames {
         let effectiveClock = fittedClockSize(
-            in: size, preset: preset, compact: compact, style: clockStyle
+            in: size, preset: preset, compact: compact, style: clockStyle, safeInsets: safeInsets
         )
         let usesSidePanel = compact && size.width >= 900
             && (preset == .cornerAnchor || preset == .quietSplit)
@@ -59,9 +87,15 @@ extension LockoutScreenView {
             fontSize: headlineSize,
             extraLines: showsUnlockLine && !compact ? 26 : 0
         ) + HorizonOpticalMetrics.glyphMetrics(fontSize: headlineSize).topDeadSpace
-        let heroWidth = min(
-            size.width * (usesSidePanel ? 0.44 : 0.72), max(effectiveClock * 2.9, 340)
+        let maxColumn = maxHeroWidth(
+            in: size, preset: preset, compact: compact, safeInsets: safeInsets
         )
+        let clock = wideClockParts(for: nil)
+        let clockWidth = HorizonOpticalMetrics.clockWidth(
+            numerals: clock.numerals, period: clock.period,
+            fontSize: effectiveClock, style: clockStyle
+        )
+        let heroWidth = min(maxColumn, max(clockWidth, effectiveClock * 2.9, 340))
         let panelSize = compact
             ? CGSize(
                 width: min(520, size.width * 0.88),

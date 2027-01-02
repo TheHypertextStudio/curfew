@@ -1,4 +1,5 @@
 @testable import Curfew
+import CurfewAtmosphere
 import SwiftUI
 import Testing
 
@@ -42,6 +43,21 @@ struct HorizonGlassTests {
                 .environment(\._colorSchemeContrast, contrast)
                 let renderer = ImageRenderer(content: view)
                 #expect(renderer.nsImage != nil)
+            }
+        }
+    }
+
+    @Test("Sky glass tint uses a dark palette-derived surface across all palettes and hours")
+    func glassTintIsAlwaysDarkAndLegible() {
+        #expect(HorizonGlassLook.glassTintOpacity > 0.35)
+        for palette in HorizonPalette.all {
+            for elevation in [-0.75, 0.0, 0.7] {
+                let stop = HorizonGlassLook.surfaceStop(palette, elevation: elevation)
+                let contrast = HorizonLegibility.contrast(HorizonLegibility.ink, stop)
+                #expect(
+                    contrast >= 7.0,
+                    "elevation \(elevation) contrast \(contrast) < 7.0"
+                )
             }
         }
     }

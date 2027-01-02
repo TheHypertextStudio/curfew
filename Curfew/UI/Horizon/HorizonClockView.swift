@@ -43,10 +43,13 @@ struct HorizonClockView: View {
                     Text(segment.text)
                         .font(periodFont)
                         .foregroundStyle(SundownPalette.warmWhite.opacity(0.85))
+                        .fixedSize(horizontal: true, vertical: false)
                 } else {
                     Text(segment.text)
                         .font(numeralFont)
                         .monospacedDigit()
+                        .minimumScaleFactor(0.5)
+                        .layoutPriority(1)
                         .contentTransition(.numericText())
                 }
             }

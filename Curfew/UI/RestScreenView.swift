@@ -202,6 +202,7 @@ struct RestScreenView: View {
                     .accessibilityHidden(true)
             }
             .environment(\.horizonElevation, activeElevation)
+            .environment(\.colorScheme, .dark)
         }
         .animation(
             CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),

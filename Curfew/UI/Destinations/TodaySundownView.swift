@@ -92,6 +92,7 @@ struct TodaySundownView: View {
             )
         }
         .environment(\.horizonElevation, framedHorizon.elevation)
+        .environment(\.colorScheme, .dark)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .animation(
@@ -180,7 +181,10 @@ struct TodaySundownView: View {
             clockSize: metrics.numeral, subtitleSize: metrics.line, style: .rounded
         )
         let heroHeight = clockHeight + displayGap + lineHeight
-        let heroWidth = min(size.width * 0.72, max(metrics.numeral * 2.45, 360))
+        let clockWidth = HorizonOpticalMetrics.clockWidth(
+            numerals: "12:00", period: nil, fontSize: metrics.numeral, style: .rounded
+        )
+        let heroWidth = min(size.width * 0.72, max(clockWidth, metrics.numeral * 2.45, 360))
         let actionsHeight: CGFloat = ceil(46 * max(1.0, dynamicTypeScale * 0.72))
         let oneThingHeight = Self.oneThingHeight(
             shows: showsOneThing, text: oneThingText,

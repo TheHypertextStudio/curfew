@@ -115,17 +115,17 @@ struct QuietLockButton: View {
             .padding(.vertical, CurfewSpacing.small)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(SundownPalette.warmWhite.opacity(isHovered ? 0.96 : 0.84))
+        .foregroundStyle(SundownPalette.warmWhite.opacity(isHovered ? 1.0 : 0.92))
         .background {
             backdrop(look: look)
         }
         .overlay {
-            if isHovered {
+            if contrast != .increased {
                 Capsule()
-                    .strokeBorder(SundownPalette.warmWhite.opacity(0.28), lineWidth: 0.75)
-            } else if reduceTransparency, contrast != .increased {
-                Capsule()
-                    .strokeBorder(SundownPalette.warmWhite.opacity(0.10), lineWidth: 0.75)
+                    .strokeBorder(
+                        SundownPalette.warmWhite.opacity(isHovered ? 0.36 : 0.18),
+                        lineWidth: 0.75
+                    )
             }
         }
         .contentShape(Capsule())
