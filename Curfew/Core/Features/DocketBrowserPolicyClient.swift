@@ -55,21 +55,6 @@ final class DocketBrowserPolicyCoordinator {
         }
     }
 
-    func readDirective(at date: Date) async throws -> DocketDirective {
-        try await withAuthorizedAccess(at: date) { accessToken in
-            try await self.transport.readDirective(accessToken: accessToken)
-        }
-    }
-
-    func acknowledgeDirective(
-        _ acknowledgment: DocketDirectiveAcknowledgment,
-        at date: Date
-    ) async throws {
-        try await withAuthorizedAccess(at: date) { accessToken in
-            try await self.transport.acknowledgeDirective(acknowledgment, accessToken: accessToken)
-        }
-    }
-
     func policy(at date: Date) -> BrowserPolicySnapshot? {
         reducer.policy(at: date)
     }

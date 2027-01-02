@@ -39,33 +39,6 @@ actor DocketMCPHTTPTransport: DocketMCPTransporting {
         return try DocketMCPWire.decodeActiveWork(resourceText(from: result))
     }
 
-    func readDirective(accessToken: String) async throws -> DocketDirective {
-        let result = try await call(
-            method: "resources/read",
-            parameters: ["uri": "docket://hub/directive"],
-            accessToken: accessToken
-        )
-        return try DocketMCPWire.decodeDirective(resourceText(from: result))
-    }
-
-    func acknowledgeDirective(
-        _ acknowledgment: DocketDirectiveAcknowledgment,
-        accessToken: String
-    ) async throws {
-        let arguments = try jsonObject(JSONEncoder().encode(acknowledgment))
-        let result = try await call(
-            method: "tools/call",
-            parameters: [
-                "name": "acknowledge_directive",
-                "arguments": arguments
-            ],
-            accessToken: accessToken
-        )
-        if result["isError"] as? Bool == true {
-            throw DocketClientError.unavailable
-        }
-    }
-
     func readTaskState(
         organizationID: String,
         taskID: String,

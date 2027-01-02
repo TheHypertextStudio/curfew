@@ -23,13 +23,13 @@ final class SunriseModelRuntime {
     /// The step open for editing in Sunrise settings.
     var editingStep: SunriseStepKind?
 
-    /// State of the optional Docket `day_start` directive gate.
-    var docketDirectiveState: SunriseDocketPlanState = .idle
-    var docketDirective: DocketDirective?
-    var docketFallbackAcknowledged = false
-    @ObservationIgnored var fetchSunriseDirective: (() async -> SunriseDocketPlanState)?
-    @ObservationIgnored var acknowledgeSunriseDirective: ((DocketDirective) async -> Void)?
-    @ObservationIgnored var docketPollTask: Task<Void, Never>?
+    /// State of the optional external daily-plan gate.
+    var planGateStatus: SunrisePlanGateStatus = .idle
+    var planGateSnapshot: SunrisePlanGateSnapshot?
+    var planGateFallbackAcknowledged = false
+    @ObservationIgnored var planGateProvider: any SunrisePlanGateProviding =
+        SunrisePlanGatePluginProvider()
+    @ObservationIgnored var planGatePollTask: Task<Void, Never>?
 
     var preferences = SunrisePreferences()
 
