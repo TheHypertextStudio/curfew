@@ -77,6 +77,9 @@ export default defineConfig(async (ctx) => {
         }),
         CONFIGURATION_SHA256: bindings.text(config.sha256),
         CONFIGURATION_COMMIT: bindings.text(config.sourceCommit),
+        // The shared pipeline names each release build, so a crash report can say which one failed.
+        STUDIO_VERSION: bindings.text(process.env.STUDIO_VERSION ?? ''),
+        STUDIO_BUILD: bindings.text(process.env.STUDIO_BUILD ?? ''),
         RETIRED_LICENSE_HOSTS: bindings.text(JSON.stringify(retiredHosts)),
       },
     },

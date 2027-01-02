@@ -9,6 +9,7 @@
   "dependencies": {
     "@hono/zod-openapi": "^1.6.4",
     "@scalar/hono-api-reference": "^0.11.16",
+    "@thehypertextstudio/crash-reports": "0.1.0",
     "hono": "^4.13.24",
     "zod": "^4.6.7"
   },
