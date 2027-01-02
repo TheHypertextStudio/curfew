@@ -112,10 +112,19 @@ extension OneThingView {
                         draft = ""
                         isEditing = false
                     }
+                    .transition(.opacity)
                 }
                 editorChip("Cancel", prominent: false, action: cancelEditing)
                 editorChip("Save", prominent: true) { commitDraft(allowEmptyClear: true) }
             }
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: overSoft
+            )
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: oneThing != nil
+            )
         }
         .padding(.horizontal, CurfewSpacing.medium)
         .padding(.vertical, CurfewSpacing.medium)

@@ -3,6 +3,19 @@ import CurfewKit
 import SwiftUI
 
 extension LockoutScreenView {
+    /// Maps macOS Dynamic Type sizes to the real layout scale up to 200%.
+    static func effectiveTypeScale(for dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+        switch dynamicTypeSize {
+        case .accessibility5, .accessibility4: 2.0
+        case .accessibility3, .accessibility2: 1.75
+        case .accessibility1: 1.5
+        case .xxxLarge: 1.3
+        case .xxLarge: 1.2
+        case .xLarge: 1.1
+        default: 1.0
+        }
+    }
+
     private static func maxHeroWidth(
         in size: CGSize,
         preset: RestAppearancePreferences.SceneLayout,
@@ -60,6 +73,28 @@ extension LockoutScreenView {
         )
     }
 
+    /// Returns one stable `baseFontSize` plus a proportional `.scaleEffect`
+    /// factor so entering or leaving compact panel mode scales smoothly
+    /// instead of snapping font sizes.
+    static func clockMetrics(
+        for date: Date? = nil,
+        in size: CGSize,
+        preset: RestAppearancePreferences.SceneLayout,
+        compact: Bool,
+        style: RestAppearancePreferences.ClockStyle = .rounded,
+        safeInsets: HorizonSceneLayout.Insets = .zero
+    ) -> (baseFontSize: CGFloat, scale: CGFloat) {
+        let base = fittedClockSize(
+            for: date, in: size, preset: preset, compact: false,
+            style: style, safeInsets: safeInsets
+        )
+        let target = fittedClockSize(
+            for: date, in: size, preset: preset, compact: compact,
+            style: style, safeInsets: safeInsets
+        )
+        return (base, base > 0 ? target / base : 1.0)
+    }
+
     /// Constraint-based layout frames for Lockout; clock and headline share one
     /// `hero` stack so ink-to-ink spacing holds at every window size.
     static func sceneFrames(
@@ -69,10 +104,16 @@ extension LockoutScreenView {
         showsUnlockLine: Bool = false,
         clockStyle: RestAppearancePreferences.ClockStyle = .rounded,
         safeInsets: HorizonSceneLayout.Insets = .zero,
-        dynamicTypeScale: CGFloat = 1.0
+        dynamicTypeScale: CGFloat = 1.0,
+        includesLeaveButtonRoom: Bool = false
     ) -> HorizonSceneFrames {
+        var effectiveInsets = safeInsets
+        if includesLeaveButtonRoom {
+            effectiveInsets.bottom = max(effectiveInsets.bottom, SunriseGateView.leaveButtonRoom)
+        }
         let effectiveClock = fittedClockSize(
-            in: size, preset: preset, compact: compact, style: clockStyle, safeInsets: safeInsets
+            in: size, preset: preset, compact: compact,
+            style: clockStyle, safeInsets: effectiveInsets
         )
         let usesSidePanel = compact && size.width >= 900
             && (preset == .cornerAnchor || preset == .quietSplit)
@@ -104,7 +145,7 @@ extension LockoutScreenView {
             )
             : .zero
         return HorizonSceneLayout.solve(HorizonSceneLayout.Constraints(
-            viewport: size, safeInsets: safeInsets, dynamicTypeScale: dynamicTypeScale,
+            viewport: size, safeInsets: effectiveInsets, dynamicTypeScale: dynamicTypeScale,
             preset: preset, displayGap: lockupGap,
             slots: HorizonSceneSlots(
                 hero: CGSize(

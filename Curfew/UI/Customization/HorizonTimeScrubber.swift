@@ -43,9 +43,15 @@ struct HorizonTimeScrubber: View {
                 .buttonStyle(.plain)
                 .help("Reset time")
                 .accessibilityLabel("Reset time")
-                .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                .transition(
+                    reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.8))
+                )
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: scrubHour != nil
+        )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Time of day")
         .accessibilityValue(formattedTime)
@@ -81,10 +87,7 @@ struct HorizonTimeScrubber: View {
                 thumbIcon
                     .position(x: thumbX, y: proxy.size.height / 2)
                     .animation(
-                        reduceMotion ? nil : .interactiveSpring(
-                            response: 0.2,
-                            dampingFraction: 0.85
-                        ),
+                        CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
                         value: activeHour
                     )
             }

@@ -99,6 +99,26 @@ struct CustomizationStudioState: Equatable, Sendable {
         !redoStack.isEmpty
     }
 
+    /// Selects a bottom dock tray and closes any overlapping center popover.
+    mutating func selectTray(_ tray: CustomizationTray) {
+        activeTray = tray
+        isClockPopoverOpen = false
+    }
+
+    /// Toggles the inline clock style popover while closing inline text editing.
+    mutating func toggleClockPopover() {
+        isClockPopoverOpen.toggle()
+        if isClockPopoverOpen {
+            inlineEditingLine = nil
+        }
+    }
+
+    /// Opens inline headline editing while closing the clock style popover.
+    mutating func openInlineHeadline(_ line: VoicePack.Line) {
+        isClockPopoverOpen = false
+        inlineEditingLine = line
+    }
+
     /// The active hour displayed by the scrubber and sky preview.
     var displayHour: Double {
         scrubHour ?? scene.defaultHour

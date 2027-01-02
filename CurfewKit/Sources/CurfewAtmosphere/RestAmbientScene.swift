@@ -70,9 +70,10 @@ public struct RestAmbientScene<Sky: View>: View {
                         Text(date, style: .time)
                             .font(.system(size: clockSize, weight: .semibold, design: clockDesign))
                             .monospacedDigit()
-                            .matchedGeometryEffect(
-                                id: "rest-clock", in: clockNamespace ?? localClockNamespace
-                            )
+                            .modifier(OptionalClockGeometryEffect(
+                                active: !reduceMotion,
+                                namespace: clockNamespace ?? localClockNamespace
+                            ))
                         if showsMessage, !appearance.message.isEmpty {
                             Text(appearance.message)
                                 .font(.system(size: max(16, clockSize * 0.19)))
@@ -177,6 +178,20 @@ public struct RestAmbientScene<Sky: View>: View {
                 x: originX + width / 2,
                 y: originY + height / 2
             )
+    }
+}
+
+@available(macOS 26.0, *)
+private struct OptionalClockGeometryEffect: ViewModifier {
+    let active: Bool
+    let namespace: Namespace.ID
+
+    func body(content: Content) -> some View {
+        if active {
+            content.matchedGeometryEffect(id: "rest-clock", in: namespace)
+        } else {
+            content
+        }
     }
 }
 

@@ -34,6 +34,14 @@ struct SunriseEveningNoteCard: View {
             CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion),
             value: isExpanded
         )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: isHovered
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: didCopy
+        )
         .task(id: didCopy) {
             guard didCopy else { return }
             try? await Task.sleep(for: .milliseconds(1500))
@@ -43,7 +51,9 @@ struct SunriseEveningNoteCard: View {
 
     private var collapsedRow: some View {
         Button {
-            isExpanded = true
+            withAnimation(CurfewMotion.animation(.panelReveal, reduceMotion: reduceMotion)) {
+                isExpanded = true
+            }
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 metaHeader(showsChevron: true)

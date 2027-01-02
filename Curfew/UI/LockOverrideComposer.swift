@@ -118,6 +118,10 @@ struct OverrideComposer: View {
                         lineWidth: 0.75
                     )
                 }
+                .animation(
+                    CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                    value: editorFocused
+                )
                 .onChange(of: model.overrideReasonDraft) { model.limitOverrideReasonDraft() }
                 .accessibilityLabel(voice.overrideQuestion)
                 .accessibilityIdentifier("override-reason")
@@ -137,11 +141,16 @@ struct OverrideComposer: View {
                 if let coolingOff = state.coolingOff {
                     Text(coolingOff)
                         .monospacedDigit()
+                        .transition(.opacity)
                         .accessibilityIdentifier("override-cooldown")
                 }
             }
             .sundownFont(.body, size: 13)
             .foregroundStyle(SundownPalette.supportingText)
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: state.coolingOff != nil
+            )
             HStack(spacing: CurfewSpacing.large) {
                 HoldToConfirmButton(
                     state.buttonLabel, holdingLabel: voice.overrideHolding, symbol: .override,

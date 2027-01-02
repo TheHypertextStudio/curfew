@@ -7,7 +7,7 @@ import SwiftUI
 /// time scrubbing, and an inline clock/copy overlay.
 struct CustomizationLiveCanvas: View {
     @Environment(CurfewAppModel.self) var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Binding var studio: CustomizationStudioState
     var safeInsets: HorizonSceneLayout.Insets = .zero
     let clockNamespace: Namespace.ID
@@ -153,7 +153,8 @@ struct CustomizationLiveCanvas: View {
             )
             RestScreenView(
                 model: model, display: display, scene: scene,
-                preview: preview, safeInsets: safeInsets
+                preview: preview, safeInsets: safeInsets,
+                externalClockNamespace: clockNamespace
             )
             .contentShape(Rectangle())
             .onTapGesture(count: 2) {
@@ -162,7 +163,7 @@ struct CustomizationLiveCanvas: View {
                 }
             }
             .onTapGesture {
-                studio.isClockPopoverOpen.toggle()
+                studio.toggleClockPopover()
             }
         case .sunrise:
             SunriseGatePreviewCanvas(
@@ -176,7 +177,7 @@ struct CustomizationLiveCanvas: View {
                 openInlineHeadline(.sunriseGreeting)
             }
             .onTapGesture {
-                studio.isClockPopoverOpen.toggle()
+                studio.toggleClockPopover()
             }
         }
     }
@@ -201,6 +202,10 @@ extension CustomizationLiveCanvas {
                 }
             }
             .frame(width: size.width, height: size.height)
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: isDraggingPhoto
+            )
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 4)

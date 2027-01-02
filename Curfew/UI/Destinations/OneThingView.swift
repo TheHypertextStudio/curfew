@@ -30,7 +30,7 @@ struct OneThingView: View {
     @State var sparkProgress: Double = 1
     @State var didCopy = false
     @FocusState var fieldFocused: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
 
     static let softLimit = 80
@@ -93,6 +93,14 @@ struct OneThingView: View {
             CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
             value: hovered
         )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: oneThing?.isDone
+        )
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: oneThing == nil
+        )
     }
 
     private var emptyRow: some View {
@@ -152,6 +160,7 @@ struct OneThingView: View {
             if !isLong, !stretchesWidth, hovered {
                 trailingSlot(item, isLong: false)
                     .padding(.trailing, CurfewSpacing.small)
+                    .transition(.opacity)
             }
         }
         .background(
@@ -300,7 +309,7 @@ extension OneThingView {
         if next, !reduceMotion {
             sparkBurstID += 1
             sparkProgress = 0
-            withAnimation(.easeOut(duration: 0.55)) {
+            withAnimation(CurfewMotion.animation(.clockMorph, reduceMotion: reduceMotion)) {
                 sparkProgress = 1
             }
         }

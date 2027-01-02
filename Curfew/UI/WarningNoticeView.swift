@@ -44,13 +44,22 @@ struct WarningNoticeView: View {
     private static let text = SundownPalette.warmWhite
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let date = now ?? state.pinnedNow ?? context.date
-            let remaining = state.curfew.map { $0.timeIntervalSince(date) } ?? 0
-            content(
-                seconds: Int(remaining.rounded(.up)),
-                dusk: WarningDusk.progress(secondsRemaining: remaining)
-            )
+        Group {
+            if let fixedNow = now ?? state.pinnedNow {
+                let remaining = state.curfew.map { $0.timeIntervalSince(fixedNow) } ?? 0
+                content(
+                    seconds: Int(remaining.rounded(.up)),
+                    dusk: WarningDusk.progress(secondsRemaining: remaining)
+                )
+            } else {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    let remaining = state.curfew.map { $0.timeIntervalSince(context.date) } ?? 0
+                    content(
+                        seconds: Int(remaining.rounded(.up)),
+                        dusk: WarningDusk.progress(secondsRemaining: remaining)
+                    )
+                }
+            }
         }
         .onChange(of: isAttended) { _, attended in
             state.onAttentionChange(attended)
@@ -102,6 +111,36 @@ struct WarningNoticeView: View {
     }
 
     private func content(seconds: Int, dusk: Double) -> some View {
+        noticeBody(seconds: seconds)
+            .foregroundStyle(Self.text)
+            .padding(CurfewSpacing.large)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background { panel(dusk: dusk) }
+            .overlay(alignment: .topTrailing) {
+                if isDismissible {
+                    Self.closeButton(action: state.onDismiss)
+                        .padding(Self.closeInset)
+                        .transition(.opacity)
+                }
+            }
+            .contentShape(panelShape)
+            .onTapGesture(perform: state.onOpen)
+            .onHover { pointerIsOver = $0 }
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: isHovered
+            )
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: state.stage
+            )
+            .environment(\.horizonPalette, state.palette)
+            .accessibilityElement(children: .contain)
+            .accessibilityAction(named: "Open Curfew", state.onOpen)
+            .accessibilityIdentifier("early-warning-notice")
+    }
+
+    private func noticeBody(seconds: Int) -> some View {
         HStack(alignment: .top, spacing: CurfewSpacing.medium) {
             HorizonSymbol.curfew.image
                 .sundownFont(.title, size: 22)
@@ -117,6 +156,7 @@ struct WarningNoticeView: View {
                         .sundownFont(.strong, size: 13)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
+                        .transition(.opacity)
                 }
                 if let actions = state.actions {
                     TodayActions(
@@ -130,26 +170,10 @@ struct WarningNoticeView: View {
                     .padding(.top, CurfewSpacing.small)
                     .environment(\.horizonPalette, Self.raised(state.palette))
                     .help("Press and hold")
+                    .transition(.opacity)
                 }
             }
         }
-        .foregroundStyle(Self.text)
-        .padding(CurfewSpacing.large)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background { panel(dusk: dusk) }
-        .overlay(alignment: .topTrailing) {
-            if isDismissible {
-                Self.closeButton(action: state.onDismiss).padding(Self.closeInset)
-            }
-        }
-        .contentShape(panelShape)
-        .onTapGesture(perform: state.onOpen)
-        .onHover { pointerIsOver = $0 }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: isHovered)
-        .environment(\.horizonPalette, state.palette)
-        .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "Open Curfew", state.onOpen)
-        .accessibilityIdentifier("early-warning-notice")
     }
 
     static func closeButton(action: @escaping () -> Void) -> some View {
@@ -168,7 +192,10 @@ struct WarningNoticeView: View {
                 .sundownFont(.display, size: 30)
                 .monospacedDigit()
                 .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
-                .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: seconds)
+                .animation(
+                    CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                    value: seconds
+                )
                 .accessibilityLabel(WarningNoticeContent.spokenCountdown(secondsRemaining: seconds))
                 .accessibilityIdentifier("warning-countdown")
             Text(WarningNoticeContent.countdownLabel)
@@ -183,7 +210,10 @@ struct WarningNoticeView: View {
     private func panel(dusk: Double) -> some View {
         panelShape
             .fill(Self.panelFill(dusk: dusk, palette: state.palette))
-            .animation(.linear(duration: 1), value: dusk)
+            .animation(
+                CurfewMotion.animation(.sceneTransition, reduceMotion: reduceMotion),
+                value: dusk
+            )
             .overlay {
                 panelShape.strokeBorder(Self.text.opacity(borderOpacity), lineWidth: 1)
             }

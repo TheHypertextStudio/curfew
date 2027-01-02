@@ -72,6 +72,7 @@ struct ReflectionFormView: View {
 
     // Dynamic Type — base sizes that scale with the user's text-size setting.
     @FocusState private var focusedPrompt: UUID?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.coveringInput) private var coveringInput
     @ScaledMetric(relativeTo: .body) private var promptFontSize: CGFloat = 17
     @ScaledMetric(relativeTo: .body) private var editorFontSize: CGFloat = 15
@@ -225,7 +226,10 @@ struct ReflectionFormView: View {
                     lineWidth: focused ? 1.5 : 1
                 )
             }
-            .animation(.easeOut(duration: 0.15), value: focused)
+            .animation(
+                CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+                value: focused
+            )
         case .rating:
             ratingControl(for: prompt.id, scale: prompt.ratingMax)
         case .mood:

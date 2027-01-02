@@ -118,6 +118,7 @@ struct EveningReflectionCard: View {
 /// "Did you do the one thing?" with a stacked quote block so long intentions
 /// stay readable above the Yes / No choice pair.
 private struct OneThingQuestion: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let voice: VoicePack
     let oneThing: String
     let answer: Bool?
@@ -138,6 +139,7 @@ private struct OneThingQuestion: View {
                     Label("Marked done earlier", systemImage: "checkmark.circle.fill")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(SundownPalette.glow.opacity(0.92))
+                        .transition(.opacity)
                 }
             }
             .padding(CurfewSpacing.medium)
@@ -151,6 +153,10 @@ private struct OneThingQuestion: View {
                 choice(voice.oneThingNo, value: false)
             }
         }
+        .animation(
+            CurfewMotion.animation(.microFeedback, reduceMotion: reduceMotion),
+            value: answer
+        )
         .accessibilityElement(children: .contain)
     }
 
@@ -165,6 +171,7 @@ private struct OneThingQuestion: View {
                 if chosen {
                     Image(systemName: "checkmark")
                         .font(.caption.weight(.bold))
+                        .transition(.opacity)
                 }
                 Text(title)
             }

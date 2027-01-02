@@ -50,7 +50,7 @@ struct HorizonClockView: View {
                         .monospacedDigit()
                         .minimumScaleFactor(0.5)
                         .layoutPriority(1)
-                        .contentTransition(.numericText())
+                        .contentTransition(reduceMotion ? .identity : .numericText())
                 }
             }
         }
@@ -73,7 +73,7 @@ struct HorizonClockView: View {
         .accessibilityAddTraits(.isStaticText)
         .accessibilityIdentifier("rest-clock")
 
-        if let namespace {
+        if let namespace, !reduceMotion {
             clock.matchedGeometryEffect(id: "rest-clock", in: namespace)
         } else {
             clock

@@ -28,7 +28,10 @@ struct TodayCountdown: View {
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
-            .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: value)
+            .animation(
+                reduceMotion ? nil : CurfewMotion.animation(.microFeedback, reduceMotion: false),
+                value: value
+            )
     }
 
     /// Softens the colon slightly so a countdown reads distinctly from a static
@@ -174,5 +177,26 @@ struct TodayHero: View {
                 .sundownFont(.headline, size: metrics.statement)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func conditionalBackgroundExtension(_ enabled: Bool) -> some View {
+        if enabled {
+            backgroundExtensionEffect()
+        } else {
+            self
+        }
+    }
+}
+
+extension TodaySundownView {
+    /// Mid-afternoon on a 7 AM to 6 PM day, for previews and the snapshot tier.
+    static var previewHorizon: HorizonFrame {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let afternoon = calendar.date(bySettingHour: 15, minute: 30, second: 0, of: today) ?? today
+        return HorizonMoment.unscheduled(now: afternoon).frame
     }
 }
