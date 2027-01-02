@@ -40,6 +40,8 @@ struct WidgetPublication {
     var voice: RestAppearancePreferences.Voice
     /// Optional custom locked headline written by the user in Settings.
     var customLockedHeadline: String?
+    /// Seven-day curfew rhythm displayed by the Large desktop widget.
+    var weekRhythm: [WidgetDayRhythm]
     var enforcementRunning: Bool
     var now: Date
     var day: Date
@@ -54,6 +56,7 @@ struct WidgetPublication {
         palette: RestAppearancePreferences.Palette = .sundown,
         voice: RestAppearancePreferences.Voice = .standard,
         customLockedHeadline: String? = nil,
+        weekRhythm: [WidgetDayRhythm] = [],
         enforcementRunning: Bool,
         now: Date,
         calendar: Calendar
@@ -66,6 +69,7 @@ struct WidgetPublication {
         self.palette = palette
         self.voice = voice
         self.customLockedHeadline = customLockedHeadline
+        self.weekRhythm = weekRhythm
         self.enforcementRunning = enforcementRunning
         self.now = now
         self.day = calendar.startOfDay(for: now)
@@ -85,7 +89,8 @@ struct WidgetPublication {
             isCountdownPaused: isCountdownPaused,
             palette: palette,
             voice: voice,
-            customLockedHeadline: customLockedHeadline
+            customLockedHeadline: customLockedHeadline,
+            weekRhythm: weekRhythm
         )
     }
 
@@ -111,6 +116,7 @@ struct WidgetPublication {
             && palette == other.palette
             && voice == other.voice
             && customLockedHeadline == other.customLockedHeadline
+            && weekRhythm == other.weekRhythm
             && enforcementRunning == other.enforcementRunning
             && day == other.day
             && timeZone.identifier == other.timeZone.identifier

@@ -68,6 +68,20 @@ Edit Widget also exposes four visual `Style` faces (`CurfewWidgetFaceStyle`):
 In tinted, clear, and monochrome modes, all four faces collapse to the same
 native SF Symbol and typography hierarchy with `.widgetAccentable()` accents.
 
+## Large week-rhythm widget (`.systemLarge`)
+
+The `.systemLarge` widget pairs the chosen face on top with a calm seven-day
+curfew rhythm strip underneath (`CurfewWidgetLargeFace`). `WidgetWeekRhythmBuilder`
+reads the active week from `JournalDayRecord` and `WeeklySchedule`, mapping
+each day to `WidgetDayRhythm` (`respected`, `extended`, `overridden`, `today`,
+`dayOff`, or `upcoming`). Legacy snapshots missing `weekRhythm` decode cleanly
+as `[]`, and the Widget Gallery renders `WidgetDayRhythm.placeholderWeek`.
+
+Each bar carries an explicit SF Symbol badge (`checkmark`, `plus`,
+`exclamationmark`, `circle.fill`, `moon.zzz`, or `minus`) so meaning never
+depends on color alone. The summary line reports evenings respected calmly
+without streak pressure or internal terminology.
+
 `CurfewWidgetSkyAccents` adds lightweight SwiftUI atmospheric details on the
 desktop widget without modifying `HorizonSky.metallib`:
 

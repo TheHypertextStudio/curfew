@@ -12,6 +12,7 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
         let palette: RestAppearancePreferences.Palette
         let voice: RestAppearancePreferences.Voice
         let customLockedHeadline: String?
+        let weekRhythm: [WidgetDayRhythm]
     }
 
     /// Returns the safe placeholder entry rendered in the widget
@@ -41,7 +42,8 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
             palette: palette,
             voice: voice,
             customLockedHeadline: state.customLockedHeadline,
-            face: configuration.face.style
+            face: configuration.face.style,
+            weekRhythm: state.weekRhythm
         )
     }
 
@@ -66,7 +68,8 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
                     palette: palette,
                     voice: voice,
                     customLockedHeadline: state.customLockedHeadline,
-                    face: configuration.face.style
+                    face: configuration.face.style,
+                    weekRhythm: state.weekRhythm
                 )
             },
             policy: .after(timeline.reloadDate)
@@ -105,7 +108,8 @@ struct CurfewWidgetProvider: AppIntentTimelineProvider {
             live: live,
             palette: snapshot?.palette ?? .sundown,
             voice: snapshot?.voice ?? .standard,
-            customLockedHeadline: snapshot?.customLockedHeadline
+            customLockedHeadline: snapshot?.customLockedHeadline,
+            weekRhythm: snapshot?.weekRhythm ?? []
         )
     }
 }
