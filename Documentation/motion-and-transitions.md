@@ -74,7 +74,7 @@ rounded-rect mask:
 
 `HorizonCustomizationStudioView` (`Curfew/UI/Customization/`) replaces the
 scrolling preview workflow with one live full-bleed Horizon sky hosted directly
-over `Today` (triggered via the top-trailing `Customize` capsule,
+over `Today` (triggered via the `Customize` toolbar button,
 `Cmd+Shift+E`, or `Customize live` in Settings).
 
 - **Single glass layer**: top bar, bottom dock, and active tray float on the
