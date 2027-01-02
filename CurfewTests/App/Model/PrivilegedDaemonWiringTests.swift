@@ -138,6 +138,7 @@ struct PrivilegedDaemonWiringTests {
         let helper = PrivilegedHelperManager(
             daemonService: ModelAppService(status: .enabled),
             loginItemService: ModelAppService(status: .notRegistered),
+            now: { now },
             daemonRPC: rpc
         )
         let suite = "studio.hypertext.curfew.tests.\(UUID().uuidString)"
